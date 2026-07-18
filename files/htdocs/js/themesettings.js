@@ -1,0 +1,419 @@
+/* Desktop Theme Settings Panel */
+(function() {
+    'use strict';
+
+    var C = window.ThemeConfig;
+    if (!C) return;
+
+    var dirty = false;
+    function markDirty() {
+        if (dirty) return;
+        dirty = true;
+        var btn = document.getElementById('ts-apply');
+        if (btn) { btn.style.background = '#4a90d9'; btn.style.opacity = '1'; btn.textContent = 'Apply *'; }
+    }
+    function markClean() {
+        dirty = false;
+        var btn = document.getElementById('ts-apply');
+        if (btn) { btn.style.background = '#555'; btn.style.opacity = '0.6'; btn.textContent = 'Apply'; }
+    }
+
+    // ===== Unified field change handler =====
+    function onFieldChange(el) {
+        if (el.type === 'color') {
+            var span = document.getElementById('tst-' + el.id.replace('ts-',''));
+            if (span) span.textContent = el.value;
+        } else if (el.type === 'range') {
+            var lbl = document.getElementById('tsv-' + el.id.replace('ts-',''));
+            var f = C.byId[el.id.replace('ts-','')];
+            if (lbl && f) lbl.textContent = C.formatValue(f, el.value);
+        }
+        markDirty();
+        C.applyCss(C.readFromDOM());
+    }
+
+    // ===== Field Rendering =====
+    // Accepts flat arrays (['id1','id2']) or grouped arrays ([{label, fields}, ...])
+    function renderFields(ids, vals) {
+        var html = '';
+        function renderOne(id) {
+            var f = C.byId[id];
+            if (!f) return;
+            var v = vals[id] !== undefined ? vals[id] : f.def;
+
+            if (f.type === 'range') {
+                html += '<div style="margin-left:128px;margin-bottom:6px;font-size:11px;color:#999;">' +
+                    (f.label || 'Opacity') + ': <input type="range" id="ts-' + f.id + '" min="' + (f.min||'') +
+                    '" max="' + (f.max||'') + '" step="' + (f.step||'') + '" value="' + v + '" style="width:120px;">' +
+                    ' <span id="tsv-' + f.id + '">' + C.formatValue(f, v) + '</span></div>';
+            } else if (f.type === 'color') {
+                html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:#ccc;">' +
+                    '<span style="width:120px;">' + f.label + '</span>' +
+                    '<input type="color" id="ts-' + f.id + '" value="' + (v || '#444') + '" style="width:32px;height:24px;border:none;cursor:pointer;">' +
+                    '<span style="font-size:11px;color:#999;" id="tst-' + f.id + '">' + (v || 'not set') + '</span></div>';
+            } else if (f.type === 'checkbox') {
+                html += '<div style="margin-bottom:8px;"><label style="font-size:13px;color:#ccc;cursor:pointer;">' +
+                    '<input type="checkbox" id="ts-' + f.id + '"' + (v === '1' || v === true ? ' checked' : '') + ' value="1" style="margin-right:6px;">' +
+                    f.label + '</label></div>';
+            } else if (f.type === 'select') {
+                html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:#ccc;">' +
+                    '<span style="width:120px;">' + f.label + '</span>' +
+                    '<select id="ts-' + f.id + '" style="background:#333;color:#ccc;border:1px solid #555;border-radius:4px;padding:3px 6px;">';
+                (f.opts || []).forEach(function(o) {
+                    html += '<option value="' + o.v + '"' + (v === o.v ? ' selected' : '') + '>' + o.l + '</option>';
+                });
+                html += '</select>';
+                if (f.id === 'desktop_wallpaper' || f.id === 'login_wallpaper') {
+                    html += ' <button class="ts-wp-manage" data-id="' + f.id + '" style="font-size:10px;padding:2px 8px;background:#444;color:#ccc;border:1px solid #555;border-radius:3px;cursor:pointer;margin-left:4px;">Manage</button>';
+                    html += ' <button class="ts-wp-refresh" data-id="' + f.id + '" style="display:none;font-size:10px;padding:2px 8px;background:#4a90d9;color:#fff;border:1px solid #3a7bc8;border-radius:3px;cursor:pointer;margin-left:2px;">Refresh</button>';
+                }
+                html += '</div>';
+            }
+        }
+        ids.forEach(function(item) {
+            if (typeof item === 'string') {
+                renderOne(item);
+            } else if (item.label && item.fields) {
+                html += '<div style="font-size:11px;color:#888;margin:8px 0 4px 0;border-top:1px solid rgba(255,255,255,0.06);padding-top:6px;">' + item.label + '</div>';
+                item.fields.forEach(renderOne);
+            }
+        });
+        return html;
+    }
+
+    // ===== Tab definitions =====
+    var TABS = [
+        { id: 'main',   label: 'Main',   fields: C.layout.main.concat(['menu_hover_mode']) },
+        { id: 'fonts',  label: 'Fonts',  fields: C.layout.fonts },
+        { id: 'bg',     label: 'Bg',     fields: C.layout.bg },
+        { id: 'theme',  label: 'Theme',  fields: C.layout.theme }
+    ];
+
+    function switchTab(panel, tabId) {
+        panel.querySelectorAll('.ts-tab').forEach(function(btn) {
+            var active = btn.getAttribute('data-tab') === tabId;
+            btn.style.background = active ? 'rgba(74,144,217,0.25)' : 'transparent';
+            btn.style.color = active ? '#fff' : '#888';
+        });
+        panel.querySelectorAll('.ts-tab-body').forEach(function(body) {
+            body.style.display = body.getAttribute('data-tab') === tabId ? '' : 'none';
+        });
+    }
+
+    // ===== Open =====
+    window.ThemeSettings = {
+        open: function() {
+            var p = document.getElementById('theme-settings-panel');
+            if (p) { p.remove(); return; }
+
+            dirty = false;
+            var vals = C.mergeDefaults(C.readFromConfig());
+
+            // Build tab bar
+            var tabBarHtml = '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:8px;">';
+            TABS.forEach(function(tab, i) {
+                tabBarHtml += '<button class="ts-tab" data-tab="' + tab.id + '" style="' +
+                    'padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;' +
+                    (i === 0 ? 'background:rgba(74,144,217,0.25);color:#fff;' : 'background:transparent;color:#888;') +
+                    '">' + tab.label + '</button>';
+            });
+            tabBarHtml += '</div>';
+
+            // Interactive background preview — all params set by dragging
+            var gx = parseInt(vals.bg_glow_x || '30', 10);
+            var gy = parseInt(vals.bg_glow_y || '20', 10);
+            var gs = parseInt(vals.bg_spread || '60', 10);
+            var ga = parseInt(vals.bg_angle || '135', 10);
+            var gc1 = vals.desktop_color1 || '#0d1117';
+            var gc2 = vals.desktop_color2 || '#1a3a5c';
+            var pw = 280;
+            var ratio = window.innerWidth / Math.max(1, window.innerHeight);
+            var ph = Math.round(Math.min(220, Math.max(120, pw / ratio)));
+            var dotSz = Math.round(gs * 1.2 + 20); // glow dot diameter
+            // Handle dot: pixel offset from glow center (polar coords)
+            var hDist = Math.round(gs * 0.6 + 8);
+            var hRad = ga * Math.PI / 180;
+            var hDx = Math.round(Math.cos(hRad) * hDist);
+            var hDy = Math.round(-Math.sin(hRad) * hDist);
+            // Handle position: % ref + px offset via transform
+            var hTransform = 'translate(calc(' + hDx + 'px - 50%), calc(' + hDy + 'px - 50%))';
+            var bgPreviewHtml =
+                '<div id="bg-preview-box" style="position:relative;width:' + pw + 'px;height:' + ph + 'px;margin:10px auto;' +
+                'border-radius:8px;overflow:hidden;background:' + gc1 + ';' +
+                'border:1px solid rgba(255,255,255,0.1);">' +
+                // Glow circle (drag = position)
+                '<div id="bg-glow-dot" style="position:absolute;left:' + gx + '%;top:' + gy + '%;' +
+                'width:' + dotSz + 'px;height:' + dotSz + 'px;border-radius:50%;' +
+                'background:radial-gradient(circle,' + gc2 + ' 0%,transparent 70%);' +
+                'transform:translate(-50%,-50%);cursor:grab;z-index:1;' +
+                'box-shadow:0 0 8px ' + gc2 + '33;"></div>' +
+                // Handle dot (drag = spread + angle)
+                '<div id="bg-handle-dot" style="position:absolute;left:' + gx + '%;top:' + gy + '%;' +
+                'width:16px;height:16px;border-radius:50%;' +
+                'background:' + gc2 + ';border:2px solid #fff;' +
+                'transform:' + hTransform + ';cursor:grab;z-index:5;' +
+                'box-shadow:0 0 6px rgba(0,0,0,0.6);"></div>' +
+                // Hidden inputs so readFromDOM / saveToConfig pick up bg params
+                '<input type="hidden" id="ts-bg_glow_x" value="' + gx + '">' +
+                '<input type="hidden" id="ts-bg_glow_y" value="' + gy + '">' +
+                '<input type="hidden" id="ts-bg_spread" value="' + gs + '">' +
+                '<input type="hidden" id="ts-bg_angle" value="' + ga + '">' +
+                '</div>';
+
+            // Build tab bodies (all pre-rendered, shown/hidden by switchTab)
+            var bodiesHtml = '';
+            TABS.forEach(function(tab, i) {
+                var display = i === 0 ? '' : 'display:none;';
+                var extra = (tab.id === 'bg') ? bgPreviewHtml : '';
+                bodiesHtml += '<div class="ts-tab-body" data-tab="' + tab.id + '" style="' + display + '">' +
+                    renderFields(tab.fields, vals) + extra + '</div>';
+            });
+
+            var html = '<div class="widget-settings-header"><h3>Theme Settings</h3><button id="ts-close">X</button></div>';
+            html += '<div class="widget-settings-body" style="padding:12px;min-height:220px;">';
+            html += tabBarHtml;
+            html += bodiesHtml;
+            html += '<div style="display:flex;gap:8px;margin-top:10px;">' +
+                '<button id="ts-apply" style="padding:6px 14px;background:#555;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;opacity:0.6;">Apply</button>' +
+                '<button id="ts-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">OK</button>' +
+                '<button id="ts-reset" style="padding:6px 14px;background:#e74c3c;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">Defaults</button>' +
+                '</div></div>';
+
+            p = document.createElement('div');
+            p.id = 'theme-settings-panel';
+            p.className = 'widget-settings';
+            p.innerHTML = html;
+            p.addEventListener('mousedown', function(e) { e.stopPropagation(); });
+            document.body.appendChild(p);
+
+            PanelHelper.makeMovable(p);
+            PanelHelper.makeResizable(p);
+            PanelHelper.fadeIn(p);
+
+            // Tab switching
+            p.querySelectorAll('.ts-tab').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    switchTab(p, btn.getAttribute('data-tab'));
+                });
+            });
+
+            // Wire inputs
+            p.querySelectorAll('input[type=color], input[type=range]').forEach(function(el) {
+                el.addEventListener('input', function() { onFieldChange(el); });
+            });
+            p.querySelectorAll('input[type=checkbox]').forEach(function(el) {
+                el.addEventListener('change', function() { markDirty(); });
+            });
+            p.querySelectorAll('select').forEach(function(el) {
+                el.addEventListener('change', function() {
+                    markDirty();
+                    var wrapper = el.parentNode;
+                    if (wrapper) {
+                        var btn = wrapper.querySelector('.ts-wp-manage');
+                        if (btn) btn.style.display = (el.value === 'builtin') ? '' : 'none';
+                        var refreshBtn = wrapper.querySelector('.ts-wp-refresh');
+                        if (refreshBtn) refreshBtn.style.display = (el.value === 'picsum') ? '' : 'none';
+                    }
+                });
+            });
+            p.querySelectorAll('.ts-wp-manage').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    if (window.WallpaperManager) WallpaperManager.open();
+                });
+                var wrapper = btn.parentNode;
+                if (wrapper) {
+                    var sel = wrapper.querySelector('select');
+                    if (sel) btn.style.display = (sel.value === 'builtin') ? '' : 'none';
+                }
+            });
+            p.querySelectorAll('.ts-wp-refresh').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var wrapper = btn.parentNode;
+                    var sel = wrapper ? wrapper.querySelector('select') : null;
+                    var mode = sel ? sel.value : 'picsum';
+                    btn.textContent = '...';
+                    btn.disabled = true;
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode) + '&force=1', true);
+                    xhr.onload = function() {
+                        btn.textContent = 'Refresh';
+                        btn.disabled = false;
+                        try {
+                            if (xhr.status !== 200) return;
+                            var r = JSON.parse(xhr.responseText);
+                            if (!r.url) return;
+                            // Apply immediately
+                            var wp = document.getElementById('desktop-wallpaper');
+                            if (wp) {
+                                var img = new Image();
+                                img.onload = function() {
+                                    wp.style.backgroundImage = 'url("' + r.url + '")';
+                                    wp.style.backgroundSize = 'cover';
+                                    wp.style.backgroundPosition = 'center';
+                                };
+                                img.src = r.url;
+                            }
+                            // Update desktop-config cache so F5/Apply/OK uses this URL
+                            var cfg = document.getElementById('desktop-config');
+                            if (cfg) {
+                                try {
+                                    var c = JSON.parse(cfg.textContent);
+                                    if (c.wallpaper) c.wallpaper.url = r.url;
+                                    cfg.textContent = JSON.stringify(c);
+                                } catch(e) {}
+                            }
+                        } catch(e) {}
+                    };
+                    xhr.onerror = function() {
+                        btn.textContent = 'Refresh';
+                        btn.disabled = false;
+                    };
+                    xhr.send();
+                });
+                // Initial visibility
+                var wrapper = btn.parentNode;
+                if (wrapper) {
+                    var sel = wrapper.querySelector('select');
+                    if (sel) btn.style.display = (sel.value === 'picsum') ? '' : 'none';
+                }
+            });
+
+            // Bg interactive preview: drag glow-dot (position) or handle-dot (spread+angle)
+            // State + redraw hoisted so reset handler can access them
+            var bgState = { x: gx, y: gy, spread: gs, angle: ga, c1: gc1, c2: gc2 };
+            var redrawPreview;
+            var applyBgState;
+
+            var previewBox = document.getElementById('bg-preview-box');
+            if (previewBox) {
+                var glowDot = document.getElementById('bg-glow-dot');
+                var handleDot = document.getElementById('bg-handle-dot');
+                var dragTarget = null; // 'glow' or 'handle'
+
+                applyBgState = function() {
+                    var v = C.readFromDOM();
+                    v.bg_glow_x = '' + bgState.x;
+                    v.bg_glow_y = '' + bgState.y;
+                    v.bg_spread = '' + bgState.spread;
+                    v.bg_angle = '' + bgState.angle;
+                    // Also pick up the latest colors from DOM
+                    bgState.c1 = v.desktop_color1 || '#0d1117';
+                    bgState.c2 = v.desktop_color2 || '#1a3a5c';
+                    C.applyCss(v);
+                    markDirty();
+                }
+
+                redrawPreview = function() {
+                    var s = bgState.spread, a = bgState.angle;
+                    var dotSz = Math.round(s * 1.2 + 20);
+                    if (glowDot) {
+                        glowDot.style.left = bgState.x + '%';
+                        glowDot.style.top = bgState.y + '%';
+                        glowDot.style.width = glowDot.style.height = dotSz + 'px';
+                        glowDot.style.background = 'radial-gradient(circle,' + bgState.c2 + ' 0%,transparent 70%)';
+                        glowDot.style.boxShadow = '0 0 8px ' + bgState.c2 + '33';
+                    }
+                    // Handle dot: offset from glow center via transform
+                    var hDist = Math.round(s * 0.6 + 8);
+                    var hRad = a * Math.PI / 180;
+                    var hDx = Math.round(Math.cos(hRad) * hDist);
+                    var hDy = Math.round(-Math.sin(hRad) * hDist);
+                    if (handleDot) {
+                        handleDot.style.left = bgState.x + '%';
+                        handleDot.style.top = bgState.y + '%';
+                        handleDot.style.transform = 'translate(calc(' + hDx + 'px - 50%), calc(' + hDy + 'px - 50%))';
+                        handleDot.style.background = bgState.c2;
+                    }
+                    // Sync hidden inputs
+                    ['bg_glow_x','bg_glow_y','bg_spread','bg_angle'].forEach(function(id) {
+                        var el = document.getElementById('ts-' + id);
+                        if (el) el.value = '' + bgState[id === 'bg_glow_x' ? 'x' : id === 'bg_glow_y' ? 'y' : id === 'bg_spread' ? 'spread' : 'angle'];
+                    });
+                }
+
+                // Drag glow dot → change position
+                glowDot.addEventListener('mousedown', function(e) {
+                    e.preventDefault(); e.stopPropagation();
+                    dragTarget = 'glow';
+                });
+                // Drag handle dot → change spread + angle
+                handleDot.addEventListener('mousedown', function(e) {
+                    e.preventDefault(); e.stopPropagation();
+                    dragTarget = 'handle';
+                });
+
+                document.addEventListener('mousemove', function(e) {
+                    if (!dragTarget || !previewBox) return;
+                    var rect = previewBox.getBoundingClientRect();
+                    var mx = e.clientX - rect.left;
+                    var my = e.clientY - rect.top;
+
+                    if (dragTarget === 'glow') {
+                        bgState.x = Math.min(95, Math.max(5, Math.round(mx / rect.width * 100)));
+                        bgState.y = Math.min(95, Math.max(5, Math.round(my / rect.height * 100)));
+                    } else if (dragTarget === 'handle') {
+                        // Compute polar coords relative to circle center (px in box)
+                        var cx = bgState.x / 100 * rect.width;
+                        var cy = bgState.y / 100 * rect.height;
+                        var dx = mx - cx;
+                        var dy = my - cy;
+                        // distance → spread (clamp to reasonable range)
+                        var dist = Math.round(Math.sqrt(dx*dx + dy*dy));
+                        bgState.spread = Math.min(90, Math.max(30, Math.round((dist - 8) / 0.6)));
+                        // angle → 0° = right, clockwise (screen Y inverted)
+                        bgState.angle = Math.round(Math.atan2(-dy, dx) * 180 / Math.PI);
+                        if (bgState.angle < 0) bgState.angle += 360;
+                    }
+                    redrawPreview();
+                    applyBgState();
+                });
+
+                document.addEventListener('mouseup', function() { dragTarget = null; });
+
+                // Sync preview when color inputs change
+                ['ts-desktop_color1','ts-desktop_color2'].forEach(function(id) {
+                    var el = document.getElementById(id);
+                    if (el) el.addEventListener('input', function() {
+                        bgState.c1 = (document.getElementById('ts-desktop_color1') || {}).value || gc1;
+                        bgState.c2 = (document.getElementById('ts-desktop_color2') || {}).value || gc2;
+                        redrawPreview();
+                    });
+                });
+            }
+
+            // Buttons
+            p.querySelector('#ts-close').addEventListener('click', function() {
+                C.applyCss(C.readFromConfig());
+                p.remove();
+            });
+            p.querySelector('#ts-apply').addEventListener('click', function() {
+                var v = C.readFromDOM();
+                C.saveToConfig(v);
+                C.applyCss(v);
+                markClean();
+            });
+            p.querySelector('#ts-ok').addEventListener('click', function() {
+                if (dirty) {
+                    var v = C.readFromDOM();
+                    C.saveToConfig(v);
+                    C.applyCss(v);
+                }
+                p.remove();
+            });
+            p.querySelector('#ts-reset').addEventListener('click', function() {
+                var d = C.getDefaults();
+                C.writeToDOM(d);
+                C.applyCss(d);
+                markDirty();
+                // Reset preview state
+                bgState.x = parseInt(d.bg_glow_x, 10);
+                bgState.y = parseInt(d.bg_glow_y, 10);
+                bgState.spread = parseInt(d.bg_spread, 10);
+                bgState.angle = parseInt(d.bg_angle, 10);
+                bgState.c1 = d.desktop_color1;
+                bgState.c2 = d.desktop_color2;
+                redrawPreview();
+            });
+        }
+    };
+})();

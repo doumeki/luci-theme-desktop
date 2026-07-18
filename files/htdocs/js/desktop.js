@@ -1,0 +1,256 @@
+/* Desktop Theme - Desktop Icons + Pin Management */
+
+(function() {
+    'use strict';
+
+    var DESKTOP = window.LuCIDesktop;
+    if (!DESKTOP) { console.error('desktop.js: LuCIDesktop namespace not found'); return; }
+
+    var pinnedItems = [];
+    var hiddenIcons = [];
+
+    // ===== Config (all UCI-based, no localStorage) =====
+    function loadConfig() {
+        var cfgEl = document.getElementById('desktop-config');
+        if (!cfgEl) return;
+        try {
+            var c = JSON.parse(cfgEl.textContent);
+            if (c.pins) pinnedItems = c.pins;
+            if (c.hidden_icons) hiddenIcons = c.hidden_icons;
+        } catch(e) {}
+    }
+
+    function savePins() {
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/cgi-bin/luci/admin/desktop/save_pins', true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xhr.send('data=' + encodeURIComponent(JSON.stringify(pinnedItems)));
+    }
+
+    function saveHidden() {
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/cgi-bin/luci/admin/desktop/save_hidden', true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xhr.send('data=' + encodeURIComponent(JSON.stringify(hiddenIcons)));
+        // Also update in-page config immediately
+        var el = document.getElementById('desktop-config');
+        if (el) {
+            try {
+                var c = JSON.parse(el.textContent);
+                c.hidden_icons = hiddenIcons;
+                el.textContent = JSON.stringify(c);
+            } catch(e) {}
+        }
+    }
+
+    // ===== Desktop Module =====
+    var Desktop = {
+        init: function() {
+            loadConfig();
+            this.renderShortcuts();
+            this.bindEvents();
+        },
+
+        pinItem: function(url, title) {
+            for (var i = 0; i < pinnedItems.length; i++) {
+                if (pinnedItems[i].url === url) { pinnedItems[i].title = title; savePins(); this.renderShortcuts(); return; }
+            }
+            pinnedItems.push({url: url, title: title});
+            savePins();
+            this.renderShortcuts();
+        },
+
+        unpinItem: function(url) {
+            pinnedItems = pinnedItems.filter(function(p) { return p.url !== url; });
+            savePins();
+            this.renderShortcuts();
+        },
+
+        renderShortcuts: function() {
+            var container = document.getElementById('desktop-icons');
+            if (!container) return;
+
+            var defaults = [
+                { title: 'Status', url: '/cgi-bin/luci/admin/status/overview' },
+                { title: 'Terminal', url: '/cgi-bin/luci/admin/system/terminal' },
+                { title: 'System', url: '/cgi-bin/luci/admin/system/admin' },
+                { title: 'Firewall', url: '/cgi-bin/luci/admin/network/firewall' }
+            ];
+
+            var all = defaults.concat(pinnedItems.map(function(p, i) {
+                return { title: p.title, url: p.url, pinned: true, pinIndex: i };
+            }));
+
+            // Grid layout: columns, auto-arranged top-to-bottom
+            var COLS = 4;
+            var CELL_W = 96;
+            var CELL_H = 90;
+            var MARGIN_LEFT = 16;
+            var MARGIN_TOP = 16;
+
+            var html = '';
+            // Filter out hidden icons
+            var visible = all.filter(function(item) { return hiddenIcons.indexOf(item.url) === -1; });
+
+            visible.forEach(function(item, i) {
+                var col = i % COLS;
+                var row = Math.floor(i / COLS);
+                var left = MARGIN_LEFT + col * CELL_W;
+                var top = MARGIN_TOP + row * CELL_H;
+                var label = item.title.length > 10 ? item.title.substring(0, 9) + '..' : item.title;
+
+                html += '<div class="desktop-icon" data-url="' + esc(item.url) + '"';
+                html += ' style="left:' + left + 'px;top:' + top + 'px" title="' + esc(item.title) + '">';
+                html += '<div class="desktop-icon-img">';
+                html += '<svg width="40" height="40" viewBox="0 0 40 40">';
+                html += '<rect width="40" height="40" rx="6" fill="' + (item.pinned ? 'rgba(74,144,217,0.2)' : 'rgba(255,255,255,0.1)') + '"/>';
+                html += '<text x="20" y="26" text-anchor="middle" fill="#fff" font-size="18">' + esc(item.title.charAt(0)) + '</text>';
+                html += '</svg></div>';
+                html += '<div class="desktop-icon-label">' + esc(label) + '</div></div>';
+            });
+            container.innerHTML = html;
+        },
+
+        bindEvents: function() {
+            var container = document.getElementById('desktop-icons');
+            if (!container) return;
+            var self = this;
+
+            container.addEventListener('dblclick', function(e) {
+                var icon = e.target.closest('.desktop-icon');
+                if (!icon) return;
+                WM.open(icon.getAttribute('data-url'), icon.getAttribute('title') || '');
+            });
+
+            container.addEventListener('click', function(e) {
+                var icon = e.target.closest('.desktop-icon');
+                if (!icon) return;
+                document.querySelectorAll('.desktop-icon.selected').forEach(function(el) { el.classList.remove('selected'); });
+                icon.classList.add('selected');
+            });
+
+            // Right-click: menu for all icons
+            container.addEventListener('contextmenu', function(e) {
+                var icon = e.target.closest('.desktop-icon');
+                if (!icon) return;
+                e.preventDefault();
+                e.stopPropagation();
+                var url = icon.getAttribute('data-url');
+                var title = icon.getAttribute('title') || '';
+                // Check if pinned
+                var pinned = null;
+                for (var i = 0; i < pinnedItems.length; i++) {
+                    if (pinnedItems[i].url === url) { pinned = pinnedItems[i]; break; }
+                }
+                if (pinned) {
+                    self._showIconMenu(e.clientX, e.clientY, pinned);
+                } else {
+                    self._showDefaultIconMenu(e.clientX, e.clientY, url, title, icon);
+                }
+            });
+
+            // Desktop right-click
+            var desktopEl = document.getElementById('desktop');
+            if (desktopEl) {
+                desktopEl.addEventListener('contextmenu', function(e) {
+                    e.preventDefault();
+                    self._showDesktopMenu(e.clientX, e.clientY);
+                });
+            }
+
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('#desktop-context-menu, #icon-context-menu'))
+                    document.querySelectorAll('#desktop-context-menu, #icon-context-menu').forEach(function(m) { m.remove(); });
+            });
+        },
+
+        _showDefaultIconMenu: function(x, y, url, title, iconEl) {
+            var m = _makeMenu(x, y);
+            m.id = 'icon-context-menu';
+            m.innerHTML =
+                '<div class="context-item" data-act="open">Open</div>' +
+                '<div class="context-item" data-act="hide">Hide</div>';
+            m.addEventListener('click', function(e) {
+                var act = e.target.closest('.context-item');
+                if (!act) return;
+                if (act.getAttribute('data-act') === 'open') {
+                    WM.open(url, title);
+                } else if (act.getAttribute('data-act') === 'hide') {
+                    if (confirm('Hide this icon?')) {
+                        iconEl.style.display = 'none';
+                        hiddenIcons.push(url);
+                        saveHidden();
+                    }
+                }
+                m.remove();
+            });
+        },
+
+        _showIconMenu: function(x, y, pinned) {
+            var m = _makeMenu(x, y);
+            m.id = 'icon-context-menu';
+            m.innerHTML =
+                '<div class="context-item" data-act="open">Open</div>' +
+                '<div class="context-item" data-act="rename">Rename</div>' +
+                '<div class="context-separator"></div>' +
+                '<div class="context-item" data-act="unpin">Unpin</div>';
+            m.addEventListener('click', function(e) {
+                var act = e.target.closest('.context-item');
+                if (!act) return;
+                var a = act.getAttribute('data-act');
+                if (a === 'open') {
+                    WM.open(pinned.url, pinned.title);
+                } else if (a === 'rename') {
+                    var name = prompt('New name:', pinned.title);
+                    if (name && name.trim()) { pinned.title = name.trim(); savePins(); Desktop.renderShortcuts(); }
+                } else if (a === 'unpin') {
+                    Desktop.unpinItem(pinned.url);
+                }
+                m.remove();
+            });
+        },
+
+        _showDesktopMenu: function(x, y) {
+            var m = _makeMenu(x, y);
+            m.id = 'desktop-context-menu';
+            m.innerHTML =
+                '<div class="context-item" data-act="theme">Theme</div>' +
+                '<div class="context-item" data-act="widgets">Widgets</div>' +
+                '<div class="context-separator"></div>' +
+                '<div class="context-item" data-act="refresh">Refresh</div>';
+            m.addEventListener('click', function(e) {
+                var act = e.target.closest('.context-item');
+                if (!act) return;
+                var a = act.getAttribute('data-act');
+                if (a === 'theme') window.ThemeSettings ? ThemeSettings.open() : alert('Theme settings loading...');
+                else if (a === 'widgets') WidgetManager.openSettings();
+                else if (a === 'refresh') {
+                    Object.keys(DESKTOP.windows).forEach(function(id) {
+                        var w = DESKTOP.windows[id];
+                        var iframe = w.el && w.el.querySelector('iframe');
+                        if (iframe) iframe.src = iframe.src;
+                    });
+                }
+                m.remove();
+            });
+        }
+    };
+
+    function _makeMenu(x, y) {
+        document.querySelectorAll('#desktop-context-menu, #icon-context-menu').forEach(function(m) { m.remove(); });
+        var menu = document.createElement('div');
+        menu.className = 'context-menu';
+        menu.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;';
+        document.body.appendChild(menu);
+        return menu;
+    }
+
+    function esc(s) {
+        var d = document.createElement('div');
+        d.textContent = s;
+        return d.innerHTML;
+    }
+
+    DESKTOP.register('desktop', Desktop);
+    window.Desktop = Desktop;
+})();

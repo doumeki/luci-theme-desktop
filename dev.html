@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+<meta name="theme-color" content="#1a1a2e">
+<title>Desktop Theme — Dev Sandbox</title>
+
+<!-- CSS (same as router) -->
+<link rel="stylesheet" href="files/htdocs/css/shell.css">
+<link rel="stylesheet" href="files/htdocs/css/window.css">
+<link rel="stylesheet" href="files/htdocs/css/taskbar.css">
+<link rel="stylesheet" href="files/htdocs/css/startmenu.css">
+<link rel="stylesheet" href="files/htdocs/css/widget.css">
+
+<style>
+/* Dev mode banner */
+#dev-banner {
+    position: fixed;
+    top: 0; right: 0;
+    padding: 6px 14px;
+    background: #f39c12;
+    color: #000;
+    font-size: 12px;
+    font-weight: bold;
+    z-index: 9999;
+    border-radius: 0 0 0 6px;
+    pointer-events: none;
+}
+</style>
+</head>
+<body class="lang_zh-cn shell logged-in">
+
+<div id="dev-banner">DEV SANDBOX</div>
+
+<!-- Mock: this is what header.htm outputs in shell mode -->
+<script id="menu-data" type="application/json">
+[
+{"title":"状态","id":"status","subs":[
+    {"title":"概览","href":"/cgi-bin/luci/admin/status/overview"},
+    {"title":"路由表","href":"/cgi-bin/luci/admin/status/routes"},
+    {"title":"系统日志","href":"/cgi-bin/luci/admin/status/syslog"},
+    {"title":"实时监控","href":"/cgi-bin/luci/admin/status/realtime/load","tabs":[
+        {"title":"负载","href":"/cgi-bin/luci/admin/status/realtime/load"},
+        {"title":"流量","href":"/cgi-bin/luci/admin/status/realtime/bandwidth"},
+        {"title":"连接","href":"/cgi-bin/luci/admin/status/realtime/connections"}
+    ]}
+]},
+{"title":"系统","id":"system","subs":[
+    {"title":"管理权","href":"/cgi-bin/luci/admin/system/admin"},
+    {"title":"软件包","href":"/cgi-bin/luci/admin/system/packages"},
+    {"title":"启动项","href":"/cgi-bin/luci/admin/system/startup"},
+    {"title":"计划任务","href":"/cgi-bin/luci/admin/system/crontab"},
+    {"title":"挂载点","href":"/cgi-bin/luci/admin/system/mounts"},
+    {"title":"备份/升级","href":"/cgi-bin/luci/admin/system/flash"},
+    {"title":"重启","href":"/cgi-bin/luci/admin/system/reboot"}
+]},
+{"title":"服务","id":"services","subs":[
+    {"title":"PassWall2","href":"/cgi-bin/luci/admin/services/passwall2"},
+    {"title":"AdGuardHome","href":"/cgi-bin/luci/admin/services/adguardhome"},
+    {"title":"Socat","href":"/cgi-bin/luci/admin/services/socat"},
+    {"title":"Samba4","href":"/cgi-bin/luci/admin/services/samba4"},
+    {"title":"终端","href":"/cgi-bin/luci/admin/services/ttyd"}
+]},
+{"title":"网络","id":"network","subs":[
+    {"title":"接口","href":"/cgi-bin/luci/admin/network/network"},
+    {"title":"无线","href":"/cgi-bin/luci/admin/network/wireless"},
+    {"title":"DHCP/DNS","href":"/cgi-bin/luci/admin/network/dhcp"},
+    {"title":"防火墙","href":"/cgi-bin/luci/admin/network/firewall"},
+    {"title":"诊断","href":"/cgi-bin/luci/admin/network/diagnostics"}
+]},
+{"title":"VPN","id":"vpn","subs":[
+    {"title":"WireGuard","href":"/cgi-bin/luci/admin/vpn/wireguard"},
+    {"title":"Zerotier","href":"/cgi-bin/luci/admin/vpn/zerotier"}
+]}
+]
+</script>
+
+<!-- Desktop background -->
+<div id="desktop">
+    <div id="desktop-wallpaper"></div>
+    <div id="desktop-icons"></div>
+</div>
+
+<!-- Window container (all iframe windows go here) -->
+<div id="window-container"></div>
+
+<!-- Start menu (hidden by default) -->
+<div id="start-menu" style="display:none;"></div>
+
+<!-- Taskbar -->
+<div id="taskbar">
+    <div id="taskbar-start">
+        <button id="btn-start" title="Start">●</button>
+    </div>
+    <div id="taskbar-windows"></div>
+    <div id="taskbar-tray">
+        <span id="taskbar-clock"></span>
+        <button id="btn-show-desktop" title="Show Desktop">▌</button>
+    </div>
+</div>
+
+<!-- JS (same as router) -->
+<script src="files/htdocs/js/shell.js"></script>
+<script src="files/htdocs/js/wm.js"></script>
+<script src="files/htdocs/js/iframe-bridge.js"></script>
+<script src="files/htdocs/js/taskbar.js"></script>
+<script src="files/htdocs/js/startmenu.js"></script>
+<script src="files/htdocs/js/desktop.js"></script>
+<script src="files/htdocs/js/widget.js"></script>
+<script src="files/htdocs/js/tray.js"></script>
+<script src="files/htdocs/js/widgets/clock.js"></script>
+<script src="files/htdocs/js/widgets/system-info.js"></script>
+
+<!-- Dev-time mock overrides -->
+<script>
+// ===== Stub: iframe loading without real backend =====
+var _origOpen = WM.open;
+WM.open = function(url, title, icon) {
+    // Use about:blank so the iframe content is always accessible (same-origin),
+    // then inject mock content. The real URL is stored in windows[id].url.
+    var id = _origOpen.call(WM, 'about:blank', title, icon);
+    var w = LuCIDesktop.windows[id];
+    if (!w) return id;
+    w.url = url; // store intended URL for display
+
+    var iframe = w.el.querySelector('iframe');
+    if (!iframe) return id;
+
+    // Inject mock content immediately (about:blank is already loaded)
+    var tryInject = function() {
+        try {
+            var doc = iframe.contentDocument;
+            if (doc && doc.body && doc.body.innerHTML === '') {
+                // Only inject into truly blank pages
+            }
+            if (doc && doc.body) {
+                IframeBridge.onIframeLoad(iframe, id);
+                doc.body.innerHTML = '';
+                doc.body.style.cssText = 'margin:0;padding:0;background:#f5f6fa;font-family:sans-serif;';
+                doc.body.innerHTML =
+                    '<div style="padding:40px;">' +
+                    '<h2 style="margin:0 0 8px;color:#333;">' + (title || 'Page') + '</h2>' +
+                    '<p style="color:#999;font-size:13px;margin:0 0 20px;">🔗 ' + url + '</p>' +
+                    '<p style="color:#666;font-size:13px;margin:0;">' +
+                    '📋 本地开发模式 — 无路由器后端</p>' +
+                    '<div style="margin-top:20px;padding:16px;background:#e8f4e8;border-radius:6px;font-size:13px;color:#2d6a2d;">' +
+                    '✅ <b>桌面外壳运行正常</b><br>' +
+                    '窗口管理器、拖拽、缩放、任务栏均可用。<br>' +
+                    '点击开始菜单或桌面图标打开更多窗口。' +
+                    '</div></div>';
+            }
+        } catch(e) {
+            // about:blank is always same-origin, so this shouldn't fail
+            console.warn('Mock injection failed:', e.message);
+        }
+    };
+
+    // about:blank loads synchronously, but wait a tick for safety
+    setTimeout(tryInject, 50);
+
+    return id;
+};
+
+// ===== Override: link interception to handle mock URLs =====
+var _origIsLuCIUrl = IframeBridge.isLuCIUrl;
+IframeBridge.isLuCIUrl = function(url) {
+    // In dev mode, also treat relative paths as LuCI URLs
+    return _origIsLuCIUrl.call(IframeBridge, url) || url.indexOf('/cgi-bin/luci/') === 0;
+};
+
+// ===== Example tray items =====
+TrayManager.register({id:'vpn-indicator', icon:'🔒', tooltip:'VPN Status', order:10,
+    onClick:function(){ WM.open('/cgi-bin/luci/admin/vpn/wireguard','WireGuard'); }});
+TrayManager.enable('vpn-indicator');
+
+TrayManager.register({id:'dhcp-indicator', icon:'🖧', tooltip:'DHCP Clients', order:20,
+    onClick:function(){ WM.open('/cgi-bin/luci/admin/status/overview','Status'); }});
+TrayManager.enable('dhcp-indicator');
+
+// ===== Bootstrap =====
+var luciLocation = ['admin', 'status', 'overview'];
+window.__DESKTOP_THEME_VERSION__ = '0.1.0-dev';
+LuCIDesktop.boot();
+
+// Fix Refresh: re-inject mock content instead of just reloading about:blank
+var _origRefreshAction = Desktop.showContextMenu;
+Desktop.showContextMenu = function(x, y) {
+    _origRefreshAction.call(Desktop, x, y);
+    // The context menu's Refresh handler reloads iframe src.
+    // In dev mode, intercept and re-inject mock content.
+    var refreshBtn = document.querySelector('#desktop-context-menu .context-item[data-action="refresh"]');
+    if (refreshBtn) {
+        var origClick = refreshBtn.onclick;
+        refreshBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                // Re-inject mock content into all iframes
+                Object.keys(LuCIDesktop.windows).forEach(function(wid) {
+                    var w = LuCIDesktop.windows[wid];
+                    var iframe = w.el && w.el.querySelector('iframe');
+                    if (iframe) {
+                        try {
+                            var doc = iframe.contentDocument;
+                            if (doc && doc.body) {
+                                doc.body.innerHTML =
+                                    '<div style="padding:40px;font-family:sans-serif;">' +
+                                    '<h2 style="margin:0 0 8px;color:#333;">' + (w.title || 'Page') + '</h2>' +
+                                    '<p style="color:#999;font-size:13px;margin:0 0 20px;">🔗 ' + (w.url || '') + '</p>' +
+                                    '<p style="color:#666;font-size:13px;margin:0;">📋 本地开发模式 — 已刷新</p>' +
+                                    '<div style="margin-top:20px;padding:16px;background:#e8f4e8;border-radius:6px;font-size:13px;color:#2d6a2d;">' +
+                                    '✅ 桌面外壳运行正常</div></div>';
+                                doc.body.style.cssText = 'margin:0;padding:0;background:#f5f6fa;font-family:sans-serif;';
+                            }
+                        } catch(e) {}
+                    }
+                });
+            }, 100);
+        }, {once: true});
+    }
+};
+
+// Auto-open a welcome window so the user sees the theme is working
+setTimeout(function() {
+    WM.open('/cgi-bin/luci/admin/status/overview', 'Welcome — Desktop Theme');
+}, 300);
+
+// Auto-open initial window (like clicking first menu item)
+console.log('Desktop Theme — Dev Sandbox ready');
+console.log('Click Start button (●) to open menu');
+console.log('Double-click desktop icons to open windows');
+console.log('Drag windows, resize, minimize, close — all functional');
+</script>
+
+</body>
+</html>

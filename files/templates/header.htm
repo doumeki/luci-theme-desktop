@@ -1,0 +1,490 @@
+<%#
+    Desktop Theme - Header
+    Copyright 2026 DMKLIGHT
+    Licensed under the Apache License v2.0
+
+    Dual-mode: ?embed=1 → minimal chrome; otherwise → full desktop shell
+-%>
+
+<%
+    local sys  = require "luci.sys"
+    local util = require "luci.util"
+    local http = require "luci.http"
+    local disp = require "luci.dispatcher"
+    local fs   = require "nixio.fs"
+
+    local boardinfo = util.ubus("system", "board")
+    local request   = disp.context.path
+    local category  = request[1]
+    local cattree   = category and disp.node(category)
+    local tree      = disp.node()
+    local node      = disp.context.dispatched
+
+    -- Guard: pages calling include('header') trigger us twice.
+    -- Second call must be silent (otherwise nested HTML).
+    local _double = false
+    pcall(function()
+        if luci.http._desktop_done then _double = true; return end
+        luci.http._desktop_done = true
+    end)
+    if _double then return end
+
+    -- Embed mode detection
+    local is_embedded = (http.formvalue("embed") or "") == "1"
+
+    -- Not logged in → skip desktop shell, let LuCI render login form
+    local is_authed = luci.dispatcher.context.authsession
+    if not is_authed and not is_embedded then
+        is_embedded = true  -- force minimal mode so login page renders
+    end
+
+    -- Embedded theme: read individual UCI keys for app colors
+    local embed_dark_attr = ''
+    local embed_primary_light = ''
+    local embed_primary_dark = ''
+    local embed_dark_css = ''     -- dark.css content (like argon)
+    if is_embedded then
+        pcall(function()
+            local f = io.popen("uci show desktop.settings 2>/dev/null")
+            if f then
+                for line in f:lines() do
+                    local k, v = line:match("^desktop%.settings%.([^=]+)=(.+)$")
+                    if k and v then
+                        v = v:gsub("^'",""):gsub("'$","")
+                        if k == "app_dark_mode" and v == "1" then
+                            embed_dark_attr = ' data-theme="dark"'
+                            local dark_f = io.open('/www/luci-static/desktop/css/dark.css')
+                            if dark_f then embed_dark_css = dark_f:read('*a'); dark_f:close() end
+                        elseif k == "app_primary_color" then
+                            embed_primary_light = v
+                        elseif k == "app_primary_color_dark" then
+                            embed_primary_dark = v
+                        end
+                    end
+                end
+                f:close()
+            end
+        end)
+    end
+
+    -- send as HTML5
+    http.prepare_content("text/html")
+
+    local function nodeurl(prefix, name, query)
+        local u = url(prefix, name)
+        if query then
+            u = u .. http.build_querystring(query)
+        end
+        return pcdata(u)
+    end
+
+    -- Serialize the dispatcher menu tree to JSON for the start menu
+    local function json_escape(s)
+        return (s:gsub('\\', '\\\\')
+                 :gsub('"', '\\"')
+                 :gsub('\n', '\\n')
+                 :gsub('\r', '\\r')
+                 :gsub('\t', '\\t'))
+    end
+
+    local function render_menu_json()
+        -- Guard: if no category (e.g. root login page), skip menu
+        if not category then write("[]") return end
+
+        local tree = disp.node()
+        local childs = disp.node_childs(tree)
+
+        -- Drill into single top-level node (admin) to get real categories
+        if #childs == 1 and tree.nodes[childs[1]] then
+            tree = tree.nodes[childs[1]]
+            childs = disp.node_childs(tree)
+        end
+
+        local first = true
+        write("[")
+        for i, r in ipairs(childs) do
+            local nnode = tree.nodes[r]
+            if nnode.title and nnode.title ~= "" and r ~= "logout" then
+                if not first then write(",") end
+                first = false
+
+                write('{"title":"' .. json_escape(striptags(translate(nnode.title))) ..
+                      '","id":"' .. json_escape(r) .. '"')
+
+                local grandchildren = disp.node_childs(nnode)
+                if #grandchildren > 0 then
+                    write(',"subs":[')
+                    local subfirst = true
+                    for j, s in ipairs(grandchildren) do
+                        local snode = nnode.nodes[s]
+                        if snode.title and snode.title ~= "" and not snode.hidden then
+                            if not subfirst then write(",") end
+                            subfirst = false
+
+                            write('{"title":"' ..
+                                json_escape(striptags(translate(snode.title))) ..
+                                '","href":"' ..
+                                json_escape(url(category, r, s)) ..
+                                '"}')
+                        end
+                    end
+                    write("]")
+                else
+                    write(',"href":"' ..
+                        json_escape(url(category, r)) .. '"')
+                end
+                write("}")
+            end
+        end
+        write("]")
+    end
+-%>
+<!DOCTYPE html>
+<html lang="<%=luci.i18n.context.lang%>"<%=embed_dark_attr%>>
+<head>
+    <meta charset="utf-8">
+    <title><%=striptags(node and node.title and translate(node.title) or boardinfo.hostname or "OpenWrt")%></title>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
+    <meta name="format-detection" content="telephone=no, email=no"/>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1a1a2e">
+
+<% if not is_embedded then %>
+    <!-- ===== DESKTOP SHELL MODE ===== -->
+    <link rel="stylesheet" href="<%=media%>/css/shell.css">
+    <link rel="stylesheet" href="<%=media%>/css/window.css">
+    <link rel="stylesheet" href="<%=media%>/css/taskbar.css">
+    <link rel="stylesheet" href="<%=media%>/css/startmenu.css">
+    <link rel="stylesheet" href="<%=media%>/css/widget.css">
+    <link rel="shortcut icon" href="<%=media%>/favicon.ico">
+
+    <%# Apply argon-config settings as CSS variables %>
+    <% if node and node.css then %>
+        <link rel="stylesheet" href="<%=resource%>/<%=node.css%>">
+    <% end -%>
+    <% if css then %>
+        <style title="text/css"><%= css %></style>
+    <% end -%>
+    <script src="<%=resource%>/xhr.js"></script>
+    <script>
+        // Shell mode: prevent controller JS from XHR polling (content is hidden)
+        XHR.poll = function() {}; // no-op — controller doesn't need live data here
+    </script>
+</head>
+<body class="lang_<%=luci.i18n.context.lang%> shell <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
+
+    <!-- Menu data for start menu -->
+    <script id="menu-data" type="application/json">
+    <% render_menu_json() %>
+    </script>
+
+    <script id="theme-list" type="application/json">
+    <%
+        local themes = luci.config.themes or {}
+        local tfirst = true
+        write('[')
+        local tnames = {}
+        for name, _ in pairs(themes) do
+            if name ~= "Desktop" and name:sub(1,1) ~= "." then
+                tnames[#tnames+1] = name
+            end
+        end
+        table.sort(tnames)
+        for i, name in ipairs(tnames) do
+            if not tfirst then write(',') end
+            tfirst = false
+            write('"' .. json_escape(name) .. '"')
+        end
+        write(']')
+    %>
+    </script>
+
+    <!-- Desktop settings from UCI -->
+    <script id="desktop-config" type="application/json">
+    <%
+        local widget_json = '{}'
+        local pins_json = '[]'
+        local hidden_json = '[]'
+        local wallpaper_json = 'null'
+
+        -- Read all individual UCI keys at once
+        local theme = {}
+        pcall(function()
+            local f = io.popen("uci show desktop.settings 2>/dev/null")
+            if f then
+                for line in f:lines() do
+                    local k, v = line:match("^desktop%.settings%.([^=]+)=(.+)$")
+                    if k and v then
+                        v = v:gsub("^'",""):gsub("'$","")
+                        if k ~= "theme_color" and k ~= "config_version" then
+                            theme[k] = v
+                        end
+                    end
+                end
+                f:close()
+            end
+            f = io.popen("uci get desktop.widgets.config 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="{}" then widget_json = v end end
+            f = io.popen("uci get desktop.pins.items 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then pins_json = v end end
+            f = io.popen("uci get desktop.hidden.items 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then hidden_json = v end end
+        end)
+
+        -- Build theme JSON from individual keys
+        local tfirst = true
+        local function theme_json()
+            write('{')
+            for k, v in pairs(theme) do
+                if not tfirst then write(',') end
+                tfirst = false
+                write('"' .. k .. '":"' .. v .. '"')
+            end
+            write('}')
+        end
+
+        -- Desktop wallpaper (server collects URLs, client picks randomly via crypto.getRandomValues)
+        local wp_mode = theme["desktop_wallpaper"] or "gradient"
+        local wp_url  = "null"
+        local wp_builtin = "[]"
+
+        pcall(function()
+            if wp_mode == "builtin" then
+                local bg_dir = "/www" .. media .. "/background/"
+                local imgs = {}
+                local iter = fs.glob(bg_dir .. "*")
+                if iter then
+                    while true do
+                        local f = iter()
+                        if not f then break end
+                        local bn = fs.basename(f)
+                        if bn then
+                            local ext = bn:match("%.([%w]+)$")
+                            if ext and (ext == "jpg" or ext == "jpeg" or ext == "png" or ext == "gif" or ext == "webp") then
+                                imgs[#imgs + 1] = media .. "/background/" .. bn
+                            end
+                        end
+                    end
+                end
+                if #imgs > 0 then
+                    -- Build JSON array of all builtin images (client picks one randomly)
+                    local parts = {}
+                    for i, p in ipairs(imgs) do
+                        parts[i] = '"' .. p .. '"'
+                    end
+                    wp_builtin = '[' .. table.concat(parts, ',') .. ']'
+                else
+                    wp_builtin = '["' .. media .. '/img/bg1.jpg"]'
+                end
+            elseif wp_mode == "bing" or wp_mode == "picsum" then
+                local f = io.popen("/usr/libexec/desktop/online_wallpaper " .. wp_mode)
+                if f then
+                    local picurl = f:read("*a"):gsub("%s+","")
+                    f:close()
+                    if picurl ~= "" then wp_url = '"' .. picurl .. '"' end
+                end
+            end
+        end)
+        -- Fallback: if builtin array is empty and no URL, use bg1.jpg
+        if wp_builtin == '[]' and wp_url == 'null' then
+            wp_builtin = '["' .. media .. '/img/bg1.jpg"]'
+        end
+
+        local wallpaper_json = '{"mode":"' .. wp_mode .. '","url":' .. wp_url .. ',"builtin":' .. wp_builtin .. '}'
+        write('{"widgets":' .. widget_json .. ',"pins":' .. pins_json .. ',"hidden_icons":' .. hidden_json .. ',"theme":')
+        theme_json()
+        write(',"wallpaper":' .. wallpaper_json .. '}')
+    %>
+    </script>
+
+    <!-- Desktop background -->
+    <div id="desktop">
+        <div id="desktop-wallpaper"></div>
+        <div id="desktop-icons"></div>
+    </div>
+
+    <!-- Window container (all iframe windows go here) -->
+    <div id="window-container"></div>
+
+    <!-- Start menu (hidden by default) -->
+    <div id="start-menu" style="display:none;" data-version="0.1.0"></div>
+
+    <!-- Taskbar -->
+    <div id="taskbar">
+        <div id="taskbar-start">
+            <button id="btn-start" title="<%:Start%>">●</button>
+        </div>
+        <div id="taskbar-windows"></div>
+        <div id="taskbar-tray">
+            <span id="taskbar-clock"></span>
+            <button id="btn-auto-refresh" class="toggle-switch on" title="Auto Refresh"></button>
+            <button id="btn-show-desktop" title="<%:Show Desktop%>">▌</button>
+        </div>
+    </div>
+
+    <!-- JS modules (load order matters) -->
+    <script src="<%=media%>/js/shell.js"></script>
+    <script src="<%=media%>/js/wm.js"></script>
+    <script src="<%=media%>/js/iframe-bridge.js"></script>
+    <script src="<%=media%>/js/taskbar.js"></script>
+    <script src="<%=media%>/js/startmenu.js"></script>
+    <script src="<%=media%>/js/desktop.js"></script>
+    <script src="<%=media%>/js/widget.js"></script>
+    <script src="<%=media%>/js/widgets/clock.js"></script>
+    <script src="<%=media%>/js/tray.js"></script>
+    <script src="<%=media%>/js/theme-config.js"></script>
+    <script src="<%=media%>/js/panel-helper.js"></script>
+    <script src="<%=media%>/js/themesettings.js"></script>
+    <script src="<%=media%>/js/wallpaper-settings.js"></script>
+    <!-- system-info widget: uncomment next line to enable -->
+    <!-- <script src="<%=media%>/js/widgets/system-info.js"></script> -->
+
+    <!-- Hide controller output (overview page content etc.) behind desktop -->
+    <div style="display:none;" id="luci-content-wrapper">
+
+    <% if not luci.dispatcher.context.authsession then %>
+    <noscript>
+        <div class="alert-message warning">
+            <strong><%:JavaScript required!%></strong><br />
+            <%:You must enable JavaScript in your browser or LuCI will not work properly.%>
+        </div>
+    </noscript>
+    <% end %>
+
+<% else %>
+    <!-- ===== EMBEDDED MODE (iframe content) ===== -->
+    <%
+        write('<link rel="stylesheet" href="' .. media .. '/css/cascade.css">')
+        write('<link rel="stylesheet" href="' .. media .. '/css/fonts.css">')
+        -- Inject primary color overrides (both --primary and --dark-primary)
+        write('<style id="__desktop-primary-override">')
+        if embed_primary_light ~= '' then
+            write(':root { --primary: ' .. embed_primary_light .. '; }')
+        end
+        if embed_dark_attr ~= '' then
+            write('[data-theme="dark"] {')
+            if embed_primary_dark ~= '' then
+                write('--primary: ' .. embed_primary_dark .. ';')
+                write('--dark-primary: ' .. embed_primary_dark .. ';')
+            end
+            write('}')
+        end
+        write('</style>')
+        -- Inject dark.css inline with ID so it can be toggled at runtime
+        if embed_dark_css ~= '' then
+            write('<style id="__desktop-dark-style">' .. embed_dark_css .. '</style>')
+        end
+        -- Store dark.css content for runtime toggling (theme-change listener)
+        if embed_dark_css ~= '' then
+            write('<script type="text/plain" id="__desktop-dark-data">' .. embed_dark_css .. '</script>')
+        end
+    %>
+    <link rel="stylesheet" href="<%=media%>/css/embedded.css">
+    <script src="<%=media%>/js/color_calc-argon.js"></script>
+    <link rel="shortcut icon" href="<%=media%>/favicon.ico">
+    <% if node and node.css then %>
+        <link rel="stylesheet" href="<%=resource%>/<%=node.css%>">
+    <% end -%>
+    <% if css then %>
+        <style title="text/css"><%= css %></style>
+    <% end -%>
+    <script src="<%=resource%>/xhr.js"></script>
+    <script>
+    /* Auto-refresh control: wrap XHR.run so parent can block/resume.
+       Default unblocked — page initializes normally. Parent sends command after load. */
+    (function(){
+        if (window.parent === window) return;
+        var _origRun = XHR.run;
+        var _origHalt = XHR.halt;
+        var _blocked = false;
+        XHR.run = function() {
+            if (_blocked) return;
+            _origRun.call(XHR);
+        };
+        XHR.halt = function() {
+            _blocked = true;
+            _origHalt.call(XHR);
+        };
+        window.addEventListener('message', function(e) {
+            if (!e.data || e.data.type !== 'set-auto-refresh') return;
+            if (e.data.on) {
+                _blocked = false;
+                _origRun.call(XHR);
+            } else {
+                _blocked = true;
+                _origHalt.call(XHR);
+            }
+        });
+    })();
+    /* Theme-change listener: parent broadcasts when theme settings are saved.
+       Dynamically injects/removes dark.css and updates primary colors live. */
+    window.addEventListener('message', function(e) {
+        if (!e.data || e.data.type !== 'theme-changed') return;
+        var t = e.data;
+        // Toggle dark mode: set/remove data-theme + inject/remove dark.css
+        if (t.darkMode !== undefined) {
+            if (t.darkMode) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                // Inject dark.css if not already present
+                if (!document.getElementById('__desktop-dark-style')) {
+                    var darkData = document.getElementById('__desktop-dark-data');
+                    if (darkData) {
+                        var ds = document.createElement('style');
+                        ds.id = '__desktop-dark-style';
+                        ds.textContent = darkData.textContent;
+                        document.head.appendChild(ds);
+                    }
+                }
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                // Remove dark.css
+                var darkStyle = document.getElementById('__desktop-dark-style');
+                if (darkStyle) darkStyle.remove();
+            }
+        }
+        // Update primary color overrides
+        var css = '';
+        if (t.primary) css += ':root{--primary:' + t.primary + '}';
+        if (t.primaryDark) css += '[data-theme="dark"]{--primary:' + t.primaryDark + ';--dark-primary:' + t.primaryDark + '}';
+        var style = document.getElementById('__desktop-primary-override');
+        if (!style) {
+            style = document.createElement('style');
+            style.id = '__desktop-primary-override';
+            document.head.appendChild(style);
+        }
+        style.textContent = css;
+    });
+    </script>
+    <script src="<%=resource%>/cbi.js"></script>
+</head>
+<body class="lang_<%=luci.i18n.context.lang%> embedded <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
+    <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
+    <% if request and #request >= 4 then
+        -- At depth 4+ (app sub-page): show siblings as tabs
+        local parent = disp.node()
+        for i = 1, #request - 1 do
+            if parent and parent.nodes then
+                parent = parent.nodes[request[i]]
+            else parent = nil break end
+        end
+        if parent then
+            local siblings = disp.node_childs(parent)
+            if #siblings > 1 then
+                local prefix = table.concat(request, "/", 1, #request - 1)
+                write('<ul class="tabs">')
+                for i, t in ipairs(siblings) do
+                    local tnode = parent.nodes[t]
+                    if tnode and tnode.title and tnode.title ~= "" then
+                        local active = (t == request[#request]) and ' active' or ''
+                        write('<li class="tabmenu-item-' .. t .. active .. '">')
+                        write('<a href="' .. pcdata(url(prefix .. '/' .. t)) .. '">')
+                        write(striptags(translate(tnode.title)))
+                        write('</a></li>')
+                    end
+                end
+                write('</ul>')
+            end
+        end
+    end %>
+<% end -- not is_embedded %>

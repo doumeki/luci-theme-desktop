@@ -1,0 +1,228 @@
+/* Desktop Theme - Shell namespace
+ * Global namespace, event system, and boot sequence.
+ *
+ * This file MUST load first (before any other desktop JS modules).
+ */
+window.LuCIDesktop = (function() {
+    'use strict';
+
+    var listeners = {};
+
+    var self = {
+        windows: {},
+        nextZIndex: 100,
+        nextWindowId: 1,
+        activeWindowId: null,
+        subsystems: {},
+        dragging: null,
+        resizing: null
+    };
+
+    // Simple event emitter
+    self.on = function(event, fn) {
+        if (!listeners[event]) listeners[event] = [];
+        listeners[event].push(fn);
+    };
+
+    self.emit = function(event, data) {
+        var fns = listeners[event];
+        if (fns) {
+            fns.forEach(function(fn) { fn(data); });
+        }
+    };
+
+    // Register a subsystem module
+    self.register = function(name, impl) {
+        self.subsystems[name] = impl;
+        if (impl.init && typeof impl.init === 'function') {
+            impl.init();
+        }
+    };
+
+    // Boot sequence: called from footer.htm after all JS loaded
+    self.boot = function() {
+        document.documentElement.classList.add('desktop-ready');
+        // Apply saved theme from config (ThemeConfig handles defaults)
+        if (window.ThemeConfig) {
+            var vals = ThemeConfig.readFromConfig();
+            if (vals && vals.titlebar_color) {
+                ThemeConfig.applyCss(ThemeConfig.mergeDefaults(vals));
+            }
+        }
+        // WidgetManager registers are done, now load saved config
+        if (window.WidgetManager && WidgetManager._loadAll) {
+            WidgetManager._loadAll();
+        }
+        // Apply desktop wallpaper image (if set)
+        self._applyWallpaper();
+        // Register keyboard shortcuts
+        self._initKeyboard();
+    };
+
+    // Apply desktop wallpaper (reads wallpaper config, picks randomly via crypto.getRandomValues)
+    self._applyWallpaper = function() {
+        try {
+            var el = document.getElementById('desktop-config');
+            if (!el) return;
+            var c = JSON.parse(el.textContent);
+            var wp = document.getElementById('desktop-wallpaper');
+            if (!wp) return;
+
+            // Mode priority: UCI value (live-updated by saveToConfig) > server snapshot
+            var mode = (c.theme && c.theme.desktop_wallpaper) ||
+                       (c.wallpaper && c.wallpaper.mode) || 'gradient';
+
+            if (mode === 'gradient') {
+                wp.style.backgroundImage = '';
+                wp.style.backgroundSize = '';
+                wp.style.backgroundPosition = '';
+                return;
+            }
+
+            // Helper: pick random index using crypto.getRandomValues (true CSPRNG)
+            var randomIndex = function(max) {
+                if (max <= 1) return 0;
+                if (window.crypto && crypto.getRandomValues) {
+                    var buf = new Uint32Array(1);
+                    crypto.getRandomValues(buf);
+                    return buf[0] % max;
+                }
+                return Math.floor(Math.random() * max);
+            };
+
+            // Helper: apply wallpaper URL. Browser cache serves it instantly on revisit.
+            var applyUrl = function(url) {
+                if (!url) return;
+                wp.style.backgroundImage = 'url("' + url + '")';
+                wp.style.backgroundSize = 'cover';
+                wp.style.backgroundPosition = 'center';
+            };
+
+            // builtin: pick random from preloaded list (no XHR)
+            if (mode === 'builtin' && c.wallpaper && c.wallpaper.builtin && c.wallpaper.builtin.length > 0) {
+                applyUrl(c.wallpaper.builtin[randomIndex(c.wallpaper.builtin.length)]);
+                return;
+            }
+
+            // bing / picsum: use server-cached URL (no auto-refresh on Apply/OK/F5)
+            if (c.wallpaper && c.wallpaper.url) {
+                applyUrl(c.wallpaper.url);
+            }
+        } catch(e) {}
+    };
+
+    // Keyboard shortcuts
+    self._initKeyboard = function() {
+        var tabStack = []; // Alt+Tab order
+        var tabIndex = -1;
+        var tabHeld = false;
+
+        self.on('window-opened', function(d) { tabStack.push(d.id); });
+        self.on('window-closed', function(d) {
+            tabStack = tabStack.filter(function(id) { return id !== d.id; });
+            if (tabIndex >= tabStack.length) tabIndex = tabStack.length - 1;
+        });
+
+        document.addEventListener('keydown', function(e) {
+            // Alt+Tab: cycle windows
+            if (e.altKey && e.key === 'Tab') {
+                e.preventDefault();
+                if (!tabHeld) { tabIndex = -1; tabHeld = true; }
+                if (tabStack.length === 0) return;
+                tabIndex = (tabIndex + 1) % tabStack.length;
+                if (window.WM) WM.focus(tabStack[tabIndex]);
+                if (window.WM) WM.restore(tabStack[tabIndex]);
+                return;
+            }
+            // Meta / Win key: toggle start menu
+            if (e.key === 'Meta' || e.key === 'OS') {
+                e.preventDefault();
+                if (self.subsystems['startmenu']) {
+                    self.subsystems['startmenu'].toggle();
+                }
+                return;
+            }
+            // Alt+F4: close active window
+            if (e.altKey && e.key === 'F4') {
+                e.preventDefault();
+                if (self.activeWindowId && window.WM) {
+                    WM.close(self.activeWindowId);
+                }
+                return;
+            }
+            // Meta+D: toggle show desktop
+            if ((e.metaKey || e.ctrlKey) && e.key === 'd') {
+                e.preventDefault();
+                var tb = self.subsystems['taskbar'];
+                if (tb && tb.showDesktop) {
+                    var allMin = Object.keys(self.windows).every(function(id) {
+                        return self.windows[id].minimized;
+                    });
+                    if (allMin) { tb.restoreAll(); } else { tb.showDesktop(); }
+                }
+                return;
+            }
+        });
+
+        document.addEventListener('keyup', function(e) {
+            if (!e.altKey) { tabHeld = false; tabIndex = -1; }
+        });
+    };
+
+
+    // Generate unique window ID
+    self.nextId = function() {
+        return 'win-' + (self.nextWindowId++);
+    };
+
+    // Bring window to front
+    self.bringToFront = function(winId) {
+        self.activeWindowId = winId;
+    };
+
+    // Clamp a value between min and max (inclusive)
+    self.clamp = function(value, min, max) {
+        if (value < min) return min;
+        if (value > max) return max;
+        return value;
+    };
+
+    // Unified drag overlay — prevents iframes from stealing mouse events during drag/resize.
+    // opts: {cursor: 'grabbing'|'move', zIndex: 99999}
+    self.showDragOverlay = function(opts) {
+        // Don't create duplicate
+        var existing = document.getElementById('__desktop-drag-overlay');
+        if (existing) return existing;
+
+        opts = opts || {};
+        var overlay = document.createElement('div');
+        overlay.id = '__desktop-drag-overlay';
+        overlay.style.cssText =
+            'position:fixed;inset:0;' +
+            'z-index:' + (opts.zIndex || 99999) + ';' +
+            'cursor:' + (opts.cursor || 'grabbing') + ';';
+        document.body.appendChild(overlay);
+
+        // Disable pointer events on iframes so they don't steal mouse events
+        var iframes = document.querySelectorAll('iframe');
+        for (var i = 0; i < iframes.length; i++) {
+            iframes[i].style.pointerEvents = 'none';
+        }
+        return overlay;
+    };
+
+    self.hideDragOverlay = function() {
+        var overlay = document.getElementById('__desktop-drag-overlay');
+        if (overlay) {
+            overlay.remove();
+        }
+
+        // Restore pointer events on iframes
+        var iframes = document.querySelectorAll('iframe');
+        for (var i = 0; i < iframes.length; i++) {
+            iframes[i].style.pointerEvents = '';
+        }
+    };
+
+    return self;
+})();

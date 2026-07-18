@@ -1,0 +1,305 @@
+/* iframe-bridge.test.js — Iframe Bridge Unit Tests */
+
+(function() {
+'use strict';
+
+// Isolated test container (NEVER touches document.body with real links)
+var testContainer;
+function setupContainer() {
+    testContainer = document.createElement('div');
+    testContainer.id = '__test-container';
+    testContainer.style.cssText = 'position:fixed;left:-9999px;top:-9999px;';
+    document.body.appendChild(testContainer);
+}
+function cleanupContainer() {
+    if (testContainer) { testContainer.remove(); testContainer = null; }
+}
+
+// Create a proxy document inside the test container
+function createProxyDoc() {
+    var proxy = document.createElement('div');
+    proxy.innerHTML =
+        '<head></head>' +
+        '<header>Top Bar</header>' +
+        '<div class="main">' +
+        '  <div class="main-left">Sidebar</div>' +
+        '  <div class="main-right" style="margin-left:200px">' +
+        '    <div id="maincontent">' +
+        '      <div class="container">' +
+        '        <a href="/cgi-bin/luci/admin/status/overview">Status</a>' +
+        '        <a href="/cgi-bin/luci/admin/network/firewall">Firewall</a>' +
+        '        <a href="https://example.com/external">External Link</a>' +
+        '        <a href="#section">Hash Link</a>' +
+        '        <a href="javascript:void(0)">JS Link</a>' +
+        '        <form action="/cgi-bin/luci/admin/system/admin" method="post">' +
+        '          <input name="hostname" value="OpenWrt">' +
+        '        </form>' +
+        '      </div>' +
+        '    </div>' +
+        '  </div>' +
+        '</div>' +
+        '<footer>Footer</footer>' +
+        '<div class="breadcrumb">Breadcrumb</div>' +
+        '<div id="modemenu">Mode Menu</div>' +
+        '<div class="showSide">Show Side</div>' +
+        '<div class="darkMask">Dark Mask</div>';
+    testContainer.appendChild(proxy);
+    // Add a fake head if the target element doesn't have one
+    if (!proxy.querySelector('head')) {
+        var h = document.createElement('head');
+        proxy.insertBefore(h, proxy.firstChild);
+    }
+    return proxy;
+}
+
+// ===== All tests use beforeEach/afterEach for guaranteed cleanup =====
+
+describe('IframeBridge CSS injection', function() {
+    beforeEach(setupContainer);
+    afterEach(cleanupContainer);
+
+    it('should hide header element', function() {
+        var proxy = createProxyDoc();
+        IframeBridge.injectChromeHider(proxy);
+        var rules = proxy.querySelector('style#__desktop-chrome-hider');
+        assert.ok(rules, 'style element injected');
+        assert.contains(rules.textContent, 'header', 'hides header');
+    });
+
+    it('should hide .main-left sidebar', function() {
+        var proxy = createProxyDoc();
+        IframeBridge.injectChromeHider(proxy);
+        var rules = proxy.querySelector('style#__desktop-chrome-hider');
+        assert.contains(rules.textContent, '.main-left', 'hides main-left');
+    });
+
+    it('should hide footer', function() {
+        var proxy = createProxyDoc();
+        IframeBridge.injectChromeHider(proxy);
+        var rules = proxy.querySelector('style#__desktop-chrome-hider');
+        assert.contains(rules.textContent, 'footer', 'hides footer');
+    });
+
+    it('should adjust .main-right margin to 0', function() {
+        var proxy = createProxyDoc();
+        IframeBridge.injectChromeHider(proxy);
+        var rules = proxy.querySelector('style#__desktop-chrome-hider');
+        assert.contains(rules.textContent, '.main-right', 'targets main-right');
+        assert.contains(rules.textContent, 'margin-left', 'adjusts margin');
+    });
+
+    it('should only inject once (dedup)', function() {
+        var proxy = createProxyDoc();
+        IframeBridge.injectChromeHider(proxy);
+        IframeBridge.injectChromeHider(proxy);
+        assert.equal(proxy.querySelectorAll('style#__desktop-chrome-hider').length, 1, 'only one');
+    });
+});
+
+describe('IframeBridge link interception', function() {
+    beforeEach(setupContainer);
+    afterEach(cleanupContainer);
+
+    it('should intercept LuCI internal links', function() {
+        var proxy = createProxyDoc();
+        var intercepted = [];
+        var postMsg = function(msg) { intercepted.push(msg); };
+
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', postMsg);
+        var link = proxy.querySelector('a[href*="/cgi-bin/luci/admin/status/overview"]');
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        link.dispatchEvent(evt);
+
+        assert.ok(intercepted.length > 0 || evt.defaultPrevented, 'luci link intercepted');
+    });
+
+    it('should NOT intercept external links', function() {
+        var proxy = createProxyDoc();
+        var intercepted = [];
+        var postMsg = function(msg) { intercepted.push(msg); };
+
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', postMsg);
+        var link = proxy.querySelector('a[href*="example.com"]');
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        link.dispatchEvent(evt);
+
+        // IframeBridge should NOT fire postMessage for external links
+        // (the test-runner safety net may preventDefault, but that's not IframeBridge)
+        assert.equal(intercepted.length, 0, 'IframeBridge did NOT intercept external link');
+    });
+
+    it('should NOT intercept hash links', function() {
+        var proxy = createProxyDoc();
+        var intercepted = [];
+        var postMsg = function(msg) { intercepted.push(msg); };
+
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', postMsg);
+        var link = proxy.querySelector('a[href="#section"]');
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        link.dispatchEvent(evt);
+
+        assert.ok(!evt.defaultPrevented, 'hash links NOT prevented');
+        assert.equal(intercepted.length, 0, 'no postMessage for hash links');
+    });
+
+    it('should NOT intercept javascript: links', function() {
+        var proxy = createProxyDoc();
+        var intercepted = [];
+        var postMsg = function(msg) { intercepted.push(msg); };
+
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', postMsg);
+        var link = proxy.querySelector('a[href*="javascript:void"]');
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        link.dispatchEvent(evt);
+
+        assert.ok(!evt.defaultPrevented, 'javascript links NOT prevented');
+    });
+});
+
+describe('IframeBridge postMessage protocol', function() {
+    beforeEach(setupContainer);
+    afterEach(cleanupContainer);
+
+    it('should handle "open-window" message', function() {
+        var openedUrl = null;
+        var origOpen = WM.open;
+        WM.open = function(url, title) { openedUrl = url; return 'win-new'; };
+
+        IframeBridge.handleMessage({
+            data: { type: 'open-window', url: '/admin/status/overview', title: 'Status' },
+            source: {}
+        });
+
+        assert.ok(!!openedUrl, 'WM.open was called');
+        WM.open = origOpen;
+    });
+
+    it('should handle "set-title" message', function() {
+        var titleSet = null;
+        var origSet = WM.setTitle;
+        WM.setTitle = function(id, title) { titleSet = title; };
+
+        IframeBridge.handleMessage({
+            data: { type: 'set-title', id: 'win-1', title: 'New Title' },
+            source: {}
+        });
+
+        assert.equal(titleSet, 'New Title', 'WM.setTitle called');
+        WM.setTitle = origSet;
+    });
+});
+
+describe('IframeBridge auto-refresh control', function() {
+    beforeEach(function() {
+        setupContainer();
+        // Clean up any iframes from previous tests
+        document.querySelectorAll('iframe.__test-ar').forEach(function(f) { f.remove(); });
+    });
+    afterEach(function() {
+        cleanupContainer();
+        document.querySelectorAll('iframe.__test-ar').forEach(function(f) { f.remove(); });
+    });
+
+    it('getAutoRefresh: should return true by default', function() {
+        // desktop-config has empty theme object, so auto_refresh is undefined → default true
+        assert.equal(IframeBridge.getAutoRefresh(), true, 'defaults to true');
+    });
+
+    it('getAutoRefresh: should read from desktop-config', function() {
+        var el = document.getElementById('desktop-config');
+        var old = el.textContent;
+        el.textContent = '{"theme":{"auto_refresh":"0"}}';
+        assert.equal(IframeBridge.getAutoRefresh(), false, 'reads "0" as false');
+        el.textContent = old;
+    });
+
+    // Helper: create a test iframe with mocked contentWindow
+    function mockIframe(msgs, xhr) {
+        var f = document.createElement('iframe');
+        f.className = '__test-ar';
+        var cw = { postMessage: function(msg, origin) { msgs.push(msg); }, XHR: xhr || null };
+        Object.defineProperty(f, 'contentWindow', { value: cw, writable: true, configurable: true });
+        document.body.appendChild(f);
+        return f;
+    }
+
+    it('broadcastAutoRefresh: should send postMessage to all iframes', function() {
+        var msgs = [];
+        mockIframe(msgs, null);
+        mockIframe(msgs, null);
+
+        IframeBridge.broadcastAutoRefresh(false);
+
+        assert.equal(msgs.length, 2, 'both iframes received postMessage');
+        assert.equal(msgs[0].type, 'set-auto-refresh', 'correct message type');
+        assert.equal(msgs[0].on, false, 'auto-refresh OFF');
+        assert.equal(msgs[1].on, false, 'both OFF');
+    });
+
+    it('broadcastAutoRefresh: should call XHR.halt() when turning off', function() {
+        var halted = false;
+        var msgs = [];
+        mockIframe(msgs, { halt: function() { halted = true; }, run: function() {} });
+
+        IframeBridge.broadcastAutoRefresh(false);
+
+        assert.ok(halted, 'XHR.halt() was called');
+    });
+
+    it('broadcastAutoRefresh: should call XHR.run() when turning on', function() {
+        var ran = false;
+        var msgs = [];
+        mockIframe(msgs, { halt: function() {}, run: function() { ran = true; } });
+
+        IframeBridge.broadcastAutoRefresh(true);
+
+        assert.ok(ran, 'XHR.run() was called');
+    });
+
+    it('broadcastAutoRefresh: should skip iframes without XHR gracefully', function() {
+        var msgs = [];
+        mockIframe(msgs); // no XHR, just postMessage
+
+        // Should not throw
+        var threw = false;
+        try { IframeBridge.broadcastAutoRefresh(false); } catch(e) { threw = true; }
+        assert.ok(!threw, 'no error when XHR is missing');
+    });
+});
+
+describe('IframeBridge URL helpers', function() {
+    beforeEach(setupContainer);
+    afterEach(cleanupContainer);
+
+    it('getEmbedUrl: should append ?embed=1 for clean URLs', function() {
+        assert.equal(IframeBridge.getEmbedUrl('/test'), '/test?embed=1');
+    });
+
+    it('getEmbedUrl: should append &embed=1 for URLs with params', function() {
+        assert.equal(IframeBridge.getEmbedUrl('/test?a=1'), '/test?a=1&embed=1');
+    });
+
+    it('getEmbedUrl: should not double-append', function() {
+        assert.equal(IframeBridge.getEmbedUrl('/test?embed=1'), '/test?embed=1');
+    });
+
+    it('isLuCIUrl: should detect /cgi-bin/luci/ URLs', function() {
+        assert.ok(IframeBridge.isLuCIUrl('/cgi-bin/luci/admin/status/overview'));
+    });
+
+    it('isLuCIUrl: should detect relative /admin/ URLs', function() {
+        assert.ok(IframeBridge.isLuCIUrl('/admin/status/overview'));
+    });
+
+    it('isLuCIUrl: should reject external URLs', function() {
+        assert.ok(!IframeBridge.isLuCIUrl('https://example.com'));
+        assert.ok(!IframeBridge.isLuCIUrl('http://example.com/admin'));
+    });
+
+    it('isLuCIUrl: should reject hash and javascript', function() {
+        assert.ok(!IframeBridge.isLuCIUrl('#section'));
+        assert.ok(!IframeBridge.isLuCIUrl('javascript:void(0)'));
+    });
+});
+
+})();

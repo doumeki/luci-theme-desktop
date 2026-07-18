@@ -1,0 +1,130 @@
+/* Desktop Theme - Start Menu CSS
+ *
+ * Two-panel start menu: categories left, sub-items right.
+ * Search at top. Appears above the taskbar.
+ */
+
+#start-menu {
+    position: fixed;
+    bottom: calc(var(--taskbar-height) + 4px);
+    left: 8px;
+    width: var(--startmenu-width);
+    height: var(--startmenu-height);
+    background: var(--startmenu-bg);
+    backdrop-filter: var(--startmenu-blur);
+    -webkit-backdrop-filter: var(--startmenu-blur);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: menu-in 0.15s ease-out;
+}
+@keyframes menu-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Search */
+.menu-search {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.menu-search input {
+    width: 100%;
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--startmenu-fg);
+    font-size: 13px;
+    outline: none;
+}
+.menu-search input::placeholder { color: rgba(255, 255, 255, 0.3); }
+.menu-search input:focus {
+    border-color: rgba(74, 144, 217, 0.5);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* Panels */
+.menu-panels { display: flex; flex: 1; overflow: hidden; min-height: 0; }
+
+/* Left: categories */
+.menu-categories {
+    width: 160px; overflow-y: auto; padding: 4px 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.05); flex-shrink: 0;
+}
+.menu-category-item {
+    padding: 8px 14px; font-size: var(--menu-font-size, 13px); color: var(--startmenu-fg);
+    cursor: pointer; border-radius: 4px; margin: 1px 4px;
+    transition: background 0.1s;
+}
+.menu-category-item:hover { background: var(--startmenu-hover-bg); }
+.menu-category-item.active { background: var(--startmenu-sel, var(--accent-color, rgba(74, 144, 217, 0.2))); color: #fff; }
+
+/* Right: sub-items */
+.menu-items { flex: 1; overflow-y: auto; padding: 4px 0; }
+.menu-item {
+    padding: 8px 16px; font-size: var(--menu-font-size, 13px); color: var(--startmenu-fg);
+    cursor: pointer; border-radius: 4px; margin: 1px 4px;
+    transition: background 0.1s;
+}
+.menu-item:hover { background: var(--startmenu-hover-bg); }
+.menu-item-tab { padding-left: 32px; font-size: 12px; opacity: 0.8; }
+.tab-indent { color: rgba(255, 255, 255, 0.3); margin-right: 4px; }
+.menu-empty { padding: 40px; text-align: center; color: rgba(255, 255, 255, 0.4); }
+
+.menu-theme-select {
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    flex-shrink: 0;
+}
+.menu-theme-label {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.4);
+    white-space: nowrap;
+}
+.menu-theme-picker {
+    flex: 1;
+    padding: 3px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #ccc;
+    font-size: 11px;
+    outline: none;
+    cursor: pointer;
+}
+.menu-theme-picker:focus {
+    border-color: rgba(74, 144, 217, 0.4);
+}
+.menu-theme-help {
+    width: 16px; height: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
+    font-size: 10px; color: rgba(255,255,255,0.5); cursor: help;
+    flex-shrink: 0; line-height: 1;
+}
+.menu-theme-help:hover {
+    background: rgba(255,255,255,0.1); color: #fff;
+}
+
+.menu-footer {
+    padding: 6px 12px;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.3);
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    flex-shrink: 0;
+}
+.menu-footer-ver { }
+.menu-logout-btn {
+    padding: 3px 12px; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 4px; background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.5); font-size: 11px; cursor: pointer;
+}
+.menu-logout-btn:hover { background: rgba(231,76,60,0.3); color: #e74c3c; border-color: #e74c3c; }

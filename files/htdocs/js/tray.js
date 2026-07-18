@@ -1,0 +1,226 @@
+/* Desktop Theme — Tray & Notification Manager
+ *
+ * Extensible system tray (taskbar-tray area).
+ * Third-party modules: call TrayManager.register({...}) then TrayManager.enable(id).
+ *
+ * API:
+ *   TrayManager.register(def)   — def: {id, icon, tooltip?, onClick?, order?}
+ *   TrayManager.enable(id)      — show item in tray
+ *   TrayManager.disable(id)     — remove from tray
+ *   TrayManager.setIcon(id, v)  — change icon text
+ *   TrayManager.setTooltip(id,v)— change tooltip
+ *   TrayManager.hide/show(id)   — toggle visibility
+ *   TrayManager.notify(msg,opts)— show toast notification
+ *   TrayManager.bindShortcut(k,fn) — register keyboard shortcut
+ *   TrayManager.unbindShortcut(id) — remove shortcut
+ */
+(function() {
+    'use strict';
+
+    var DESKTOP = window.LuCIDesktop;
+
+    // Order sort: lower order = closer to clock (right side)
+    function _insertSorted(trayEl, el, order) {
+        var items = trayEl.querySelectorAll('.tray-item');
+        for (var i = 0; i < items.length; i++) {
+            var o = parseInt(items[i].getAttribute('data-order')) || 100;
+            if (order < o) {
+                trayEl.insertBefore(el, items[i]);
+                return;
+            }
+        }
+        trayEl.appendChild(el);
+    }
+
+    var TrayManager = {
+        registry: {}, // id → {id, icon, tooltip, onClick, order}
+        items: {},    // id → {id, el}
+        _shortcuts: {},
+        _shortcutNextId: 0,
+
+        // ===== Tray Items =====
+
+        register: function(def) {
+            if (!def.id) throw new Error('Tray item requires an id');
+            if (this.registry[def.id]) throw new Error('Tray item "' + def.id + '" already registered');
+
+            this.registry[def.id] = {
+                id: def.id,
+                icon: def.icon || '?',
+                tooltip: def.tooltip || '',
+                onClick: def.onClick || null,
+                order: def.order || 100
+            };
+        },
+
+        enable: function(id) {
+            var def = this.registry[id];
+            if (!def) throw new Error('Tray item "' + id + '" not registered');
+            if (this.items[id]) return; // already enabled — no-op instead of throw (tolerance for restore)
+
+            var trayEl = document.getElementById('taskbar-tray');
+            if (!trayEl) return;
+
+            var el = document.createElement('span');
+            el.className = 'tray-item';
+            el.setAttribute('data-tray-id', id);
+            el.setAttribute('data-order', def.order);
+            if (def.tooltip) el.setAttribute('title', def.tooltip);
+
+            var iconEl = document.createElement('span');
+            iconEl.className = 'tray-item-icon';
+            iconEl.textContent = def.icon;
+            el.appendChild(iconEl);
+
+            if (def.onClick) {
+                el.style.cursor = 'pointer';
+                el.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    def.onClick();
+                });
+            }
+
+            _insertSorted(trayEl, el, def.order);
+            this.items[id] = {id: id, el: el};
+
+            DESKTOP.emit('tray-item-added', {id: id});
+        },
+
+        disable: function(id) {
+            var item = this.items[id];
+            if (!item) return;
+            if (item.el && item.el.parentNode) {
+                item.el.parentNode.removeChild(item.el);
+            }
+            delete this.items[id];
+
+            DESKTOP.emit('tray-item-removed', {id: id});
+        },
+
+        hide: function(id) {
+            var item = this.items[id];
+            if (item && item.el) item.el.style.display = 'none';
+        },
+
+        show: function(id) {
+            var item = this.items[id];
+            if (item && item.el) item.el.style.display = '';
+        },
+
+        setIcon: function(id, icon) {
+            var item = this.items[id];
+            if (!item) return;
+            var iconEl = item.el.querySelector('.tray-item-icon');
+            if (iconEl) iconEl.textContent = icon;
+            this.registry[id] && (this.registry[id].icon = icon);
+        },
+
+        setTooltip: function(id, tooltip) {
+            var item = this.items[id];
+            if (item && item.el) item.el.setAttribute('title', tooltip);
+            this.registry[id] && (this.registry[id].tooltip = tooltip);
+        },
+
+        // ===== Notifications (Toast) =====
+
+        notify: function(message, opts) {
+            opts = opts || {};
+            var type = opts.type || 'info';     // info | warn | error
+            var duration = opts.duration || 4000;
+            var action = opts.action || null;   // {label, onClick}
+
+            var toast = document.createElement('div');
+            toast.className = 'desktop-toast toast-' + type;
+            toast.innerHTML =
+                '<span class="toast-msg">' + escapeHTML(message) + '</span>' +
+                (action ? '<button class="toast-action">' + escapeHTML(action.label) + '</button>' : '') +
+                '<button class="toast-close">✕</button>';
+
+            document.body.appendChild(toast);
+
+            // Animate in
+            requestAnimationFrame(function() {
+                toast.classList.add('toast-visible');
+            });
+
+            // Close button
+            toast.querySelector('.toast-close').addEventListener('click', function() {
+                _dismissToast(toast);
+            });
+
+            // Action button
+            if (action) {
+                toast.querySelector('.toast-action').addEventListener('click', function() {
+                    action.onClick();
+                    _dismissToast(toast);
+                });
+            }
+
+            // Auto-dismiss
+            var timer = setTimeout(function() { _dismissToast(toast); }, duration);
+
+            toast._dismissTimer = timer;
+
+            DESKTOP.emit('notification-shown', {message: message, type: type});
+        },
+
+        // ===== Keyboard Shortcuts =====
+
+        bindShortcut: function(keyCombo, fn) {
+            var id = 'shortcut-' + (++this._shortcutNextId);
+            this._shortcuts[id] = {combo: keyCombo.toLowerCase(), fn: fn};
+            return id;
+        },
+
+        unbindShortcut: function(id) {
+            delete this._shortcuts[id];
+        },
+
+        _handleKeydown: function(e) {
+            // Build combo string from event
+            var parts = [];
+            if (e.altKey) parts.push('alt');
+            if (e.ctrlKey) parts.push('ctrl');
+            if (e.metaKey) parts.push('meta');
+            if (e.shiftKey) parts.push('shift');
+            parts.push(e.key.toLowerCase());
+            var combo = parts.join('+');
+
+            var self = TrayManager;
+            var keys = Object.keys(self._shortcuts);
+            for (var i = 0; i < keys.length; i++) {
+                var s = self._shortcuts[keys[i]];
+                if (s.combo === combo) {
+                    e.preventDefault();
+                    s.fn();
+                    return;
+                }
+            }
+        }
+    };
+
+    // ===== Internal Helpers =====
+
+    function _dismissToast(toast) {
+        if (toast._dismissed) return;
+        toast._dismissed = true;
+        clearTimeout(toast._dismissTimer);
+        toast.classList.remove('toast-visible');
+        toast.classList.add('toast-hiding');
+        setTimeout(function() {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 300);
+    }
+
+    function escapeHTML(str) {
+        var div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    // ===== Init =====
+    document.addEventListener('keydown', TrayManager._handleKeydown);
+
+    DESKTOP.register('tray', TrayManager);
+    window.TrayManager = TrayManager;
+})();

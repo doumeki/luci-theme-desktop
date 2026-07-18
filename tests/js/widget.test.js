@@ -1,0 +1,246 @@
+/* widget.test.js — Widget Manager Unit Tests */
+
+(function() {
+'use strict';
+
+function setupWidgetDOM() {
+    var layer = document.getElementById('widget-layer');
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'widget-layer';
+        document.body.appendChild(layer);
+    }
+    layer.innerHTML = '';
+
+    // Reset manager state (re-init)
+    if (WidgetManager) {
+        WidgetManager.registry = {};
+        WidgetManager.instances = {};
+    }
+}
+
+describe('WidgetManager.register(def)', function() {
+    beforeEach(setupWidgetDOM);
+
+    it('should register a widget definition', function() {
+        WidgetManager.register({
+            id: 'test-widget',
+            name: 'Test Widget',
+            render: function(el) { el.textContent = 'hello'; }
+        });
+        assert.ok(WidgetManager.registry['test-widget'], 'registered');
+        assert.equal(WidgetManager.registry['test-widget'].name, 'Test Widget');
+    });
+
+    it('should reject duplicate id', function() {
+        WidgetManager.register({id: 'dup', name: 'A', render: function(el){}});
+        var threw = false;
+        try { WidgetManager.register({id: 'dup', name: 'B', render: function(el){}}); } catch(e) { threw = true; }
+        assert.ok(threw, 'should throw on duplicate id');
+    });
+
+    it('should reject definition without id', function() {
+        var threw = false;
+        try { WidgetManager.register({name: 'No ID'}); } catch(e) { threw = true; }
+        assert.ok(threw, 'should throw on missing id');
+    });
+
+    it('should reject definition without render', function() {
+        var threw = false;
+        try { WidgetManager.register({id: 'no-render', name: 'X'}); } catch(e) { threw = true; }
+        assert.ok(threw, 'should throw on missing render');
+    });
+});
+
+describe('WidgetManager.enable(id)', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+        WidgetManager.register({
+            id: 'en-test',
+            name: 'Enable Test',
+            defaults: { x: 10, y: 20, opacity: 0.5, clickThrough: true },
+            render: function(el) { el.textContent = 'enabled'; }
+        });
+    });
+
+    it('should create a widget instance in the layer', function() {
+        WidgetManager.enable('en-test');
+        var inst = WidgetManager.instances['en-test'];
+        assert.ok(inst, 'instance exists');
+        assert.ok(inst.el, 'has DOM element');
+        assert.equal(inst.el.textContent, 'enabled', 'render was called');
+    });
+
+    it('should position widget at default coordinates', function() {
+        WidgetManager.enable('en-test');
+        var el = WidgetManager.instances['en-test'].el;
+        assert.equal(el.style.left, '10px', 'left from defaults');
+        assert.equal(el.style.top, '20px', 'top from defaults');
+    });
+
+    it('should apply default opacity', function() {
+        WidgetManager.enable('en-test');
+        var el = WidgetManager.instances['en-test'].el;
+        assert.equal(el.style.opacity, '0.5', 'opacity set');
+    });
+
+    it('should apply click-through when enabled', function() {
+        WidgetManager.enable('en-test');
+        var el = WidgetManager.instances['en-test'].el;
+        assert.equal(el.style.pointerEvents, 'none', 'pointer-events: none');
+    });
+
+    it('should throw for unregistered widget', function() {
+        var threw = false;
+        try { WidgetManager.enable('nope'); } catch(e) { threw = true; }
+        assert.ok(threw, 'should throw for unknown widget');
+    });
+
+    it('should throw if already enabled', function() {
+        WidgetManager.enable('en-test');
+        var threw = false;
+        try { WidgetManager.enable('en-test'); } catch(e) { threw = true; }
+        assert.ok(threw, 'should throw on double enable');
+    });
+});
+
+describe('WidgetManager.disable(id)', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+        WidgetManager.register({
+            id: 'dis-test',
+            name: 'Disable Test',
+            render: function(el) { el.textContent = 'x'; },
+            destroy: function() { this._destroyed = true; }
+        });
+        WidgetManager.enable('dis-test');
+    });
+
+    it('should remove widget from DOM', function() {
+        var el = WidgetManager.instances['dis-test'].el;
+        assert.ok(el.parentNode, 'in DOM before disable');
+        WidgetManager.disable('dis-test');
+        assert.isNull(el.parentNode, 'removed from DOM');
+    });
+
+    it('should remove from instances', function() {
+        WidgetManager.disable('dis-test');
+        assert.ok(!WidgetManager.instances['dis-test'], 'removed from instances');
+    });
+
+    it('should call destroy hook if defined', function() {
+        var def = WidgetManager.registry['dis-test'];
+        WidgetManager.disable('dis-test');
+        assert.ok(def._destroyed, 'destroy was called');
+    });
+
+    it('should do nothing for unknown id', function() {
+        var threw = false;
+        try { WidgetManager.disable('nope'); } catch(e) { threw = true; }
+        assert.ok(!threw, 'should not throw');
+    });
+});
+
+describe('WidgetManager.setOpacity(id, value)', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+        WidgetManager.register({
+            id: 'op-test',
+            name: 'Opacity Test',
+            render: function(el) {}
+        });
+        WidgetManager.enable('op-test');
+    });
+
+    it('should clamp to 0.1-1.0 range', function() {
+        WidgetManager.setOpacity('op-test', -5);
+        assert.equal(WidgetManager.instances['op-test'].opacity, 0.1, 'clamped to 0.1');
+        WidgetManager.setOpacity('op-test', 999);
+        assert.equal(WidgetManager.instances['op-test'].opacity, 1.0, 'clamped to 1.0');
+    });
+
+    it('should update element style', function() {
+        WidgetManager.setOpacity('op-test', 0.3);
+        var el = WidgetManager.instances['op-test'].el;
+        assert.equal(el.style.opacity, '0.3', 'opacity updated');
+    });
+});
+
+describe('WidgetManager.setClickThrough(id, bool)', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+        WidgetManager.register({id:'ct-test', name:'CT', render:function(el){}});
+        WidgetManager.enable('ct-test');
+    });
+
+    it('should set pointer-events:none when true', function() {
+        WidgetManager.setClickThrough('ct-test', true);
+        assert.equal(WidgetManager.instances['ct-test'].clickThrough, true);
+        assert.equal(WidgetManager.instances['ct-test'].el.style.pointerEvents, 'none');
+    });
+
+    it('should set pointer-events:auto when false', function() {
+        WidgetManager.setClickThrough('ct-test', false);
+        assert.equal(WidgetManager.instances['ct-test'].clickThrough, false);
+        assert.equal(WidgetManager.instances['ct-test'].el.style.pointerEvents, 'auto');
+    });
+});
+
+describe('Widget config persistence', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+        WidgetManager.register({
+            id: 'persist-test',
+            name: 'Persistence Test',
+            defaults: { x: 5, y: 10, opacity: 0.8, clickThrough: false },
+            render: function(el) {}
+        });
+    });
+
+    it('should save config to desktop-config', function() {
+        WidgetManager.enable('persist-test');
+        WidgetManager.saveConfig();
+
+        // Config is saved to desktop-config element
+        var cfgEl = document.getElementById('desktop-config');
+        var cfg = JSON.parse(cfgEl.textContent);
+        assert.ok(cfg.widgets, 'widgets config exists');
+        assert.equal(cfg.widgets.instances.length, 1, 'one instance saved');
+        assert.equal(cfg.widgets.instances[0].id, 'persist-test');
+    });
+
+    it('should restore config from desktop-config on reload', function() {
+        WidgetManager.enable('persist-test');
+        WidgetManager.setOpacity('persist-test', 0.3);
+        WidgetManager.saveConfig();
+
+        // Reset and reload (simulating page refresh)
+        WidgetManager.instances = {};
+        document.getElementById('widget-layer').innerHTML = '';
+        WidgetManager.loadConfig();
+
+        assert.ok(WidgetManager.instances['persist-test'], 'instance restored');
+        assert.equal(WidgetManager.instances['persist-test'].opacity, 0.3, 'opacity restored');
+    });
+});
+
+describe('Widget drag to reposition', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+        WidgetManager.register({
+            id: 'drag-test',
+            name: 'Drag Test',
+            render: function(el) { el.textContent = 'drag me'; }
+        });
+        WidgetManager.enable('drag-test');
+    });
+
+    it('should update position when moved', function() {
+        WidgetManager.setPosition('drag-test', 200, 300);
+        var el = WidgetManager.instances['drag-test'].el;
+        assert.equal(el.style.left, '200px', 'left updated');
+        assert.equal(el.style.top, '300px', 'top updated');
+    });
+});
+
+})();

@@ -1,0 +1,241 @@
+/* Theme Config — central field definitions
+ *
+ * Each field defines: id, label, type, default, css?, rgba?
+ * Read/write/merge/apply are all type-aware, no scattered if/else.
+ */
+
+(function() {
+    'use strict';
+
+    // ===== Field Definitions =====
+    var FIELDS = [
+        // Titlebar
+        {id:'titlebar_color', label:'Titlebar (active)', type:'color', def:'#1a1a2e', css:'--win-titlebar-bg;--win-titlebar-active-bg;--accent-color'},
+        {id:'titlebar_inactive_color', label:'Titlebar (inactive)', type:'color', def:'#444466', css:'--win-titlebar-inactive-bg'},
+        {id:'titlebar_opacity', label:'', type:'range', min:'0.2', max:'1', step:'0.05', def:'1'},
+        // Taskbar
+        {id:'taskbar_color', label:'Taskbar', type:'color', def:'#0d111c', css:'--taskbar-bg', rgba:['0.94', [13,13,28]]},
+        {id:'taskbar_opacity', label:'', type:'range', min:'0.1', max:'1', step:'0.05', def:'0.94'},
+        {id:'taskbar_btn_color', label:'Taskbar Btn (active)', type:'color', def:'#4a90d9', css:'--accent-btn', rgba:['0.35', [74,144,217]]},
+        // Start menu
+        {id:'startmenu_color', label:'Start Menu', type:'color', def:'#16162a', css:'--startmenu-bg', rgba:['0.97', [22,22,42]]},
+        {id:'startmenu_opacity', label:'', type:'range', min:'0.1', max:'1', step:'0.05', def:'0.97'},
+        {id:'startmenu_sel_color', label:'Menu Selected', type:'color', def:'#4a90d9', css:'--startmenu-sel'},
+        // App content (iframe-internal theme, overrides cascade.css)
+        {id:'app_dark_mode', label:'Dark Mode', type:'checkbox', def:true},
+        {id:'app_primary_color', label:'App Primary', type:'color', def:'#286d31', css:'--primary'},
+        {id:'app_primary_color_dark', label:'App Primary (dark)', type:'color', def:'#197025'},
+        // Login page wallpaper
+        {id:'desktop_wallpaper', label:'Desktop Wallpaper', type:'select', def:'gradient', opts:[
+            {v:'gradient',  l:'Gradient'},
+            {v:'builtin',   l:'Built-in'},
+            {v:'bing',      l:'Bing Daily'},
+            {v:'picsum',    l:'Picsum Photos'}
+        ]},
+        {id:'login_wallpaper', label:'Login Wallpaper', type:'select', def:'gradient', opts:[
+            {v:'gradient',  l:'Gradient'},
+            {v:'builtin',   l:'Built-in'},
+            {v:'bing',      l:'Bing Daily'},
+            {v:'picsum',    l:'Picsum Photos'}
+        ]},
+        // Fonts
+        {id:'icon_font_size', label:'Desktop Font Size', type:'range', min:'9', max:'24', step:'1', def:'11', css:'--icon-font-size', unit:'px'},
+        {id:'icon_font_color', label:'Desktop Font Color', type:'color', def:'#ffffff', css:'--icon-font-color'},
+        {id:'icon_font_shadow', label:'Font Shadow', type:'checkbox', def:true, css:'--icon-font-shadow', transform: function(v) { return (v === '1' || v === true) ? '0 1px 3px rgba(0,0,0,0.6)' : 'none'; }},
+        {id:'menu_font_size', label:'Menu Font Size', type:'range', min:'10', max:'24', step:'1', def:'13', css:'--menu-font-size', unit:'px'},
+        {id:'menu_font_color', label:'Menu Font Color', type:'color', def:'#e0e0e0', css:'--startmenu-fg'},
+        {id:'content_zoom', label:'Content Zoom', type:'range', min:'80', max:'150', step:'5', def:'100', css:'--content-zoom', unit:'%', transform: function(v) { return (parseInt(v) / 100); }},
+        // Desktop background
+        {id:'desktop_color1', label:'Bg Base', type:'color', def:'#0d1117'},
+        {id:'desktop_color2', label:'Bg Glow', type:'color', def:'#1a3a5c'},
+        // Gradient position / spread / angle
+        {id:'bg_glow_x', label:'Glow X', type:'range', min:'5', max:'95', step:'1', def:'30', unit:'%'},
+        {id:'bg_glow_y', label:'Glow Y', type:'range', min:'5', max:'95', step:'1', def:'20', unit:'%'},
+        {id:'bg_spread', label:'Spread', type:'range', min:'30', max:'90', step:'1', def:'60', unit:'%'},
+        {id:'bg_angle',  label:'Angle', type:'range', min:'0', max:'359', step:'1', def:'135', unit:'deg'},
+        // Misc
+        {id:'menu_hover_mode', label:'Menu Hover', type:'checkbox', def:true},
+        {id:'auto_refresh', label:'Auto Refresh', type:'checkbox', def:true}
+    ];
+
+    // Layout groups for the settings panel
+    var LAYOUT = {
+        main: ['titlebar_color','titlebar_inactive_color','titlebar_opacity',
+               'taskbar_color','taskbar_opacity','taskbar_btn_color',
+               'startmenu_color','startmenu_opacity','startmenu_sel_color'],
+        theme: ['app_dark_mode','app_primary_color','app_primary_color_dark','login_wallpaper'],
+        fonts: [
+            {label:'Desktop', fields:['icon_font_size','icon_font_color','icon_font_shadow']},
+            {label:'Menu',    fields:['menu_font_size','menu_font_color','content_zoom']}
+        ],
+        bg: ['desktop_wallpaper','desktop_color1','desktop_color2']
+    };
+
+    // Index for fast lookup
+    var byId = {};
+    FIELDS.forEach(function(f) { byId[f.id] = f; });
+
+    // ===== Helpers =====
+    function hexToRgb(h) {
+        if (!h) return null;
+        var x = h.replace('#','');
+        if (x.length === 3) x = x[0]+x[0]+x[1]+x[1]+x[2]+x[2];
+        if (x.length !== 6) return null;
+        return [parseInt(x.substring(0,2),16), parseInt(x.substring(2,4),16), parseInt(x.substring(4,6),16)];
+    }
+
+    // ===== Core API =====
+    var ThemeConfig = {
+        fields: FIELDS,
+        layout: LAYOUT,
+        byId: byId,
+
+        // Get default values object
+        getDefaults: function() {
+            var d = {};
+            FIELDS.forEach(function(f) { d[f.id] = f.def; });
+            return d;
+        },
+
+        // Merge stored values over defaults (handles falsy correctly)
+        mergeDefaults: function(stored) {
+            var d = this.getDefaults();
+            if (!stored) return d;
+            for (var k in stored) {
+                if (stored[k] !== undefined && stored[k] !== null && stored[k] !== '') {
+                    d[k] = stored[k];
+                }
+            }
+            return d;
+        },
+
+        // Read all field values from DOM
+        readFromDOM: function() {
+            var vals = {};
+            FIELDS.forEach(function(f) {
+                var el = document.getElementById('ts-' + f.id);
+                if (!el) return;
+                if (f.type === 'checkbox') { vals[f.id] = el.checked ? '1' : '0'; }
+                else { vals[f.id] = el.value; }
+            });
+            return vals;
+        },
+
+        // Write values to DOM
+        writeToDOM: function(vals, fieldIds) {
+            var self = this;
+            (fieldIds || FIELDS.map(function(f) { return f.id; })).forEach(function(id) {
+                var f = byId[id];
+                if (!f) return;
+                var el = document.getElementById('ts-' + id);
+                if (!el) return;
+                var v = vals[id];
+                if (f.type === 'checkbox') { el.checked = (v === '1' || v === true); }
+                else if (f.type === 'range') {
+                    el.value = (v !== undefined && v !== '') ? v : f.def;
+                    var lbl = document.getElementById('tsv-' + id);
+                    if (lbl) lbl.textContent = ThemeConfig.formatValue(f, el.value);
+                } else {
+                    el.value = v || f.def || '';
+                }
+            });
+        },
+
+        // Format display value for range/zoom
+        formatValue: function(f, v) {
+            if (f.id === 'content_zoom') return v + '%';
+            if (f.unit === 'px' || f.id.indexOf('font_size') !== -1) return v + 'px';
+            if (f.unit === 'deg') return v + '°';
+            if (f.unit === '%') return v + '%';
+            return Math.round(v * 100) + '%'; // opacity fields (0–1)
+        },
+
+        // Apply values as CSS variables on <html>
+        applyCss: function(vals) {
+            var r = document.documentElement.style;
+            FIELDS.forEach(function(f) {
+                if (!f.css) return;
+                var cssNames = f.css.split(';');
+                var v = vals[f.id];
+
+                if (f.rgba) {
+                    var hex = v || f.def;
+                    var alpha = f.rgba[0];
+                    // If there's a paired opacity field, use it
+                    var opacityField = f.id.replace('_color','_opacity');
+                    if (byId[opacityField] && vals[opacityField] !== undefined && vals[opacityField] !== '') {
+                        alpha = vals[opacityField];
+                    }
+                    var rgb = hexToRgb(hex) || f.rgba[1];
+                    var val = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha + ')';
+                    cssNames.forEach(function(name) { r.setProperty(name, val); });
+                } else if (f.transform) {
+                    var val2 = f.transform(v || f.def);
+                    cssNames.forEach(function(name) { r.setProperty(name, val2); });
+                } else if (f.unit === 'px') {
+                    cssNames.forEach(function(name) { r.setProperty(name, (v || f.def) + 'px'); });
+                } else if (f.unit === '%') {
+                    // handled by transform
+                } else {
+                    cssNames.forEach(function(name) { r.setProperty(name, v || f.def); });
+                }
+            });
+
+            // Desktop gradient: two glow spots at opposite corners + angle base
+            var dc1 = vals.desktop_color1, dc2 = vals.desktop_color2;
+            if (dc1 && dc2) {
+                var gx = vals.bg_glow_x || '30';
+                var gy = vals.bg_glow_y || '20';
+                var spread = vals.bg_spread || '60';
+                var angle = vals.bg_angle || '135';
+                var oppX = Math.min(95, Math.max(5, 100 - parseInt(gx, 10)));
+                var oppY = Math.min(95, Math.max(5, 100 - parseInt(gy, 10)));
+                r.setProperty('--desktop-wallpaper',
+                    'radial-gradient(ellipse at ' + gx + '% ' + gy + '%, ' + dc2 + ' 0%, transparent ' + spread + '%),' +
+                    'radial-gradient(ellipse at ' + oppX + '% ' + oppY + '%, ' + dc1 + ' 0%, transparent ' + spread + '%),' +
+                    'linear-gradient(' + angle + 'deg, ' + dc1 + ' 0%, ' + dc1 + ' 50%, ' + dc1 + ' 100%)');
+            }
+        },
+
+        // Read from desktop-config script tag
+        readFromConfig: function() {
+            var el = document.getElementById('desktop-config');
+            if (!el) return {};
+            try { var c = JSON.parse(el.textContent); return c.theme || {}; } catch(e) { return {}; }
+        },
+
+        // Save to UCI + update in-page config
+        saveToConfig: function(vals) {
+            // Update in-page config immediately
+            var el = document.getElementById('desktop-config');
+            if (el) {
+                try {
+                    var c = JSON.parse(el.textContent);
+                    c.theme = vals;
+                    el.textContent = JSON.stringify(c);
+                } catch(e) {}
+            }
+            // POST each field as individual UCI key
+            var parts = [];
+            for (var k in vals) {
+                if (vals[k] !== undefined && vals[k] !== null && vals[k] !== '') {
+                    parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(vals[k]));
+                }
+            }
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/cgi-bin/luci/admin/desktop/save_theme', true);
+            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+            xhr.send(parts.join('&'));
+            // Broadcast theme changes to open iframes (dark mode, primary colors)
+            if (window.IframeBridge && IframeBridge.broadcastTheme) {
+                IframeBridge.broadcastTheme(vals);
+            }
+            // Re-apply desktop wallpaper
+            if (window.LuCIDesktop && LuCIDesktop._applyWallpaper) {
+                LuCIDesktop._applyWallpaper();
+            }
+        }
+    };
+
+    window.ThemeConfig = ThemeConfig;
+})();

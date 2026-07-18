@@ -1,0 +1,369 @@
+/* Desktop Theme - Window Manager
+ *
+ * Window lifecycle: create, close, focus, minimize, maximize, drag, resize.
+ * Depends on: shell.js (loaded first)
+ */
+(function() {
+    'use strict';
+
+    var DESKTOP = window.LuCIDesktop;
+    if (!DESKTOP) { console.error('wm.js: LuCIDesktop namespace not found'); return; }
+
+    var CASCADE_OFFSET = 30;
+    var MIN_WIDTH = 320;
+    var MIN_HEIGHT = 200;
+    var DEFAULT_WIDTH = 1100;
+    var DEFAULT_HEIGHT = 700;
+    var DEFAULT_LEFT = 80;
+    var DEFAULT_TOP = 40;
+    var cascadeX = DEFAULT_LEFT;
+    var cascadeY = DEFAULT_TOP;
+
+    var WM = {
+        init: function() {
+            // Bind document-level events for drag/resize
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+            // Touch support
+            document.addEventListener('touchmove', handleTouchMove, {passive: false});
+            document.addEventListener('touchend', handleTouchEnd);
+        },
+
+        open: function(url, title, icon) {
+            var id = DESKTOP.nextId();
+            title = title || 'Untitled';
+
+            // Create window element
+            var win = document.createElement('div');
+            win.className = 'window';
+            win.setAttribute('data-window-id', id);
+            win.style.cssText =
+                'left:' + cascadeX + 'px;' +
+                'top:' + cascadeY + 'px;' +
+                'width:' + DEFAULT_WIDTH + 'px;' +
+                'height:' + DEFAULT_HEIGHT + 'px;' +
+                'z-index:' + (DESKTOP.nextZIndex++) + ';';
+
+            // Titlebar
+            var titlebar = document.createElement('div');
+            titlebar.className = 'window-titlebar';
+            titlebar.innerHTML =
+                '<span class="window-title">' + escapeHTML(title) + '</span>' +
+                '<div class="window-controls">' +
+                '<button class="btn-minimize" title="Minimize">&minus;</button>' +
+                '<button class="btn-maximize" title="Maximize">&#x25A1;</button>' +
+                '<button class="btn-close" title="Close">&#x2715;</button>' +
+                '</div>';
+
+            titlebar.addEventListener('mousedown', function(e) {
+                if (e.target.tagName === 'BUTTON') return;
+                startDrag(id, e.clientX, e.clientY);
+            });
+
+            // Double-click detection (manual — more reliable than dblclick event)
+            var lastClickTime = 0;
+            titlebar.addEventListener('mousedown', function(e) {
+                if (e.target.closest('button')) return; // ignore control buttons
+                var now = Date.now();
+                if (now - lastClickTime < 400) {
+                    // Double-click detected
+                    WM.toggleMaximize(id);
+                    lastClickTime = 0;
+                } else {
+                    lastClickTime = now;
+                }
+            });
+
+            // Body with iframe
+            var body = document.createElement('div');
+            body.className = 'window-body';
+
+            var iframe = document.createElement('iframe');
+            iframe.src = this.getEmbedUrl(url);
+
+            // Wire up iframe bridge: inject CSS, intercept links, detect logout
+            iframe.addEventListener('load', function() {
+                if (window.IframeBridge) {
+                    IframeBridge.onIframeLoad(iframe, id);
+                }
+            });
+
+            body.appendChild(iframe);
+
+            // Resize handles (8 directions)
+            var handles = ['nw','n','ne','e','se','s','sw','w'];
+            handles.forEach(function(dir) {
+                var handle = document.createElement('div');
+                handle.className = 'resize-handle resize-' + dir;
+                handle.addEventListener('mousedown', function(e) {
+                    e.stopPropagation();
+                    startResize(id, dir, e.clientX, e.clientY);
+                });
+                win.appendChild(handle);
+            });
+
+            win.appendChild(titlebar);
+            win.appendChild(body);
+
+            // Button event handlers
+            win.querySelector('.btn-close').addEventListener('click', function() {
+                WM.close(id);
+            });
+            win.querySelector('.btn-minimize').addEventListener('click', function() {
+                WM.minimize(id);
+            });
+            win.querySelector('.btn-maximize').addEventListener('click', function() {
+                WM.toggleMaximize(id);
+            });
+
+            // Focus on mousedown anywhere in window
+            win.addEventListener('mousedown', function() {
+                WM.focus(id);
+            });
+
+            document.getElementById('window-container').appendChild(win);
+
+            // Register window
+            DESKTOP.windows[id] = {
+                id: id,
+                url: url,
+                title: title,
+                icon: icon || null,
+                minimized: false,
+                el: win
+            };
+
+            // Update cascade for next window
+            cascadeX += CASCADE_OFFSET;
+            cascadeY += CASCADE_OFFSET;
+            // Reset cascade if it goes too far
+            if (cascadeX > 300 || cascadeY > 300) {
+                cascadeX = DEFAULT_LEFT;
+                cascadeY = DEFAULT_TOP;
+            }
+
+            WM.focus(id);
+
+            // Notify other subsystems
+            // Open animation
+            win.classList.add('anim-open');
+            win.addEventListener('animationend', function() { win.classList.remove('anim-open'); }, {once: true});
+
+            if (DESKTOP.emit) DESKTOP.emit('window-opened', {id: id, title: title, url: url});
+
+            return id;
+        },
+
+        close: function(id) {
+            var w = DESKTOP.windows[id];
+            if (!w || w._closing) return;
+            w._closing = true;
+            // Animate out, then remove from DOM
+            w.el.classList.add('anim-close');
+            w.el.addEventListener('animationend', function() {
+                if (w.el && w.el.parentNode) {
+                    w.el.parentNode.removeChild(w.el);
+                }
+                if (DESKTOP.activeWindowId === id) {
+                    DESKTOP.activeWindowId = null;
+                }
+                delete DESKTOP.windows[id];
+                if (DESKTOP.emit) DESKTOP.emit('window-closed', {id: id});
+            }, {once: true});
+        },
+
+        focus: function(id) {
+            var w = DESKTOP.windows[id];
+            if (!w) return;
+
+            // Remove focused class from all windows
+            Object.keys(DESKTOP.windows).forEach(function(wid) {
+                var el = DESKTOP.windows[wid].el;
+                if (el) el.classList.remove('focused');
+            });
+
+            w.el.classList.add('focused');
+            w.el.style.zIndex = DESKTOP.nextZIndex++;
+            DESKTOP.activeWindowId = id;
+
+            if (DESKTOP.emit) DESKTOP.emit('window-focused', {id: id});
+        },
+
+        minimize: function(id) {
+            var w = DESKTOP.windows[id];
+            if (!w || w._minimizing) return;
+            w._minimizing = true;
+            w.el.classList.add('anim-minimize');
+            w.el.addEventListener('animationend', function() {
+                w.el.style.display = 'none';
+                w.el.classList.remove('anim-minimize');
+                w._minimizing = false;
+                w.minimized = true;
+                if (DESKTOP.activeWindowId === id) {
+                    DESKTOP.activeWindowId = null;
+                }
+                if (DESKTOP.emit) DESKTOP.emit('window-minimized', {id: id});
+            }, {once: true});
+        },
+
+        restore: function(id) {
+            var w = DESKTOP.windows[id];
+            if (!w) return;
+            w.el.style.display = '';
+            w.minimized = false;
+            w.el.classList.add('anim-restore');
+            w.el.addEventListener('animationend', function() { w.el.classList.remove('anim-restore'); }, {once: true});
+            WM.focus(id);
+            if (DESKTOP.emit) DESKTOP.emit('window-restored', {id: id});
+        },
+
+        toggleMaximize: function(id) {
+            var w = DESKTOP.windows[id];
+            if (!w) return;
+            w.el.classList.toggle('maximized');
+        },
+
+        setTitle: function(id, title) {
+            var w = DESKTOP.windows[id];
+            if (!w) return;
+            w.title = title;
+            var titleEl = w.el.querySelector('.window-title');
+            if (titleEl) {
+                titleEl.textContent = title;
+            }
+            if (DESKTOP.emit) DESKTOP.emit('window-title-changed', {id: id, title: title});
+        },
+
+        getEmbedUrl: function(url) {
+            if (!url) return url;
+            var sep = url.indexOf('?') === -1 ? '?' : '&';
+            return url + sep + 'embed=1';
+        }
+    };
+
+    // ===== Drag/Resize (uses unified overlay from LuCIDesktop) =====
+
+    // ===== Drag Implementation =====
+    function startDrag(winId, clientX, clientY) {
+        var w = DESKTOP.windows[winId];
+        if (!w || w.el.classList.contains('maximized')) return;
+
+        DESKTOP.dragging = {
+            winId: winId,
+            startX: clientX,
+            startY: clientY,
+            origLeft: parseInt(w.el.style.left) || 0,
+            origTop: parseInt(w.el.style.top) || 0
+        };
+        w.el.style.cursor = 'grabbing';
+        DESKTOP.showDragOverlay();
+    }
+
+    function handleMouseMove(e) {
+        if (!DESKTOP.dragging && !DESKTOP.resizing) return;
+
+        if (DESKTOP.dragging) {
+            var d = DESKTOP.dragging;
+            var w = DESKTOP.windows[d.winId];
+            if (!w) return;
+            var dx = e.clientX - d.startX;
+            var dy = e.clientY - d.startY;
+            w.el.style.left = (d.origLeft + dx) + 'px';
+            w.el.style.top = DESKTOP.clamp(d.origTop + dy, 0, Infinity) + 'px';
+        }
+
+        if (DESKTOP.resizing) {
+            handleResizeMove(e);
+        }
+    }
+
+    function handleMouseUp(e) {
+        DESKTOP.hideDragOverlay();
+        if (DESKTOP.dragging) {
+            var w = DESKTOP.windows[DESKTOP.dragging.winId];
+            if (w) w.el.style.cursor = '';
+            DESKTOP.dragging = null;
+        }
+        if (DESKTOP.resizing) {
+            var rw = DESKTOP.windows[DESKTOP.resizing.winId];
+            if (rw) rw.el.style.cursor = '';
+            DESKTOP.resizing = null;
+        }
+    }
+
+    // ===== Resize Implementation =====
+    function startResize(winId, direction, clientX, clientY) {
+        var w = DESKTOP.windows[winId];
+        if (!w || w.el.classList.contains('maximized')) return;
+
+        DESKTOP.resizing = {
+            winId: winId,
+            dir: direction,
+            startX: clientX,
+            startY: clientY,
+            origLeft: parseInt(w.el.style.left) || 0,
+            origTop: parseInt(w.el.style.top) || 0,
+            origWidth: parseInt(w.el.style.width) || DEFAULT_WIDTH,
+            origHeight: parseInt(w.el.style.height) || DEFAULT_HEIGHT
+        };
+        DESKTOP.showDragOverlay();
+    }
+
+    function handleResizeMove(e) {
+        var r = DESKTOP.resizing;
+        if (!r) return;
+        var w = DESKTOP.windows[r.winId];
+        if (!w) return;
+
+        var dx = e.clientX - r.startX;
+        var dy = e.clientY - r.startY;
+        var dir = r.dir;
+
+        var newLeft = r.origLeft;
+        var newTop = r.origTop;
+        var newWidth = r.origWidth;
+        var newHeight = r.origHeight;
+
+        if (dir.indexOf('e') !== -1) { newWidth = DESKTOP.clamp(r.origWidth + dx, MIN_WIDTH, Infinity); }
+        if (dir.indexOf('w') !== -1) {
+            newWidth = DESKTOP.clamp(r.origWidth - dx, MIN_WIDTH, Infinity);
+            newLeft = r.origLeft + (r.origWidth - newWidth);
+        }
+        if (dir.indexOf('s') !== -1) { newHeight = DESKTOP.clamp(r.origHeight + dy, MIN_HEIGHT, Infinity); }
+        if (dir.indexOf('n') !== -1) {
+            newHeight = DESKTOP.clamp(r.origHeight - dy, MIN_HEIGHT, Infinity);
+            newTop = r.origTop + (r.origHeight - newHeight);
+        }
+
+        w.el.style.left = newLeft + 'px';
+        w.el.style.top = newTop + 'px';
+        w.el.style.width = newWidth + 'px';
+        w.el.style.height = newHeight + 'px';
+    }
+
+    // ===== Touch Support =====
+    function handleTouchMove(e) {
+        if (DESKTOP.dragging || DESKTOP.resizing) {
+            e.preventDefault();
+            var touch = e.touches[0];
+            if (touch) {
+                handleMouseMove({clientX: touch.clientX, clientY: touch.clientY});
+            }
+        }
+    }
+
+    function handleTouchEnd(e) {
+        handleMouseUp({});
+    }
+
+    // ===== Helpers =====
+    function escapeHTML(str) {
+        var div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    // Register as subsystem and expose as global WM
+    DESKTOP.register('wm', WM);
+    window.WM = WM;
+})();

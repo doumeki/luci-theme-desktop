@@ -1,0 +1,158 @@
+/* Desktop Theme — Wallpaper Manager
+ * Upload / browse / delete background images for Built-in mode.
+ */
+(function() {
+    'use strict';
+
+    var C = window.ThemeConfig;
+    if (!C) return;
+
+    var panel, tabBtns, tabBodies, fileGrid;
+
+    var WallpaperManager = {
+        open: function() {
+            if (panel) { panel.remove(); panel = null; return; }
+
+            panel = document.createElement('div');
+            panel.id = 'wallpaper-settings-panel';
+            panel.className = 'widget-settings';
+            panel.innerHTML =
+                '<div class="widget-settings-header">' +
+                '<h3>Wallpapers</h3>' +
+                '<button id="wps-close">X</button>' +
+                '</div>' +
+                '<div class="widget-settings-body" style="padding:12px;min-height:260px;">' +
+                '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:8px;">' +
+                '<button class="wps-tab active" data-tab="browse" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;background:rgba(74,144,217,0.25);color:#fff;">Browse</button>' +
+                '<button class="wps-tab" data-tab="upload" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;background:transparent;color:#888;">Upload</button>' +
+                '</div>' +
+                '<div class="wps-tab-body" data-tab="browse" id="wps-browse">' +
+                '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;max-height:260px;overflow-y:auto;"></div>' +
+                '</div>' +
+                '<div class="wps-tab-body" data-tab="upload" id="wps-upload" style="display:none;">' +
+                '<input type="file" id="wps-file-input" accept="image/*" style="margin-bottom:8px;color:#ccc;">' +
+                '<button id="wps-upload-btn" style="padding:6px 14px;background:#4a90d9;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">Upload</button>' +
+                '<span id="wps-upload-status" style="font-size:11px;color:#888;margin-left:8px;"></span>' +
+                '</div></div>';
+
+            document.body.appendChild(panel);
+            PanelHelper.makeMovable(panel);
+            PanelHelper.makeResizable(panel);
+            PanelHelper.fadeIn(panel);
+
+            var self = this;
+            panel.querySelector('#wps-close').addEventListener('click', function() {
+                panel.remove(); panel = null;
+            });
+
+            // Tab switching
+            tabBtns = panel.querySelectorAll('.wps-tab');
+            tabBodies = panel.querySelectorAll('.wps-tab-body');
+            tabBtns.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var t = btn.getAttribute('data-tab');
+                    tabBtns.forEach(function(b) {
+                        b.style.background = 'transparent'; b.style.color = '#888';
+                        b.classList.remove('active');
+                    });
+                    btn.style.background = 'rgba(74,144,217,0.25)';
+                    btn.style.color = '#fff';
+                    btn.classList.add('active');
+                    tabBodies.forEach(function(b) {
+                        b.style.display = b.getAttribute('data-tab') === t ? '' : 'none';
+                    });
+                });
+            });
+
+            // Upload
+            panel.querySelector('#wps-upload-btn').addEventListener('click', function() {
+                var input = document.getElementById('wps-file-input');
+                var status = document.getElementById('wps-upload-status');
+                if (!input.files || !input.files[0]) { status.textContent = 'Select a file'; return; }
+                var file = input.files[0];
+                var form = new FormData();
+                form.append('file', file);
+                status.textContent = 'Uploading...';
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', '/cgi-bin/luci/admin/desktop/upload_wallpaper', true);
+                xhr.onload = function() {
+                    try {
+                        var r = JSON.parse(xhr.responseText);
+                        status.textContent = r.ok ? 'Done: ' + r.msg : 'Failed';
+                        if (r.ok) { input.value = ''; self._loadFiles(); }
+                    } catch(e) { status.textContent = 'Error'; }
+                };
+                xhr.send(form);
+            });
+
+            this._loadFiles();
+        },
+
+        _loadFiles: function() {
+            var grid = document.getElementById('wps-grid');
+            if (!grid) return;
+            grid.innerHTML = '<span style="font-size:11px;color:#888;">Loading...</span>';
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/cgi-bin/luci/admin/desktop/list_wallpapers', true);
+            var self = this;
+            xhr.onload = function() {
+                try {
+                    var r = JSON.parse(xhr.responseText);
+                    if (!r.files || !r.files.length) {
+                        grid.innerHTML = '<span style="font-size:11px;color:#888;">No images</span>';
+                        return;
+                    }
+                    grid.innerHTML = '';
+                    r.files.forEach(function(f) {
+                        var card = document.createElement('div');
+                        card.style.cssText = 'position:relative;border-radius:6px;overflow:hidden;border:1px solid #333;cursor:pointer;';
+                        card.innerHTML =
+                            '<img src="' + f.url + '" style="width:100%;height:70px;object-fit:cover;display:block;" ' +
+                            'onerror="this.style.background=\'#222\';this.style.height=\'50px\';" loading="lazy">' +
+                            '<div style="font-size:9px;color:#aaa;padding:2px 4px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" ' +
+                            'title="' + f.name + '">' + f.name + '</div>' +
+                            '<button class="wps-del" data-name="' + f.name + '" ' +
+                            'style="position:absolute;top:2px;right:2px;width:18px;height:18px;border:none;border-radius:3px;' +
+                            'background:rgba(200,40,40,0.8);color:#fff;font-size:10px;line-height:1;cursor:pointer;display:none;" ' +
+                            'title="Delete">&times;</button>';
+                        // Show delete on hover
+                        card.addEventListener('mouseenter', function() { card.querySelector('.wps-del').style.display = ''; });
+                        card.addEventListener('mouseleave', function() { card.querySelector('.wps-del').style.display = 'none'; });
+                        // Preview
+                        card.addEventListener('click', function(e) {
+                            if (e.target.classList.contains('wps-del')) return;
+                            self._preview(f.url, f.name);
+                        });
+                        // Delete
+                        card.querySelector('.wps-del').addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            if (confirm('Delete ' + f.name + '?')) {
+                                var dx = new XMLHttpRequest();
+                                dx.open('POST', '/cgi-bin/luci/admin/desktop/delete_wallpaper', true);
+                                dx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                                dx.onload = function() { self._loadFiles(); };
+                                dx.send('name=' + encodeURIComponent(f.name));
+                            }
+                        });
+                        grid.appendChild(card);
+                    });
+                } catch(e) { grid.innerHTML = '<span style="color:red;">Error</span>'; }
+            };
+            xhr.send();
+        },
+
+        _preview: function(url, name) {
+            var overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.85);' +
+                'display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;';
+            overlay.innerHTML =
+                '<img src="' + url + '" style="max-width:90vw;max-height:80vh;border-radius:8px;box-shadow:0 8px 48px rgba(0,0,0,0.6);">' +
+                '<div style="color:#aaa;font-size:12px;margin-top:8px;">' + name + '</div>' +
+                '<div style="color:#666;font-size:11px;margin-top:4px;">Click anywhere to close</div>';
+            overlay.addEventListener('click', function() { overlay.remove(); });
+            document.body.appendChild(overlay);
+        }
+    };
+
+    window.WallpaperManager = WallpaperManager;
+})();

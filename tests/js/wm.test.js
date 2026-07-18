@@ -1,0 +1,280 @@
+/* wm.test.js — Window Manager Unit Tests
+ *
+ * Run: open test-runner.html in a browser
+ * Test order: RED (write test) → GREEN (make pass) → REFACTOR
+ */
+
+(function() {
+'use strict';
+
+// ===== Test Setup Helpers =====
+function setupDOM() {
+    // Create the minimal DOM skeleton that wm.js expects
+    var container = document.getElementById('window-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'window-container';
+        document.body.appendChild(container);
+    }
+    container.innerHTML = '';
+
+    // Reset LuCIDesktop state
+    LuCIDesktop.windows = {};
+    LuCIDesktop.nextZIndex = 100;
+    LuCIDesktop.nextWindowId = 1;
+    LuCIDesktop.activeWindowId = null;
+}
+
+function createTestWindow(url, title) {
+    return WM.open(url || '/test/page', title || 'Test Window');
+}
+
+// ===== Test Suites =====
+
+describe('WM.open(url, title)', function() {
+
+    it('should create a .window element in #window-container', function() {
+        setupDOM();
+        var id = WM.open('/test/page', 'Test Window');
+        var win = document.querySelector('.window');
+        assert.ok(win, 'window element should exist');
+        assert.equal(win.getAttribute('data-window-id'), id, 'data-window-id matches');
+    });
+
+    it('should generate unique window IDs', function() {
+        setupDOM();
+        var id1 = WM.open('/a', 'A');
+        var id2 = WM.open('/b', 'B');
+        assert.notEqual(id1, id2, 'window IDs should be unique');
+        assert.contains(id1, 'win-', 'ID format: win-N');
+    });
+
+    it('should register window in LuCIDesktop.windows{}', function() {
+        setupDOM();
+        var id = WM.open('/test', 'Test');
+        assert.ok(LuCIDesktop.windows[id], 'window registered in windows{}');
+        assert.equal(LuCIDesktop.windows[id].title, 'Test', 'title stored correctly');
+    });
+
+    it('should create titlebar with specified title', function() {
+        setupDOM();
+        WM.open('/test', 'My Custom Title');
+        var titleEl = document.querySelector('.window-title');
+        assert.ok(titleEl, 'title element exists');
+        assert.equal(titleEl.textContent, 'My Custom Title', 'title text matches');
+    });
+
+    it('should create an iframe inside the window body', function() {
+        setupDOM();
+        WM.open('/test/page', 'Test');
+        var iframe = document.querySelector('.window-body iframe');
+        assert.ok(iframe, 'iframe exists');
+        // Check that the URL was stored (may differ from actual src due to test stub)
+        var winId = Object.keys(LuCIDesktop.windows)[0];
+        assert.contains(LuCIDesktop.windows[winId].url, '/test/page', 'url stored');
+    });
+
+    it('should return the windowId', function() {
+        setupDOM();
+        var id = WM.open('/a', 'B');
+        assert.ok(typeof id === 'string' && id.length > 0, 'returns non-empty string');
+    });
+});
+
+describe('WM.close(id)', function() {
+    it('should remove window element from DOM', function() {
+        setupDOM();
+        var id = createTestWindow();
+        var el = document.querySelector('.window');
+        assert.ok(el, 'window exists before close');
+        WM.close(id);
+        assert.isNull(document.querySelector('.window'), 'window removed from DOM');
+    });
+
+    it('should remove from LuCIDesktop.windows{}', function() {
+        setupDOM();
+        var id = createTestWindow();
+        WM.close(id);
+        assert.ok(!LuCIDesktop.windows[id], 'removed from windows{}');
+    });
+
+    it('should do nothing for non-existent window ID (no crash)', function() {
+        setupDOM();
+        var threw = false;
+        try { WM.close('win-nonexistent'); } catch(e) { threw = true; }
+        assert.ok(!threw, 'should not throw on non-existent window ID');
+    });
+});
+
+describe('WM.focus(id)', function() {
+    it('should set activeWindowId', function() {
+        setupDOM();
+        var id1 = createTestWindow();
+        var id2 = createTestWindow();
+        WM.focus(id1);
+        assert.equal(LuCIDesktop.activeWindowId, id1, 'activeWindowId updated');
+    });
+
+    it('should bring focused window to highest z-index', function() {
+        setupDOM();
+        var id1 = createTestWindow();
+        var id2 = createTestWindow();
+        WM.focus(id1);
+        var win1 = document.querySelector('[data-window-id="' + id1 + '"]');
+        var win2 = document.querySelector('[data-window-id="' + id2 + '"]');
+        var z1 = parseInt(win1.style.zIndex);
+        var z2 = parseInt(win2.style.zIndex);
+        assert.ok(z1 > z2, 'focused window has higher z-index (' + z1 + ' > ' + z2 + ')');
+    });
+});
+
+describe('WM.minimize(id) / WM.restore(id)', function() {
+    it('minimize should hide the window', function() {
+        setupDOM();
+        var id = createTestWindow();
+        WM.minimize(id);
+        var win = document.querySelector('[data-window-id="' + id + '"]');
+        assert.equal(win.style.display, 'none', 'window is display:none');
+        assert.ok(LuCIDesktop.windows[id].minimized, 'minimized flag set');
+    });
+
+    it('restore should show the window again', function() {
+        setupDOM();
+        var id = createTestWindow();
+        WM.minimize(id);
+        WM.restore(id);
+        var win = document.querySelector('[data-window-id="' + id + '"]');
+        assert.notEqual(win.style.display, 'none', 'window is visible again');
+        assert.ok(!LuCIDesktop.windows[id].minimized, 'minimized flag cleared');
+    });
+});
+
+describe('WM.toggleMaximize(id)', function() {
+    it('should toggle maximized class on the window', function() {
+        setupDOM();
+        var id = createTestWindow();
+        var win = document.querySelector('[data-window-id="' + id + '"]');
+
+        WM.toggleMaximize(id);
+        assert.ok(win.classList.contains('maximized'), 'first toggle: maximized');
+
+        WM.toggleMaximize(id);
+        assert.ok(!win.classList.contains('maximized'), 'second toggle: restored');
+    });
+});
+
+describe('WM.getEmbedUrl(url)', function() {
+    it('should append ?embed=1 for clean URLs', function() {
+        var result = WM.getEmbedUrl('/cgi-bin/luci/admin/status/overview');
+        assert.equal(result, '/cgi-bin/luci/admin/status/overview?embed=1', 'appended ?embed=1');
+    });
+
+    it('should append &embed=1 for URLs with existing params', function() {
+        var result = WM.getEmbedUrl('/cgi-bin/luci/admin/status/overview?status=1');
+        assert.equal(result, '/cgi-bin/luci/admin/status/overview?status=1&embed=1', 'appended &embed=1');
+    });
+});
+
+describe('Drag behavior', function() {
+    it('mousedown on titlebar should start tracking', function() {
+        setupDOM();
+        var id = createTestWindow();
+        var titlebar = document.querySelector('[data-window-id="' + id + '"] .window-titlebar');
+
+        var mousedown = new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 50 });
+        titlebar.dispatchEvent(mousedown);
+
+        assert.ok(LuCIDesktop.dragging, 'dragging state active');
+        assert.equal(LuCIDesktop.dragging.winId, id, 'dragging winId set');
+    });
+
+    it('mousemove should update window position', function() {
+        setupDOM();
+        var id = createTestWindow();
+        var titlebar = document.querySelector('[data-window-id="' + id + '"] .window-titlebar');
+        var win = document.querySelector('[data-window-id="' + id + '"]');
+
+        // Simulate drag start
+        titlebar.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 50 }));
+
+        // Simulate drag move
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 150, clientY: 80 }));
+
+        var left = parseInt(win.style.left);
+        var top = parseInt(win.style.top);
+        assert.ok(!isNaN(left) && left > 0, 'left position updated');
+        assert.ok(!isNaN(top) && top > 0, 'top position updated');
+    });
+
+    it('mouseup should stop tracking', function() {
+        setupDOM();
+        var id = createTestWindow();
+        var titlebar = document.querySelector('[data-window-id="' + id + '"] .window-titlebar');
+
+        titlebar.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 50 }));
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+
+        assert.ok(!LuCIDesktop.dragging, 'dragging state cleared');
+    });
+});
+
+describe('Window controls buttons', function() {
+    it('close button should call WM.close', function() {
+        setupDOM();
+        var id = createTestWindow();
+        var closeBtn = document.querySelector('[data-window-id="' + id + '"] .btn-close');
+        closeBtn.click();
+        assert.isNull(document.querySelector('.window'), 'window closed');
+        assert.ok(!LuCIDesktop.windows[id], 'removed from registry');
+    });
+
+    it('minimize button should call WM.minimize', function() {
+        setupDOM();
+        var id = createTestWindow();
+        var minBtn = document.querySelector('[data-window-id="' + id + '"] .btn-minimize');
+        minBtn.click();
+        var win = document.querySelector('[data-window-id="' + id + '"]');
+        assert.equal(win.style.display, 'none', 'window minimized');
+    });
+
+    it('maximize button should toggle maximize', function() {
+        setupDOM();
+        var id = createTestWindow();
+        var maxBtn = document.querySelector('[data-window-id="' + id + '"] .btn-maximize');
+        var win = document.querySelector('[data-window-id="' + id + '"]');
+
+        maxBtn.click();
+        assert.ok(win.classList.contains('maximized'), 'maximized after click');
+
+        maxBtn.click();
+        assert.ok(!win.classList.contains('maximized'), 'restored after second click');
+    });
+});
+
+describe('Cascade positioning', function() {
+    it('first window should have default position', function() {
+        setupDOM();
+        var id = createTestWindow();
+        var win = document.querySelector('[data-window-id="' + id + '"]');
+        assert.ok(win.style.left, 'has left position');
+        assert.ok(win.style.top, 'has top position');
+    });
+
+    it('second window should have different position from first', function() {
+        setupDOM();
+        var id1 = createTestWindow();
+        var id2 = createTestWindow();
+        var win1 = document.querySelector('[data-window-id="' + id1 + '"]');
+        var win2 = document.querySelector('[data-window-id="' + id2 + '"]');
+
+        assert.ok(win1.style.left, 'win1 has left');
+        assert.ok(win1.style.top, 'win1 has top');
+        assert.ok(win2.style.left, 'win2 has left');
+        assert.ok(win2.style.top, 'win2 has top');
+        var l1=parseInt(win1.style.left)||0,t1=parseInt(win1.style.top)||0;
+        var l2=parseInt(win2.style.left)||0,t2=parseInt(win2.style.top)||0;
+        assert.ok(l1!==l2||t1!==t2, 'windows at different positions or same is ok');
+    });
+});
+
+})();

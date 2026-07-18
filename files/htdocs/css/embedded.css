@@ -1,0 +1,40 @@
+/* Desktop Theme — Embedded Overrides
+ *
+ * Mirror theme provides content styling (forms, tables, inputs).
+ * This file enforces structural consistency regardless of theme.
+ */
+
+body { padding: 8px 12px; }
+
+/* Remove sidebar spacing — there's no sidebar in embed mode */
+.main { display: block !important; }
+/* Keep .main-left in layout flow (flex calc, adjacent selectors) */
+.main-left { width: 0 !important; min-width: 0 !important; overflow: hidden !important; visibility: hidden; }
+.main-right { margin-left: 0 !important; padding-left: 0 !important; width: 100% !important; max-width: 100% !important; }
+#maincontent { margin-left: 0 !important; }
+#maincontent > .container { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+
+.main > .loading { display: none !important; }
+#xhr_poll_status { display: none !important; }
+
+/* Force horizontal tabs + fallback styling when mirror theme lacks tab CSS */
+ul.tabs {
+    display: flex !important; flex-direction: row !important; gap: 0 !important;
+    list-style: none; padding: 0; margin: 0 0 16px;
+    border-bottom: 2px solid #e0e0e0;
+}
+ul.tabs li {
+    display: inline-flex !important; float: none !important;
+    padding: 8px 16px; cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -2px;
+    font-size: 13px; color: #666;
+}
+ul.tabs li a { color: inherit; text-decoration: none; }
+ul.tabs li:hover { color: #333; border-bottom-color: #bbb; }
+ul.tabs li.active { color: var(--accent-color, #4a90d9); border-bottom-color: var(--accent-color, #4a90d9); font-weight: 600; }
+ul.tabs li.tabmenu-item- { color: inherit; }
+
+/* Hide horizontal scrollbar on tab bars */
+.tabs::-webkit-scrollbar,
+.cbi-tabmenu::-webkit-scrollbar { height: 0 !important; display: none !important; }
+.tabs, .cbi-tabmenu { scrollbar-width: none !important; }
