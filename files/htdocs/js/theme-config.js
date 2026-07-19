@@ -10,7 +10,7 @@
     // ===== Field Definitions =====
     var FIELDS = [
         // Titlebar
-        {id:'titlebar_color', label:'Titlebar (active)', type:'color', def:'#1a1a2e', css:'--win-titlebar-bg;--win-titlebar-active-bg;--accent-color'},
+        {id:'titlebar_color', label:'Titlebar (active)', type:'color', def:'#1a1a2e', css:'--win-titlebar-bg;--win-titlebar-active-bg;--accent-color', rgba:['1', [26,26,46]]},
         {id:'titlebar_inactive_color', label:'Titlebar (inactive)', type:'color', def:'#444466', css:'--win-titlebar-inactive-bg'},
         {id:'titlebar_opacity', label:'', type:'range', min:'0.2', max:'1', step:'0.05', def:'1'},
         // Taskbar
@@ -42,6 +42,8 @@
         {id:'icon_font_size', label:'Desktop Font Size', type:'range', min:'9', max:'24', step:'1', def:'11', css:'--icon-font-size', unit:'px'},
         {id:'icon_font_color', label:'Desktop Font Color', type:'color', def:'#ffffff', css:'--icon-font-color'},
         {id:'icon_font_shadow', label:'Font Shadow', type:'checkbox', def:true, css:'--icon-font-shadow', transform: function(v) { return (v === '1' || v === true) ? '0 1px 3px rgba(0,0,0,0.6)' : 'none'; }},
+        {id:'icon_opacity', label:'Icon Opacity', type:'range', min:'0.5', max:'1', step:'0.05', def:'1', css:'--icon-opacity'},
+        {id:'icon_bg', label:'Icon Background', type:'checkbox', def:false, css:'--icon-bg', transform: function(v) { return (v === '1' || v === true) ? 'rgba(255,255,255,0.9)' : 'transparent'; }},
         {id:'menu_font_size', label:'Menu Font Size', type:'range', min:'10', max:'24', step:'1', def:'13', css:'--menu-font-size', unit:'px'},
         {id:'menu_font_color', label:'Menu Font Color', type:'color', def:'#e0e0e0', css:'--startmenu-fg'},
         {id:'content_zoom', label:'Content Zoom', type:'range', min:'80', max:'150', step:'5', def:'100', css:'--content-zoom', unit:'%', transform: function(v) { return (parseInt(v) / 100); }},
@@ -62,7 +64,8 @@
     var LAYOUT = {
         main: ['titlebar_color','titlebar_inactive_color','titlebar_opacity',
                'taskbar_color','taskbar_opacity','taskbar_btn_color',
-               'startmenu_color','startmenu_opacity','startmenu_sel_color'],
+               'startmenu_color','startmenu_opacity','startmenu_sel_color',
+               'icon_opacity','icon_bg'],
         theme: ['app_dark_mode','app_primary_color','app_primary_color_dark','login_wallpaper'],
         fonts: [
             {label:'Desktop', fields:['icon_font_size','icon_font_color','icon_font_shadow']},
@@ -114,10 +117,11 @@
             var vals = {};
             FIELDS.forEach(function(f) {
                 var el = document.getElementById('ts-' + f.id);
-                if (!el) return;
+                if (!el) { console.log('[readFromDOM] MISS:', f.id); return; }
                 if (f.type === 'checkbox') { vals[f.id] = el.checked ? '1' : '0'; }
                 else { vals[f.id] = el.value; }
             });
+            console.log('[readFromDOM] result keys:', Object.keys(vals).length, 'sample icon_font_size:', vals.icon_font_size);
             return vals;
         },
 
@@ -152,6 +156,17 @@
 
         // Apply values as CSS variables on <html>
         applyCss: function(vals) {
+            // Sync data-theme attribute (drives light/dark shell + panel CSS)
+            var dark = vals.app_dark_mode;
+            if (dark === '1' || dark === true) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else if (dark === '0' || dark === false) {
+                document.documentElement.removeAttribute('data-theme');
+            }
+            // Also update <meta name="theme-color"> for mobile
+            var mc = document.querySelector('meta[name="theme-color"]');
+            if (mc) mc.content = (dark === '1' || dark === true) ? '#1a1a2e' : '#e8eaed';
+
             var r = document.documentElement.style;
             FIELDS.forEach(function(f) {
                 if (!f.css) return;
@@ -181,6 +196,11 @@
                 }
             });
 
+            // Icon text color: dark on solid bg, otherwise follow icon-font-color
+            var iconBg = vals.icon_bg;
+            var iconFg = vals.icon_font_color || '#ffffff';
+            r.setProperty('--icon-text', (iconBg === '1' || iconBg === true) ? '#333' : iconFg);
+
             // Desktop gradient: two glow spots at opposite corners + angle base
             var dc1 = vals.desktop_color1, dc2 = vals.desktop_color2;
             if (dc1 && dc2) {
@@ -195,26 +215,90 @@
                     'radial-gradient(ellipse at ' + oppX + '% ' + oppY + '%, ' + dc1 + ' 0%, transparent ' + spread + '%),' +
                     'linear-gradient(' + angle + 'deg, ' + dc1 + ' 0%, ' + dc1 + ' 50%, ' + dc1 + ' 100%)');
             }
+
         },
 
         // Read from desktop-config script tag
         readFromConfig: function() {
             var el = document.getElementById('desktop-config');
-            if (!el) return {};
-            try { var c = JSON.parse(el.textContent); return c.theme || {}; } catch(e) { return {}; }
+            if (!el) { console.log('[readFromConfig] NO desktop-config element'); return {}; }
+            try {
+                var c = JSON.parse(el.textContent);
+                var t = c.theme || {};
+                console.log('[readFromConfig] theme keys:', Object.keys(t).length, 'icon_font_size:', t.icon_font_size, 'titlebar_color:', t.titlebar_color);
+                return t;
+            } catch(e) { console.log('[readFromConfig] PARSE ERROR:', e.message); return {}; }
+        },
+
+        // ===== ThemeSession: unified preview / commit / rollback =====
+        // begin() → preview(vals) on any change → commit(vals) on Apply/OK → rollback() on Close
+        beginSession: function() {
+            var self = this;
+            var r = document.documentElement.style;
+            var fieldsWithCss = FIELDS.filter(function(f) { return f.css; });
+            // Snapshot current state
+            var snap = {
+                vars: {},
+                theme: document.documentElement.getAttribute('data-theme') || '',
+                wpBg: '',
+                wpUrl: null
+            };
+            fieldsWithCss.forEach(function(f) {
+                var names = f.css.split(';');
+                names.forEach(function(n) {
+                    snap.vars[n] = r.getPropertyValue(n).trim();
+                });
+            });
+            // Wallpaper snapshot
+            try {
+                var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
+                snap.wpUrl = cfg.wallpaper && cfg.wallpaper.url;
+            } catch(e) {}
+            var wp = document.getElementById('desktop-wallpaper');
+            if (wp) snap.wpBg = wp.style.backgroundImage;
+
+            return {
+                preview: function(vals) {
+                    self.applyCss(self.mergeDefaults(vals));
+                },
+                commit: function(vals) {
+                    self.saveToConfig(vals);
+                },
+                rollback: function() {
+                    // Restore CSS variables
+                    for (var k in snap.vars) {
+                        if (snap.vars[k]) r.setProperty(k, snap.vars[k]);
+                        else r.removeProperty(k);
+                    }
+                    // Restore data-theme
+                    if (snap.theme) document.documentElement.setAttribute('data-theme', snap.theme);
+                    else document.documentElement.removeAttribute('data-theme');
+                    // Restore wallpaper
+                    var wp = document.getElementById('desktop-wallpaper');
+                    if (wp) wp.style.backgroundImage = snap.wpBg;
+                    try {
+                        var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
+                        if (cfg.wallpaper) cfg.wallpaper.url = snap.wpUrl;
+                        document.getElementById('desktop-config').textContent = JSON.stringify(cfg);
+                    } catch(e) {}
+                }
+            };
         },
 
         // Save to UCI + update in-page config
         saveToConfig: function(vals) {
+            console.log('[saveToConfig] vals keys:', Object.keys(vals).length, 'icon_font_size:', vals.icon_font_size);
             // Update in-page config immediately
             var el = document.getElementById('desktop-config');
             if (el) {
                 try {
                     var c = JSON.parse(el.textContent);
+                    var oldThemeKeys = Object.keys(c.theme || {});
                     c.theme = vals;
                     el.textContent = JSON.stringify(c);
-                } catch(e) {}
-            }
+                    console.log('[saveToConfig] wrote config. old theme keys:', oldThemeKeys.length, 'new theme keys:', Object.keys(vals).length);
+                } catch(e) { console.log('[saveToConfig] error:', e.message); }
+            } else { console.log('[saveToConfig] NO desktop-config element'); }
             // POST each field as individual UCI key
             var parts = [];
             for (var k in vals) {
@@ -230,9 +314,9 @@
             if (window.IframeBridge && IframeBridge.broadcastTheme) {
                 IframeBridge.broadcastTheme(vals);
             }
-            // Re-apply desktop wallpaper
+            // Re-apply desktop wallpaper (no cache refresh — Apply/OK use cached URL)
             if (window.LuCIDesktop && LuCIDesktop._applyWallpaper) {
-                LuCIDesktop._applyWallpaper();
+                LuCIDesktop._applyWallpaper({refresh: false});
             }
         }
     };

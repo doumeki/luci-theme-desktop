@@ -42,6 +42,50 @@
     --contextmenu-bg: rgba(30, 30, 50, 0.96);
     --contextmenu-fg: #e0e0e0;
     --contextmenu-hover: rgba(255, 255, 255, 0.08);
+
+    /* Theme settings panel */
+    --theme-panel-bg: #1e1e30;
+    --theme-panel-fg: #ccc;
+    --theme-panel-muted: #999;
+    --theme-panel-border: rgba(255,255,255,0.08);
+    --theme-panel-input-bg: #333;
+    --theme-panel-input-border: #555;
+    --theme-panel-input-fg: #ccc;
+    --theme-panel-tab-active-bg: rgba(74,144,217,0.25);
+    --theme-panel-tab-active-fg: #fff;
+    --theme-panel-tab-inactive-fg: #888;
+    --theme-panel-section-label: #888;
+}
+
+/* ===== Light mode overrides ===== */
+html:not([data-theme="dark"]) {
+    --win-titlebar-bg: #e8e8ec;
+    --win-titlebar-fg: #333;
+    --win-titlebar-active-bg: #d0d0d8;
+    --taskbar-bg: rgba(240, 240, 245, 0.94);
+    --taskbar-fg: #333;
+    --desktop-bg: #e8eaed;
+    --icon-label-color: rgba(0, 0, 0, 0.75);
+    --icon-label-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    --startmenu-bg: rgba(255, 255, 255, 0.97);
+    --startmenu-fg: #333;
+    --startmenu-hover-bg: rgba(0, 0, 0, 0.06);
+    --contextmenu-bg: rgba(255, 255, 255, 0.96);
+    --contextmenu-fg: #333;
+    --contextmenu-hover: rgba(0, 0, 0, 0.06);
+
+    /* Theme settings panel */
+    --theme-panel-bg: #f8f9fa;
+    --theme-panel-fg: #333;
+    --theme-panel-muted: #666;
+    --theme-panel-border: rgba(0,0,0,0.08);
+    --theme-panel-input-bg: #fff;
+    --theme-panel-input-border: #ccc;
+    --theme-panel-input-fg: #333;
+    --theme-panel-tab-active-bg: rgba(74,144,217,0.15);
+    --theme-panel-tab-active-fg: #333;
+    --theme-panel-tab-inactive-fg: #666;
+    --theme-panel-section-label: #777;
 }
 
 /* ===== Reset ===== */
@@ -73,9 +117,8 @@ html, body {
 
 /* ===== Desktop area ===== */
 #desktop {
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    bottom: var(--taskbar-height);
+    position: fixed;
+    inset: 0;
     overflow: hidden;
 }
 
@@ -330,8 +373,10 @@ html, body {
     align-items: center;
     justify-content: center;
     pointer-events: none;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--icon-bg, rgba(255,255,255,0.9));
     border-radius: 10px;
+    opacity: var(--icon-opacity, 1);
+    color: var(--icon-font-color, #fff);
 }
 
 .desktop-icon-label {
@@ -381,3 +426,8 @@ html, body {
     background: rgba(255, 255, 255, 0.06);
     margin: 4px 8px;
 }
+
+
+
+/* ===== Theme settings panel: light mode adapts via --theme-panel-* vars ===== */
+

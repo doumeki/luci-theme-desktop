@@ -239,7 +239,7 @@
             for k, v in pairs(theme) do
                 if not tfirst then write(',') end
                 tfirst = false
-                write('"' .. k .. '":"' .. v .. '"')
+                write('"' .. k .. '":"' .. json_escape(v) .. '"')
             end
             write('}')
         end

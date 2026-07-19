@@ -38,19 +38,16 @@
         end
     end)
     if theme_uci["login_wallpaper"] then wp_mode = theme_uci["login_wallpaper"] end
+    local app_dark = theme_uci["app_dark_mode"] or "1"
+    local app_primary = theme_uci["app_primary_color"] or "#286d31"
 
     if wp_mode == "bing" or wp_mode == "picsum" then
-        if fs.access("/usr/libexec/desktop/online_wallpaper") then
-            local f = io.popen("/usr/libexec/desktop/online_wallpaper " .. wp_mode)
-            if f then
-                local picurl = f:read("*a"):gsub("%s+","")
-                f:close()
-                if picurl ~= "" then
-                    wp_url = picurl
-                end
-            end
+        local cached = theme_uci["cache_" .. wp_mode .. "_url"] or ""
+        if cached ~= "" then
+            wp_url = cached
+        else
+            wp_mode = "builtin"  -- no cache yet, fallback to builtin
         end
-        if wp_url == "" then wp_mode = "builtin" end
     end
 
     -- Helper: list all builtin background images (client picks randomly via crypto.getRandomValues)
@@ -107,7 +104,7 @@
     http.prepare_content("text/html")
 -%>
 <!DOCTYPE html>
-<html lang="<%=luci.i18n.context.lang%>">
+<html lang="<%=luci.i18n.context.lang%>"<% if app_dark == "1" then %> data-theme="dark"<% end %>>
 <head>
     <meta charset="utf-8">
     <title><%=boardinfo.hostname or "OpenWrt"%> — <%:Login%></title>
@@ -133,23 +130,46 @@
             background: <%=desktop_gradient%> !important;
         }
         <% end %>
+        :root {
+            --login-card-bg: rgba(255,255,255,0.85);
+            --login-card-border: rgba(0,0,0,0.08);
+            --login-card-fg: #333;
+            --login-card-sub: #666;
+            --login-input-bg: rgba(0,0,0,0.04);
+            --login-input-border: rgba(0,0,0,0.15);
+            --login-input-fg: #333;
+            --login-btn-bg: <%=app_primary%>;
+            --login-btn-fg: #fff;
+        }
+        [data-theme="dark"] {
+            --login-card-bg: rgba(22, 22, 42, 0.85);
+            --login-card-border: rgba(255,255,255,0.08);
+            --login-card-fg: #e0e0e0;
+            --login-card-sub: #888;
+            --login-input-bg: rgba(255,255,255,0.06);
+            --login-input-border: rgba(255,255,255,0.1);
+            --login-input-fg: #e0e0e0;
+            --login-btn-bg: rgba(74,144,217,0.8);
+            --login-btn-fg: #fff;
+        }
         .login-card {
             position: relative; z-index: 1;
             width: 380px; max-width: 90vw;
-            background: rgba(22, 22, 42, 0.85);
+            color: var(--login-card-fg);
+            background: var(--login-card-bg);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.08);
-            box-shadow: 0 16px 64px rgba(0,0,0,0.5);
+            border: 1px solid var(--login-card-border);
+            box-shadow: 0 16px 64px rgba(0,0,0,0.3);
             padding: 32px 28px;
             text-align: center;
         }
         .login-card .hostname {
-            font-size: 18px; font-weight: 600; color: #e0e0e0; margin-bottom: 4px;
+            font-size: 18px; font-weight: 600; color: var(--login-card-fg); margin-bottom: 4px;
         }
         .login-card .subtitle {
-            font-size: 12px; color: #888; margin-bottom: 24px;
+            font-size: 12px; color: var(--login-card-sub); margin-bottom: 24px;
         }
         .login-card .errorbox {
             background: rgba(200,40,40,0.2); color: #f66;
@@ -160,9 +180,9 @@
         .login-card input[type="text"],
         .login-card input[type="password"] {
             width: 100%; padding: 10px 12px; margin-bottom: 12px;
-            border: 1px solid rgba(255,255,255,0.1); border-radius: 6px;
-            background: rgba(255,255,255,0.06);
-            color: #e0e0e0; font-size: 14px;
+            border: 1px solid var(--login-input-border); border-radius: 6px;
+            background: var(--login-input-bg);
+            color: var(--login-input-fg); font-size: 14px;
             outline: none; box-sizing: border-box;
             transition: border-color 0.2s;
         }
@@ -173,11 +193,11 @@
         .login-card .btn-login {
             width: 100%; padding: 10px; margin-top: 4px;
             border: none; border-radius: 6px;
-            background: rgba(74,144,217,0.8);
-            color: #fff; font-size: 14px; font-weight: 600;
+            background: var(--login-btn-bg);
+            color: var(--login-btn-fg); font-size: 14px; font-weight: 600;
             cursor: pointer; transition: background 0.15s;
         }
-        .login-card .btn-login:hover { background: rgba(74,144,217,1); }
+        .login-card .btn-login:hover { filter: brightness(1.1); }
     </style>
     <link rel="shortcut icon" href="<%=media%>/favicon.ico">
 </head>

@@ -232,7 +232,7 @@ describe('ThemeConfig field definition completeness', function() {
         var knownVars = [
             '--win-titlebar-bg', '--win-titlebar-active-bg', '--win-titlebar-inactive-bg',
             '--accent-color', '--taskbar-bg', '--accent-btn', '--startmenu-bg',
-            '--startmenu-sel', '--icon-font-size', '--icon-font-color',
+            '--startmenu-sel', '--primary', '--icon-font-size', '--icon-font-color',
             '--menu-font-size', '--icon-font-shadow', '--startmenu-fg',
             '--content-zoom', '--desktop-wallpaper'
         ];

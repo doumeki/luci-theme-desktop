@@ -82,14 +82,10 @@ describe('Theme Settings Apply / OK / Cancel', function() {
         var colorInput = document.getElementById('ts-titlebar_color');
         if (!colorInput) { assert.fail('titlebar_color input not found'); return; }
         colorInput.value = '#ff0000';
-        // Trigger input event so onFieldChange + applyCss runs
         colorInput.dispatchEvent(new Event('input', {bubbles: true}));
         document.getElementById('ts-apply').click();
-        // After apply, CSS var should match new value
-        // Note: titlebar_color maps to --win-titlebar-bg;--win-titlebar-active-bg;--accent-color
-        // The inset CSS uses rgab but the raw hex is set via applyCss
         var val = getCSSVar('--accent-color');
-        assert.contains(val, '255', 'red channel present in --accent-color');
+        assert.contains(val.replace(/\s/g,''), 'ff0000', 'red applied to --accent-color');
     });
 
     it('should show dirty state when value changed', function() {
@@ -119,13 +115,13 @@ describe('Theme Settings Apply / OK / Cancel', function() {
         if (!colorInput) { assert.fail('color input not found'); return; }
         colorInput.value = '#ff0000';
         colorInput.dispatchEvent(new Event('input', {bubbles: true}));
-        // CSS should be previewed (via input handler)
         var previewVal = getCSSVar('--accent-color');
-        assert.ok(previewVal.indexOf('255') !== -1, 'preview applied');
+        assert.contains(previewVal.replace(/\s/g,''), 'ff0000', 'preview applied');
         // Close without saving
         document.getElementById('ts-close').click();
-        // After close, last Apply/Config values should be restored
-        // (readFromConfig was called on close)
+        // After close, session.rollback should restore original
+        var reverted = getCSSVar('--accent-color');
+        assert.contains(reverted.replace(/\s/g,''), '1a1a2e', 'restored to saved value');
     });
 
     it('should restore defaults on Defaults button', function() {
@@ -174,9 +170,10 @@ describe('Theme Settings UCI persistence', function() {
     });
 
     it('should include auto_refresh in POST', function() {
-        var p = openPanel();
-        // Just click Apply with default values
-        document.getElementById('ts-apply').click();
+        // Test saveToConfig directly with mocked XHR
+        var vals = ThemeConfig.mergeDefaults(ThemeConfig.readFromConfig());
+        vals.auto_refresh = '1';
+        ThemeConfig.saveToConfig(vals);
         assert.ok(lastBody, 'XHR was sent');
         assert.contains(lastBody, 'auto_refresh', 'contains auto_refresh');
     });
@@ -372,6 +369,118 @@ describe('ThemeConfig.formatValue', function() {
     it('should format opacity', function() {
         var f = ThemeConfig.byId['titlebar_opacity'];
         assert.equal(ThemeConfig.formatValue(f, '0.5'), '50%');
+    });
+});
+
+// ===== 9. ThemeSession: unified preview / commit / rollback =====
+describe('ThemeSession preview / commit / rollback', function() {
+    var session, r;
+
+    beforeEach(function() {
+        setupDOM();
+        // Apply a known baseline first
+        var base = ThemeConfig.mergeDefaults({titlebar_color: '#1a1a2e', app_dark_mode: '1'});
+        ThemeConfig.applyCss(base);
+        session = ThemeConfig.beginSession();
+        r = document.documentElement.style;
+    });
+
+    it('should snapshot current state on beginSession', function() {
+        assert.ok(session, 'session created');
+        assert.ok(session.preview, 'has preview method');
+        assert.ok(session.commit, 'has commit method');
+        assert.ok(session.rollback, 'has rollback method');
+    });
+
+    it('should preview CSS var changes immediately', function() {
+        session.preview(ThemeConfig.mergeDefaults({titlebar_color: '#ff0000'}));
+        var val = r.getPropertyValue('--accent-color').trim();
+        assert.contains(val, 'ff0000', 'red hex set');
+    });
+
+    it('should rollback CSS var changes on rollback', function() {
+        var before = r.getPropertyValue('--accent-color').trim();
+        session.preview(ThemeConfig.mergeDefaults({titlebar_color: '#00ff00'}));
+        var preview = r.getPropertyValue('--accent-color').trim();
+        assert.notEqual(preview, before, 'preview changed the var');
+        session.rollback();
+        var after = r.getPropertyValue('--accent-color').trim();
+        assert.equal(after, before, 'rollback restored original value');
+    });
+
+    it('should preview data-theme change and rollback', function() {
+        session.preview(ThemeConfig.mergeDefaults({app_dark_mode: '0'}));
+        var theme = document.documentElement.getAttribute('data-theme');
+        assert.ok(!theme || theme !== 'dark', 'light mode active during preview');
+        session.rollback();
+        var restored = document.documentElement.getAttribute('data-theme');
+        assert.equal(restored, 'dark', 'dark mode restored after rollback');
+    });
+
+    it('should keep committed state as new baseline', function() {
+        var original = r.getPropertyValue('--accent-color').trim();
+        // Preview + apply flow
+        session.preview(ThemeConfig.mergeDefaults({titlebar_color: '#abcdef'}));
+        session.commit(ThemeConfig.mergeDefaults({titlebar_color: '#abcdef'}));
+        // After Apply: begin new session → new baseline = committed state
+        session = ThemeConfig.beginSession();
+        // Make more changes on fresh session
+        session.preview(ThemeConfig.mergeDefaults({titlebar_color: '#112233'}));
+        // Close → rollback to last committed state (not original)
+        session.rollback();
+        var val = r.getPropertyValue('--accent-color').trim();
+        assert.equal(val, '#abcdef', 'rolled back to committed state, not original');
+    });
+
+    it('should rollback multiple values at once', function() {
+        var beforeColor = r.getPropertyValue('--accent-color').trim();
+        var beforeTheme = document.documentElement.getAttribute('data-theme') || '';
+
+        session.preview(ThemeConfig.mergeDefaults({
+            titlebar_color: '#123456',
+            app_dark_mode: '0'
+        }));
+        assert.notEqual(r.getPropertyValue('--accent-color').trim(), beforeColor, 'color changed');
+        assert.ok(!document.documentElement.getAttribute('data-theme') || document.documentElement.getAttribute('data-theme') !== 'dark', 'theme changed');
+
+        session.rollback();
+        assert.equal(r.getPropertyValue('--accent-color').trim(), beforeColor, 'color restored');
+        assert.equal(document.documentElement.getAttribute('data-theme') || '', beforeTheme, 'theme restored');
+    });
+
+    it('should snapshot and rollback wallpaper state', function() {
+        var wp = document.getElementById('desktop-wallpaper');
+        if (!wp) wp = document.createElement('div');
+        wp.id = 'desktop-wallpaper';
+        document.body.appendChild(wp);
+        wp.style.backgroundImage = 'url("original.jpg")';
+
+        // Re-create session to capture wallpaper snapshot
+        session = ThemeConfig.beginSession();
+        session.preview(ThemeConfig.mergeDefaults({desktop_wallpaper: 'builtin'}));
+        wp.style.backgroundImage = 'url("new.jpg")';  // simulate wallpaper change
+
+        session.rollback();
+        assert.contains(wp.style.backgroundImage, 'original.jpg', 'wallpaper reverted');
+    });
+
+    it('should work with full Apply-then-rollback workflow', function() {
+        // Simulate: open → change → Apply → change more → Close
+        var original = r.getPropertyValue('--accent-color').trim();
+
+        // Change + Apply
+        session.preview(ThemeConfig.mergeDefaults({titlebar_color: '#aa0000'}));
+        assert.notEqual(r.getPropertyValue('--accent-color').trim(), original, 'changed');
+        session.commit(ThemeConfig.mergeDefaults({titlebar_color: '#aa0000'}));
+        session = ThemeConfig.beginSession();  // new baseline after Apply
+
+        // Change more without Apply
+        session.preview(ThemeConfig.mergeDefaults({titlebar_color: '#00aa00'}));
+        assert.contains(r.getPropertyValue('--accent-color').trim(), '00aa00', 'second change previewed');
+
+        // Close — should go back to last Apply state
+        session.rollback();
+        assert.contains(r.getPropertyValue('--accent-color').trim(), 'aa0000', 'rolled back to Applied state');
     });
 });
 

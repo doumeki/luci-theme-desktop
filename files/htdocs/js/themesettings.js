@@ -10,19 +10,18 @@
         if (dirty) return;
         dirty = true;
         var btn = document.getElementById('ts-apply');
-        if (btn) { btn.style.background = '#4a90d9'; btn.style.opacity = '1'; btn.textContent = 'Apply *'; }
+        if (btn) { btn.style.background = '#4a90d9'; btn.style.color = '#fff'; btn.style.border = '1px solid #3a7bc8'; btn.style.opacity = '1'; btn.textContent = 'Apply *'; }
     }
     function markClean() {
         dirty = false;
         var btn = document.getElementById('ts-apply');
-        if (btn) { btn.style.background = '#555'; btn.style.opacity = '0.6'; btn.textContent = 'Apply'; }
+        if (btn) { btn.style.background = ''; btn.style.color = 'var(--theme-panel-fg)'; btn.style.border = '1px solid var(--theme-panel-border)'; btn.style.opacity = ''; btn.textContent = 'Apply'; }
     }
 
     // ===== Unified field change handler =====
     function onFieldChange(el) {
         if (el.type === 'color') {
-            var span = document.getElementById('tst-' + el.id.replace('ts-',''));
-            if (span) span.textContent = el.value;
+            el.title = el.value;
         } else if (el.type === 'range') {
             var lbl = document.getElementById('tsv-' + el.id.replace('ts-',''));
             var f = C.byId[el.id.replace('ts-','')];
@@ -42,29 +41,31 @@
             var v = vals[id] !== undefined ? vals[id] : f.def;
 
             if (f.type === 'range') {
-                html += '<div style="margin-left:128px;margin-bottom:6px;font-size:11px;color:#999;">' +
-                    (f.label || 'Opacity') + ': <input type="range" id="ts-' + f.id + '" min="' + (f.min||'') +
-                    '" max="' + (f.max||'') + '" step="' + (f.step||'') + '" value="' + v + '" style="width:120px;">' +
-                    ' <span id="tsv-' + f.id + '">' + C.formatValue(f, v) + '</span></div>';
+                html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:var(--theme-panel-fg);">' +
+                    '<span style="width:120px;">' + (f.label || 'Opacity') + '</span>' +
+                    '<input type="range" id="ts-' + f.id + '" min="' + (f.min||'') +
+                    '" max="' + (f.max||'') + '" step="' + (f.step||'') + '" value="' + v + '" style="flex:1;max-width:120px;">' +
+                    ' <span style="font-size:11px;color:var(--theme-panel-muted);min-width:36px;" id="tsv-' + f.id + '">' + C.formatValue(f, v) + '</span></div>';
             } else if (f.type === 'color') {
-                html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:#ccc;">' +
+                var hexVal = v || '#444';
+                html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:var(--theme-panel-fg);">' +
                     '<span style="width:120px;">' + f.label + '</span>' +
-                    '<input type="color" id="ts-' + f.id + '" value="' + (v || '#444') + '" style="width:32px;height:24px;border:none;cursor:pointer;">' +
-                    '<span style="font-size:11px;color:#999;" id="tst-' + f.id + '">' + (v || 'not set') + '</span></div>';
+                    '<input type="color" id="ts-' + f.id + '" value="' + hexVal + '" title="' + hexVal + '" style="width:32px;height:24px;border:none;cursor:pointer;">';
+                html += '</div>';
             } else if (f.type === 'checkbox') {
-                html += '<div style="margin-bottom:8px;"><label style="font-size:13px;color:#ccc;cursor:pointer;">' +
+                html += '<div style="margin-bottom:8px;"><label style="font-size:13px;color:var(--theme-panel-fg);cursor:pointer;">' +
                     '<input type="checkbox" id="ts-' + f.id + '"' + (v === '1' || v === true ? ' checked' : '') + ' value="1" style="margin-right:6px;">' +
                     f.label + '</label></div>';
             } else if (f.type === 'select') {
-                html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:#ccc;">' +
+                html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:var(--theme-panel-fg);">' +
                     '<span style="width:120px;">' + f.label + '</span>' +
-                    '<select id="ts-' + f.id + '" style="background:#333;color:#ccc;border:1px solid #555;border-radius:4px;padding:3px 6px;">';
+                    '<select id="ts-' + f.id + '" style="background:var(--theme-panel-input-bg);color:var(--theme-panel-input-fg);border:1px solid var(--theme-panel-input-border);border-radius:4px;padding:3px 6px;font-size:inherit;">';
                 (f.opts || []).forEach(function(o) {
                     html += '<option value="' + o.v + '"' + (v === o.v ? ' selected' : '') + '>' + o.l + '</option>';
                 });
                 html += '</select>';
                 if (f.id === 'desktop_wallpaper' || f.id === 'login_wallpaper') {
-                    html += ' <button class="ts-wp-manage" data-id="' + f.id + '" style="font-size:10px;padding:2px 8px;background:#444;color:#ccc;border:1px solid #555;border-radius:3px;cursor:pointer;margin-left:4px;">Manage</button>';
+                    html += ' <button class="ts-wp-manage" data-id="' + f.id + '" style="font-size:10px;padding:2px 8px;background:var(--theme-panel-input-bg);color:var(--theme-panel-input-fg);border:1px solid var(--theme-panel-input-border);border-radius:3px;cursor:pointer;margin-left:4px;">Manage</button>';
                     html += ' <button class="ts-wp-refresh" data-id="' + f.id + '" style="display:none;font-size:10px;padding:2px 8px;background:#4a90d9;color:#fff;border:1px solid #3a7bc8;border-radius:3px;cursor:pointer;margin-left:2px;">Refresh</button>';
                 }
                 html += '</div>';
@@ -74,7 +75,7 @@
             if (typeof item === 'string') {
                 renderOne(item);
             } else if (item.label && item.fields) {
-                html += '<div style="font-size:11px;color:#888;margin:8px 0 4px 0;border-top:1px solid rgba(255,255,255,0.06);padding-top:6px;">' + item.label + '</div>';
+                html += '<div style="font-size:11px;color:var(--theme-panel-section-label);margin:8px 0 4px 0;border-top:1px solid var(--theme-panel-border);padding-top:6px;">' + item.label + '</div>';
                 item.fields.forEach(renderOne);
             }
         });
@@ -92,8 +93,8 @@
     function switchTab(panel, tabId) {
         panel.querySelectorAll('.ts-tab').forEach(function(btn) {
             var active = btn.getAttribute('data-tab') === tabId;
-            btn.style.background = active ? 'rgba(74,144,217,0.25)' : 'transparent';
-            btn.style.color = active ? '#fff' : '#888';
+            btn.style.background = active ? 'var(--theme-panel-tab-active-bg)' : 'transparent';
+            btn.style.color = active ? 'var(--theme-panel-tab-active-fg)' : 'var(--theme-panel-tab-inactive-fg)';
         });
         panel.querySelectorAll('.ts-tab-body').forEach(function(body) {
             body.style.display = body.getAttribute('data-tab') === tabId ? '' : 'none';
@@ -107,14 +108,18 @@
             if (p) { p.remove(); return; }
 
             dirty = false;
-            var vals = C.mergeDefaults(C.readFromConfig());
+            var cfg = C.readFromConfig();
+            console.log('[open] readFromConfig icon_font_size:', cfg.icon_font_size, 'keys:', Object.keys(cfg).length);
+            var vals = C.mergeDefaults(cfg);
+            console.log('[open] after mergeDefaults icon_font_size:', vals.icon_font_size);
 
             // Build tab bar
-            var tabBarHtml = '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:8px;">';
+            var tabBarHtml = '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--theme-panel-border);padding-bottom:8px;">';
             TABS.forEach(function(tab, i) {
                 tabBarHtml += '<button class="ts-tab" data-tab="' + tab.id + '" style="' +
                     'padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;' +
-                    (i === 0 ? 'background:rgba(74,144,217,0.25);color:#fff;' : 'background:transparent;color:#888;') +
+                    'color:' + (i === 0 ? 'var(--theme-panel-tab-active-fg)' : 'var(--theme-panel-tab-inactive-fg)') + ';' +
+                    (i === 0 ? 'background:var(--theme-panel-tab-active-bg);' : 'background:transparent;') +
                     '">' + tab.label + '</button>';
             });
             tabBarHtml += '</div>';
@@ -169,12 +174,12 @@
                     renderFields(tab.fields, vals) + extra + '</div>';
             });
 
-            var html = '<div class="widget-settings-header"><h3>Theme Settings</h3><button id="ts-close">X</button></div>';
-            html += '<div class="widget-settings-body" style="padding:12px;min-height:220px;">';
+            var html = '<div class="widget-settings-header" style="background:var(--theme-panel-bg);color:var(--theme-panel-fg);"><h3 style="margin:0;font-size:14px;">Theme Settings</h3><button id="ts-close" style="color:var(--theme-panel-muted);background:none;border:none;font-size:14px;cursor:pointer;">X</button></div>';
+            html += '<div class="widget-settings-body" style="padding:12px;min-height:220px;color:var(--theme-panel-fg);background:var(--theme-panel-bg);">';
             html += tabBarHtml;
             html += bodiesHtml;
             html += '<div style="display:flex;gap:8px;margin-top:10px;">' +
-                '<button id="ts-apply" style="padding:6px 14px;background:#555;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;opacity:0.6;">Apply</button>' +
+                '<button id="ts-apply" style="padding:6px 14px;color:var(--theme-panel-fg);border:1px solid var(--theme-panel-border);border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">Apply</button>' +
                 '<button id="ts-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">OK</button>' +
                 '<button id="ts-reset" style="padding:6px 14px;background:#e74c3c;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">Defaults</button>' +
                 '</div></div>';
@@ -202,10 +207,14 @@
                 el.addEventListener('input', function() { onFieldChange(el); });
             });
             p.querySelectorAll('input[type=checkbox]').forEach(function(el) {
-                el.addEventListener('change', function() { markDirty(); });
+                el.addEventListener('change', function() {
+                    C.applyCss(C.readFromDOM());
+                    markDirty();
+                });
             });
             p.querySelectorAll('select').forEach(function(el) {
                 el.addEventListener('change', function() {
+                    C.applyCss(C.readFromDOM());
                     markDirty();
                     var wrapper = el.parentNode;
                     if (wrapper) {
@@ -393,8 +402,10 @@
                 markClean();
             });
             p.querySelector('#ts-ok').addEventListener('click', function() {
+                console.log('[OK] dirty:', dirty);
                 if (dirty) {
                     var v = C.readFromDOM();
+                    console.log('[OK] readFromDOM icon_font_size:', v.icon_font_size);
                     C.saveToConfig(v);
                     C.applyCss(v);
                 }

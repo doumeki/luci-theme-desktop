@@ -29,6 +29,11 @@ function createTestWindow(url, title) {
     return WM.open(url || '/test/page', title || 'Test Window');
 }
 
+// Manually complete CSS animations (headless browsers may not trigger animationend)
+function finishAnimation(el) {
+    if (el) el.dispatchEvent(new AnimationEvent('animationend', {bubbles: true}));
+}
+
 // ===== Test Suites =====
 
 describe('WM.open(url, title)', function() {
@@ -88,13 +93,16 @@ describe('WM.close(id)', function() {
         var el = document.querySelector('.window');
         assert.ok(el, 'window exists before close');
         WM.close(id);
+        finishAnimation(el);
         assert.isNull(document.querySelector('.window'), 'window removed from DOM');
     });
 
     it('should remove from LuCIDesktop.windows{}', function() {
         setupDOM();
         var id = createTestWindow();
+        var el = document.querySelector('.window');
         WM.close(id);
+        finishAnimation(el);
         assert.ok(!LuCIDesktop.windows[id], 'removed from windows{}');
     });
 
@@ -132,8 +140,9 @@ describe('WM.minimize(id) / WM.restore(id)', function() {
     it('minimize should hide the window', function() {
         setupDOM();
         var id = createTestWindow();
-        WM.minimize(id);
         var win = document.querySelector('[data-window-id="' + id + '"]');
+        WM.minimize(id);
+        finishAnimation(win);
         assert.equal(win.style.display, 'none', 'window is display:none');
         assert.ok(LuCIDesktop.windows[id].minimized, 'minimized flag set');
     });
@@ -222,8 +231,10 @@ describe('Window controls buttons', function() {
     it('close button should call WM.close', function() {
         setupDOM();
         var id = createTestWindow();
-        var closeBtn = document.querySelector('[data-window-id="' + id + '"] .btn-close');
+        var el = document.querySelector('.window');
+        var closeBtn = el.querySelector('.btn-close');
         closeBtn.click();
+        finishAnimation(el);
         assert.isNull(document.querySelector('.window'), 'window closed');
         assert.ok(!LuCIDesktop.windows[id], 'removed from registry');
     });
@@ -231,9 +242,10 @@ describe('Window controls buttons', function() {
     it('minimize button should call WM.minimize', function() {
         setupDOM();
         var id = createTestWindow();
-        var minBtn = document.querySelector('[data-window-id="' + id + '"] .btn-minimize');
-        minBtn.click();
         var win = document.querySelector('[data-window-id="' + id + '"]');
+        var minBtn = win.querySelector('.btn-minimize');
+        minBtn.click();
+        finishAnimation(win);
         assert.equal(win.style.display, 'none', 'window minimized');
     });
 

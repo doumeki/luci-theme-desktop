@@ -41,7 +41,7 @@ define Package/luci-theme-$(THEME_NAME)/install
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/controller
 	$(CP) -a ./files/controller/* $(1)/usr/lib/lua/luci/controller/ 2>/dev/null || true
 	$(INSTALL_DIR) $(1)/usr/libexec/desktop
-	$(INSTALL_BIN) ./files/usr/libexec/desktop/online_wallpaper $(1)/usr/libexec/desktop/online_wallpaper 2>/dev/null || true
+	$(INSTALL_BIN) ./files/libexec/online_wallpaper $(1)/usr/libexec/desktop/online_wallpaper
 endef
 
 define Package/luci-theme-$(THEME_NAME)/postinst

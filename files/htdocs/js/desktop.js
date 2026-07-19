@@ -73,7 +73,7 @@
             var defaults = [
                 { title: 'Status', url: '/cgi-bin/luci/admin/status/overview' },
                 { title: 'Terminal', url: '/cgi-bin/luci/admin/system/terminal' },
-                { title: 'System', url: '/cgi-bin/luci/admin/system/admin' },
+                { title: 'System', url: '/cgi-bin/luci/admin/system/system' },
                 { title: 'Firewall', url: '/cgi-bin/luci/admin/network/firewall' }
             ];
 
@@ -104,7 +104,7 @@
                 html += '<div class="desktop-icon-img">';
                 html += '<svg width="40" height="40" viewBox="0 0 40 40">';
                 html += '<rect width="40" height="40" rx="6" fill="' + (item.pinned ? 'rgba(74,144,217,0.2)' : 'rgba(255,255,255,0.1)') + '"/>';
-                html += '<text x="20" y="26" text-anchor="middle" fill="#fff" font-size="18">' + esc(item.title.charAt(0)) + '</text>';
+                html += '<text x="20" y="26" text-anchor="middle" style="fill:var(--icon-text,currentColor)" font-size="18">' + esc(item.title.charAt(0)) + '</text>';
                 html += '</svg></div>';
                 html += '<div class="desktop-icon-label">' + esc(label) + '</div></div>';
             });
