@@ -117,11 +117,10 @@
             var vals = {};
             FIELDS.forEach(function(f) {
                 var el = document.getElementById('ts-' + f.id);
-                if (!el) { console.log('[readFromDOM] MISS:', f.id); return; }
+                if (!el) return;
                 if (f.type === 'checkbox') { vals[f.id] = el.checked ? '1' : '0'; }
                 else { vals[f.id] = el.value; }
             });
-            console.log('[readFromDOM] result keys:', Object.keys(vals).length, 'sample icon_font_size:', vals.icon_font_size);
             return vals;
         },
 
@@ -221,13 +220,11 @@
         // Read from desktop-config script tag
         readFromConfig: function() {
             var el = document.getElementById('desktop-config');
-            if (!el) { console.log('[readFromConfig] NO desktop-config element'); return {}; }
+            if (!el) return {};
             try {
                 var c = JSON.parse(el.textContent);
-                var t = c.theme || {};
-                console.log('[readFromConfig] theme keys:', Object.keys(t).length, 'icon_font_size:', t.icon_font_size, 'titlebar_color:', t.titlebar_color);
-                return t;
-            } catch(e) { console.log('[readFromConfig] PARSE ERROR:', e.message); return {}; }
+                return c.theme || {};
+            } catch(e) { return {}; }
         },
 
         // ===== ThemeSession: unified preview / commit / rollback =====
@@ -287,18 +284,16 @@
 
         // Save to UCI + update in-page config
         saveToConfig: function(vals) {
-            console.log('[saveToConfig] vals keys:', Object.keys(vals).length, 'icon_font_size:', vals.icon_font_size);
             // Update in-page config immediately
             var el = document.getElementById('desktop-config');
             if (el) {
                 try {
                     var c = JSON.parse(el.textContent);
-                    var oldThemeKeys = Object.keys(c.theme || {});
-                    c.theme = vals;
+                    if (!c.theme) c.theme = {};
+                    for (var k in vals) { c.theme[k] = vals[k]; }
                     el.textContent = JSON.stringify(c);
-                    console.log('[saveToConfig] wrote config. old theme keys:', oldThemeKeys.length, 'new theme keys:', Object.keys(vals).length);
-                } catch(e) { console.log('[saveToConfig] error:', e.message); }
-            } else { console.log('[saveToConfig] NO desktop-config element'); }
+                } catch(e) {}
+            }
             // POST each field as individual UCI key
             var parts = [];
             for (var k in vals) {

@@ -32,7 +32,7 @@
     /* Start menu */
     --startmenu-bg: rgba(22, 22, 42, 0.97);
     --startmenu-fg: #e0e0e0;
-    --startmenu-hover-bg: rgba(255, 255, 255, 0.08);
+    --startmenu-hover-bg: rgba(255, 255, 255, 0.12);
     --startmenu-active-bg: rgba(74, 144, 217, 0.2);
     --startmenu-width: 420px;
     --startmenu-height: 560px;

@@ -429,10 +429,8 @@
                 markClean();
             });
             p.querySelector('#ts-ok').addEventListener('click', function() {
-                console.log('[OK] dirty:', dirty);
                 if (dirty) {
                     var v = C.readFromDOM();
-                    console.log('[OK] readFromDOM icon_font_size:', v.icon_font_size);
                     C.saveToConfig(v);
                     C.applyCss(v);
                 }
