@@ -109,9 +109,16 @@
 
             dirty = false;
             var cfg = C.readFromConfig();
-            console.log('[open] readFromConfig icon_font_size:', cfg.icon_font_size, 'keys:', Object.keys(cfg).length);
             var vals = C.mergeDefaults(cfg);
-            console.log('[open] after mergeDefaults icon_font_size:', vals.icon_font_size);
+
+            // Snapshot wallpaper for rollback on Close
+            var wpSnap = { bg: '', url: null };
+            var wpEl = document.getElementById('desktop-wallpaper');
+            if (wpEl) wpSnap.bg = wpEl.style.backgroundImage;
+            try {
+                var snapCfg = JSON.parse(document.getElementById('desktop-config').textContent);
+                if (snapCfg.wallpaper) wpSnap.url = snapCfg.wallpaper.url;
+            } catch(e) {}
 
             // Build tab bar
             var tabBarHtml = '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--theme-panel-border);padding-bottom:8px;">';
@@ -271,6 +278,7 @@
                                     cfg.textContent = JSON.stringify(c);
                                 } catch(e) {}
                             }
+                            markDirty();
                         } catch(e) {}
                     };
                     xhr.onerror = function() {
@@ -392,7 +400,26 @@
 
             // Buttons
             p.querySelector('#ts-close').addEventListener('click', function() {
+                // Rollback wallpaper to open-time snapshot
+                var wp = document.getElementById('desktop-wallpaper');
+                if (wp && wpSnap.bg !== undefined) {
+                    wp.style.backgroundImage = wpSnap.bg;
+                    wp.style.backgroundSize = wpSnap.bg ? 'cover' : '';
+                    wp.style.backgroundPosition = wpSnap.bg ? 'center' : '';
+                }
+                // Restore wallpaper URL in config
+                if (wpSnap.url !== undefined) {
+                    var cEl = document.getElementById('desktop-config');
+                    if (cEl) {
+                        try {
+                            var c2 = JSON.parse(cEl.textContent);
+                            if (c2.wallpaper) c2.wallpaper.url = wpSnap.url;
+                            cEl.textContent = JSON.stringify(c2);
+                        } catch(e) {}
+                    }
+                }
                 C.applyCss(C.readFromConfig());
+                delete window.__desktop_wp_preview;
                 p.remove();
             });
             p.querySelector('#ts-apply').addEventListener('click', function() {

@@ -60,7 +60,9 @@ window.LuCIDesktop = (function() {
     };
 
     // Apply desktop wallpaper (reads wallpaper config, picks randomly via crypto.getRandomValues)
-    self._applyWallpaper = function() {
+    // opts.refresh: if false, skip cache-expiry XHR (used by Apply/OK to avoid re-fetch)
+    self._applyWallpaper = function(opts) {
+        opts = opts || {};
         try {
             var el = document.getElementById('desktop-config');
             if (!el) return;
@@ -104,10 +106,38 @@ window.LuCIDesktop = (function() {
                 return;
             }
 
-            // bing / picsum: use server-cached URL (no auto-refresh on Apply/OK/F5)
-            if (c.wallpaper && c.wallpaper.url) {
+            // bing / picsum: use server-cached URL if snapshot mode matches current
+            var snapshotMode = c.wallpaper && c.wallpaper.mode;
+            var urlMismatch = (snapshotMode && snapshotMode !== mode);
+
+            if (!urlMismatch && c.wallpaper && c.wallpaper.url) {
                 applyUrl(c.wallpaper.url);
             }
+            // On mode mismatch: keep old background, XHR will replace when ready
+
+            // Skip XHR on Apply/OK only if mode matches (no mode switch)
+            // Mode switch always triggers XHR to fetch URL for the new mode
+            if (opts.refresh === false && !urlMismatch) return;
+
+            var url = '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode);
+            if (opts.forceRefresh) url += '&force=1';
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', url, true);
+            xhr.onload = function() {
+                try {
+                    if (xhr.status !== 200) return;
+                    var r = JSON.parse(xhr.responseText);
+                    if (r.url && r.url !== (c.wallpaper && c.wallpaper.url)) {
+                        applyUrl(r.url);
+                        if (c.wallpaper) {
+                            c.wallpaper.url = r.url;
+                            c.wallpaper.mode = mode;
+                            el.textContent = JSON.stringify(c);
+                        }
+                    }
+                } catch(e) {}
+            };
+            xhr.send();
         } catch(e) {}
     };
 
