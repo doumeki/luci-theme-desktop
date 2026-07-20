@@ -70,14 +70,18 @@ window.LuCIDesktop = (function() {
             var wp = document.getElementById('desktop-wallpaper');
             if (!wp) return;
 
-            // Mode priority: UCI value (live-updated by saveToConfig) > server snapshot
             var mode = (c.theme && c.theme.desktop_wallpaper) ||
                        (c.wallpaper && c.wallpaper.mode) || 'gradient';
 
+            console.log('[wp:apply] mode:', mode, 'refresh:', opts.refresh, 'force:', opts.forceRefresh, 'c.wp.mode:', c.wallpaper && c.wallpaper.mode, 'c.wp.url:', (c.wallpaper && c.wallpaper.url || '').substring(0,60));
+
             if (mode === 'gradient') {
+                console.log('[wp:apply] → gradient, clear bg');
                 wp.style.backgroundImage = '';
                 wp.style.backgroundSize = '';
                 wp.style.backgroundPosition = '';
+                if (c.wallpaper) { c.wallpaper.mode = mode; c.wallpaper.url = null; el.textContent = JSON.stringify(c); }
+                if (opts.callback) opts.callback();
                 return;
             }
 
@@ -102,22 +106,34 @@ window.LuCIDesktop = (function() {
 
             // builtin: pick random from preloaded list (no XHR)
             if (mode === 'builtin' && c.wallpaper && c.wallpaper.builtin && c.wallpaper.builtin.length > 0) {
-                applyUrl(c.wallpaper.builtin[randomIndex(c.wallpaper.builtin.length)]);
+                var picked = c.wallpaper.builtin[randomIndex(c.wallpaper.builtin.length)];
+                console.log('[wp:apply] → builtin, picked:', picked.substring(picked.lastIndexOf('/')+1));
+                applyUrl(picked);
+                c.wallpaper.mode = mode;
+                c.wallpaper.url = picked;
+                el.textContent = JSON.stringify(c);
+                if (opts.callback) opts.callback();
                 return;
             }
 
             // bing / picsum: use server-cached URL if snapshot mode matches current
             var snapshotMode = c.wallpaper && c.wallpaper.mode;
             var urlMismatch = (snapshotMode && snapshotMode !== mode);
+            console.log('[wp:apply] snapshotMode:', snapshotMode, 'urlMismatch:', urlMismatch);
 
             if (!urlMismatch && c.wallpaper && c.wallpaper.url) {
+                console.log('[wp:apply] → cached URL');
                 applyUrl(c.wallpaper.url);
             }
-            // On mode mismatch: keep old background, XHR will replace when ready
 
-            // Skip XHR on Apply/OK only if mode matches (no mode switch)
-            // Mode switch always triggers XHR to fetch URL for the new mode
-            if (opts.refresh === false && !urlMismatch) return;
+            if (c.wallpaper && c.wallpaper.mode !== mode) {
+                console.log('[wp:apply] sync mode:', c.wallpaper.mode, '→', mode);
+                c.wallpaper.mode = mode;
+                c.wallpaper.url = null;  // clear old mode's URL
+                el.textContent = JSON.stringify(c);
+            }
+
+            console.log('[wp:apply] → XHR fetch:', mode, '(refresh:', opts.refresh, ')');
 
             var url = '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode);
             if (opts.forceRefresh) url += '&force=1';
@@ -125,7 +141,7 @@ window.LuCIDesktop = (function() {
             xhr.open('GET', url, true);
             xhr.onload = function() {
                 try {
-                    if (xhr.status !== 200) return;
+                    if (xhr.status !== 200) { if (opts.callback) opts.callback(); return; }
                     var r = JSON.parse(xhr.responseText);
                     if (r.url && r.url !== (c.wallpaper && c.wallpaper.url)) {
                         applyUrl(r.url);
@@ -136,7 +152,9 @@ window.LuCIDesktop = (function() {
                         }
                     }
                 } catch(e) {}
+                if (opts.callback) opts.callback();
             };
+            xhr.onerror = function() { if (opts.callback) opts.callback(); };
             xhr.send();
         } catch(e) {}
     };

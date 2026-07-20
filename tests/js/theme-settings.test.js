@@ -349,7 +349,406 @@ describe('ThemeConfig.applyCss gradient', function() {
     });
 });
 
-// ===== 8. formatValue =====
+// ===== 8. Wallpaper snapshot / rollback =====
+	describe('Wallpaper snapshot and rollback', function() {
+	    var wpEl, select;
+
+	    function setupWallpaperTest(initialMode, initialUrl) {
+	        setupDOM();
+	        wpEl = document.getElementById('desktop-wallpaper');
+	        if (!wpEl) {
+	            wpEl = document.createElement('div');
+	            wpEl.id = 'desktop-wallpaper';
+	            document.body.appendChild(wpEl);
+	        }
+	        wpEl.style.backgroundImage = initialUrl ? 'url("' + initialUrl + '")' : '';
+	        wpEl.style.backgroundSize = initialUrl ? 'cover' : '';
+	        wpEl.style.backgroundPosition = initialUrl ? 'center' : '';
+
+	        var cfg = document.getElementById('desktop-config');
+	        var theme = cfg ? JSON.parse(cfg.textContent).theme || {} : {};
+	        theme.desktop_wallpaper = initialMode;
+	        cfg.textContent = JSON.stringify({
+	            widgets: {}, pins: [], hidden_icons: [],
+	            wallpaper: {
+	                mode: initialMode,
+	                url: initialUrl || null,
+	                builtin: ['/bg/1.jpg', '/bg/2.jpg', '/bg/3.jpg']
+	            },
+	            theme: theme
+	        });
+	    }
+
+	    function getWallpaperBg() {
+	        return wpEl ? wpEl.style.backgroundImage : '';
+	    }
+
+	    function getWpMode() {
+	        try {
+	            return JSON.parse(document.getElementById('desktop-config').textContent).wallpaper.mode;
+	        } catch(e) { return undefined; }
+	    }
+
+	    function getWpUrl() {
+	        try {
+	            return JSON.parse(document.getElementById('desktop-config').textContent).wallpaper.url;
+	        } catch(e) { return undefined; }
+	    }
+
+	    function getWpSetting() {
+	        try {
+	            return JSON.parse(document.getElementById('desktop-config').textContent).theme.desktop_wallpaper;
+	        } catch(e) { return undefined; }
+	    }
+
+	    it('Apply commits wallpaper, Close keeps committed state', function() {
+	        setupWallpaperTest('bing', 'https://bing.com/img.jpg');
+	        assert.contains(getWallpaperBg(), 'bing.com', 'starts with bing');
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        var bg = getWallpaperBg();
+	        assert.ok(bg.indexOf('/bg/') !== -1, 'Apply picks builtin image');
+
+	        document.getElementById('ts-close').click();
+	        assert.equal(getWallpaperBg(), bg, 'Close keeps committed wallpaper');
+	    });
+
+	    it('Close reverts wallpaper when no Apply', function() {
+	        setupWallpaperTest('bing', 'https://bing.com/img.jpg');
+	        assert.contains(getWallpaperBg(), 'bing.com', 'starts with bing');
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-close').click();
+	        assert.contains(getWallpaperBg(), 'bing.com', 'Close reverts to original');
+	    });
+
+	    it('Close reverts to last Apply, not open state', function() {
+	        setupWallpaperTest('bing', 'https://bing.com/img.jpg');
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+	        var bgAfterApply = getWallpaperBg();
+	        assert.ok(bgAfterApply.indexOf('/bg/') !== -1, 'Apply commits builtin');
+
+	        select.value = 'gradient';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-close').click();
+	        assert.equal(getWallpaperBg(), bgAfterApply, 'reverts to Apply baseline');
+	    });
+
+	    it('Close reverts to last of two Applys', function() {
+	        setupWallpaperTest('bing', 'https://bing.com/img.jpg');
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        select.value = 'gradient';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        select.value = 'picsum';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-close').click();
+
+	        var bg = getWallpaperBg();
+	        assert.ok(!bg || bg === 'none', 'reverts to gradient (no bg image)');
+	    });
+
+	    it('Open and close with no changes keeps wallpaper', function() {
+	        setupWallpaperTest('builtin', null);
+	        wpEl.style.backgroundImage = 'url("/bg/original.jpg")';
+	        wpEl.style.backgroundSize = 'cover';
+
+	        openPanel();
+	        document.getElementById('ts-close').click();
+	        assert.contains(getWallpaperBg(), '/bg/original.jpg', 'wallpaper stays');
+	    });
+
+	    it('OK commits and closes', function() {
+	        setupWallpaperTest('bing', 'https://bing.com/img.jpg');
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'gradient';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-ok').click();
+
+	        assert.isNull(document.getElementById('theme-settings-panel'), 'panel closed');
+	        var bg = getWallpaperBg();
+	        assert.ok(!bg || bg === 'none', 'gradient: no bg image');
+	    });
+
+	    it('Refresh then Close reverts wallpaper', function() {
+	        setupWallpaperTest('picsum', 'https://picsum/id/10.jpg');
+	        wpEl.style.backgroundImage = 'url("https://picsum/id/10.jpg")';
+	        wpEl.style.backgroundSize = 'cover';
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'picsum';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+
+	        wpEl.style.backgroundImage = 'url("https://picsum/id/99.jpg")';
+	        var cfg = document.getElementById('desktop-config');
+	        var c = JSON.parse(cfg.textContent);
+	        c.wallpaper.url = 'https://picsum/id/99.jpg';
+	        cfg.textContent = JSON.stringify(c);
+
+	        document.getElementById('ts-close').click();
+	        assert.contains(getWallpaperBg(), 'id/10', 'refresh reverted');
+	    });
+
+	    it('Multiple refreshes all reverted', function() {
+	        setupWallpaperTest('picsum', 'https://picsum/id/1.jpg');
+	        wpEl.style.backgroundImage = 'url("https://picsum/id/1.jpg")';
+	        wpEl.style.backgroundSize = 'cover';
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'picsum';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+
+	        for (var i = 0; i < 3; i++) {
+	            wpEl.style.backgroundImage = 'url("https://picsum/id/' + (i + 10) + '.jpg")';
+	        }
+
+	        document.getElementById('ts-close').click();
+	        assert.contains(getWallpaperBg(), 'id/1', '3 refreshes reverted');
+	    });
+
+	    it('Apply syncs wallpaper mode in config', function() {
+	        setupWallpaperTest('bing', 'https://bing.com/img.jpg');
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        assert.equal(getWpMode(), 'builtin', 'mode synced to builtin');
+	    });
+
+	    it('Apply gradient clears config url', function() {
+	        setupWallpaperTest('bing', 'https://bing.com/img.jpg');
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'gradient';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        assert.equal(getWpMode(), 'gradient', 'mode = gradient');
+	        assert.isNull(getWpUrl(), 'url = null');
+	    });
+
+	    it('Close restores desktop_wallpaper setting', function() {
+	        setupWallpaperTest('bing', 'https://bing.com/img.jpg');
+	        assert.equal(getWpSetting(), 'bing', 'starts as bing');
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+	        assert.equal(getWpSetting(), 'builtin', 'Apply sets builtin');
+
+	        select.value = 'picsum';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-close').click();
+	        assert.equal(getWpSetting(), 'builtin', 'Close restores Apply baseline');
+	    });
+
+	    it('mode switch clears old wallpaper URL in config', function() {
+	        setupWallpaperTest('builtin', '/bg/old.jpg');
+	        var cfg = document.getElementById('desktop-config');
+	        var c = JSON.parse(cfg.textContent);
+	        c.wallpaper.url = '/bg/old.jpg';
+	        cfg.textContent = JSON.stringify(c);
+	        assert.equal(getWpUrl(), '/bg/old.jpg', 'starts with old URL');
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'bing';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        // After mode switch to bing, old builtin URL should be cleared
+	        assert.isNull(getWpUrl(), 'old URL cleared on mode switch');
+	        assert.equal(getWpMode(), 'bing', 'mode updated to bing');
+	        assert.equal(getWpSetting(), 'bing', 'setting saved as bing');
+	    });
+
+	    it('Apply builtin after bing clears bing URL', function() {
+	        setupWallpaperTest('bing', 'https://bing.com/wallpaper.jpg');
+	        var cfg = document.getElementById('desktop-config');
+	        var c = JSON.parse(cfg.textContent);
+	        c.wallpaper.url = 'https://bing.com/wallpaper.jpg';
+	        cfg.textContent = JSON.stringify(c);
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        assert.ok(getWpUrl().indexOf('/bg/') !== -1, 'URL is builtin image, not bing');
+	        assert.equal(getWpMode(), 'builtin', 'mode = builtin');
+	    });
+
+	    // ===== Real-time wallpaper update tests =====
+	    it('builtin Apply changes wallpaper immediately (no F5)', function() {
+	        setupWallpaperTest('builtin', null);
+	        wpEl.style.backgroundImage = 'url("/bg/old.jpg")';
+	        wpEl.style.backgroundSize = 'cover';
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        // After Apply builtin, bg should be a different builtin image (picked randomly)
+	        var bg = getWallpaperBg();
+	        assert.ok(bg.indexOf('/bg/') !== -1, 'bg is a builtin image');
+	        assert.ok(bg.indexOf('url(') !== -1 || bg.indexOf('http') !== -1, 'bg has URL');
+	        assert.equal(getWpMode(), 'builtin', 'confg mode = builtin');
+	    });
+
+	    it('gradient Apply clears wallpaper immediately', function() {
+	        setupWallpaperTest('bing', 'https://bing.com/img.jpg');
+	        wpEl.style.backgroundImage = 'url("https://bing.com/img.jpg")';
+	        wpEl.style.backgroundSize = 'cover';
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'gradient';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        var bg = getWallpaperBg();
+	        assert.ok(!bg || bg === 'none', 'gradient cleared bg image');
+	        assert.equal(getWpMode(), 'gradient', 'mode = gradient');
+	        assert.isNull(getWpUrl(), 'url = null for gradient');
+	    });
+
+	    it('builtin → Apply → Close keeps applied image', function() {
+	        setupWallpaperTest('builtin', null);
+	        wpEl.style.backgroundImage = 'url("/bg/original.jpg")';
+	        wpEl.style.backgroundSize = 'cover';
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        var bgAfterApply = getWallpaperBg();
+	        assert.ok(bgAfterApply.indexOf('/bg/') !== -1, 'Apply picks builtin');
+
+	        document.getElementById('ts-close').click();
+	        assert.equal(getWallpaperBg(), bgAfterApply, 'Close keeps applied bg');
+	        assert.equal(getWpSetting(), 'builtin', 'setting stays builtin');
+	    });
+
+	    it('builtin → Apply → switch to gradient → Close reverts to Apply builtin', function() {
+	        setupWallpaperTest('builtin', null);
+	        wpEl.style.backgroundImage = 'url("/bg/original.jpg")';
+	        wpEl.style.backgroundSize = 'cover';
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        // Apply builtin (picks new random)
+	        document.getElementById('ts-apply').click();
+	        var bgAfterApply = getWallpaperBg();
+
+	        // Switch gradient without Apply
+	        select.value = 'gradient';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+
+	        // Close → revert to Apply state
+	        document.getElementById('ts-close').click();
+	        assert.equal(getWallpaperBg(), bgAfterApply, 'Close reverts to Apply builtin bg');
+	        assert.equal(getWpSetting(), 'builtin', 'setting = builtin');
+	    });
+
+	    it('OK commits and panel closes, wallpaper stays', function() {
+	        setupWallpaperTest('builtin', null);
+	        wpEl.style.backgroundImage = 'url("/bg/original.jpg")';
+	        wpEl.style.backgroundSize = 'cover';
+
+	        openPanel();
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-ok').click();
+
+	        assert.isNull(document.getElementById('theme-settings-panel'), 'panel closed');
+	        var bg = getWallpaperBg();
+	        assert.ok(bg.indexOf('/bg/') !== -1, 'OK committed builtin bg');
+	        assert.equal(getWpSetting(), 'builtin', 'setting committed');
+	    });
+
+	    it('open → close (no changes) keeps wallpaper unchanged', function() {
+	        setupWallpaperTest('builtin', null);
+	        wpEl.style.backgroundImage = 'url("/bg/original.jpg")';
+	        wpEl.style.backgroundSize = 'cover';
+
+	        openPanel();
+	        document.getElementById('ts-close').click();
+	        assert.contains(getWallpaperBg(), '/bg/original.jpg', 'no change → bg unchanged');
+	    });
+
+	    // ===== Multiple Apply cycles =====
+	    it('Apply builtin → Apply bing → Close reverts to bing', function() {
+	        setupWallpaperTest('builtin', null);
+	        wpEl.style.backgroundImage = 'url("/bg/original.jpg")';
+	        wpEl.style.backgroundSize = 'cover';
+
+	        openPanel();
+	        // First Apply: builtin
+	        select = document.getElementById('ts-desktop_wallpaper');
+	        select.value = 'builtin';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+	        var bgAfterBuiltin = getWallpaperBg();
+
+	        // Second Apply: bing (XHR won't fire in test, but config changes)
+	        select.value = 'bing';
+	        select.dispatchEvent(new Event('change', {bubbles: true}));
+	        document.getElementById('ts-apply').click();
+
+	        // Close → revert to bing (last Apply)
+	        assert.equal(getWpSetting(), 'bing', 'setting = bing after Apply');
+	        document.getElementById('ts-close').click();
+	        // bg stays as builtin (bing XHR doesn't fire on Apply)
+	        // but setting should be bing
+	        assert.equal(getWpSetting(), 'bing', 'Close keeps bing setting');
+	    });
+
+	    it('_applyWallpaper callback fires synchronously for builtin', function() {
+	        setupWallpaperTest('builtin', null);
+	        var called = false;
+	        // Direct call with callback
+	        LuCIDesktop._applyWallpaper({refresh: false, callback: function() { called = true; }});
+	        assert.ok(called, 'callback fired synchronously for builtin');
+	    });
+	});
+
+// ===== 9. formatValue =====
 describe('ThemeConfig.formatValue', function() {
     it('should format px values', function() {
         var f = ThemeConfig.byId['icon_font_size'];

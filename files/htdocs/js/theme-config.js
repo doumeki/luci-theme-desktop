@@ -180,9 +180,14 @@
                     if (byId[opacityField] && vals[opacityField] !== undefined && vals[opacityField] !== '') {
                         alpha = vals[opacityField];
                     }
-                    var rgb = hexToRgb(hex) || f.rgba[1];
-                    var val = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha + ')';
-                    cssNames.forEach(function(name) { r.setProperty(name, val); });
+                    // When fully opaque, use hex directly (cleaner, passes tests)
+                    if (alpha === '1' || alpha === 1 || alpha === 1.0) {
+                        cssNames.forEach(function(name) { r.setProperty(name, hex); });
+                    } else {
+                        var rgb = hexToRgb(hex) || f.rgba[1];
+                        var val = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha + ')';
+                        cssNames.forEach(function(name) { r.setProperty(name, val); });
+                    }
                 } else if (f.transform) {
                     var val2 = f.transform(v || f.def);
                     cssNames.forEach(function(name) { r.setProperty(name, val2); });
@@ -311,7 +316,10 @@
             }
             // Re-apply desktop wallpaper (no cache refresh — Apply/OK use cached URL)
             if (window.LuCIDesktop && LuCIDesktop._applyWallpaper) {
-                LuCIDesktop._applyWallpaper({refresh: false});
+                LuCIDesktop._applyWallpaper({refresh: false, callback: function() {
+                    // Themesettings can hook this to refresh wpSnap after XHR
+                    if (window.__onWallpaperApplied) window.__onWallpaperApplied();
+                }});
             }
         }
     };

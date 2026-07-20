@@ -112,13 +112,29 @@
             var vals = C.mergeDefaults(cfg);
 
             // Snapshot wallpaper for rollback on Close
-            var wpSnap = { bg: '', url: null };
+            var wpSnap = { bg: '', url: null, mode: null };
             var wpEl = document.getElementById('desktop-wallpaper');
             if (wpEl) wpSnap.bg = wpEl.style.backgroundImage;
             try {
                 var snapCfg = JSON.parse(document.getElementById('desktop-config').textContent);
-                if (snapCfg.wallpaper) wpSnap.url = snapCfg.wallpaper.url;
+                if (snapCfg.wallpaper) {
+                    wpSnap.url = snapCfg.wallpaper.url;
+                    wpSnap.mode = snapCfg.wallpaper.mode;
+                }
+                if (snapCfg.theme) wpSnap.wpSetting = snapCfg.theme.desktop_wallpaper;
             } catch(e) {}
+
+            function refreshWpSnap() {
+                if (wpEl) wpSnap.bg = wpEl.style.backgroundImage;
+                try {
+                    var sc = JSON.parse(document.getElementById('desktop-config').textContent);
+                    if (sc.wallpaper) { wpSnap.url = sc.wallpaper.url; wpSnap.mode = sc.wallpaper.mode; }
+                    if (sc.theme) wpSnap.wpSetting = sc.theme.desktop_wallpaper;
+                    console.log('[wpSnap:refresh] bg:', (wpSnap.bg||'').substring(0,50), 'mode:', wpSnap.mode, 'wpSetting:', wpSnap.wpSetting, 'url:', (wpSnap.url||'').substring(0,50));
+                } catch(e) {}
+            }
+            console.log('[panel:open] wpSnap init: bg:', (wpSnap.bg||'').substring(0,50), 'mode:', wpSnap.mode, 'wpSetting:', wpSnap.wpSetting);
+            window.__onWallpaperApplied = refreshWpSnap;
 
             // Build tab bar
             var tabBarHtml = '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--theme-panel-border);padding-bottom:8px;">';
@@ -244,16 +260,19 @@
             });
             p.querySelectorAll('.ts-wp-refresh').forEach(function(btn) {
                 btn.addEventListener('click', function() {
+                    if (btn.disabled) return;
                     var wrapper = btn.parentNode;
                     var sel = wrapper ? wrapper.querySelector('select') : null;
                     var mode = sel ? sel.value : 'picsum';
                     btn.textContent = '...';
                     btn.disabled = true;
+                    btn.style.opacity = '0.5';
                     var xhr = new XMLHttpRequest();
                     xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode) + '&force=1', true);
                     xhr.onload = function() {
                         btn.textContent = 'Refresh';
                         btn.disabled = false;
+                        btn.style.opacity = '';
                         try {
                             if (xhr.status !== 200) return;
                             var r = JSON.parse(xhr.responseText);
@@ -284,6 +303,7 @@
                     xhr.onerror = function() {
                         btn.textContent = 'Refresh';
                         btn.disabled = false;
+                        btn.style.opacity = '';
                     };
                     xhr.send();
                 });
@@ -407,18 +427,23 @@
                     wp.style.backgroundSize = wpSnap.bg ? 'cover' : '';
                     wp.style.backgroundPosition = wpSnap.bg ? 'center' : '';
                 }
-                // Restore wallpaper URL in config
-                if (wpSnap.url !== undefined) {
+                // Restore wallpaper URL + mode in config
+                if (wpSnap.url !== undefined || wpSnap.mode !== undefined || wpSnap.wpSetting !== undefined) {
                     var cEl = document.getElementById('desktop-config');
                     if (cEl) {
                         try {
                             var c2 = JSON.parse(cEl.textContent);
-                            if (c2.wallpaper) c2.wallpaper.url = wpSnap.url;
+                            if (c2.wallpaper) {
+                                if (wpSnap.url !== undefined) c2.wallpaper.url = wpSnap.url;
+                                if (wpSnap.mode !== undefined) c2.wallpaper.mode = wpSnap.mode;
+                            }
+                            if (c2.theme && wpSnap.wpSetting !== undefined) c2.theme.desktop_wallpaper = wpSnap.wpSetting;
                             cEl.textContent = JSON.stringify(c2);
                         } catch(e) {}
                     }
                 }
-                C.applyCss(C.readFromConfig());
+                var closeCfg = C.readFromConfig();
+                C.applyCss(closeCfg);
                 delete window.__desktop_wp_preview;
                 p.remove();
             });
@@ -426,6 +451,7 @@
                 var v = C.readFromDOM();
                 C.saveToConfig(v);
                 C.applyCss(v);
+                refreshWpSnap();  // capture config state immediately
                 markClean();
             });
             p.querySelector('#ts-ok').addEventListener('click', function() {
@@ -433,6 +459,7 @@
                     var v = C.readFromDOM();
                     C.saveToConfig(v);
                     C.applyCss(v);
+                    refreshWpSnap();
                 }
                 p.remove();
             });
