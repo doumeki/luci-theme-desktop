@@ -32,7 +32,6 @@
     /* Start menu */
     --startmenu-bg: rgba(22, 22, 42, 0.97);
     --startmenu-fg: #e0e0e0;
-    --startmenu-active-bg: rgba(74, 144, 217, 0.2);
     --startmenu-width: 420px;
     --startmenu-height: 560px;
     --startmenu-blur: blur(16px);

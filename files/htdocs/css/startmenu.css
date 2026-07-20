@@ -61,8 +61,11 @@
     transition: background 0.15s;
 }
 .menu-category-item:hover { background: rgba(255, 255, 255, 0.2); }
-.menu-category-item.active { background: var(--startmenu-sel, var(--accent-color, rgba(74, 144, 217, 0.2))); color: #fff; }
+.menu-category-item.active,
+.menu-category-item.active:hover { background: var(--startmenu-sel, var(--accent-color, rgba(74, 144, 217, 0.2))); color: #fff; }
 html:not([data-theme="dark"]) .menu-category-item:hover { background: rgba(0, 0, 0, 0.12); }
+html:not([data-theme="dark"]) .menu-category-item.active,
+html:not([data-theme="dark"]) .menu-category-item.active:hover { background: var(--startmenu-sel, var(--accent-color, rgba(74, 144, 217, 0.3))); }
 
 /* Right: sub-items */
 .menu-items { flex: 1; overflow-y: auto; padding: 4px 0; }
@@ -73,47 +76,7 @@ html:not([data-theme="dark"]) .menu-category-item:hover { background: rgba(0, 0,
 }
 .menu-item:hover { background: rgba(255, 255, 255, 0.2); }
 html:not([data-theme="dark"]) .menu-item:hover { background: rgba(0, 0, 0, 0.12); }
-.menu-item-tab { padding-left: 32px; font-size: 12px; opacity: 0.8; }
-.tab-indent { color: rgba(255, 255, 255, 0.3); margin-right: 4px; }
 .menu-empty { padding: 40px; text-align: center; color: rgba(255, 255, 255, 0.4); }
-
-.menu-theme-select {
-    padding: 6px 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-    flex-shrink: 0;
-}
-.menu-theme-label {
-    font-size: 10px;
-    color: rgba(255, 255, 255, 0.4);
-    white-space: nowrap;
-}
-.menu-theme-picker {
-    flex: 1;
-    padding: 3px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.06);
-    color: #ccc;
-    font-size: 11px;
-    outline: none;
-    cursor: pointer;
-}
-.menu-theme-picker:focus {
-    border-color: rgba(74, 144, 217, 0.4);
-}
-.menu-theme-help {
-    width: 16px; height: 16px;
-    display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
-    font-size: 10px; color: rgba(255,255,255,0.5); cursor: help;
-    flex-shrink: 0; line-height: 1;
-}
-.menu-theme-help:hover {
-    background: rgba(255,255,255,0.1); color: #fff;
-}
 
 .menu-footer {
     padding: 6px 12px;
@@ -123,7 +86,6 @@ html:not([data-theme="dark"]) .menu-item:hover { background: rgba(0, 0, 0, 0.12)
     border-top: 1px solid rgba(255, 255, 255, 0.05);
     flex-shrink: 0;
 }
-.menu-footer-ver { }
 .menu-logout-btn {
     padding: 3px 12px; border: 1px solid rgba(255,255,255,0.15);
     border-radius: 4px; background: rgba(255,255,255,0.06);
