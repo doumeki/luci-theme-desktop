@@ -153,7 +153,7 @@
             if (f.unit === 'px' || f.id.indexOf('font_size') !== -1) return v + 'px';
             if (f.unit === 'deg') return v + '°';
             if (f.unit === '%') return v + '%';
-            return Math.round(v * 100) + '%'; // opacity fields (0–1)
+            return 'Op. ' + Math.round(v * 100) + '%'; // opacity fields (0–1)
         },
 
         // Apply values as CSS variables on <html>
