@@ -6,27 +6,15 @@
 
 ---
 
-## P0: 面板拖拽去重
+## ✅ P0: 面板拖拽去重
 
-**现状：** `makeDraggable()` 在 `themesettings.js` 和 `widget.js` 各实现了一遍，遮罩、缩放、mousemove 逻辑完全一样。
-
-**方案：** 新建 `panel-helper.js`，导出 `makeDraggable(panel)` + `makeResizable(panel)`。
+**结论：** `themesettings.js` 已迁到 `panel-helper.js`。`widget.js` 的 `_makeDraggable` 是集中式 document 级拖动（管理多 widget 实例），和面板拖动不同架构，不需要统一。
 
 ---
 
-## P1: 默认值单一定义
+## ✅ P1: 默认值单一定义
 
-**现状：** 同一组默认值散落在三处：
-
-| 位置 | 示例 |
-|------|------|
-| `shell.css :root` | `--taskbar-bg: rgba(13,13,28,0.94);` |
-| `themesettings.js FIELDS[].color/def` | `{id:'taskbar_color', color:'#0d111c'}` |
-| `30_luci-theme-desktop` | UCI 种子 JSON |
-
-CSS 改了忘记改 JS → 面板显示值和实际渲染不一致。JS 改了忘记改 UCI 种子 → 新装用户看到错误默认。
-
-**方案：** 在 `themesettings.js` 定义唯一的 `DEFAULT_THEME` 对象（包含所有字段的默认值）。`shell.js boot` 从它读值注入 CSS 变量（替换 `:root` 硬编码）。UCI 种子也引用同一份。
+**已完成：** `theme-config.js` 添加 `DEFAULT_THEME` 预计算常量（`getDefaults()` 的别名）。`shell.js boot()` 始终调用 `applyCss(mergeDefaults(...))`，不再依赖 CSS `:root` 硬编码 fallback。UCI seed 值与 FIELDS 默认值一致。
 
 ---
 

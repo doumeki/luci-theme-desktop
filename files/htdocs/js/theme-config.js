@@ -93,7 +93,10 @@
         layout: LAYOUT,
         byId: byId,
 
-        // Get default values object
+        // Single source of truth for default values — CSS :root / JS / UCI seed all derive from this.
+        // Pre-computed at load time; use getDefaults() for a fresh copy.
+        DEFAULT_THEME: null, // set below
+
         getDefaults: function() {
             var d = {};
             FIELDS.forEach(function(f) { d[f.id] = f.def; });
@@ -323,6 +326,8 @@
             }
         }
     };
+
+    ThemeConfig.DEFAULT_THEME = ThemeConfig.getDefaults();
 
     window.ThemeConfig = ThemeConfig;
 })();

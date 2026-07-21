@@ -42,12 +42,9 @@ window.LuCIDesktop = (function() {
     // Boot sequence: called from footer.htm after all JS loaded
     self.boot = function() {
         document.documentElement.classList.add('desktop-ready');
-        // Apply saved theme from config (ThemeConfig handles defaults)
+        // Apply theme defaults, merge any saved values on top — no dependency on CSS :root
         if (window.ThemeConfig) {
-            var vals = ThemeConfig.readFromConfig();
-            if (vals && vals.titlebar_color) {
-                ThemeConfig.applyCss(ThemeConfig.mergeDefaults(vals));
-            }
+            ThemeConfig.applyCss(ThemeConfig.mergeDefaults(ThemeConfig.readFromConfig()));
         }
         // WidgetManager registers are done, now load saved config
         if (window.WidgetManager && WidgetManager._loadAll) {

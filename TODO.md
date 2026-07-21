@@ -16,17 +16,23 @@
 
 ## P2 — 体验增强
 
-9. **亮色主题** — config 级别 dark/light 切换
-10. **字体缩放** — config 级别
-11. **记忆窗口大小** — cookie/localStorage
+9. ~~**亮色主题**~~ ✅ — config 级别 dark/light 切换
+10. ~~**字体缩放**~~ ✅ — config 级别
+11. ~~**记忆窗口大小**~~ — 暂不考虑
 
 ## 新功能需求
 
-12. **Auto-refresh 开关** — 任务栏滑动开关，控制所有 iframe 的 XHR 轮询，默认开
+12. ~~**Auto-refresh 开关**~~ ✅ — 任务栏滑动开关，控制所有 iframe 的 XHR 轮询，默认开
 13. ~~**桌面图标阴影选项**~~ ✅ — Fonts 标签 Desktop 分组内
 14. ~~**菜单字体颜色**~~ ✅ — 独立 `--startmenu-fg`，右键菜单用 `--contextmenu-fg` 分离
 15. ~~**Config 版本管理**~~ ✅ — `config_version=1`，同版本跳过，异版/缺失覆盖
-16. **颜色选择器关闭问题** — 选色时关闭面板导致颜色选择器悬空
+16. ~~**颜色选择器关闭问题**~~ — 暂不考虑
+
+## 新需求
+
+17. **更多 Widget** — system-info widget（CPU/内存/温度）、网络流量 widget
+18. **移动端适配** — 小屏幕回退到标准布局
+19. **键盘快捷键优化** — Alt+Tab/Win/Alt+F4 体验不好，需优化
 
 ## 已知限制
 
