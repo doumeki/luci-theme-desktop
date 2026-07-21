@@ -6,21 +6,10 @@ function index()
     page.hidden = true
 
 
-    local widget_api = entry({"admin", "desktop", "save_widgets"}, call("action_save_widgets"))
-    widget_api.leaf = true
-    widget_api.sysauth = false
-
-    local pins_api = entry({"admin", "desktop", "save_pins"}, call("action_save_pins"))
-    pins_api.leaf = true
-    pins_api.sysauth = false
-
-    local theme_api = entry({"admin", "desktop", "save_theme"}, call("action_save_theme"))
-    theme_api.leaf = true
-    theme_api.sysauth = false
-
-    local hidden_api = entry({"admin", "desktop", "save_hidden"}, call("action_save_hidden"))
-    hidden_api.leaf = true
-    hidden_api.sysauth = false
+    -- Unified save endpoint (REFACTOR: replaces save_widgets/save_pins/save_theme/save_hidden)
+    local save_api = entry({"admin", "desktop", "save"}, call("action_save"))
+    save_api.leaf = true
+    save_api.sysauth = false
 
     local wallpaper_api = entry({"admin", "desktop", "random_wallpaper"}, call("action_random_wallpaper"))
     wallpaper_api.leaf = true
@@ -39,37 +28,36 @@ function index()
     wp_delete.sysauth = false
 end
 
-function action_save_widgets()
-    local json = luci.http.formvalue("data") or "{}"
-    local uci = require("luci.model.uci").cursor()
-    if not uci:get("desktop", "widgets") then
-        uci:set("desktop", "widgets", "widgets")
-    end
-    uci:set("desktop", "widgets", "config", json)
-    uci:commit("desktop")
-    luci.http.prepare_content("application/json")
-    luci.http.write('{"ok":true}')
-end
+function action_save()
+    local section = luci.http.formvalue("section") or ""
+    local data    = luci.http.formvalue("data") or ""
+    local uci     = require("luci.model.uci").cursor()
 
-function action_save_pins()
-    local json = luci.http.formvalue("data") or "[]"
-    local uci = require("luci.model.uci").cursor()
-    if not uci:get("desktop", "pins") then
-        uci:set("desktop", "pins", "pins")
+    if section == "settings" then
+        -- Theme settings: parse JSON, set each key individually
+        local ok, vals = pcall(luci.jsonc and luci.jsonc.parse or luci.json.parse, data)
+        if ok and type(vals) == "table" then
+            for k, v in pairs(vals) do
+                uci:set("desktop", "settings", k, v)
+            end
+        end
+    elseif section == "widgets" then
+        if not uci:get("desktop", "widgets") then
+            uci:set("desktop", "widgets", "widgets")
+        end
+        uci:set("desktop", "widgets", "config", data)
+    elseif section == "pins" then
+        if not uci:get("desktop", "pins") then
+            uci:set("desktop", "pins", "pins")
+        end
+        uci:set("desktop", "pins", "items", data)
+    elseif section == "hidden" then
+        if not uci:get("desktop", "hidden") then
+            uci:set("desktop", "hidden", "hidden")
+        end
+        uci:set("desktop", "hidden", "items", data)
     end
-    uci:set("desktop", "pins", "items", json)
-    uci:commit("desktop")
-    luci.http.prepare_content("application/json")
-    luci.http.write('{"ok":true}')
-end
 
-function action_save_hidden()
-    local json = luci.http.formvalue("data") or "[]"
-    local uci = require("luci.model.uci").cursor()
-    if not uci:get("desktop", "hidden") then
-        uci:set("desktop", "hidden", "hidden")
-    end
-    uci:set("desktop", "hidden", "items", json)
     uci:commit("desktop")
     luci.http.prepare_content("application/json")
     luci.http.write('{"ok":true}')
@@ -227,31 +215,6 @@ function action_delete_wallpaper()
             os.remove(fp)
         end
     end
-    luci.http.prepare_content("application/json")
-    luci.http.write('{"ok":true}')
-end
-
-function action_save_theme()
-    local uci = require("luci.model.uci").cursor()
-    local keys = {
-        "titlebar_color", "titlebar_inactive_color", "titlebar_opacity",
-        "taskbar_color", "taskbar_opacity", "taskbar_btn_color",
-        "startmenu_color", "startmenu_opacity", "startmenu_sel_color",
-        "app_dark_mode", "app_primary_color", "app_primary_color_dark",
-        "icon_font_size", "icon_font_color", "icon_font_shadow",
-        "menu_font_size", "menu_font_color", "content_zoom",
-        "desktop_color1", "desktop_color2",
-        "bg_glow_x", "bg_glow_y", "bg_spread", "bg_angle",
-        "menu_hover_mode", "auto_refresh",
-        "desktop_wallpaper", "login_wallpaper"
-    }
-    for _, k in ipairs(keys) do
-        local v = luci.http.formvalue(k)
-        if v and v ~= "" then
-            uci:set("desktop", "settings", k, v)
-        end
-    end
-    uci:commit("desktop")
     luci.http.prepare_content("application/json")
     luci.http.write('{"ok":true}')
 end

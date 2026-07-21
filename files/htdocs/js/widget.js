@@ -240,11 +240,8 @@
                     cfgEl.textContent = JSON.stringify(cfg);
                 } catch(e) {}
             }
-            // POST to UCI
-            var xhr = new XMLHttpRequest();
-            xhr.open('POST', '/cgi-bin/luci/admin/desktop/save_widgets', true);
-            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-            xhr.send('data=' + encodeURIComponent(JSON.stringify(data)));
+            // POST to UCI via unified endpoint
+            LuCIDesktop.saveDesktopSection('widgets', data);
         },
 
         // ===== Settings panel =====

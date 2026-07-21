@@ -18,19 +18,9 @@
 
 ---
 
-## P1: 配置读写统一
+## ✅ P1: 配置读写统一
 
-**现状：** 三个 POST 写入分散在三个函数，controller 有三个 action：
-
-| 写入函数 | POST URL | Controller action |
-|----------|----------|-------------------|
-| `saveConfig()` | `/admin/desktop/save_theme` | `action_save_theme` |
-| `widget.js _saveToUCI()` | `/admin/desktop/save_widgets` | `action_save_widgets` |
-| `desktop.js savePins()` | `/admin/desktop/save_pins` | `action_save_pins` |
-
-读取也是三处 `io.popen`。
-
-**方案：** 通用函数 `saveDesktopSection(section, json)` → POST `/admin/desktop/save`?section=xxx&data=...`。Controller 合并为一个 action。
+**已完成：** Controller 合并为 `action_save(section, data)`，JS `LuCIDesktop.saveDesktopSection()` 替代 4 个 XHR。4 endpoint → 1。测试: 8 新 + 3 适配。
 
 ---
 

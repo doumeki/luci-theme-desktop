@@ -21,17 +21,11 @@
     }
 
     function savePins() {
-        var xhr = new XMLHttpRequest();
-        xhr.open('POST', '/cgi-bin/luci/admin/desktop/save_pins', true);
-        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-        xhr.send('data=' + encodeURIComponent(JSON.stringify(pinnedItems)));
+        LuCIDesktop.saveDesktopSection('pins', pinnedItems);
     }
 
     function saveHidden() {
-        var xhr = new XMLHttpRequest();
-        xhr.open('POST', '/cgi-bin/luci/admin/desktop/save_hidden', true);
-        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-        xhr.send('data=' + encodeURIComponent(JSON.stringify(hiddenIcons)));
+        LuCIDesktop.saveDesktopSection('hidden', hiddenIcons);
         // Also update in-page config immediately
         var el = document.getElementById('desktop-config');
         if (el) {

@@ -302,17 +302,8 @@
                     el.textContent = JSON.stringify(c);
                 } catch(e) {}
             }
-            // POST each field as individual UCI key
-            var parts = [];
-            for (var k in vals) {
-                if (vals[k] !== undefined && vals[k] !== null && vals[k] !== '') {
-                    parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(vals[k]));
-                }
-            }
-            var xhr = new XMLHttpRequest();
-            xhr.open('POST', '/cgi-bin/luci/admin/desktop/save_theme', true);
-            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-            xhr.send(parts.join('&'));
+            // POST theme values as JSON via unified endpoint
+            LuCIDesktop.saveDesktopSection('settings', vals);
             // Broadcast theme changes to open iframes (dark mode, primary colors)
             if (window.IframeBridge && IframeBridge.broadcastTheme) {
                 IframeBridge.broadcastTheme(vals);

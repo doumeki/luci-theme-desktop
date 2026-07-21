@@ -269,5 +269,14 @@ window.LuCIDesktop = (function() {
         }
     };
 
+    // Unified UCI persistence — POST section + JSON data to single endpoint
+    self.saveDesktopSection = function(section, data) {
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/cgi-bin/luci/admin/desktop/save', true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xhr.send('section=' + encodeURIComponent(section) +
+                 '&data=' + encodeURIComponent(JSON.stringify(data)));
+    };
+
     return self;
 })();

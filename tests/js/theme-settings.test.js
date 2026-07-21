@@ -156,26 +156,26 @@ describe('Theme Settings UCI persistence', function() {
         lastBody = undefined;
     });
 
-    it('should POST individual fields for each config key', function() {
+    it('should POST theme settings as JSON via unified endpoint', function() {
         var p = openPanel();
-        // Change titlebar_color and click Apply
         var colorInput = document.getElementById('ts-titlebar_color');
         if (!colorInput) { assert.fail('color input not found'); return; }
         colorInput.value = '#abcdef';
         colorInput.dispatchEvent(new Event('input', {bubbles: true}));
         document.getElementById('ts-apply').click();
         assert.ok(lastBody, 'XHR was sent');
-        assert.contains(lastBody, 'titlebar_color', 'contains titlebar_color');
-        assert.contains(lastBody, '%23abcdef', 'contains encoded color value'); // # = %23
+        assert.contains(lastBody, 'section=settings', 'uses unified endpoint with settings section');
+        assert.contains(lastBody, 'titlebar_color', 'contains titlebar_color in JSON');
+        assert.contains(lastBody, '%23abcdef', 'encoded color in JSON body');
     });
 
-    it('should include auto_refresh in POST', function() {
-        // Test saveToConfig directly with mocked XHR
+    it('should include auto_refresh in JSON via unified endpoint', function() {
         var vals = ThemeConfig.mergeDefaults(ThemeConfig.readFromConfig());
         vals.auto_refresh = '1';
         ThemeConfig.saveToConfig(vals);
         assert.ok(lastBody, 'XHR was sent');
-        assert.contains(lastBody, 'auto_refresh', 'contains auto_refresh');
+        assert.contains(lastBody, 'section=settings', 'unified endpoint section');
+        assert.contains(lastBody, 'auto_refresh', 'contains auto_refresh in JSON');
     });
 
     it('should include desktop_wallpaper in POST', function() {
@@ -880,6 +880,95 @@ describe('ThemeSession preview / commit / rollback', function() {
         // Close — should go back to last Apply state
         session.rollback();
         assert.contains(r.getPropertyValue('--accent-color').trim(), 'aa0000', 'rolled back to Applied state');
+    });
+});
+
+// ===== Unified saveDesktopSection (REFACTOR P1: config read/write) =====
+describe('Unified saveDesktopSection', function() {
+    var origXHR, lastUrl, lastBody;
+
+    beforeEach(function() {
+        setupDOM();
+        origXHR = window.XMLHttpRequest;
+        lastUrl = undefined;
+        lastBody = undefined;
+        window.XMLHttpRequest = function() {
+            var self = this;
+            this.open = function(method, url) { lastUrl = url; };
+            this.setRequestHeader = function() {};
+            this.send = function(body) { lastBody = body; };
+        };
+    });
+
+    afterEach(function() {
+        window.XMLHttpRequest = origXHR;
+        lastUrl = undefined;
+        lastBody = undefined;
+    });
+
+    it('should POST to /admin/desktop/save', function() {
+        LuCIDesktop.saveDesktopSection('widgets', {widgets: {}});
+        assert.ok(lastUrl, 'XHR was opened');
+        assert.contains(lastUrl, '/admin/desktop/save', 'unified endpoint');
+    });
+
+    it('should send section=widgets for widget config', function() {
+        LuCIDesktop.saveDesktopSection('widgets', {clock: {x:10, y:20}});
+        assert.contains(lastBody, 'section=widgets', 'section param');
+        assert.contains(lastBody, 'data=', 'data param');
+        assert.contains(lastBody, 'clock', 'json data intact');
+    });
+
+    it('should send section=pins for pinned items', function() {
+        LuCIDesktop.saveDesktopSection('pins', ['item1', 'item2']);
+        assert.contains(lastBody, 'section=pins', 'pins section');
+        assert.contains(lastBody, 'item1', 'data has item1');
+        assert.contains(lastBody, 'item2', 'data has item2');
+    });
+
+    it('should send section=hidden for hidden icons', function() {
+        LuCIDesktop.saveDesktopSection('hidden', ['h1', 'h2']);
+        assert.contains(lastBody, 'section=hidden', 'hidden section');
+    });
+
+    it('should send section=settings with theme values as JSON', function() {
+        LuCIDesktop.saveDesktopSection('settings', {
+            titlebar_color: '#abcdef',
+            auto_refresh: '1',
+            desktop_wallpaper: 'builtin'
+        });
+        assert.contains(lastBody, 'section=settings', 'settings section');
+        assert.contains(lastBody, 'titlebar_color', 'theme key present');
+        assert.contains(lastBody, 'auto_refresh', 'auto_refresh present');
+        assert.contains(lastBody, 'desktop_wallpaper', 'wallpaper present');
+    });
+
+    it('should URL-encode section and data values', function() {
+        LuCIDesktop.saveDesktopSection('settings', {key: '#value with spaces'});
+        // # and spaces must be encoded
+        assert.notContains(lastBody, '#value with spaces', 'raw value not in body');
+        var decoded = decodeURIComponent(lastBody);
+        assert.contains(decoded, '#value with spaces', 'decoded body has original value');
+    });
+
+    it('should handle empty data object without error', function() {
+        var threw = false;
+        try {
+            LuCIDesktop.saveDesktopSection('widgets', {});
+        } catch(e) { threw = true; }
+        assert.ok(!threw, 'no error on empty data');
+        assert.ok(lastBody, 'XHR was sent');
+    });
+
+    it('should replace 4 separate endpoints with one', function() {
+        // Verify all 4 sections go to the SAME URL
+        var urls = {};
+        ['widgets','pins','hidden','settings'].forEach(function(s) {
+            LuCIDesktop.saveDesktopSection(s, {test: true});
+            urls[s] = lastUrl;
+        });
+        var uniqueUrls = Object.keys(urls).reduce(function(a,k){a[urls[k]]=true;return a;},{});
+        assert.equal(Object.keys(uniqueUrls).length, 1, 'all sections POST to same URL: ' + urls.widgets);
     });
 });
 
