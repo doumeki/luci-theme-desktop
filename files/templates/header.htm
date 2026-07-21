@@ -278,7 +278,10 @@
                     wp_builtin = '["' .. media .. '/img/bg1.jpg"]'
                 end
             elseif wp_mode == "bing" or wp_mode == "picsum" then
-                local f = io.popen("/usr/libexec/desktop/online_wallpaper " .. wp_mode)
+                -- Read cache file directly (fast, no blocking curl).
+                -- Async refresh handled by client _backgroundRefresh → random_wallpaper endpoint.
+                local cache_file = "/var/run/desktop_" .. wp_mode .. ".url"
+                local f = io.open(cache_file, "r")
                 if f then
                     local picurl = f:read("*a"):gsub("%s+","")
                     f:close()
