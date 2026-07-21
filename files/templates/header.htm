@@ -294,6 +294,20 @@
             wp_builtin = '["' .. media .. '/img/bg1.jpg"]'
         end
 
+        <%
+            -- For bing/picsum: if local cached image exists, use it in JSON + inline style (instant).
+            -- Never expose remote URL to client — always reference local file.
+            local wp_local_url = ""
+            if wp_mode == "bing" or wp_mode == "picsum" then
+                local cache_img = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. ".jpg"
+                local f = io.open(cache_img, "r")
+                if f then
+                    f:close()
+                    wp_local_url = media .. "/cache/wallpaper_" .. wp_mode .. ".jpg"
+                    wp_url = '"' .. wp_local_url .. '"'  -- override JSON url too
+                end
+            end
+        %>
         local wallpaper_json = '{"mode":"' .. wp_mode .. '","url":' .. wp_url .. ',"builtin":' .. wp_builtin .. '}'
         write('{"widgets":' .. widget_json .. ',"pins":' .. pins_json .. ',"hidden_icons":' .. hidden_json .. ',"theme":')
         theme_json()
@@ -303,21 +317,11 @@
 
     <!-- Desktop background -->
     <div id="desktop">
-        <%
-            -- Always use local cached image (atomic download, never remote URL).
-            -- First boot without cache falls through → gradient shows until first download.
-            local wp_local = ""
-            if wp_mode == "bing" or wp_mode == "picsum" then
-                local cache_img = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. ".jpg"
-                local f = io.open(cache_img, "r")
-                if f then f:close(); wp_local = "/luci-static/desktop/cache/wallpaper_" .. wp_mode .. ".jpg" end
-            end
-            if wp_local ~= "" then
-                write('<div id="desktop-wallpaper" style="background-image:url(\'' .. wp_local .. '\');background-size:cover;background-position:center"></div>')
-            else
-                write('<div id="desktop-wallpaper"></div>')
-            end
-        %>
+        <% if wp_local_url ~= "" then
+            write('<div id="desktop-wallpaper" style="background-image:url(\'' .. wp_local_url .. '\');background-size:cover;background-position:center"></div>')
+        else %>
+            <div id="desktop-wallpaper"></div>
+        <% end %>
         <div id="desktop-icons"></div>
     </div>
 
