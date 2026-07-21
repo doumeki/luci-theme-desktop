@@ -125,6 +125,18 @@ function action_random_wallpaper()
     local url
     if ok then
         url = result
+        -- For bing/picsum: download to local cache so browser loads instantly
+        local m = luci.http.formvalue("mode") or ""
+        if m == "bing" or m == "picsum" then
+            local cache_dir = "/www/luci-static/desktop/cache/"
+            os.execute("mkdir -p " .. cache_dir .. " 2>/dev/null")
+            local cache_img = cache_dir .. "wallpaper_" .. m .. ".jpg"
+            local okdl = os.execute("curl -fksL --max-time 15 -o " .. cache_img .. " " .. url .. " 2>/dev/null")
+            if okdl == 0 then
+                url = "/luci-static/desktop/cache/wallpaper_" .. m .. ".jpg?v=" .. os.time()
+            end
+            -- If download failed, keep remote URL as fallback
+        end
     else
         url = "/luci-static/desktop/img/bg1.jpg"
     end

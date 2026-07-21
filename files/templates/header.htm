@@ -303,12 +303,21 @@
 
     <!-- Desktop background -->
     <div id="desktop">
-        <% if wp_url ~= "null" and wp_url ~= "" then
-            local cssurl = wp_url:gsub('"','')
-            write('<div id="desktop-wallpaper" style="background-image:url(\'' .. cssurl .. '\');background-size:cover;background-position:center"></div>')
-        else %>
-            <div id="desktop-wallpaper"></div>
-        <% end %>
+        <%
+            -- Prefer local cached image (instant), fallback to remote URL
+            local wp_local = ""
+            if wp_mode == "bing" or wp_mode == "picsum" then
+                local cache_img = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. ".jpg"
+                local f = io.open(cache_img, "r")
+                if f then f:close(); wp_local = "/luci-static/desktop/cache/wallpaper_" .. wp_mode .. ".jpg" end
+            end
+            local cssurl = wp_local ~= "" and wp_local or (wp_url ~= "null" and wp_url:gsub('"','') or "")
+            if cssurl ~= "" then
+                write('<div id="desktop-wallpaper" style="background-image:url(\'' .. cssurl .. '\');background-size:cover;background-position:center"></div>')
+            else
+                write('<div id="desktop-wallpaper"></div>')
+            end
+        %>
         <div id="desktop-icons"></div>
     </div>
 

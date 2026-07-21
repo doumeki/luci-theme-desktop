@@ -117,16 +117,18 @@ html, body {
     position: fixed;
     inset: 0;
     overflow: hidden;
+    /* Gradient lives on parent — #desktop-wallpaper overlays transparently while image loads */
+    background: var(--desktop-wallpaper,
+        radial-gradient(ellipse at 30% 20%, #1a3a5c 0%, transparent 60%),
+        radial-gradient(ellipse at 70% 80%, #1a1a3e 0%, transparent 60%),
+        linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d1117 100%));
 }
 
 #desktop-wallpaper {
     position: absolute;
     inset: 0;
-    background: var(--desktop-wallpaper,
-        radial-gradient(ellipse at 30% 20%, #1a3a5c 0%, transparent 60%),
-        radial-gradient(ellipse at 70% 80%, #1a1a3e 0%, transparent 60%),
-        linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d1117 100%));
     background-size: cover;
+    background-position: center;
 }
 
 /* ===== Taskbar ===== */
