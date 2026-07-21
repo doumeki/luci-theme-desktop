@@ -62,10 +62,12 @@
 
     // Layout groups for the settings panel
     var LAYOUT = {
-        main: ['titlebar_color','titlebar_inactive_color','titlebar_opacity',
-               'taskbar_color','taskbar_opacity','taskbar_btn_color',
-               'startmenu_color','startmenu_opacity','startmenu_sel_color',
-               'icon_opacity','icon_bg'],
+        main: [
+            {label:'Titlebar', fields:['titlebar_color','titlebar_inactive_color','titlebar_opacity']},
+            {label:'Taskbar',  fields:['taskbar_color','taskbar_opacity','taskbar_btn_color']},
+            {label:'Start Menu', fields:['startmenu_color','startmenu_opacity','startmenu_sel_color']},
+            {label:'Desktop Icons', fields:['icon_opacity','icon_bg']}
+        ],
         theme: ['app_dark_mode','app_primary_color','app_primary_color_dark','login_wallpaper'],
         fonts: [
             {label:'Desktop', fields:['icon_font_size','icon_font_color','icon_font_shadow']},
