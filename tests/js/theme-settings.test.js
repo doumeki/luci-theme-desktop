@@ -972,4 +972,80 @@ describe('Unified saveDesktopSection', function() {
     });
 });
 
+// ===== Wallpaper XHR gating (fast boot) =====
+describe('_applyWallpaper XHR gating', function() {
+    var origXHR, xhrCount, wallpaperEl, configEl;
+
+    beforeEach(function() {
+        setupDOM();
+        // Create #desktop-wallpaper
+        wallpaperEl = document.getElementById('desktop-wallpaper');
+        if (!wallpaperEl) {
+            wallpaperEl = document.createElement('div');
+            wallpaperEl.id = 'desktop-wallpaper';
+            document.body.appendChild(wallpaperEl);
+        }
+        // Create #desktop-config with wallpaper data
+        configEl = document.getElementById('desktop-config');
+        if (!configEl) {
+            configEl = document.createElement('script');
+            configEl.id = 'desktop-config';
+            configEl.type = 'application/json';
+            document.body.appendChild(configEl);
+        }
+        xhrCount = 0;
+        origXHR = window.XMLHttpRequest;
+        window.XMLHttpRequest = function() {
+            this.open = function(method, url) { xhrCount++; };
+            this.setRequestHeader = function() {};
+            this.send = function() {};
+        };
+    });
+
+    afterEach(function() {
+        window.XMLHttpRequest = origXHR;
+        xhrCount = 0;
+        if (wallpaperEl) wallpaperEl.remove();
+        if (configEl) configEl.remove();
+    });
+
+    function setConfig(mode, url) {
+        configEl.textContent = JSON.stringify({
+            theme: { desktop_wallpaper: mode },
+            wallpaper: { mode: mode, url: url, builtin: ['/bg/1.jpg'] }
+        });
+    }
+
+    it('should skip XHR when cached URL exists (fast boot)', function() {
+        setConfig('bing', 'https://bing.com/wallpaper.jpg');
+        LuCIDesktop._applyWallpaper();
+        assert.equal(xhrCount, 0, 'no XHR when cached URL present');
+        assert.ok(wallpaperEl.style.backgroundImage.indexOf('bing.com') !== -1, 'cached URL applied');
+    });
+
+    it('should fire XHR when no cached URL (first setup)', function() {
+        setConfig('bing', null);
+        LuCIDesktop._applyWallpaper();
+        assert.equal(xhrCount, 1, 'XHR fires when no cached URL');
+    });
+
+    it('should fire XHR when forceRefresh even with cached URL', function() {
+        setConfig('bing', 'https://bing.com/old.jpg');
+        LuCIDesktop._applyWallpaper({forceRefresh: true});
+        assert.equal(xhrCount, 1, 'XHR fires with forceRefresh');
+    });
+
+    it('should skip XHR for gradient mode (not a remote source)', function() {
+        setConfig('gradient', null);
+        LuCIDesktop._applyWallpaper();
+        assert.equal(xhrCount, 0, 'no XHR for gradient');
+    });
+
+    it('should skip XHR for builtin mode (no XHR needed)', function() {
+        setConfig('builtin', null);
+        LuCIDesktop._applyWallpaper();
+        assert.equal(xhrCount, 0, 'no XHR for builtin');
+    });
+});
+
 })();
