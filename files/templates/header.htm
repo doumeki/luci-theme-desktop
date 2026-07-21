@@ -303,7 +303,12 @@
 
     <!-- Desktop background -->
     <div id="desktop">
-        <div id="desktop-wallpaper"></div>
+        <% if wp_url ~= "null" and wp_url ~= "" then
+            local cssurl = wp_url:gsub('"','')
+            write('<div id="desktop-wallpaper" style="background-image:url(\'' .. cssurl .. '\');background-size:cover;background-position:center"></div>')
+        else %>
+            <div id="desktop-wallpaper"></div>
+        <% end %>
         <div id="desktop-icons"></div>
     </div>
 
