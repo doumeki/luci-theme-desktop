@@ -304,16 +304,16 @@
     <!-- Desktop background -->
     <div id="desktop">
         <%
-            -- Prefer local cached image (instant), fallback to remote URL
+            -- Always use local cached image (atomic download, never remote URL).
+            -- First boot without cache falls through → gradient shows until first download.
             local wp_local = ""
             if wp_mode == "bing" or wp_mode == "picsum" then
                 local cache_img = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. ".jpg"
                 local f = io.open(cache_img, "r")
                 if f then f:close(); wp_local = "/luci-static/desktop/cache/wallpaper_" .. wp_mode .. ".jpg" end
             end
-            local cssurl = wp_local ~= "" and wp_local or (wp_url ~= "null" and wp_url:gsub('"','') or "")
-            if cssurl ~= "" then
-                write('<div id="desktop-wallpaper" style="background-image:url(\'' .. cssurl .. '\');background-size:cover;background-position:center"></div>')
+            if wp_local ~= "" then
+                write('<div id="desktop-wallpaper" style="background-image:url(\'' .. wp_local .. '\');background-size:cover;background-position:center"></div>')
             else
                 write('<div id="desktop-wallpaper"></div>')
             end
