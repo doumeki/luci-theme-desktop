@@ -144,12 +144,20 @@ window.LuCIDesktop = (function() {
                         if (xhr.status !== 200) { if (opts.callback) opts.callback(); return; }
                         var r = JSON.parse(xhr.responseText);
                         if (r.url && r.url !== (c.wallpaper && c.wallpaper.url)) {
-                            applyUrl(r.url);
-                            if (c.wallpaper) {
-                                c.wallpaper.url = r.url;
-                                c.wallpaper.mode = mode;
-                                el.textContent = JSON.stringify(c);
-                            }
+                            // Preload before applying — avoid blank while downloading
+                            var img = new Image();
+                            img.onload = function() {
+                                applyUrl(r.url);
+                                if (c.wallpaper) {
+                                    c.wallpaper.url = r.url;
+                                    c.wallpaper.mode = mode;
+                                    el.textContent = JSON.stringify(c);
+                                }
+                                if (opts.callback) opts.callback();
+                            };
+                            img.onerror = function() { if (opts.callback) opts.callback(); };
+                            img.src = r.url;
+                            return; // callback handled in img.onload/onerror
                         }
                     } catch(e) {}
                     if (opts.callback) opts.callback();
