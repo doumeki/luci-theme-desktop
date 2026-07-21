@@ -24,11 +24,9 @@
 
 ---
 
-## P2: applyCss 调用收拢
+## ✅ P2: applyCss 调用收拢
 
-**现状：** `applyCss(readForm())` 在 8 个地方重复调用（color input、range input、子面板 input ×2、Apply、OK、X 关闭、Reset、boot）。
-
-**方案：** 所有 input 事件统一走 `onFieldChange()` → `markDirty()` + `applyCssFromForm()`。Apply/OK/X/Reset/boot 是特例事件，显式调用。
+**已完成：** checkbox 和 select 的 change 事件改为调用 `onFieldChange(el)`，与 color/range 统一。`applyBgState` 和 Apply/OK/Close/boot 保留显式调用（有特殊逻辑）。
 
 ---
 

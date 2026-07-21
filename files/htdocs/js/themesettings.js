@@ -230,15 +230,11 @@
                 el.addEventListener('input', function() { onFieldChange(el); });
             });
             p.querySelectorAll('input[type=checkbox]').forEach(function(el) {
-                el.addEventListener('change', function() {
-                    C.applyCss(C.readFromDOM());
-                    markDirty();
-                });
+                el.addEventListener('change', function() { onFieldChange(el); });
             });
             p.querySelectorAll('select').forEach(function(el) {
                 el.addEventListener('change', function() {
-                    C.applyCss(C.readFromDOM());
-                    markDirty();
+                    onFieldChange(el);
                     var wrapper = el.parentNode;
                     if (wrapper) {
                         var btn = wrapper.querySelector('.ts-wp-manage');
