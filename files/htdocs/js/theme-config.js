@@ -12,14 +12,14 @@
         // Titlebar
         {id:'titlebar_color', label:'Titlebar (active)', type:'color', def:'#1a1a2e', css:'--win-titlebar-bg;--win-titlebar-active-bg;--accent-color', rgba:['1', [26,26,46]]},
         {id:'titlebar_inactive_color', label:'Titlebar (inactive)', type:'color', def:'#444466', css:'--win-titlebar-inactive-bg'},
-        {id:'titlebar_opacity', label:'Titlebar Op.', type:'range', min:'0.2', max:'1', step:'0.05', def:'1'},
+        {id:'titlebar_opacity', label:'Titlebar Opacity', type:'range', min:'0.2', max:'1', step:'0.05', def:'1'},
         // Taskbar
         {id:'taskbar_color', label:'Taskbar', type:'color', def:'#0d111c', css:'--taskbar-bg', rgba:['0.94', [13,13,28]]},
-        {id:'taskbar_opacity', label:'Taskbar Op.', type:'range', min:'0.1', max:'1', step:'0.05', def:'0.94'},
+        {id:'taskbar_opacity', label:'Taskbar Opacity', type:'range', min:'0.1', max:'1', step:'0.05', def:'0.94'},
         {id:'taskbar_btn_color', label:'Taskbar Btn (active)', type:'color', def:'#4a90d9', css:'--accent-btn', rgba:['0.35', [74,144,217]]},
         // Start menu
         {id:'startmenu_color', label:'Start Menu', type:'color', def:'#16162a', css:'--startmenu-bg', rgba:['0.97', [22,22,42]]},
-        {id:'startmenu_opacity', label:'Menu Op.', type:'range', min:'0.1', max:'1', step:'0.05', def:'0.97'},
+        {id:'startmenu_opacity', label:'Start Menu Opacity', type:'range', min:'0.1', max:'1', step:'0.05', def:'0.97'},
         {id:'startmenu_sel_color', label:'Menu Selected', type:'color', def:'#4a90d9', css:'--startmenu-sel'},
         // App content (iframe-internal theme, overrides cascade.css)
         {id:'app_dark_mode', label:'Dark Mode', type:'checkbox', def:true},
