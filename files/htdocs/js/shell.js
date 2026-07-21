@@ -52,6 +52,8 @@ window.LuCIDesktop = (function() {
         }
         // Apply desktop wallpaper image (if set)
         self._applyWallpaper();
+        // Background wallpaper refresh (silent, no impact if network fails)
+        self._backgroundRefresh();
         // Register keyboard shortcuts
         self._initKeyboard();
     };
@@ -130,29 +132,34 @@ window.LuCIDesktop = (function() {
                 el.textContent = JSON.stringify(c);
             }
 
-            console.log('[wp:apply] → XHR fetch:', mode, '(refresh:', opts.refresh, ')');
-
-            var url = '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode);
-            if (opts.forceRefresh) url += '&force=1';
-            var xhr = new XMLHttpRequest();
-            xhr.open('GET', url, true);
-            xhr.onload = function() {
-                try {
-                    if (xhr.status !== 200) { if (opts.callback) opts.callback(); return; }
-                    var r = JSON.parse(xhr.responseText);
-                    if (r.url && r.url !== (c.wallpaper && c.wallpaper.url)) {
-                        applyUrl(r.url);
-                        if (c.wallpaper) {
-                            c.wallpaper.url = r.url;
-                            c.wallpaper.mode = mode;
-                            el.textContent = JSON.stringify(c);
+            // XHR only for explicit refresh or no cached URL (fast path on boot/Apply)
+            if (opts.forceRefresh || !(c.wallpaper && c.wallpaper.url)) {
+                console.log('[wp:apply] → XHR fetch:', mode);
+                var url = '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode);
+                if (opts.forceRefresh) url += '&force=1';
+                var xhr = new XMLHttpRequest();
+                xhr.open('GET', url, true);
+                xhr.onload = function() {
+                    try {
+                        if (xhr.status !== 200) { if (opts.callback) opts.callback(); return; }
+                        var r = JSON.parse(xhr.responseText);
+                        if (r.url && r.url !== (c.wallpaper && c.wallpaper.url)) {
+                            applyUrl(r.url);
+                            if (c.wallpaper) {
+                                c.wallpaper.url = r.url;
+                                c.wallpaper.mode = mode;
+                                el.textContent = JSON.stringify(c);
+                            }
                         }
-                    }
-                } catch(e) {}
+                    } catch(e) {}
+                    if (opts.callback) opts.callback();
+                };
+                xhr.onerror = function() { if (opts.callback) opts.callback(); };
+                xhr.send();
+            } else {
+                console.log('[wp:apply] → skip XHR, cached URL OK');
                 if (opts.callback) opts.callback();
-            };
-            xhr.onerror = function() { if (opts.callback) opts.callback(); };
-            xhr.send();
+            }
         } catch(e) {}
     };
 
@@ -267,6 +274,51 @@ window.LuCIDesktop = (function() {
         for (var i = 0; i < iframes.length; i++) {
             iframes[i].style.pointerEvents = '';
         }
+    };
+
+    // Background wallpaper refresh: silent fetch + preload, no impact if network fails
+    self._backgroundRefresh = function() {
+        setTimeout(function() {
+            try {
+                var el = document.getElementById('desktop-config');
+                if (!el) return;
+                var c = JSON.parse(el.textContent);
+                var mode = (c.theme && c.theme.desktop_wallpaper) ||
+                           (c.wallpaper && c.wallpaper.mode);
+                if (mode !== 'bing' && mode !== 'picsum') return;
+                if (!c.wallpaper || !c.wallpaper.url) return;
+
+                var wp = document.getElementById('desktop-wallpaper');
+                var xhr = new XMLHttpRequest();
+                xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode), true);
+                xhr.onload = function() {
+                    if (xhr.status !== 200) return;
+                    var r;
+                    try { r = JSON.parse(xhr.responseText); } catch(e) { return; }
+                    if (!r.url || r.url === c.wallpaper.url) return;
+
+                    // Preload before applying — don't flash broken images
+                    var img = new Image();
+                    img.onload = function() {
+                        if (wp) {
+                            wp.style.backgroundImage = 'url("' + r.url + '")';
+                            wp.style.backgroundSize = 'cover';
+                            wp.style.backgroundPosition = 'center';
+                        }
+                        c.wallpaper.url = r.url;
+                        c.wallpaper.mode = mode;
+                        el.textContent = JSON.stringify(c);
+                        // Persist silently
+                        if (c.theme) {
+                            self.saveDesktopSection('settings', c.theme);
+                        }
+                    };
+                    img.onerror = function() { /* image not loadable, keep current */ };
+                    img.src = r.url;
+                };
+                xhr.send();
+            } catch(e) {}
+        }, 5000);
     };
 
     // Unified UCI persistence — POST section + JSON data to single endpoint
