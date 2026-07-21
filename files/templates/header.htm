@@ -296,7 +296,6 @@
 
         <%
             -- For bing/picsum: if local cached image exists, use it in JSON + inline style (instant).
-            -- Never expose remote URL to client — always reference local file.
             local wp_local_url = ""
             if wp_mode == "bing" or wp_mode == "picsum" then
                 local cache_img = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. ".jpg"
@@ -304,10 +303,11 @@
                 if f then
                     f:close()
                     wp_local_url = media .. "/cache/wallpaper_" .. wp_mode .. ".jpg"
-                    wp_url = '"' .. wp_local_url .. '"'  -- override JSON url too
+                    wp_url = '"' .. wp_local_url .. '"'
                 end
             end
         %>
+        <%
         local wallpaper_json = '{"mode":"' .. wp_mode .. '","url":' .. wp_url .. ',"builtin":' .. wp_builtin .. '}'
         write('{"widgets":' .. widget_json .. ',"pins":' .. pins_json .. ',"hidden_icons":' .. hidden_json .. ',"theme":')
         theme_json()
