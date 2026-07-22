@@ -115,11 +115,8 @@
             // _applyWallpaper is called directly on Apply/OK to sync desktop.
             var wpEl = document.getElementById('desktop-wallpaper');
 
-            // Per-mode preview cache: remembers downloaded URLs across mode switches
-            var _previewUrlCache = {};
-
-            // Preview helper: only updates preview image, never #desktop-wallpaper
-            function _previewWallpaper(mode, url) {
+            // Preview helper: uses disk cache path (deterministic), optional direct URL
+            function _previewWallpaper(mode, directUrl) {
                 var preview = document.getElementById('wp-preview-img');
                 var glowDot = document.getElementById('bg-glow-dot');
                 var handleDot = document.getElementById('bg-handle-dot');
@@ -129,19 +126,27 @@
                     if (handleDot) handleDot.style.display = '';
                     return;
                 }
-                // bing / picsum: hide gradient dots, show wallpaper preview
                 if (glowDot) glowDot.style.display = 'none';
-                if (handleDot) handleDot.style.display = 'none';
+                if (handleDot) glowDot.style.display = 'none';
                 if (!preview) return;
-                if (url) {
-                    _previewUrlCache[mode] = url;  // remember for this session
+                // Direct URL (from Refresh XHR): apply immediately
+                if (directUrl) {
                     preview.style.display = '';
-                    preview.style.backgroundImage = 'url("' + url + '")';
+                    preview.style.backgroundImage = 'url("' + directUrl + '")';
                     preview.style.backgroundSize = 'cover';
                     preview.style.backgroundPosition = 'center';
-                } else {
-                    // No cached image — fetch once in background
+                    return;
+                }
+                // Default: use disk cache path — server maintains these files
+                var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg';
+                var img = new Image();
+                img.onload = function() {
                     preview.style.display = '';
+                    preview.style.backgroundImage = 'url("' + cacheUrl + '")';
+                    preview.style.backgroundSize = 'cover';
+                    preview.style.backgroundPosition = 'center';
+                };
+                img.onerror = function() {
                     var xhr = new XMLHttpRequest();
                     xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode), true);
                     xhr.onload = function() {
@@ -149,25 +154,15 @@
                         var r;
                         try { r = JSON.parse(xhr.responseText); } catch(e) { return; }
                         if (r.url) {
-                            _previewUrlCache[mode] = r.url;
-                            _previewWallpaper(mode, r.url);
+                            preview.style.display = '';
+                            preview.style.backgroundImage = 'url("' + r.url + '")';
+                            preview.style.backgroundSize = 'cover';
+                            preview.style.backgroundPosition = 'center';
                         }
                     };
                     xhr.send();
-                }
-            }
-
-            // Get preview URL for a mode: check session cache first, then config
-            function _getPreviewUrl(mode) {
-                if (_previewUrlCache[mode]) return _previewUrlCache[mode];
-                try {
-                    var c = JSON.parse(document.getElementById('desktop-config').textContent);
-                    if (c.wallpaper && c.wallpaper.mode === mode && c.wallpaper.url) {
-                        _previewUrlCache[mode] = c.wallpaper.url;
-                        return c.wallpaper.url;
-                    }
-                } catch(e) {}
-                return null;
+                };
+                img.src = cacheUrl;
             }
 
             // Build tab bar
@@ -257,8 +252,7 @@
 
             // Initial wallpaper preview based on current mode
             var initialMode = cfg.desktop_wallpaper || 'gradient';
-            var initialUrl = _getPreviewUrl(initialMode);
-            _previewWallpaper(initialMode, initialUrl);
+            _previewWallpaper(initialMode);
 
             // Tab switching
             p.querySelectorAll('.ts-tab').forEach(function(btn) {
@@ -286,8 +280,7 @@
                         if (refreshBtn) refreshBtn.style.display = (mode === 'picsum') ? '' : 'none';
                     }
                     // Preview only — desktop unchanged until Apply
-                    var previewUrl = _getPreviewUrl(mode);
-                    _previewWallpaper(mode, previewUrl);
+                    _previewWallpaper(mode);
                 });
             });
             p.querySelectorAll('.ts-wp-manage').forEach(function(btn) {
