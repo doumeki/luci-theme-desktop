@@ -78,7 +78,7 @@ function action_random_wallpaper()
         local age = st and (os.time() - st.mtime) or nil
 
         log[#log + 1] = "mode=" .. mode
-        log[#log + 1] = "force=" .. (force ~= "")
+        log[#log + 1] = "force=" .. tostring(force ~= "")
         log[#log + 1] = "cache=" .. tostring(st ~= nil and ("yes age=" .. (age or "?") .. "s") or "no")
 
         -- Current desktop wallpaper from UCI

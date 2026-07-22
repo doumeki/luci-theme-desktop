@@ -140,20 +140,20 @@
                         if (cfgEl) {
                             try {
                                 var dc = JSON.parse(cfgEl.textContent);
+                                console.log('[preview] builtin dc.wp.mode=' + (dc.wallpaper && dc.wallpaper.mode) + ' builtin_ct=' + (dc.wallpaper && dc.wallpaper.builtin && dc.wallpaper.builtin.length));
                                 if (dc.wallpaper && dc.wallpaper.builtin && dc.wallpaper.builtin.length > 0) {
-                                    // If currently on builtin, reuse the applied image; else pick random
                                     var url = (dc.wallpaper.mode === 'builtin' && dc.wallpaper.url)
                                         ? dc.wallpaper.url
                                         : dc.wallpaper.builtin[Math.floor(Math.random() * dc.wallpaper.builtin.length)];
+                                    console.log('[preview] builtin url=' + url);
                                     preview.style.display = '';
                                     preview.style.backgroundImage = 'url("' + url + '")';
                                     preview.style.backgroundSize = 'cover';
                                     preview.style.backgroundPosition = 'center';
                                     return;
                                 }
-                            } catch(e) {}
+                            } catch(e) { console.log('[preview] builtin error:', e); }
                         }
-                        // No preloaded list — show nothing
                         return;
                     }
                     // bing / picsum: use disk cache directly — NO download from preview
