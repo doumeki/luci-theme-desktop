@@ -118,19 +118,25 @@
             // Preview helper: only updates preview image, never #desktop-wallpaper
             function _previewWallpaper(mode, url) {
                 var preview = document.getElementById('wp-preview-img');
-                if (!preview) return;
+                var glowDot = document.getElementById('bg-glow-dot');
+                var handleDot = document.getElementById('bg-handle-dot');
                 if (mode === 'gradient' || mode === 'builtin') {
-                    preview.style.display = 'none';
+                    if (preview) preview.style.display = 'none';
+                    if (glowDot) glowDot.style.display = '';
+                    if (handleDot) handleDot.style.display = '';
                     return;
                 }
-                // bing / picsum
+                // bing / picsum: hide gradient dots, show wallpaper preview
+                if (glowDot) glowDot.style.display = 'none';
+                if (handleDot) handleDot.style.display = 'none';
+                if (!preview) return;
                 if (url) {
                     preview.style.display = '';
                     preview.style.backgroundImage = 'url("' + url + '")';
                     preview.style.backgroundSize = 'cover';
                     preview.style.backgroundPosition = 'center';
                 } else {
-                    // No cached image yet — fetch one in background
+                    // No cached image — fetch once in background
                     preview.style.display = '';
                     var xhr = new XMLHttpRequest();
                     xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode), true);
@@ -140,7 +146,6 @@
                         try { r = JSON.parse(xhr.responseText); } catch(e) { return; }
                         if (r.url) {
                             _previewWallpaper(mode, r.url);
-                            // Cache URL in config for later use
                             var cfg = document.getElementById('desktop-config');
                             if (cfg) {
                                 try {

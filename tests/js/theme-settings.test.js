@@ -607,6 +607,30 @@ describe('ThemeConfig.applyCss gradient', function() {
 		});
 
 			// ===== Refresh → preview updates, desktop unchanged =====
+			it('reopen panel → uses cached preview, no re-download', function() {
+				setupWallpaperTest('picsum', '/cache/wallpaper_picsum.jpg');
+				wpEl.style.backgroundImage = 'url("/cache/wallpaper_picsum.jpg")';
+				wpEl.style.backgroundSize = 'cover';
+
+				openPanel();
+				// Preview should use cached URL from config (no XHR)
+				var preview = document.getElementById('wp-preview-img');
+				assert.ok(preview, 'preview element exists');
+				if (preview) {
+					assert.ok(preview.style.backgroundImage.indexOf('wallpaper_picsum') !== -1,
+						'preview shows cached image');
+				}
+				document.getElementById('ts-close').click();
+
+				// Re-open: should still use cached image, not download new one
+				openPanel();
+				var preview2 = document.getElementById('wp-preview-img');
+				if (preview2) {
+					assert.ok(preview2.style.backgroundImage.indexOf('wallpaper_picsum') !== -1,
+						're-open still shows cached image');
+				}
+			});
+
 			it('Refresh (picsum) updates preview, desktop unchanged → Close keeps original', function() {
 				setupWallpaperTest('picsum', '/cache/wallpaper_picsum.jpg');
 				wpEl.style.backgroundImage = 'url("/cache/wallpaper_picsum.jpg")';
