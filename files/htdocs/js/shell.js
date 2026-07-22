@@ -84,6 +84,18 @@ window.LuCIDesktop = (function() {
                 return;
             }
 
+            // If caller provides a URL (e.g. from preview), use it directly — no XHR
+            if (opts.url) {
+                console.log('[wp:apply] → direct URL from caller');
+                applyUrl(opts.url);
+                if (!c.wallpaper) c.wallpaper = {};
+                c.wallpaper.url = opts.url;
+                c.wallpaper.mode = mode;
+                el.textContent = JSON.stringify(c);
+                if (opts.callback) opts.callback();
+                return;
+            }
+
             // Helper: pick random index using crypto.getRandomValues (true CSPRNG)
             var randomIndex = function(max) {
                 if (max <= 1) return 0;

@@ -134,7 +134,39 @@
                         preview.style.backgroundPosition = 'center';
                         return;
                     }
-                    // Default: use disk cache path with cache-bust
+                    // builtin: use the currently applied image from desktop-config
+                    if (mode === 'builtin') {
+                        var cfgEl = document.getElementById('desktop-config');
+                        if (cfgEl) {
+                            try {
+                                var dc = JSON.parse(cfgEl.textContent);
+                                if (dc.wallpaper && dc.wallpaper.url && dc.wallpaper.mode === 'builtin') {
+                                    preview.style.display = '';
+                                    preview.style.backgroundImage = 'url("' + dc.wallpaper.url + '")';
+                                    preview.style.backgroundSize = 'cover';
+                                    preview.style.backgroundPosition = 'center';
+                                    return;
+                                }
+                            } catch(e) {}
+                        }
+                        // Fallback: fetch a random builtin via XHR
+                        var bxhr = new XMLHttpRequest();
+                        bxhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=builtin', true);
+                        bxhr.onload = function() {
+                            if (bxhr.status !== 200) return;
+                            var r;
+                            try { r = JSON.parse(bxhr.responseText); } catch(e) { return; }
+                            if (r.url) {
+                                preview.style.display = '';
+                                preview.style.backgroundImage = 'url("' + r.url + '")';
+                                preview.style.backgroundSize = 'cover';
+                                preview.style.backgroundPosition = 'center';
+                            }
+                        };
+                        bxhr.send();
+                        return;
+                    }
+                    // bing / picsum: use disk cache path with cache-bust
                     var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg?v=' + Date.now();
                     var img = new Image();
                     img.onload = function() {
@@ -447,12 +479,20 @@
                 delete window.__desktop_wp_preview;
                 p.remove();
             });
+            // Helper: extract URL from preview element for direct apply
+            function _getPreviewUrl() {
+                var preview = document.getElementById('wp-preview-img');
+                if (!preview || !preview.style.backgroundImage) return '';
+                var m = preview.style.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/);
+                return m ? m[1] : '';
+            }
+
             p.querySelector('#ts-apply').addEventListener('click', function() {
                 var v = C.readFromDOM();
                 C.saveToConfig(v);
                 C.applyCss(v);
-                // Sync desktop wallpaper to selected mode
-                LuCIDesktop._applyWallpaper({refresh: false});
+                // Sync desktop wallpaper — use preview URL directly if available
+                LuCIDesktop._applyWallpaper({refresh: false, url: _getPreviewUrl()});
                 markClean();
             });
             p.querySelector('#ts-ok').addEventListener('click', function() {
@@ -461,8 +501,8 @@
                     C.saveToConfig(v);
                     C.applyCss(v);
                 }
-                // Sync desktop wallpaper to selected mode
-                LuCIDesktop._applyWallpaper({refresh: false});
+                // Sync desktop wallpaper — use preview URL directly if available
+                LuCIDesktop._applyWallpaper({refresh: false, url: _getPreviewUrl()});
                 p.remove();
             });
             p.querySelector('#ts-reset').addEventListener('click', function() {
