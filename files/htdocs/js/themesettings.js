@@ -156,15 +156,14 @@
                         // No preloaded list — show nothing
                         return;
                     }
-                    // bing / picsum: use disk cache path with cache-bust
+                    // bing / picsum: set preview URL synchronously so Apply/OK always see it
                     var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg?v=' + Date.now();
+                    preview.style.display = '';
+                    preview.style.backgroundImage = 'url("' + cacheUrl + '")';
+                    preview.style.backgroundSize = 'cover';
+                    preview.style.backgroundPosition = 'center';
+                    // Background verify: if cache missing, download via XHR
                     var img = new Image();
-                    img.onload = function() {
-                        preview.style.display = '';
-                        preview.style.backgroundImage = 'url("' + cacheUrl + '")';
-                        preview.style.backgroundSize = 'cover';
-                        preview.style.backgroundPosition = 'center';
-                    };
                     img.onerror = function() {
                         var xhr = new XMLHttpRequest();
                         xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode), true);
@@ -173,10 +172,7 @@
                             var r;
                             try { r = JSON.parse(xhr.responseText); } catch(e) { return; }
                             if (r.url) {
-                                preview.style.display = '';
                                 preview.style.backgroundImage = 'url("' + r.url + '")';
-                                preview.style.backgroundSize = 'cover';
-                                preview.style.backgroundPosition = 'center';
                             }
                         };
                         xhr.send();
