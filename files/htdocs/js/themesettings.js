@@ -137,8 +137,8 @@
                     preview.style.backgroundPosition = 'center';
                     return;
                 }
-                // Default: use disk cache path — server maintains these files
-                var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg';
+                // Default: use disk cache path with cache-bust to avoid browser stale cache
+                var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg?v=' + Date.now();
                 var img = new Image();
                 img.onload = function() {
                     preview.style.display = '';
