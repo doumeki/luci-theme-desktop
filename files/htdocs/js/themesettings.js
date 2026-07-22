@@ -117,52 +117,50 @@
 
             // Preview helper: uses disk cache path (deterministic), optional direct URL
             function _previewWallpaper(mode, directUrl) {
+                var box = document.getElementById('bg-preview-box');
                 var preview = document.getElementById('wp-preview-img');
-                var glowDot = document.getElementById('bg-glow-dot');
-                var handleDot = document.getElementById('bg-handle-dot');
+                if (!box || !preview) return;
+                // Toggle class on parent box — CSS hides/shows dots declaratively
                 if (mode === 'gradient' || mode === 'builtin') {
-                    if (preview) preview.style.display = 'none';
-                    if (glowDot) glowDot.style.display = '';
-                    if (handleDot) handleDot.style.display = '';
-                    return;
-                }
-                if (glowDot) glowDot.style.display = 'none';
-                if (handleDot) glowDot.style.display = 'none';
-                if (!preview) return;
-                // Direct URL (from Refresh XHR): apply immediately
-                if (directUrl) {
-                    preview.style.display = '';
-                    preview.style.backgroundImage = 'url("' + directUrl + '")';
-                    preview.style.backgroundSize = 'cover';
-                    preview.style.backgroundPosition = 'center';
-                    return;
-                }
-                // Default: use disk cache path with cache-bust to avoid browser stale cache
-                var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg?v=' + Date.now();
-                var img = new Image();
-                img.onload = function() {
-                    preview.style.display = '';
-                    preview.style.backgroundImage = 'url("' + cacheUrl + '")';
-                    preview.style.backgroundSize = 'cover';
-                    preview.style.backgroundPosition = 'center';
-                };
-                img.onerror = function() {
-                    var xhr = new XMLHttpRequest();
-                    xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode), true);
-                    xhr.onload = function() {
-                        if (xhr.status !== 200) return;
-                        var r;
-                        try { r = JSON.parse(xhr.responseText); } catch(e) { return; }
-                        if (r.url) {
-                            preview.style.display = '';
-                            preview.style.backgroundImage = 'url("' + r.url + '")';
-                            preview.style.backgroundSize = 'cover';
-                            preview.style.backgroundPosition = 'center';
-                        }
+                    box.classList.remove('wp-remote');
+                    preview.style.display = 'none';
+                } else {
+                    box.classList.add('wp-remote');
+                    // Direct URL (from Refresh XHR): apply immediately
+                    if (directUrl) {
+                        preview.style.display = '';
+                        preview.style.backgroundImage = 'url("' + directUrl + '")';
+                        preview.style.backgroundSize = 'cover';
+                        preview.style.backgroundPosition = 'center';
+                        return;
+                    }
+                    // Default: use disk cache path with cache-bust
+                    var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg?v=' + Date.now();
+                    var img = new Image();
+                    img.onload = function() {
+                        preview.style.display = '';
+                        preview.style.backgroundImage = 'url("' + cacheUrl + '")';
+                        preview.style.backgroundSize = 'cover';
+                        preview.style.backgroundPosition = 'center';
                     };
-                    xhr.send();
-                };
-                img.src = cacheUrl;
+                    img.onerror = function() {
+                        var xhr = new XMLHttpRequest();
+                        xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode), true);
+                        xhr.onload = function() {
+                            if (xhr.status !== 200) return;
+                            var r;
+                            try { r = JSON.parse(xhr.responseText); } catch(e) { return; }
+                            if (r.url) {
+                                preview.style.display = '';
+                                preview.style.backgroundImage = 'url("' + r.url + '")';
+                                preview.style.backgroundSize = 'cover';
+                                preview.style.backgroundPosition = 'center';
+                            }
+                        };
+                        xhr.send();
+                    };
+                    img.src = cacheUrl;
+                }
             }
 
             // Build tab bar
@@ -195,19 +193,19 @@
             // Handle position: % ref + px offset via transform
             var hTransform = 'translate(calc(' + hDx + 'px - 50%), calc(' + hDy + 'px - 50%))';
             var isRemoteWp = cfg.desktop_wallpaper === 'bing' || cfg.desktop_wallpaper === 'picsum';
-            var dotsVisibility = isRemoteWp ? 'display:none;' : '';
+            var remoteClass = isRemoteWp ? ' wp-remote' : '';
             var bgPreviewHtml =
-                '<div id="bg-preview-box" style="position:relative;width:' + pw + 'px;height:' + ph + 'px;margin:10px auto;' +
+                '<div id="bg-preview-box" class="' + remoteClass + '" style="position:relative;width:' + pw + 'px;height:' + ph + 'px;margin:10px auto;' +
                 'border-radius:8px;overflow:hidden;background:' + gc1 + ';' +
                 'border:1px solid rgba(255,255,255,0.1);">' +
                 '<div id="wp-preview-img" style="position:absolute;inset:0;z-index:0;' + (isRemoteWp ? '' : 'display:none;') +
                 'background-size:cover;background-position:center;"></div>' +
-                '<div id="bg-glow-dot" style="' + dotsVisibility + 'position:absolute;left:' + gx + '%;top:' + gy + '%;' +
+                '<div id="bg-glow-dot" style="position:absolute;left:' + gx + '%;top:' + gy + '%;' +
                 'width:' + dotSz + 'px;height:' + dotSz + 'px;border-radius:50%;' +
                 'background:radial-gradient(circle,' + gc2 + ' 0%,transparent 70%);' +
                 'transform:translate(-50%,-50%);cursor:grab;z-index:1;' +
                 'box-shadow:0 0 8px ' + gc2 + '33;"></div>' +
-                '<div id="bg-handle-dot" style="' + dotsVisibility + 'position:absolute;left:' + gx + '%;top:' + gy + '%;' +
+                '<div id="bg-handle-dot" style="position:absolute;left:' + gx + '%;top:' + gy + '%;' +
                 'width:16px;height:16px;border-radius:50%;' +
                 'background:' + gc2 + ';border:2px solid #fff;' +
                 'transform:' + hTransform + ';cursor:grab;z-index:5;' +

@@ -124,6 +124,10 @@ html, body {
         linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d1117 100%));
 }
 
+/* Settings panel: hide gradient dots when showing remote wallpaper preview */
+.wp-remote #bg-glow-dot,
+.wp-remote #bg-handle-dot { display: none !important; }
+
 #desktop-wallpaper {
     position: absolute;
     inset: 0;
