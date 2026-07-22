@@ -121,7 +121,7 @@
                 var preview = document.getElementById('wp-preview-img');
                 if (!box || !preview) return;
                 // Toggle class on parent box — CSS hides/shows dots declaratively
-                if (mode === 'gradient' || mode === 'builtin') {
+                if (mode === 'gradient') {
                     box.classList.remove('wp-remote');
                     preview.style.display = 'none';
                 } else {
@@ -192,7 +192,7 @@
             var hDy = Math.round(-Math.sin(hRad) * hDist);
             // Handle position: % ref + px offset via transform
             var hTransform = 'translate(calc(' + hDx + 'px - 50%), calc(' + hDy + 'px - 50%))';
-            var isRemoteWp = cfg.desktop_wallpaper === 'bing' || cfg.desktop_wallpaper === 'picsum';
+            var isRemoteWp = cfg.desktop_wallpaper !== 'gradient';
             var remoteClass = isRemoteWp ? ' wp-remote' : '';
             var bgPreviewHtml =
                 '<div id="bg-preview-box" class="' + remoteClass + '" style="position:relative;width:' + pw + 'px;height:' + ph + 'px;margin:10px auto;' +
