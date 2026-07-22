@@ -328,12 +328,14 @@ window.LuCIDesktop = (function() {
                         c.wallpaper.url = r.url;
                         c.wallpaper.mode = mode;
                         el.textContent = JSON.stringify(c);
-                        // Also update preview in open panel
-                        var preview = document.getElementById('wp-preview-img');
-                        if (preview) {
-                            preview.style.backgroundImage = 'url("' + r.url + '")';
-                            preview.style.backgroundSize = 'cover';
-                            preview.style.backgroundPosition = 'center';
+                        // Also update preview in open panel (only if user isn't editing settings)
+                        if (!document.getElementById('theme-settings-panel')) {
+                            var preview = document.getElementById('wp-preview-img');
+                            if (preview) {
+                                preview.style.backgroundImage = 'url("' + r.url + '")';
+                                preview.style.backgroundSize = 'cover';
+                                preview.style.backgroundPosition = 'center';
+                            }
                         }
                         // Persist silently
                         if (c.theme) {
