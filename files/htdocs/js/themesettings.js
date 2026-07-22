@@ -468,6 +468,8 @@
                 C.applyCss(v);
                 var m = _getWallpaperMode();
                 var u = _getPreviewUrl();
+                // Safety: if mode is builtin but preview URL isn't a builtin path, discard it
+                if (m === 'builtin' && u.indexOf('/background/') === -1) u = '';
                 console.log('[apply] select_mode=' + m + ' preview_url=' + u);
                 LuCIDesktop._applyWallpaper({mode: m, url: u});
                 markClean();
@@ -480,6 +482,7 @@
                 }
                 var m = _getWallpaperMode();
                 var u = _getPreviewUrl();
+                if (m === 'builtin' && u.indexOf('/background/') === -1) u = '';
                 console.log('[ok] select_mode=' + m + ' preview_url=' + u);
                 LuCIDesktop._applyWallpaper({mode: m, url: u});
                 p.remove();

@@ -247,39 +247,38 @@
         -- Desktop wallpaper (server collects URLs, client picks randomly via crypto.getRandomValues)
         local wp_mode = theme["desktop_wallpaper"] or "gradient"
         local wp_url  = "null"
-        local wp_builtin = "[]"
+        local wp_builtin = '["' .. media .. '/img/bg1.jpg"]'
 
+        -- Always scan builtin wallpapers (needed for switching to builtin in settings)
         pcall(function()
-            if wp_mode == "builtin" then
-                local bg_dir = "/www" .. media .. "/background/"
-                local imgs = {}
-                local iter = fs.glob(bg_dir .. "*")
-                if iter then
-                    while true do
-                        local f = iter()
-                        if not f then break end
-                        local bn = fs.basename(f)
-                        if bn then
-                            local ext = bn:match("%.([%w]+)$")
-                            if ext and (ext == "jpg" or ext == "jpeg" or ext == "png" or ext == "gif" or ext == "webp") then
-                                imgs[#imgs + 1] = media .. "/background/" .. bn
-                            end
+            local bg_dir = "/www" .. media .. "/background/"
+            local imgs = {}
+            local iter = fs.glob(bg_dir .. "*")
+            if iter then
+                while true do
+                    local f = iter()
+                    if not f then break end
+                    local bn = fs.basename(f)
+                    if bn then
+                        local ext = bn:match("%.([%w]+)$")
+                        if ext and (ext == "jpg" or ext == "jpeg" or ext == "png" or ext == "gif" or ext == "webp") then
+                            imgs[#imgs + 1] = media .. "/background/" .. bn
                         end
                     end
                 end
-                if #imgs > 0 then
-                    -- Build JSON array of all builtin images (client picks one randomly)
-                    local parts = {}
-                    for i, p in ipairs(imgs) do
-                        parts[i] = '"' .. p .. '"'
-                    end
-                    wp_builtin = '[' .. table.concat(parts, ',') .. ']'
-                else
-                    wp_builtin = '["' .. media .. '/img/bg1.jpg"]'
+            end
+            if #imgs > 0 then
+                local parts = {}
+                for i, p in ipairs(imgs) do
+                    parts[i] = '"' .. p .. '"'
                 end
-            elseif wp_mode == "bing" or wp_mode == "picsum" then
-                -- Read cache file directly (fast, no blocking curl).
-                -- Async refresh handled by client _backgroundRefresh → random_wallpaper endpoint.
+                wp_builtin = '[' .. table.concat(parts, ',') .. ']'
+            end
+        end)
+
+        -- bing/picsum: read cached wallpaper URL
+        if wp_mode == "bing" or wp_mode == "picsum" then
+            pcall(function()
                 local cache_file = "/var/run/desktop_" .. wp_mode .. ".url"
                 local f = io.open(cache_file, "r")
                 if f then
@@ -287,11 +286,7 @@
                     f:close()
                     if picurl ~= "" then wp_url = '"' .. picurl .. '"' end
                 end
-            end
-        end)
-        -- Fallback: if builtin array is empty and no URL, use bg1.jpg
-        if wp_builtin == '[]' and wp_url == 'null' then
-            wp_builtin = '["' .. media .. '/img/bg1.jpg"]'
+            end)
         end
 
         -- For bing/picsum: if local cached image exists, use it in JSON + inline style (instant).
