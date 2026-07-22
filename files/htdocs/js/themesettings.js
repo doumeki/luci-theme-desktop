@@ -124,10 +124,12 @@
                 if (mode === 'gradient') {
                     box.classList.remove('wp-remote');
                     preview.style.display = 'none';
+                    window.__wp_preview_url = '';
                 } else {
                     box.classList.add('wp-remote');
                     // Direct URL (from Refresh XHR): apply immediately
                     if (directUrl) {
+                        window.__wp_preview_url = directUrl;
                         preview.style.display = '';
                         preview.style.backgroundImage = 'url("' + directUrl + '")';
                         preview.style.backgroundSize = 'cover';
@@ -146,6 +148,7 @@
                                         ? dc.wallpaper.url
                                         : dc.wallpaper.builtin[Math.floor(Math.random() * dc.wallpaper.builtin.length)];
                                     console.log('[preview] builtin url=' + url);
+                                    window.__wp_preview_url = url;
                                     preview.style.display = '';
                                     preview.style.backgroundImage = 'url("' + url + '")';
                                     preview.style.backgroundSize = 'cover';
@@ -154,10 +157,12 @@
                                 }
                             } catch(e) { console.log('[preview] builtin error:', e); }
                         }
+                        window.__wp_preview_url = '';
                         return;
                     }
                     // bing / picsum: use disk cache directly — NO download from preview
                     var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg?v=' + Date.now();
+                    window.__wp_preview_url = cacheUrl;
                     preview.style.display = '';
                     preview.style.backgroundImage = 'url("' + cacheUrl + '")';
                     preview.style.backgroundSize = 'cover';
@@ -453,9 +458,7 @@
             // Helper: current wallpaper mode from select + preview URL
             function _getPreviewUrl() {
                 var preview = document.getElementById('wp-preview-img');
-                if (!preview || !preview.style.backgroundImage) return '';
-                var m = preview.style.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/);
-                return m ? m[1] : '';
+                return window.__wp_preview_url || '';
             }
             function _getWallpaperMode() {
                 var sel = document.getElementById('ts-desktop_wallpaper');
