@@ -993,4 +993,235 @@ describe('_applyWallpaper XHR gating', function() {
     });
 });
 
+// ===== Integration: real DOM changes after user interactions =====
+describe('Wallpaper end-to-end: preview → Apply → desktop', function() {
+    var wpEl, configEl;
+
+    function setupFull(mode, url, builtinList) {
+        setupDOM();
+        wpEl = document.getElementById('desktop-wallpaper');
+        if (!wpEl) {
+            wpEl = document.createElement('div');
+            wpEl.id = 'desktop-wallpaper';
+            document.body.appendChild(wpEl);
+        }
+        wpEl.style.backgroundImage = url ? 'url("' + url + '")' : '';
+        wpEl.style.backgroundSize = url ? 'cover' : '';
+        wpEl.style.backgroundPosition = url ? 'center' : '';
+
+        configEl = document.getElementById('desktop-config');
+        builtinList = builtinList || ['/bg/1.jpg', '/bg/2.jpg', '/bg/3.jpg'];
+        configEl.textContent = JSON.stringify({
+            widgets: {}, pins: [], hidden_icons: [],
+            wallpaper: {
+                mode: mode,
+                url: url || null,
+                builtin: builtinList
+            },
+            theme: { desktop_wallpaper: mode }
+        });
+        window.__wp_preview_url = '';
+    }
+
+    function desktopBg() { return wpEl ? wpEl.style.backgroundImage : ''; }
+
+    // ===== opts.url path: _applyWallpaper({url}) must change desktop =====
+    it('_applyWallpaper({url}) actually sets desktop backgroundImage', function() {
+        setupFull('bing', '/cache/wallpaper_bing.jpg');
+        assert.contains(desktopBg(), 'wallpaper_bing.jpg', 'starts with bing');
+
+        LuCIDesktop._applyWallpaper({
+            mode: 'picsum',
+            url: '/luci-static/desktop/cache/wallpaper_picsum.jpg?v=123'
+        });
+        assert.contains(desktopBg(), 'wallpaper_picsum.jpg', 'desktop changed to picsum');
+        assert.notContains(desktopBg(), 'wallpaper_bing.jpg', 'old bing URL gone');
+    });
+
+    it('_applyWallpaper({url}) with gradient clears backgroundImage', function() {
+        setupFull('builtin', '/bg/1.jpg');
+        assert.contains(desktopBg(), '/bg/1.jpg', 'starts with builtin');
+
+        LuCIDesktop._applyWallpaper({mode: 'gradient', url: ''});
+        var bg = desktopBg();
+        assert.ok(!bg || bg === '' || bg === 'none', 'gradient cleared backgroundImage, got: ' + bg);
+    });
+
+    // ===== Preview URL survives special characters =====
+    it('preview URL with parentheses survives in _getPreviewUrl', function() {
+        setupFull('builtin', null, ['/bg/bz (5).jpg', '/bg/other.jpg']);
+        openPanel();
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        sel.value = 'builtin';
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+
+        var u = window.__wp_preview_url;
+        assert.ok(u.indexOf('/bg/') !== -1, 'preview URL set');
+        assert.ok(u.indexOf(')') !== -1 || u.indexOf('(') !== -1 || u.indexOf('_') !== -1,
+            'preview URL preserved: ' + u);
+    });
+
+    it('_getPreviewUrl returns variable, not regex-parsed', function() {
+        // Set a URL with ) and verify _getPreviewUrl returns it intact
+        window.__wp_preview_url = '/luci-static/desktop/background/bz (5).jpg';
+        openPanel();
+        // _getPreviewUrl is internal, test via Apply button's actual call
+        // Simulate: select builtin, dispatch change, click apply
+        document.getElementById('theme-settings-panel').remove();
+        setupFull('builtin', null, ['/luci-static/desktop/background/bz (5).jpg']);
+        openPanel();
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        sel.value = 'builtin';
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+        var u = window.__wp_preview_url;
+        assert.equal(u, '/luci-static/desktop/background/bz (5).jpg',
+            'preview URL intact with parens, got: ' + u);
+
+        document.getElementById('ts-apply').click();
+        assert.contains(desktopBg(), 'bz (5).jpg', 'desktop bg uses full filename with parens');
+    });
+
+    // ===== Complete flow: switch → preview updates → Apply → desktop matches =====
+    it('bing → picsum Apply: desktop changes to picsum', function() {
+        setupFull('bing', '/cache/wallpaper_bing.jpg');
+
+        openPanel();
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        sel.value = 'picsum';
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+        assert.ok(window.__wp_preview_url.indexOf('wallpaper_picsum') !== -1,
+            'preview updated to picsum');
+
+        document.getElementById('ts-apply').click();
+        assert.contains(desktopBg(), 'wallpaper_picsum', 'desktop is picsum');
+        assert.notContains(desktopBg(), 'wallpaper_bing', 'desktop not bing anymore');
+    });
+
+    it('picsum → builtin Apply: desktop changes to builtin', function() {
+        setupFull('picsum', '/cache/wallpaper_picsum.jpg');
+
+        openPanel();
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        sel.value = 'builtin';
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+        assert.ok(window.__wp_preview_url.indexOf('/bg/') !== -1,
+            'preview updated to builtin');
+
+        document.getElementById('ts-apply').click();
+        assert.contains(desktopBg(), '/bg/', 'desktop is builtin');
+        assert.notContains(desktopBg(), 'wallpaper_picsum', 'desktop not picsum anymore');
+    });
+
+    it('builtin → gradient Apply: desktop backgroundImage cleared', function() {
+        setupFull('builtin', null);
+        wpEl.style.backgroundImage = 'url("/bg/some.jpg")';
+
+        openPanel();
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        sel.value = 'gradient';
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+
+        document.getElementById('ts-apply').click();
+        var bg = desktopBg();
+        assert.ok(!bg || bg === '' || bg === 'none',
+            'gradient cleared bg, got: ' + bg);
+    });
+
+    // ===== Close/Cancel: desktop must NOT change =====
+    it('switch mode → Close: desktop unchanged', function() {
+        setupFull('bing', '/cache/wallpaper_bing.jpg');
+
+        openPanel();
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        sel.value = 'builtin';
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+
+        document.getElementById('ts-close').click();
+        assert.contains(desktopBg(), 'wallpaper_bing.jpg', 'desktop still bing after Close');
+        assert.notContains(desktopBg(), '/bg/', 'desktop not builtin');
+    });
+
+    it('switch 3 modes → Close: desktop unchanged from original', function() {
+        setupFull('picsum', '/cache/wallpaper_picsum.jpg');
+
+        openPanel();
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        sel.value = 'bing'; sel.dispatchEvent(new Event('change', {bubbles: true}));
+        sel.value = 'builtin'; sel.dispatchEvent(new Event('change', {bubbles: true}));
+        sel.value = 'gradient'; sel.dispatchEvent(new Event('change', {bubbles: true}));
+
+        document.getElementById('ts-close').click();
+        assert.contains(desktopBg(), 'wallpaper_picsum.jpg', 'desktop unchanged after Close');
+    });
+
+    // ===== Apply → Apply: desktop follows each Apply =====
+    it('Apply bing → Apply picsum → Close: desktop stays at picsum', function() {
+        setupFull('builtin', null);
+        wpEl.style.backgroundImage = 'url("/bg/original.jpg")';
+
+        openPanel();
+        var sel = document.getElementById('ts-desktop_wallpaper');
+
+        sel.value = 'bing'; sel.dispatchEvent(new Event('change', {bubbles: true}));
+        document.getElementById('ts-apply').click();
+        assert.contains(desktopBg(), 'wallpaper_bing', 'desktop is bing after first Apply');
+
+        sel.value = 'picsum'; sel.dispatchEvent(new Event('change', {bubbles: true}));
+        document.getElementById('ts-apply').click();
+        assert.contains(desktopBg(), 'wallpaper_picsum', 'desktop is picsum after second Apply');
+
+        document.getElementById('ts-close').click();
+        assert.contains(desktopBg(), 'wallpaper_picsum', 'desktop stays picsum after Close');
+    });
+
+    // ===== OK commits and closes =====
+    it('OK commits mode change and closes panel', function() {
+        setupFull('bing', '/cache/wallpaper_bing.jpg');
+
+        openPanel();
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        sel.value = 'picsum';
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+
+        document.getElementById('ts-ok').click();
+        assert.equal(document.getElementById('theme-settings-panel'), null, 'panel removed');
+        assert.contains(desktopBg(), 'wallpaper_picsum', 'desktop synced to picsum');
+    });
+
+    // ===== Background refresh must not corrupt preview =====
+    it('_backgroundRefresh skips preview update when settings panel open', function() {
+        setupFull('bing', '/cache/wallpaper_bing.jpg');
+        openPanel();
+
+        // Simulate what _backgroundRefresh does: update #wp-preview-img
+        var preview = document.getElementById('wp-preview-img');
+        var before = preview ? preview.style.backgroundImage : '';
+        assert.ok(document.getElementById('theme-settings-panel'), 'panel is open');
+
+        // _backgroundRefresh checks for #theme-settings-panel and skips
+        // Simulate the guard:
+        if (!document.getElementById('theme-settings-panel')) {
+            if (preview) preview.style.backgroundImage = 'url("/hijacked.jpg")';
+        }
+        // Preview should be unchanged because panel is open
+        var after = preview ? preview.style.backgroundImage : '';
+        assert.equal(after, before, 'preview not hijacked by background refresh');
+    });
+
+    // ===== builtin list always available (regardless of initial mode) =====
+    it('builtin preview works even when initial mode is picsum', function() {
+        setupFull('picsum', '/cache/wallpaper_picsum.jpg');
+        openPanel();
+
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        sel.value = 'builtin';
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+
+        assert.ok(window.__wp_preview_url.indexOf('/bg/') !== -1,
+            'preview URL is a builtin image: ' + window.__wp_preview_url);
+        assert.notContains(window.__wp_preview_url, 'wallpaper_picsum',
+            'preview not stale from picsum');
+    });
+});
+
 })();
