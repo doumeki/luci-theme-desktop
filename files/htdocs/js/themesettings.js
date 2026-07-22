@@ -134,36 +134,26 @@
                         preview.style.backgroundPosition = 'center';
                         return;
                     }
-                    // builtin: use the currently applied image from desktop-config
+                    // builtin: pick from preloaded list (no XHR — instant)
                     if (mode === 'builtin') {
                         var cfgEl = document.getElementById('desktop-config');
                         if (cfgEl) {
                             try {
                                 var dc = JSON.parse(cfgEl.textContent);
-                                if (dc.wallpaper && dc.wallpaper.url && dc.wallpaper.mode === 'builtin') {
+                                if (dc.wallpaper && dc.wallpaper.builtin && dc.wallpaper.builtin.length > 0) {
+                                    // If currently on builtin, reuse the applied image; else pick random
+                                    var url = (dc.wallpaper.mode === 'builtin' && dc.wallpaper.url)
+                                        ? dc.wallpaper.url
+                                        : dc.wallpaper.builtin[Math.floor(Math.random() * dc.wallpaper.builtin.length)];
                                     preview.style.display = '';
-                                    preview.style.backgroundImage = 'url("' + dc.wallpaper.url + '")';
+                                    preview.style.backgroundImage = 'url("' + url + '")';
                                     preview.style.backgroundSize = 'cover';
                                     preview.style.backgroundPosition = 'center';
                                     return;
                                 }
                             } catch(e) {}
                         }
-                        // Fallback: fetch a random builtin via XHR
-                        var bxhr = new XMLHttpRequest();
-                        bxhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=builtin', true);
-                        bxhr.onload = function() {
-                            if (bxhr.status !== 200) return;
-                            var r;
-                            try { r = JSON.parse(bxhr.responseText); } catch(e) { return; }
-                            if (r.url) {
-                                preview.style.display = '';
-                                preview.style.backgroundImage = 'url("' + r.url + '")';
-                                preview.style.backgroundSize = 'cover';
-                                preview.style.backgroundPosition = 'center';
-                            }
-                        };
-                        bxhr.send();
+                        // No preloaded list — show nothing
                         return;
                     }
                     // bing / picsum: use disk cache path with cache-bust
