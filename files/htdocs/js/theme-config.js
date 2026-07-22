@@ -310,13 +310,8 @@
             if (window.IframeBridge && IframeBridge.broadcastTheme) {
                 IframeBridge.broadcastTheme(vals);
             }
-            // Re-apply desktop wallpaper (no cache refresh — Apply/OK use cached URL)
-            if (window.LuCIDesktop && LuCIDesktop._applyWallpaper) {
-                LuCIDesktop._applyWallpaper({refresh: false, callback: function() {
-                    // Themesettings can hook this to refresh wpSnap after XHR
-                    if (window.__onWallpaperApplied) window.__onWallpaperApplied();
-                }});
-            }
+            // Wallpaper sync handled by Apply/OK in themesettings.js via
+            // LuCIDesktop._applyWallpaper({refresh: false}) — not here.
         }
     };
 

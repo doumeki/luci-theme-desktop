@@ -111,30 +111,60 @@
             var cfg = C.readFromConfig();
             var vals = C.mergeDefaults(cfg);
 
-            // Snapshot wallpaper for rollback on Close
-            var wpSnap = { bg: '', url: null, mode: null };
+            // Preview does not touch desktop; no snapshot needed.
+            // _applyWallpaper is called directly on Apply/OK to sync desktop.
             var wpEl = document.getElementById('desktop-wallpaper');
-            if (wpEl) wpSnap.bg = wpEl.style.backgroundImage;
-            try {
-                var snapCfg = JSON.parse(document.getElementById('desktop-config').textContent);
-                if (snapCfg.wallpaper) {
-                    wpSnap.url = snapCfg.wallpaper.url;
-                    wpSnap.mode = snapCfg.wallpaper.mode;
-                }
-                if (snapCfg.theme) wpSnap.wpSetting = snapCfg.theme.desktop_wallpaper;
-            } catch(e) {}
 
-            function refreshWpSnap() {
-                if (wpEl) wpSnap.bg = wpEl.style.backgroundImage;
-                try {
-                    var sc = JSON.parse(document.getElementById('desktop-config').textContent);
-                    if (sc.wallpaper) { wpSnap.url = sc.wallpaper.url; wpSnap.mode = sc.wallpaper.mode; }
-                    if (sc.theme) wpSnap.wpSetting = sc.theme.desktop_wallpaper;
-                    console.log('[wpSnap:refresh] bg:', (wpSnap.bg||'').substring(0,50), 'mode:', wpSnap.mode, 'wpSetting:', wpSnap.wpSetting, 'url:', (wpSnap.url||'').substring(0,50));
-                } catch(e) {}
+            // Preview helper: only updates preview image, never #desktop-wallpaper
+            function _previewWallpaper(mode, url) {
+                var preview = document.getElementById('wp-preview-img');
+                if (!preview) return;
+                if (mode === 'gradient' || mode === 'builtin') {
+                    preview.style.display = 'none';
+                    return;
+                }
+                // bing / picsum
+                if (url) {
+                    preview.style.display = '';
+                    preview.style.backgroundImage = 'url("' + url + '")';
+                    preview.style.backgroundSize = 'cover';
+                    preview.style.backgroundPosition = 'center';
+                } else {
+                    // No cached image yet — fetch one in background
+                    preview.style.display = '';
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode), true);
+                    xhr.onload = function() {
+                        if (xhr.status !== 200) return;
+                        var r;
+                        try { r = JSON.parse(xhr.responseText); } catch(e) { return; }
+                        if (r.url) {
+                            _previewWallpaper(mode, r.url);
+                            // Cache URL in config for later use
+                            var cfg = document.getElementById('desktop-config');
+                            if (cfg) {
+                                try {
+                                    var c = JSON.parse(cfg.textContent);
+                                    if (c.wallpaper) { c.wallpaper.url = r.url; c.wallpaper.mode = mode; }
+                                    cfg.textContent = JSON.stringify(c);
+                                } catch(e) {}
+                            }
+                        }
+                    };
+                    xhr.send();
+                }
             }
-            console.log('[panel:open] wpSnap init: bg:', (wpSnap.bg||'').substring(0,50), 'mode:', wpSnap.mode, 'wpSetting:', wpSnap.wpSetting);
-            window.__onWallpaperApplied = refreshWpSnap;
+
+            // Detect current wallpaper preview URL from config
+            function _getPreviewUrl(mode) {
+                try {
+                    var c = JSON.parse(document.getElementById('desktop-config').textContent);
+                    if (c.wallpaper && c.wallpaper.mode === mode && c.wallpaper.url) {
+                        return c.wallpaper.url;
+                    }
+                } catch(e) {}
+                return null;
+            }
 
             // Build tab bar
             var tabBarHtml = '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--theme-panel-border);padding-bottom:8px;">';
@@ -169,6 +199,9 @@
                 '<div id="bg-preview-box" style="position:relative;width:' + pw + 'px;height:' + ph + 'px;margin:10px auto;' +
                 'border-radius:8px;overflow:hidden;background:' + gc1 + ';' +
                 'border:1px solid rgba(255,255,255,0.1);">' +
+                // Wallpaper image preview (bing/picsum — overlays gradient dots)
+                '<div id="wp-preview-img" style="position:absolute;inset:0;z-index:0;display:none;' +
+                'background-size:cover;background-position:center;"></div>' +
                 // Glow circle (drag = position)
                 '<div id="bg-glow-dot" style="position:absolute;left:' + gx + '%;top:' + gy + '%;' +
                 'width:' + dotSz + 'px;height:' + dotSz + 'px;border-radius:50%;' +
@@ -218,6 +251,11 @@
             PanelHelper.makeResizable(p);
             PanelHelper.fadeIn(p);
 
+            // Initial wallpaper preview based on current mode
+            var initialMode = cfg.desktop_wallpaper || 'gradient';
+            var initialUrl = _getPreviewUrl(initialMode);
+            _previewWallpaper(initialMode, initialUrl);
+
             // Tab switching
             p.querySelectorAll('.ts-tab').forEach(function(btn) {
                 btn.addEventListener('click', function() {
@@ -235,13 +273,17 @@
             p.querySelectorAll('select').forEach(function(el) {
                 el.addEventListener('change', function() {
                     onFieldChange(el);
+                    var mode = el.value;
                     var wrapper = el.parentNode;
                     if (wrapper) {
                         var btn = wrapper.querySelector('.ts-wp-manage');
-                        if (btn) btn.style.display = (el.value === 'builtin') ? '' : 'none';
+                        if (btn) btn.style.display = (mode === 'builtin') ? '' : 'none';
                         var refreshBtn = wrapper.querySelector('.ts-wp-refresh');
-                        if (refreshBtn) refreshBtn.style.display = (el.value === 'picsum') ? '' : 'none';
+                        if (refreshBtn) refreshBtn.style.display = (mode === 'picsum') ? '' : 'none';
                     }
+                    // Preview only — desktop unchanged until Apply
+                    var previewUrl = _getPreviewUrl(mode);
+                    _previewWallpaper(mode, previewUrl);
                 });
             });
             p.querySelectorAll('.ts-wp-manage').forEach(function(btn) {
@@ -273,16 +315,8 @@
                             if (xhr.status !== 200) return;
                             var r = JSON.parse(xhr.responseText);
                             if (!r.url) return;
-                            var wp = document.getElementById('desktop-wallpaper');
-                            if (wp) {
-                                var img = new Image();
-                                img.onload = function() {
-                                    wp.style.backgroundImage = 'url("' + r.url + '")';
-                                    wp.style.backgroundSize = 'cover';
-                                    wp.style.backgroundPosition = 'center';
-                                };
-                                img.src = r.url;
-                            }
+                            // Update preview area only, not desktop
+                            _previewWallpaper(mode, r.url);
                             var cfg = document.getElementById('desktop-config');
                             if (cfg) {
                                 try {
@@ -414,30 +448,8 @@
 
             // Buttons
             p.querySelector('#ts-close').addEventListener('click', function() {
-                // Rollback wallpaper to open-time snapshot
-                var wp = document.getElementById('desktop-wallpaper');
-                if (wp && wpSnap.bg !== undefined) {
-                    wp.style.backgroundImage = wpSnap.bg;
-                    wp.style.backgroundSize = wpSnap.bg ? 'cover' : '';
-                    wp.style.backgroundPosition = wpSnap.bg ? 'center' : '';
-                }
-                // Restore wallpaper URL + mode in config
-                if (wpSnap.url !== undefined || wpSnap.mode !== undefined || wpSnap.wpSetting !== undefined) {
-                    var cEl = document.getElementById('desktop-config');
-                    if (cEl) {
-                        try {
-                            var c2 = JSON.parse(cEl.textContent);
-                            if (c2.wallpaper) {
-                                if (wpSnap.url !== undefined) c2.wallpaper.url = wpSnap.url;
-                                if (wpSnap.mode !== undefined) c2.wallpaper.mode = wpSnap.mode;
-                            }
-                            if (c2.theme && wpSnap.wpSetting !== undefined) c2.theme.desktop_wallpaper = wpSnap.wpSetting;
-                            cEl.textContent = JSON.stringify(c2);
-                        } catch(e) {}
-                    }
-                }
-                var closeCfg = C.readFromConfig();
-                C.applyCss(closeCfg);
+                // Pop changes: revert CSS vars only (desktop never changed)
+                C.applyCss(C.readFromConfig());
                 delete window.__desktop_wp_preview;
                 p.remove();
             });
@@ -445,7 +457,8 @@
                 var v = C.readFromDOM();
                 C.saveToConfig(v);
                 C.applyCss(v);
-                refreshWpSnap();  // capture config state immediately
+                // Sync desktop wallpaper to selected mode
+                LuCIDesktop._applyWallpaper({refresh: false});
                 markClean();
             });
             p.querySelector('#ts-ok').addEventListener('click', function() {
@@ -453,8 +466,9 @@
                     var v = C.readFromDOM();
                     C.saveToConfig(v);
                     C.applyCss(v);
-                    refreshWpSnap();
                 }
+                // Sync desktop wallpaper to selected mode
+                LuCIDesktop._applyWallpaper({refresh: false});
                 p.remove();
             });
             p.querySelector('#ts-reset').addEventListener('click', function() {
