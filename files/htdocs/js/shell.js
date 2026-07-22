@@ -86,18 +86,6 @@ window.LuCIDesktop = (function() {
                 return;
             }
 
-            // If caller provides a URL (e.g. from preview), use it directly — no XHR
-            if (opts.url) {
-                console.log('[wp:apply] → direct URL from caller');
-                applyUrl(opts.url);
-                if (!c.wallpaper) c.wallpaper = {};
-                c.wallpaper.url = opts.url;
-                c.wallpaper.mode = mode;
-                el.textContent = JSON.stringify(c);
-                if (opts.callback) opts.callback();
-                return;
-            }
-
             // Helper: pick random index using crypto.getRandomValues (true CSPRNG)
             var randomIndex = function(max) {
                 if (max <= 1) return 0;
@@ -112,10 +100,25 @@ window.LuCIDesktop = (function() {
             // Helper: apply wallpaper URL. Browser cache serves it instantly on revisit.
             var applyUrl = function(url) {
                 if (!url) return;
+                console.log('[wp:apply] desktop BEFORE:', wp.style.backgroundImage.substring(0, 80));
                 wp.style.backgroundImage = 'url("' + url + '")';
                 wp.style.backgroundSize = 'cover';
                 wp.style.backgroundPosition = 'center';
+                void wp.offsetWidth;
+                console.log('[wp:apply] desktop AFTER:', wp.style.backgroundImage.substring(0, 80));
             };
+
+            // If caller provides a URL (e.g. from preview), use it directly — no XHR
+            if (opts.url) {
+                console.log('[wp:apply] → direct URL from caller');
+                applyUrl(opts.url);
+                if (!c.wallpaper) c.wallpaper = {};
+                c.wallpaper.url = opts.url;
+                c.wallpaper.mode = mode;
+                el.textContent = JSON.stringify(c);
+                if (opts.callback) opts.callback();
+                return;
+            }
 
             // builtin: pick random from preloaded list (no XHR)
             if (mode === 'builtin' && c.wallpaper && c.wallpaper.builtin && c.wallpaper.builtin.length > 0) {
