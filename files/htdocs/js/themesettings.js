@@ -115,6 +115,9 @@
             // _applyWallpaper is called directly on Apply/OK to sync desktop.
             var wpEl = document.getElementById('desktop-wallpaper');
 
+            // Per-mode preview cache: remembers downloaded URLs across mode switches
+            var _previewUrlCache = {};
+
             // Preview helper: only updates preview image, never #desktop-wallpaper
             function _previewWallpaper(mode, url) {
                 var preview = document.getElementById('wp-preview-img');
@@ -131,6 +134,7 @@
                 if (handleDot) handleDot.style.display = 'none';
                 if (!preview) return;
                 if (url) {
+                    _previewUrlCache[mode] = url;  // remember for this session
                     preview.style.display = '';
                     preview.style.backgroundImage = 'url("' + url + '")';
                     preview.style.backgroundSize = 'cover';
@@ -145,26 +149,21 @@
                         var r;
                         try { r = JSON.parse(xhr.responseText); } catch(e) { return; }
                         if (r.url) {
+                            _previewUrlCache[mode] = r.url;
                             _previewWallpaper(mode, r.url);
-                            var cfg = document.getElementById('desktop-config');
-                            if (cfg) {
-                                try {
-                                    var c = JSON.parse(cfg.textContent);
-                                    if (c.wallpaper) { c.wallpaper.url = r.url; c.wallpaper.mode = mode; }
-                                    cfg.textContent = JSON.stringify(c);
-                                } catch(e) {}
-                            }
                         }
                     };
                     xhr.send();
                 }
             }
 
-            // Detect current wallpaper preview URL from config
+            // Get preview URL for a mode: check session cache first, then config
             function _getPreviewUrl(mode) {
+                if (_previewUrlCache[mode]) return _previewUrlCache[mode];
                 try {
                     var c = JSON.parse(document.getElementById('desktop-config').textContent);
                     if (c.wallpaper && c.wallpaper.mode === mode && c.wallpaper.url) {
+                        _previewUrlCache[mode] = c.wallpaper.url;
                         return c.wallpaper.url;
                     }
                 } catch(e) {}
