@@ -185,7 +185,9 @@ describe('Theme Settings UCI persistence', function() {
         sel.value = 'builtin';
         sel.dispatchEvent(new Event('change', {bubbles: true}));
         document.getElementById('ts-apply').click();
-        assert.contains(lastBody, 'desktop_wallpaper=builtin', 'wallpaper value sent');
+        assert.contains(lastBody, 'section=settings', 'unified endpoint');
+        assert.contains(lastBody, 'desktop_wallpaper', 'wallpaper key in JSON');
+        assert.contains(lastBody, 'builtin', 'builtin value in JSON');
     });
 });
 

@@ -178,6 +178,11 @@ var assert = {
         if (haystack.indexOf(needle) === -1) {
             throw new Error((msg || '') + ' expected string to contain ' + JSON.stringify(needle));
         }
+    },
+    notContains: function(haystack, needle, msg) {
+        if (haystack.indexOf(needle) !== -1) {
+            throw new Error((msg || '') + ' expected string to NOT contain ' + JSON.stringify(needle));
+        }
     }
 };
 

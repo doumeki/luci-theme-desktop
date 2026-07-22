@@ -234,7 +234,7 @@ describe('ThemeConfig field definition completeness', function() {
             '--accent-color', '--taskbar-bg', '--accent-btn', '--startmenu-bg',
             '--startmenu-sel', '--primary', '--icon-font-size', '--icon-font-color',
             '--menu-font-size', '--icon-font-shadow', '--startmenu-fg',
-            '--content-zoom', '--desktop-wallpaper'
+            '--content-zoom', '--desktop-wallpaper', '--icon-opacity', '--icon-bg'
         ];
         C.fields.forEach(function(f) {
             if (!f.css) return;
