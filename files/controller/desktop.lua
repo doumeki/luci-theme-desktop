@@ -64,87 +64,136 @@ function action_save()
 end
 
 function action_random_wallpaper()
-    local mode = luci.http.formvalue("mode") or "builtin"
+    local mode  = luci.http.formvalue("mode") or "builtin"
     local force = luci.http.formvalue("force") or ""
+    local fs    = require "nixio.fs"
+    local CACHE_DIR  = "/www/luci-static/desktop/cache/"
+    local CACHE_TTL  = 3600  -- 1 hour: don't re-download if cache is fresh
+    local log = {}
 
-    local ok, result = pcall(function()
-        local fs = require "nixio.fs"
-        local url = "/luci-static/desktop/img/bg1.jpg"
+    -- === bing / picsum: check disk cache first ===
+    if mode == "bing" or mode == "picsum" then
+        local dst = CACHE_DIR .. "wallpaper_" .. mode .. ".jpg"
+        local st  = fs.stat(dst)
+        local age = st and (os.time() - st.mtime) or nil
 
-        if mode == "builtin" then
-            local bg_dir = "/www/luci-static/desktop/background/"
-            local imgs = {}
-            local iter = fs.glob(bg_dir .. "*")
-            if iter then
-                while true do
-                    local f = iter()
-                    if not f then break end
-                    local bn = fs.basename(f)
-                    if bn then
-                        local ext = bn:match("%.([%w]+)$")
-                        if ext and (ext == "jpg" or ext == "jpeg" or ext == "png" or ext == "gif" or ext == "webp") then
-                            imgs[#imgs + 1] = "/luci-static/desktop/background/" .. bn
-                        end
-                    end
-                end
-            end
-            if #imgs > 0 then
-                local idx = nil
-                local f = io.open("/dev/urandom","rb")
-                if f then
-                    local b1, b2 = string.byte(f:read(2), 1, 2)
-                    f:close()
-                    if b1 and b2 then
-                        idx = ((b1 * 256 + b2) % #imgs) + 1
-                    end
-                end
-                if not idx then
-                    math.randomseed(os.time())
-                    math.random(); math.random(); math.random()
-                    idx = math.random(#imgs)
-                end
-                url = imgs[idx]
-            end
-        elseif mode == "bing" or mode == "picsum" then
-            if force == "1" then
-                os.execute("rm -f /var/run/desktop_" .. mode .. ".url 2>/dev/null")
-                os.execute("rm -f /var/run/desktop_" .. mode .. ".ts 2>/dev/null")
-            end
-            local f = io.popen("/usr/libexec/desktop/online_wallpaper " .. mode)
-            if f then
-                local picurl = f:read("*a"):gsub("%s+","")
-                f:close()
-                if picurl ~= "" then url = picurl end
-            end
+        log[#log + 1] = "mode=" .. mode
+        log[#log + 1] = "force=" .. (force ~= "")
+        log[#log + 1] = "cache=" .. tostring(st ~= nil and ("yes age=" .. (age or "?") .. "s") or "no")
+
+        -- Current desktop wallpaper from UCI
+        local uci = require("luci.model.uci").cursor()
+        local cur_mode = uci:get("desktop", "settings", "desktop_wallpaper") or "gradient"
+        log[#log + 1] = "uci_desktop_wp=" .. cur_mode
+
+        -- Cache is fresh and not forced: return directly — NO download
+        if st and age and age < CACHE_TTL and force ~= "1" then
+            local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
+            log[#log + 1] = "action=use_cache"
+            log[#log + 1] = "url=" .. cache_url
+            luci.http.prepare_content("application/json")
+            luci.http.write('{"url":"' .. cache_url .. '","debug":"' .. table.concat(log, " | ") .. '"}')
+            return
         end
 
-        return url
-    end)
+        -- Need to download
+        log[#log + 1] = "action=download"
+        if force == "1" then
+            log[#log + 1] = "reason=forced"
+        elseif not st then
+            log[#log + 1] = "reason=no_cache"
+        else
+            log[#log + 1] = "reason=stale age=" .. (age or "?") .. "s"
+        end
 
-    local url
-    if ok then
-        url = result
-        if mode == "bing" or mode == "picsum" then
-            local cache_dir = "/www/luci-static/desktop/cache/"
-            os.execute("mkdir -p " .. cache_dir .. " 2>/dev/null")
-            local tmp_file = cache_dir .. "wallpaper_" .. mode .. ".jpg.tmp"
-            local dst_file = cache_dir .. "wallpaper_" .. mode .. ".jpg"
-            local okdl = os.execute("curl -fksL --max-time 15 -o " .. tmp_file .. " " .. url .. " 2>/dev/null")
-            if okdl == 0 then
-                os.execute("mv " .. tmp_file .. " " .. dst_file)
-                url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
+        -- Get remote URL
+        if force == "1" then
+            os.execute("rm -f /var/run/desktop_" .. mode .. ".url 2>/dev/null")
+            os.execute("rm -f /var/run/desktop_" .. mode .. ".ts 2>/dev/null")
+        end
+        local p = io.popen("/usr/libexec/desktop/online_wallpaper " .. mode)
+        local remote_url = nil
+        if p then
+            remote_url = p:read("*a"):gsub("%s+", "")
+            p:close()
+        end
+        log[#log + 1] = "remote=" .. (remote_url ~= "" and remote_url or "empty")
+
+        -- Download to cache
+        if remote_url and remote_url ~= "" then
+            os.execute("mkdir -p " .. CACHE_DIR .. " 2>/dev/null")
+            local tmp = CACHE_DIR .. "wallpaper_" .. mode .. ".jpg.tmp"
+            local ret = os.execute("curl -fksL --max-time 15 -o " .. tmp .. " " .. remote_url .. " 2>/dev/null")
+            if ret == 0 then
+                os.execute("mv " .. tmp .. " " .. dst)
+                local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
+                log[#log + 1] = "download=ok"
+                log[#log + 1] = "url=" .. cache_url
+                luci.http.prepare_content("application/json")
+                luci.http.write('{"url":"' .. cache_url .. '","debug":"' .. table.concat(log, " | ") .. '"}')
+                return
             else
-                os.execute("rm -f " .. tmp_file .. " 2>/dev/null")
-                local f = io.open(dst_file, "r")
-                if f then f:close(); url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg" end
+                os.execute("rm -f " .. tmp .. " 2>/dev/null")
+                log[#log + 1] = "download=fail"
             end
         end
-    else
-        url = "/luci-static/desktop/img/bg1.jpg"
+
+        -- Fallback: return existing cache file (even if stale) or default
+        local f = io.open(dst, "r")
+        if f then
+            f:close()
+            local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
+            log[#log + 1] = "fallback=existing_cache"
+            log[#log + 1] = "url=" .. cache_url
+            luci.http.prepare_content("application/json")
+            luci.http.write('{"url":"' .. cache_url .. '","debug":"' .. table.concat(log, " | ") .. '"}')
+            return
+        end
+        local fallback = "/luci-static/desktop/img/bg1.jpg"
+        log[#log + 1] = "fallback=default"
+        log[#log + 1] = "url=" .. fallback
+        luci.http.prepare_content("application/json")
+        luci.http.write('{"url":"' .. fallback .. '","debug":"' .. table.concat(log, " | ") .. '"}')
+        return
     end
 
+    -- === builtin: pick random from background dir ===
+    local bg_dir = "/www/luci-static/desktop/background/"
+    local imgs = {}
+    local iter = fs.glob(bg_dir .. "*")
+    if iter then
+        while true do
+            local f = iter()
+            if not f then break end
+            local bn = fs.basename(f)
+            if bn then
+                local ext = bn:match("%.([%w]+)$")
+                if ext and (ext == "jpg" or ext == "jpeg" or ext == "png" or ext == "gif" or ext == "webp") then
+                    imgs[#imgs + 1] = "/luci-static/desktop/background/" .. bn
+                end
+            end
+        end
+    end
+    local url = "/luci-static/desktop/img/bg1.jpg"
+    if #imgs > 0 then
+        local idx = nil
+        local f = io.open("/dev/urandom", "rb")
+        if f then
+            local b1, b2 = string.byte(f:read(2), 1, 2)
+            f:close()
+            if b1 and b2 then idx = ((b1 * 256 + b2) % #imgs) + 1 end
+        end
+        if not idx then
+            math.randomseed(os.time())
+            math.random(); math.random(); math.random()
+            idx = math.random(#imgs)
+        end
+        url = imgs[idx]
+    end
+    log[#log + 1] = "mode=builtin"
+    log[#log + 1] = "url=" .. url
     luci.http.prepare_content("application/json")
-    luci.http.write('{"url":"' .. url .. '"}')
+    luci.http.write('{"url":"' .. url .. '","debug":"' .. table.concat(log, " | ") .. '"}')
 end
 
 function action_list_wallpapers()

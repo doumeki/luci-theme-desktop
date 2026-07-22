@@ -156,28 +156,13 @@
                         // No preloaded list — show nothing
                         return;
                     }
-                    // bing / picsum: set preview URL synchronously so Apply/OK always see it
+                    // bing / picsum: use disk cache directly — NO download from preview
                     var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg?v=' + Date.now();
                     preview.style.display = '';
                     preview.style.backgroundImage = 'url("' + cacheUrl + '")';
                     preview.style.backgroundSize = 'cover';
                     preview.style.backgroundPosition = 'center';
-                    // Background verify: if cache missing, download via XHR
-                    var img = new Image();
-                    img.onerror = function() {
-                        var xhr = new XMLHttpRequest();
-                        xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode), true);
-                        xhr.onload = function() {
-                            if (xhr.status !== 200) return;
-                            var r;
-                            try { r = JSON.parse(xhr.responseText); } catch(e) { return; }
-                            if (r.url) {
-                                preview.style.backgroundImage = 'url("' + r.url + '")';
-                            }
-                        };
-                        xhr.send();
-                    };
-                    img.src = cacheUrl;
+                    console.log('[preview] mode=' + mode + ' url=' + cacheUrl);
                 }
             }
 
@@ -481,7 +466,10 @@
                 var v = C.readFromDOM();
                 C.saveToConfig(v);
                 C.applyCss(v);
-                LuCIDesktop._applyWallpaper({mode: _getWallpaperMode(), url: _getPreviewUrl()});
+                var m = _getWallpaperMode();
+                var u = _getPreviewUrl();
+                console.log('[apply] select_mode=' + m + ' preview_url=' + u);
+                LuCIDesktop._applyWallpaper({mode: m, url: u});
                 markClean();
             });
             p.querySelector('#ts-ok').addEventListener('click', function() {
@@ -490,7 +478,10 @@
                     C.saveToConfig(v);
                     C.applyCss(v);
                 }
-                LuCIDesktop._applyWallpaper({mode: _getWallpaperMode(), url: _getPreviewUrl()});
+                var m = _getWallpaperMode();
+                var u = _getPreviewUrl();
+                console.log('[ok] select_mode=' + m + ' preview_url=' + u);
+                LuCIDesktop._applyWallpaper({mode: m, url: u});
                 p.remove();
             });
             p.querySelector('#ts-reset').addEventListener('click', function() {
