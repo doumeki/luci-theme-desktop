@@ -69,10 +69,12 @@ window.LuCIDesktop = (function() {
             var wp = document.getElementById('desktop-wallpaper');
             if (!wp) return;
 
-            var mode = (c.theme && c.theme.desktop_wallpaper) ||
+            // opts.mode overrides stale desktop-config (e.g. after saveToConfig updated UCI but not DOM)
+            var mode = opts.mode ||
+                       (c.theme && c.theme.desktop_wallpaper) ||
                        (c.wallpaper && c.wallpaper.mode) || 'gradient';
 
-            console.log('[wp:apply] mode:', mode, 'refresh:', opts.refresh, 'force:', opts.forceRefresh, 'c.wp.mode:', c.wallpaper && c.wallpaper.mode, 'c.wp.url:', (c.wallpaper && c.wallpaper.url || '').substring(0,60));
+            console.log('[wp:apply] mode:', mode, 'opts.mode:', opts.mode, 'url:', (opts.url || '').substring(0,60), 'force:', opts.forceRefresh);
 
             if (mode === 'gradient') {
                 console.log('[wp:apply] → gradient, clear bg');

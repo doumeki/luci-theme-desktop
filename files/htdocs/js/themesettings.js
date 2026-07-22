@@ -465,20 +465,23 @@
                 delete window.__desktop_wp_preview;
                 p.remove();
             });
-            // Helper: extract URL from preview element for direct apply
+            // Helper: current wallpaper mode from select + preview URL
             function _getPreviewUrl() {
                 var preview = document.getElementById('wp-preview-img');
                 if (!preview || !preview.style.backgroundImage) return '';
                 var m = preview.style.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/);
                 return m ? m[1] : '';
             }
+            function _getWallpaperMode() {
+                var sel = document.getElementById('ts-desktop_wallpaper');
+                return sel ? sel.value : '';
+            }
 
             p.querySelector('#ts-apply').addEventListener('click', function() {
                 var v = C.readFromDOM();
                 C.saveToConfig(v);
                 C.applyCss(v);
-                // Sync desktop wallpaper — use preview URL directly if available
-                LuCIDesktop._applyWallpaper({refresh: false, url: _getPreviewUrl()});
+                LuCIDesktop._applyWallpaper({mode: _getWallpaperMode(), url: _getPreviewUrl()});
                 markClean();
             });
             p.querySelector('#ts-ok').addEventListener('click', function() {
@@ -487,8 +490,7 @@
                     C.saveToConfig(v);
                     C.applyCss(v);
                 }
-                // Sync desktop wallpaper — use preview URL directly if available
-                LuCIDesktop._applyWallpaper({refresh: false, url: _getPreviewUrl()});
+                LuCIDesktop._applyWallpaper({mode: _getWallpaperMode(), url: _getPreviewUrl()});
                 p.remove();
             });
             p.querySelector('#ts-reset').addEventListener('click', function() {
