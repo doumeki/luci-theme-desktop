@@ -134,7 +134,6 @@ window.LuCIDesktop = (function() {
 
             // XHR only for explicit refresh or no cached URL (fast path on boot/Apply)
             if (opts.forceRefresh || !(c.wallpaper && c.wallpaper.url)) {
-                console.log('[wp:apply] → XHR fetch:', mode);
                 var url = '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode);
                 if (opts.forceRefresh) url += '&force=1';
                 var xhr = new XMLHttpRequest();
@@ -144,7 +143,6 @@ window.LuCIDesktop = (function() {
                         if (xhr.status !== 200) { if (opts.callback) opts.callback(); return; }
                         var r = JSON.parse(xhr.responseText);
                         if (r.url && r.url !== (c.wallpaper && c.wallpaper.url)) {
-                            // Preload before applying — avoid blank while downloading
                             var img = new Image();
                             img.onload = function() {
                                 applyUrl(r.url);
@@ -157,7 +155,7 @@ window.LuCIDesktop = (function() {
                             };
                             img.onerror = function() { if (opts.callback) opts.callback(); };
                             img.src = r.url;
-                            return; // callback handled in img.onload/onerror
+                            return;
                         }
                     } catch(e) {}
                     if (opts.callback) opts.callback();

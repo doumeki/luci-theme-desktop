@@ -115,6 +115,40 @@ describe("X-Frame-Options 检查", function()
     end
 end)
 
+describe("Wallpaper API — random_wallpaper cache-bust", function()
+    local API = "https://127.0.0.1/cgi-bin/luci/admin/desktop/random_wallpaper"
+
+    local function get_wp(mode, force)
+        local url = API .. "?mode=" .. mode
+        if force then url = url .. "&force=1" end
+        local f = io.popen("curl -sk '" .. url .. "' 2>/dev/null")
+        local body = f:read("*a")
+        f:close()
+        local json_url = body:match('"url":"([^"]+)"')
+        local debug = body:match('"debug":"([^"]+)"')
+        return json_url, debug
+    end
+
+    local u1, d1 = get_wp("picsum", true)
+    local u2, d2 = get_wp("picsum", true)
+    print("  URL1: " .. tostring(u1))
+    print("  URL2: " .. tostring(u2))
+    print("  DBG1: " .. tostring(d1))
+    print("  DBG2: " .. tostring(d2))
+
+    assert(u1 ~= nil, "force refresh returns URL")
+    assert(u2 ~= nil, "second force refresh returns URL")
+    assert(u1 ~= u2, "URLs should differ (cache-busting ?v= timestamp different each call)")
+    assert(d1 and d1:find("fresh", 1, true) ~= nil, "debug shows fresh, not fallback")
+    assert(d2 and d2:find("fresh", 1, true) ~= nil, "debug shows fresh, not fallback")
+
+    local u3, d3 = get_wp("picsum", false)
+    print("  URL_no_force: " .. tostring(u3))
+    print("  DBG_no_force: " .. tostring(d3))
+    assert(u3 ~= nil, "returns URL without force")
+    assert(u3:find("/cache/wallpaper_picsum", 1, true) ~= nil, "uses local cache path")
+end)
+
 -- ============= 运行 =============
 print("\n=== Desktop Theme 模板测试 ===\n")
 

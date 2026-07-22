@@ -64,10 +64,11 @@ function action_save()
 end
 
 function action_random_wallpaper()
+    local mode = luci.http.formvalue("mode") or "builtin"
+    local force = luci.http.formvalue("force") or ""
+
     local ok, result = pcall(function()
-        local mode  = luci.http.formvalue("mode") or "builtin"
-        local force = luci.http.formvalue("force") or ""
-        local fs    = require "nixio.fs"
+        local fs = require "nixio.fs"
         local url = "/luci-static/desktop/img/bg1.jpg"
 
         if mode == "builtin" then
@@ -88,7 +89,6 @@ function action_random_wallpaper()
                 end
             end
             if #imgs > 0 then
-                -- Use /dev/urandom bytes directly as index (bypasses math.randomseed issues)
                 local idx = nil
                 local f = io.open("/dev/urandom","rb")
                 if f then
@@ -107,7 +107,6 @@ function action_random_wallpaper()
             end
         elseif mode == "bing" or mode == "picsum" then
             if force == "1" then
-                -- Bypass cache: remove stale cache file, then force re-fetch
                 os.execute("rm -f /var/run/desktop_" .. mode .. ".url 2>/dev/null")
                 os.execute("rm -f /var/run/desktop_" .. mode .. ".ts 2>/dev/null")
             end
@@ -125,23 +124,20 @@ function action_random_wallpaper()
     local url
     if ok then
         url = result
-        -- For bing/picsum: download to local cache (atomic: tmp → rename)
-        local m = luci.http.formvalue("mode") or ""
-        if m == "bing" or m == "picsum" then
+        if mode == "bing" or mode == "picsum" then
             local cache_dir = "/www/luci-static/desktop/cache/"
             os.execute("mkdir -p " .. cache_dir .. " 2>/dev/null")
-            local tmp_file = cache_dir .. "wallpaper_" .. m .. ".jpg.tmp"
-            local dst_file = cache_dir .. "wallpaper_" .. m .. ".jpg"
+            local tmp_file = cache_dir .. "wallpaper_" .. mode .. ".jpg.tmp"
+            local dst_file = cache_dir .. "wallpaper_" .. mode .. ".jpg"
             local okdl = os.execute("curl -fksL --max-time 15 -o " .. tmp_file .. " " .. url .. " 2>/dev/null")
             if okdl == 0 then
                 os.execute("mv " .. tmp_file .. " " .. dst_file)
-                url = "/luci-static/desktop/cache/wallpaper_" .. m .. ".jpg?v=" .. os.time()
+                url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
             else
                 os.execute("rm -f " .. tmp_file .. " 2>/dev/null")
+                local f = io.open(dst_file, "r")
+                if f then f:close(); url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg" end
             end
-            -- If download failed, return existing local cache path (may be stale but fast)
-            local f = io.open(dst_file, "r")
-            if f then f:close(); url = "/luci-static/desktop/cache/wallpaper_" .. m .. ".jpg" end
         end
     else
         url = "/luci-static/desktop/img/bg1.jpg"

@@ -273,7 +273,6 @@
                             if (xhr.status !== 200) return;
                             var r = JSON.parse(xhr.responseText);
                             if (!r.url) return;
-                            // Apply immediately
                             var wp = document.getElementById('desktop-wallpaper');
                             if (wp) {
                                 var img = new Image();
@@ -284,7 +283,6 @@
                                 };
                                 img.src = r.url;
                             }
-                            // Update desktop-config cache so F5/Apply/OK uses this URL
                             var cfg = document.getElementById('desktop-config');
                             if (cfg) {
                                 try {
