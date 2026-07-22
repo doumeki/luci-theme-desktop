@@ -194,21 +194,20 @@
             var hDy = Math.round(-Math.sin(hRad) * hDist);
             // Handle position: % ref + px offset via transform
             var hTransform = 'translate(calc(' + hDx + 'px - 50%), calc(' + hDy + 'px - 50%))';
+            var isRemoteWp = cfg.desktop_wallpaper === 'bing' || cfg.desktop_wallpaper === 'picsum';
+            var dotsVisibility = isRemoteWp ? 'display:none;' : '';
             var bgPreviewHtml =
                 '<div id="bg-preview-box" style="position:relative;width:' + pw + 'px;height:' + ph + 'px;margin:10px auto;' +
                 'border-radius:8px;overflow:hidden;background:' + gc1 + ';' +
                 'border:1px solid rgba(255,255,255,0.1);">' +
-                // Wallpaper image preview (bing/picsum — overlays gradient dots)
-                '<div id="wp-preview-img" style="position:absolute;inset:0;z-index:0;display:none;' +
+                '<div id="wp-preview-img" style="position:absolute;inset:0;z-index:0;' + (isRemoteWp ? '' : 'display:none;') +
                 'background-size:cover;background-position:center;"></div>' +
-                // Glow circle (drag = position)
-                '<div id="bg-glow-dot" style="position:absolute;left:' + gx + '%;top:' + gy + '%;' +
+                '<div id="bg-glow-dot" style="' + dotsVisibility + 'position:absolute;left:' + gx + '%;top:' + gy + '%;' +
                 'width:' + dotSz + 'px;height:' + dotSz + 'px;border-radius:50%;' +
                 'background:radial-gradient(circle,' + gc2 + ' 0%,transparent 70%);' +
                 'transform:translate(-50%,-50%);cursor:grab;z-index:1;' +
                 'box-shadow:0 0 8px ' + gc2 + '33;"></div>' +
-                // Handle dot (drag = spread + angle)
-                '<div id="bg-handle-dot" style="position:absolute;left:' + gx + '%;top:' + gy + '%;' +
+                '<div id="bg-handle-dot" style="' + dotsVisibility + 'position:absolute;left:' + gx + '%;top:' + gy + '%;' +
                 'width:16px;height:16px;border-radius:50%;' +
                 'background:' + gc2 + ';border:2px solid #fff;' +
                 'transform:' + hTransform + ';cursor:grab;z-index:5;' +
