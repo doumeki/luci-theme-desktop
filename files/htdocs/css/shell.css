@@ -28,6 +28,7 @@
     --accent-color: #5e72e4;
     --icon-label-color: rgba(255, 255, 255, 0.85);
     --icon-label-shadow: 0 0 1.4px rgba(0,0,0,0.56), 0 1px 2.1px rgba(0,0,0,0.35);
+    --icon-font-weight: 700;
 
     /* Start menu */
     --startmenu-bg: rgba(22, 22, 42, 0.97);
@@ -384,6 +385,7 @@ html, body {
 
 .desktop-icon-label {
     font-size: var(--icon-font-size, 11px);
+    font-weight: var(--icon-font-weight, 400);
     color: var(--icon-font-color, #fff);
     text-align: center;
     word-wrap: break-word;

@@ -41,6 +41,7 @@
         // Fonts
         {id:'icon_font_size', label:'Desktop Font Size', type:'range', min:'9', max:'24', step:'1', def:'11', css:'--icon-font-size', unit:'px'},
         {id:'icon_font_color', label:'Desktop Font Color', type:'color', def:'#ffffff', css:'--icon-font-color'},
+        {id:'icon_font_bold', label:'Bold', type:'checkbox', def:true, css:'--icon-font-weight', transform: function(v) { return (v === '1' || v === true) ? '700' : '400'; }},
         {id:'icon_font_shadow', label:'Label Glow', type:'range', min:'0', max:'1', step:'0.05', def:'0.7', css:'--icon-font-shadow', transform: function(v) { var a=parseFloat(v); if(a<=0)return'none'; return '0 0 '+(a*2).toFixed(1)+'px rgba(0,0,0,'+(a*0.8).toFixed(1)+'), 0 1px '+(a*3).toFixed(1)+'px rgba(0,0,0,'+(a*0.5).toFixed(1)+')'; }},
         {id:'icon_opacity', label:'Icon Opacity', type:'range', min:'0.5', max:'1', step:'0.05', def:'1', css:'--icon-opacity'},
         {id:'icon_bg', label:'Icon Background', type:'checkbox', def:false, css:'--icon-bg', transform: function(v) { return (v === '1' || v === true) ? 'rgba(255,255,255,0.9)' : 'transparent'; }},
@@ -70,7 +71,7 @@
         ],
         theme: ['app_dark_mode','app_primary_color','app_primary_color_dark','login_wallpaper'],
         fonts: [
-            {label:'Desktop', fields:['icon_font_size','icon_font_color','icon_font_shadow']},
+            {label:'Desktop', fields:['icon_font_size','icon_font_color','icon_font_bold','icon_font_shadow']},
             {label:'Menu',    fields:['menu_font_size','menu_font_color','content_zoom']}
         ],
         bg: ['desktop_wallpaper','desktop_color1','desktop_color2']
