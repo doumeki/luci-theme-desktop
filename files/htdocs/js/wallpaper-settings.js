@@ -124,18 +124,18 @@
                 '<h3>Wallpapers</h3>' +
                 '<button id="wps-close">X</button>' +
                 '</div>' +
-                '<div class="widget-settings-body" style="padding:12px;min-height:260px;">' +
-                '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:8px;">' +
+                '<div class="widget-settings-body" style="padding:12px;min-height:260px;display:flex;flex-direction:column;">' +
+                '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:8px;flex-shrink:0;">' +
                 '<button class="wps-tab active" data-tab="browse" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;background:rgba(74,144,217,0.25);color:#fff;">Browse</button>' +
                 '<button class="wps-tab" data-tab="upload" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;background:transparent;color:#888;">Upload</button>' +
                 '<span style="flex:1;"></span>' +
                 '<label style="font-size:11px;color:#aaa;cursor:pointer;display:flex;align-items:center;gap:4px;">' +
                 '<input type="checkbox" id="wps-check-all" style="margin:0;"> Check all</label>' +
                 '</div>' +
-                '<div class="wps-tab-body" data-tab="browse" id="wps-browse">' +
-                '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;max-height:220px;overflow-y:auto;"></div>' +
-                '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;">' +
-                '<button id="wps-cancel" style="padding:6px 14px;background:transparent;color:var(--theme-panel-fg);border:1px solid var(--theme-panel-border);border-radius:4px;cursor:pointer;font-size:12px;">Cancel</button>' +
+                '<div class="wps-tab-body" data-tab="browse" id="wps-browse" style="flex:1;display:flex;flex-direction:column;min-height:0;">' +
+                '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;overflow-y:auto;flex:1;"></div>' +
+                '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;flex-shrink:0;">' +
+                '<button id="wps-cancel" style="padding:6px 14px;background:rgba(255,255,255,0.05);color:#999;border:1px solid rgba(255,255,255,0.15);border-radius:4px;cursor:pointer;font-size:12px;">Cancel</button>' +
                 '<button id="wps-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">OK</button>' +
                 '</div></div>' +
                 '<div class="wps-tab-body" data-tab="upload" id="wps-upload" style="display:none;">' +
