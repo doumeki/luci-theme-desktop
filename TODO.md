@@ -67,7 +67,8 @@
 25. **Builtin 自定义随机池**
     - 当前：`builtin` 模式从 `/background/` 目录全部图片中随机
     - 需求：用户可勾选哪些图参与随机，未勾选的图不出现
-    - 需在 WallpaperManager 中加一个"启用/禁用"的开关，持久化到 UCI
+    - ~~需在 WallpaperManager 中加一个"启用/禁用"的开关，持久化到 UCI~~ ✅
+    - 额外：添加 Save to Built-in 按钮，可将 bing/picsum 当前预览图永久保存到 builtin 目录
 
 ## 已知限制
 
