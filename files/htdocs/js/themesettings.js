@@ -116,6 +116,9 @@
 
             dirty = false;
             var cfg = C.readFromConfig();
+            console.log('[panel] open: wallpaper=' + cfg.desktop_wallpaper +
+                        ' taskbar_color=' + cfg.taskbar_color +
+                        ' wp_url=' + ((cfg.wallpaper && cfg.wallpaper.url) || '(none)'));
             var vals = C.mergeDefaults(cfg);
 
             // Preview does not touch desktop; no snapshot needed.
@@ -129,6 +132,7 @@
                 if (!box || !preview) return;
                 // Toggle class on parent box — CSS hides/shows dots declaratively
                 if (mode === 'gradient') {
+                    console.log('[preview] mode=gradient (hide preview, show dots)');
                     box.classList.remove('wp-remote');
                     preview.style.display = 'none';
                     window.__wp_preview_url = '';
@@ -311,6 +315,7 @@
                     var wrapper = btn.parentNode;
                     var sel = wrapper ? wrapper.querySelector('select') : null;
                     var mode = sel ? sel.value : 'picsum';
+                    console.log('[refresh] mode=' + mode + ' forcing download...');
                     btn.textContent = '...';
                     btn.disabled = true;
                     btn.style.opacity = '0.5';
@@ -321,8 +326,9 @@
                         btn.disabled = false;
                         btn.style.opacity = '';
                         try {
-                            if (xhr.status !== 200) return;
+                            if (xhr.status !== 200) { console.log('[refresh] XHR failed: ' + xhr.status); return; }
                             var r = JSON.parse(xhr.responseText);
+                            console.log('[refresh] got url=' + (r.url || '').substring(0, 60) + ' debug=' + (r.debug || ''));
                             if (!r.url) return;
                             // Update preview area only, not desktop
                             _previewWallpaper(mode, r.url);
@@ -335,7 +341,7 @@
                                 } catch(e) {}
                             }
                             markDirty();
-                        } catch(e) {}
+                        } catch(e) { console.log('[refresh] error:', e.message); }
                     };
                     xhr.onerror = function() {
                         btn.textContent = 'Refresh';

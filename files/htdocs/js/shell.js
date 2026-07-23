@@ -77,7 +77,7 @@ window.LuCIDesktop = (function() {
             console.log('[wp:apply] mode:', mode, 'opts.mode:', opts.mode, 'url:', (opts.url || '').substring(0,60), 'force:', opts.forceRefresh);
 
             if (mode === 'gradient') {
-                console.log('[wp:apply] → gradient, clear bg');
+                console.log('[wp:apply] → gradient, clearing desktop bg (was: ' + wp.style.backgroundImage.substring(0, 60) + ')');
                 wp.style.backgroundImage = '';
                 wp.style.backgroundSize = '';
                 wp.style.backgroundPosition = '';
@@ -308,21 +308,24 @@ window.LuCIDesktop = (function() {
                 var c = JSON.parse(el.textContent);
                 var mode = (c.theme && c.theme.desktop_wallpaper) ||
                            (c.wallpaper && c.wallpaper.mode);
-                if (mode !== 'bing' && mode !== 'picsum') return;
-                if (!c.wallpaper || !c.wallpaper.url) return;
+                console.log('[wp:bg-refresh] mode=' + mode + ' has_url=' + !!(c.wallpaper && c.wallpaper.url) + ' panel_open=' + !!document.getElementById('theme-settings-panel'));
+                if (mode !== 'bing' && mode !== 'picsum') { console.log('[wp:bg-refresh] skip: not remote mode'); return; }
+                if (!c.wallpaper || !c.wallpaper.url) { console.log('[wp:bg-refresh] skip: no cached URL'); return; }
 
                 var wp = document.getElementById('desktop-wallpaper');
                 var xhr = new XMLHttpRequest();
                 xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode), true);
                 xhr.onload = function() {
-                    if (xhr.status !== 200) return;
+                    if (xhr.status !== 200) { console.log('[wp:bg-refresh] XHR failed: ' + xhr.status); return; }
                     var r;
-                    try { r = JSON.parse(xhr.responseText); } catch(e) { return; }
-                    if (!r.url || r.url === c.wallpaper.url) return;
+                    try { r = JSON.parse(xhr.responseText); } catch(e) { console.log('[wp:bg-refresh] JSON parse error'); return; }
+                    console.log('[wp:bg-refresh] got url=' + (r.url || '').substring(0, 60) + ' current=' + (c.wallpaper.url || '').substring(0, 60));
+                    if (!r.url || r.url === c.wallpaper.url) { console.log('[wp:bg-refresh] skip: same URL'); return; }
 
                     // Preload before applying — don't flash broken images
                     var img = new Image();
                     img.onload = function() {
+                        console.log('[wp:bg-refresh] applying new wallpaper');
                         if (wp) {
                             wp.style.backgroundImage = 'url("' + r.url + '")';
                             wp.style.backgroundSize = 'cover';
@@ -339,17 +342,20 @@ window.LuCIDesktop = (function() {
                                 preview.style.backgroundSize = 'cover';
                                 preview.style.backgroundPosition = 'center';
                             }
+                        } else {
+                            console.log('[wp:bg-refresh] panel open, skipped preview update');
                         }
                         // Persist silently
                         if (c.theme) {
                             self.saveDesktopSection('settings', c.theme);
                         }
                     };
-                    img.onerror = function() { /* image not loadable, keep current */ };
+                    img.onerror = function() { console.log('[wp:bg-refresh] image preload failed, keeping current'); };
                     img.src = r.url;
                 };
+                xhr.onerror = function() { console.log('[wp:bg-refresh] XHR network error'); };
                 xhr.send();
-            } catch(e) {}
+            } catch(e) { console.log('[wp:bg-refresh] error:', e.message); }
         }, 5000);
     };
 
