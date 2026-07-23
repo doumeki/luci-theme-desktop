@@ -136,7 +136,7 @@
                 '<input type="checkbox" id="wps-check-all" style="margin:0;"> Check all</label>' +
                 '</div>' +
                 '<div class="wps-tab-body" data-tab="browse" id="wps-browse" style="flex:1;display:flex;flex-direction:column;min-height:0;">' +
-                '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;overflow-y:auto;flex:1;align-content:start;align-items:start;"></div>' +
+                '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;overflow-y:auto;flex:1;align-content:start;align-items:start;"></div>' +
                 '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;flex-shrink:0;">' +
                 '<button id="wps-cancel" style="padding:6px 14px;background:transparent;color:var(--theme-panel-fg);border:1px solid var(--theme-panel-border);border-radius:4px;cursor:pointer;font-size:12px;">Cancel</button>' +
                 '<button id="wps-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">OK</button>' +
@@ -255,8 +255,8 @@
                         card.style.cssText = 'position:relative;border-radius:6px;overflow:hidden;' +
                             'border:1px solid var(--theme-panel-border, #333);cursor:pointer;';
                         card.innerHTML =
-                            '<img class="wps-img" src="' + f.url + '" style="width:100%;height:70px;object-fit:cover;display:block;cursor:pointer;" ' +
-                            'onerror="this.style.background=\'#222\';this.style.height=\'50px\';" loading="lazy">' +
+                            '<img class="wps-img" src="' + f.url + '" style="width:100%;height:105px;object-fit:cover;display:block;cursor:pointer;" ' +
+                            'onerror="this.style.background=\'#222\';this.style.height=\'75px\';" loading="lazy">' +
                             // Delete button (top-right, hover only)
                             '<button class="wps-del" data-name="' + f.name + '" ' +
                             'style="position:absolute;top:2px;right:2px;width:18px;height:18px;border:none;border-radius:3px;' +
