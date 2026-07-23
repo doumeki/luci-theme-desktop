@@ -108,12 +108,15 @@
         // Merge stored values over defaults (handles falsy correctly)
         mergeDefaults: function(stored) {
             var d = this.getDefaults();
-            if (!stored) return d;
+            if (!stored) { console.log('[theme] mergeDefaults: no stored values, using defaults'); return d; }
+            var merged = 0;
             for (var k in stored) {
                 if (stored[k] !== undefined && stored[k] !== null && stored[k] !== '') {
                     d[k] = stored[k];
+                    merged++;
                 }
             }
+            console.log('[theme] mergeDefaults: merged ' + merged + ' values, taskbar_color=' + d.taskbar_color);
             return d;
         },
 
@@ -126,6 +129,9 @@
                 if (f.type === 'checkbox') { vals[f.id] = el.checked ? '1' : '0'; }
                 else { vals[f.id] = el.value; }
             });
+            console.log('[theme] readFromDOM: taskbar_color=' + vals.taskbar_color + ' taskbar_opacity=' + vals.taskbar_opacity +
+                        ' titlebar_color=' + vals.titlebar_color + ' startmenu_color=' + vals.startmenu_color +
+                        ' wallpaper=' + vals.desktop_wallpaper + ' dark=' + vals.app_dark_mode);
             return vals;
         },
 
@@ -160,6 +166,11 @@
 
         // Apply values as CSS variables on <html>
         applyCss: function(vals) {
+            var r = document.documentElement.style;
+            console.log('[theme] applyCss: taskbar_color=' + vals.taskbar_color + ' taskbar_opacity=' + vals.taskbar_opacity +
+                        ' titlebar_color=' + vals.titlebar_color + ' startmenu_color=' + vals.startmenu_color +
+                        ' dark=' + vals.app_dark_mode);
+
             // Sync data-theme attribute (drives light/dark shell + panel CSS)
             var dark = vals.app_dark_mode;
             if (dark === '1' || dark === true) {
@@ -170,8 +181,6 @@
             // Also update <meta name="theme-color"> for mobile
             var mc = document.querySelector('meta[name="theme-color"]');
             if (mc) mc.content = (dark === '1' || dark === true) ? '#1a1a2e' : '#e8eaed';
-
-            var r = document.documentElement.style;
             FIELDS.forEach(function(f) {
                 if (!f.css) return;
                 var cssNames = f.css.split(';');
@@ -210,6 +219,11 @@
             var iconFg = vals.icon_font_color || '#ffffff';
             r.setProperty('--icon-text', (iconBg === '1' || iconBg === true) ? '#333' : iconFg);
 
+            // Log actual CSS vars after apply
+            console.log('[theme] after apply: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
+                        ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim() +
+                        ' --startmenu-bg=' + r.getPropertyValue('--startmenu-bg').trim());
+
             // Desktop gradient: two glow spots at opposite corners + angle base
             var dc1 = vals.desktop_color1, dc2 = vals.desktop_color2;
             if (dc1 && dc2) {
@@ -230,11 +244,14 @@
         // Read from desktop-config script tag
         readFromConfig: function() {
             var el = document.getElementById('desktop-config');
-            if (!el) return {};
+            if (!el) { console.log('[theme] readFromConfig: no desktop-config element'); return {}; }
             try {
                 var c = JSON.parse(el.textContent);
-                return c.theme || {};
-            } catch(e) { return {}; }
+                var t = c.theme || {};
+                console.log('[theme] readFromConfig: taskbar_color=' + t.taskbar_color + ' taskbar_opacity=' + t.taskbar_opacity +
+                            ' titlebar_color=' + t.titlebar_color + ' wallpaper=' + t.desktop_wallpaper);
+                return t;
+            } catch(e) { console.log('[theme] readFromConfig error:', e.message); return {}; }
         },
 
         // ===== ThemeSession: unified preview / commit / rollback =====

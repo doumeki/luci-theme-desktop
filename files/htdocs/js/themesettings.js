@@ -20,12 +20,19 @@
 
     // ===== Unified field change handler =====
     function onFieldChange(el) {
+        var id = el.id.replace('ts-','');
         if (el.type === 'color') {
             el.title = el.value;
+            console.log('[theme] field change: ' + id + '=' + el.value + ' (color)');
         } else if (el.type === 'range') {
-            var lbl = document.getElementById('tsv-' + el.id.replace('ts-',''));
-            var f = C.byId[el.id.replace('ts-','')];
+            var lbl = document.getElementById('tsv-' + id);
+            var f = C.byId[id];
             if (lbl && f) lbl.textContent = C.formatValue(f, el.value);
+            console.log('[theme] field change: ' + id + '=' + el.value + ' (range)');
+        } else if (el.type === 'checkbox') {
+            console.log('[theme] field change: ' + id + '=' + (el.checked ? '1' : '0') + ' (checkbox)');
+        } else {
+            console.log('[theme] field change: ' + id + '=' + el.value);
         }
         markDirty();
         C.applyCss(C.readFromDOM());
@@ -450,8 +457,12 @@
 
             // Buttons
             p.querySelector('#ts-close').addEventListener('click', function() {
-                // Pop changes: revert CSS vars only (desktop never changed)
+                var r = document.documentElement.style;
+                console.log('[close] BEFORE revert: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
+                            ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim());
                 C.applyCss(C.readFromConfig());
+                console.log('[close] AFTER revert: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
+                            ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim());
                 delete window.__desktop_wp_preview;
                 p.remove();
             });
@@ -466,14 +477,18 @@
             }
 
             p.querySelector('#ts-apply').addEventListener('click', function() {
+                var r = document.documentElement.style;
+                console.log('[apply] BEFORE: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
+                            ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim());
                 var v = C.readFromDOM();
                 C.saveToConfig(v);
                 C.applyCss(v);
                 var m = _getWallpaperMode();
                 var u = _getPreviewUrl();
-                // Safety: if mode is builtin but preview URL isn't a builtin path, discard it
                 if (m === 'builtin' && u.indexOf('/background/') === -1) u = '';
-                console.log('[apply] select_mode=' + m + ' preview_url=' + u);
+                console.log('[apply] AFTER: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
+                            ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim() +
+                            ' select_mode=' + m + ' preview_url=' + u);
                 LuCIDesktop._applyWallpaper({mode: m, url: u});
                 markClean();
             });
@@ -486,12 +501,15 @@
                 var m = _getWallpaperMode();
                 var u = _getPreviewUrl();
                 if (m === 'builtin' && u.indexOf('/background/') === -1) u = '';
-                console.log('[ok] select_mode=' + m + ' preview_url=' + u);
+                var r = document.documentElement.style;
+                console.log('[ok] --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
+                            ' select_mode=' + m + ' preview_url=' + u);
                 LuCIDesktop._applyWallpaper({mode: m, url: u});
                 p.remove();
             });
             p.querySelector('#ts-reset').addEventListener('click', function() {
                 var d = C.getDefaults();
+                console.log('[reset] applying defaults: taskbar_color=' + d.taskbar_color);
                 C.writeToDOM(d);
                 C.applyCss(d);
                 markDirty();
