@@ -463,12 +463,16 @@
 
             // Buttons
             p.querySelector('#ts-close').addEventListener('click', function() {
+                var cfg = C.readFromConfig();
                 var r = document.documentElement.style;
                 console.log('[close] BEFORE revert: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
-                            ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim());
-                C.applyCss(C.readFromConfig());
+                            ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim() +
+                            ' wallpaper=' + cfg.desktop_wallpaper +
+                            ' builtin_ct=' + (cfg.builtin && cfg.builtin.length));
+                C.applyCss(cfg);
+                var oldWp = wpEl ? wpEl.style.backgroundImage : '';
                 console.log('[close] AFTER revert: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
-                            ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim());
+                            ' wp_bg=' + oldWp.substring(0, 60));
                 delete window.__desktop_wp_preview;
                 p.remove();
             });

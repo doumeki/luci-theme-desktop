@@ -1,57 +1,92 @@
 /* Desktop Theme — Wallpaper Manager
  * Upload / browse / delete / enable-disable background images for Built-in mode.
+ * Changes are staged locally; OK commits, Close/X reverts.
  */
 (function() {
     'use strict';
 
-    var panel, fileGrid;
-    var disabled = {};  // set of disabled filenames
+    var panel;
+    var disabled = {};      // current working set
+    var snapshot = {};      // snapshot at open time (for revert)
 
-    function loadDisabled() {
+    function cloneSet(src) {
+        var d = {};
+        for (var k in src) { if (src[k]) d[k] = true; }
+        return d;
+    }
+
+    function loadSnapshot() {
         disabled = {};
         try {
             var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
             var list = (cfg.wallpaper && cfg.wallpaper.builtin_disabled) || [];
             list.forEach(function(name) { disabled[name] = true; });
         } catch(e) {}
+        snapshot = cloneSet(disabled);
+        console.log('[wp-manager] open: snapshot ' + listKeys(snapshot));
     }
 
-    function saveDisabled() {
-        // Build JSON array of disabled names
+    function listKeys(obj) {
+        var a = [];
+        for (var k in obj) { if (obj[k]) a.push(k); }
+        a.sort();
+        return JSON.stringify(a);
+    }
+
+    function isDisabled(name) { return !!disabled[name]; }
+
+    function commit() {
         var arr = [];
-        for (var k in disabled) {
-            if (disabled[k]) arr.push(k);
-        }
+        for (var k in disabled) { if (disabled[k]) arr.push(k); }
         arr.sort();
-        // Update desktop-config immediately (for instant preview/apply)
+        console.log('[wp-manager] commit: disabled=' + JSON.stringify(arr));
+        // Update desktop-config
         try {
             var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
             if (!cfg.wallpaper) cfg.wallpaper = {};
             cfg.wallpaper.builtin_disabled = arr;
-            // Rebuild builtin list from all files minus disabled
+            // Rebuild builtin list
             var allFiles = [];
             var cards = document.querySelectorAll('#wps-grid .wps-card');
             cards.forEach(function(card) {
                 var name = card.getAttribute('data-name');
                 if (name) allFiles.push('/luci-static/desktop/background/' + name);
             });
-            cfg.wallpaper.builtin = allFiles.filter(function(url) {
-                var name = url.split('/').pop();
-                return !disabled[name];
+            var enabled = allFiles.filter(function(url) {
+                return !disabled[url.split('/').pop()];
             });
+            cfg.wallpaper.builtin = enabled;
             document.getElementById('desktop-config').textContent = JSON.stringify(cfg);
-        } catch(e) {}
-        // Persist to UCI
+            // If preview shows a now-disabled image, re-pick
+            var prevUrl = window.__wp_preview_url || '';
+            var prevName = prevUrl.split('/').pop();
+            if (prevName && disabled[prevName] && enabled.length > 0) {
+                console.log('[wp-manager] preview ' + prevName + ' now disabled, re-pick');
+                var newUrl = enabled[Math.floor(Math.random() * enabled.length)];
+                window.__wp_preview_url = newUrl;
+                var preview = document.getElementById('wp-preview-img');
+                if (preview) {
+                    preview.style.backgroundImage = 'url("' + newUrl + '")';
+                    preview.style.backgroundSize = 'cover';
+                    preview.style.backgroundPosition = 'center';
+                }
+            }
+        } catch(e) { console.log('[wp-manager] commit error:', e.message); }
         LuCIDesktop.saveDesktopSection('settings', {builtin_disabled: JSON.stringify(arr)});
     }
 
-    function isDisabled(name) { return !!disabled[name]; }
+    function revert() {
+        disabled = cloneSet(snapshot);
+        console.log('[wp-manager] revert: restored ' + listKeys(disabled));
+        // Also revert desktop-config to original state
+        commit();
+    }
 
     var WallpaperManager = {
         open: function() {
             if (panel) { panel.remove(); panel = null; return; }
 
-            loadDisabled();
+            loadSnapshot();
 
             panel = document.createElement('div');
             panel.id = 'wallpaper-settings-panel';
@@ -67,8 +102,11 @@
                 '<button class="wps-tab" data-tab="upload" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;background:transparent;color:#888;">Upload</button>' +
                 '</div>' +
                 '<div class="wps-tab-body" data-tab="browse" id="wps-browse">' +
-                '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;max-height:260px;overflow-y:auto;"></div>' +
-                '</div>' +
+                '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;max-height:220px;overflow-y:auto;"></div>' +
+                '<div style="display:flex;gap:8px;margin-top:10px;">' +
+                '<button id="wps-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">OK</button>' +
+                '<span style="font-size:11px;color:#888;line-height:28px;">Changes are staged — click OK to apply</span>' +
+                '</div></div>' +
                 '<div class="wps-tab-body" data-tab="upload" id="wps-upload" style="display:none;">' +
                 '<input type="file" id="wps-file-input" accept="image/*" style="margin-bottom:8px;color:#ccc;">' +
                 '<button id="wps-upload-btn" style="padding:6px 14px;background:#4a90d9;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">Upload</button>' +
@@ -81,7 +119,18 @@
             PanelHelper.fadeIn(panel);
 
             var self = this;
+
+            // Close (X) = revert + close
             panel.querySelector('#wps-close').addEventListener('click', function() {
+                console.log('[wp-manager] close (X) — reverting');
+                revert();
+                panel.remove(); panel = null;
+            });
+
+            // OK = commit + close
+            panel.querySelector('#wps-ok').addEventListener('click', function() {
+                console.log('[wp-manager] OK — committing');
+                commit();
                 panel.remove(); panel = null;
             });
 
@@ -166,7 +215,8 @@
                             '<button class="wps-toggle" data-name="' + f.name + '" ' +
                             'style="position:absolute;top:2px;left:2px;width:18px;height:18px;border:none;border-radius:3px;' +
                             'background:' + (off ? 'rgba(255,255,255,0.15)' : 'rgba(74,144,217,0.8)') + ';color:#fff;font-size:10px;line-height:1;cursor:pointer;display:none;" ' +
-                            'title="' + (off ? 'Enable' : 'Disable') + '">' + (off ? '&#9675;' : '&#9679;') + '</button>';
+                            'title="' + (off ? 'Disabled — click to enable' : 'Enabled — click to disable') + '">' +
+                            (off ? '&#9675;' : '&#9679;') + '</button>';
 
                         // Show buttons on hover
                         card.addEventListener('mouseenter', function() {
@@ -178,7 +228,7 @@
                             card.querySelector('.wps-toggle').style.display = 'none';
                         });
 
-                        // Toggle enable/disable
+                        // Toggle enable/disable (UI only — no save)
                         card.querySelector('.wps-toggle').addEventListener('click', function(e) {
                             e.stopPropagation();
                             var name = this.getAttribute('data-name');
@@ -187,8 +237,9 @@
                             } else {
                                 disabled[name] = true;
                             }
-                            saveDisabled();
-                            // Refresh the display
+                            console.log('[wp-manager] staged: ' + name + ' ' + (disabled[name] ? 'disabled' : 'enabled') +
+                                        ' total_disabled=' + listKeys(disabled));
+                            // Refresh grid to show updated state
                             self._loadFiles();
                         });
 
