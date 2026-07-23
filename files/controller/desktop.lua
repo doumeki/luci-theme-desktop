@@ -26,6 +26,10 @@ function index()
     local wp_delete = entry({"admin", "desktop", "delete_wallpaper"}, call("action_delete_wallpaper"))
     wp_delete.leaf = true
     wp_delete.sysauth = false
+
+    local log_api = entry({"admin", "desktop", "log"}, call("action_log"))
+    log_api.leaf = true
+    log_api.sysauth = false
 end
 
 function action_save()
@@ -282,3 +286,15 @@ function action_delete_wallpaper()
     luci.http.write('{"ok":true}')
 end
 
+function action_log()
+    local lines = luci.http.formvalue("lines") or ""
+    if lines ~= "" then
+        local fp = io.open("/var/log/desktop-ui.log", "a")
+        if fp then
+            fp:write(lines)
+            fp:close()
+        end
+    end
+    luci.http.prepare_content("application/json")
+    luci.http.write('{"ok":true}')
+end
