@@ -1,17 +1,57 @@
 /* Desktop Theme — Wallpaper Manager
- * Upload / browse / delete background images for Built-in mode.
+ * Upload / browse / delete / enable-disable background images for Built-in mode.
  */
 (function() {
     'use strict';
 
-    var C = window.ThemeConfig;
-    if (!C) return;
+    var panel, fileGrid;
+    var disabled = {};  // set of disabled filenames
 
-    var panel, tabBtns, tabBodies, fileGrid;
+    function loadDisabled() {
+        disabled = {};
+        try {
+            var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
+            var list = (cfg.wallpaper && cfg.wallpaper.builtin_disabled) || [];
+            list.forEach(function(name) { disabled[name] = true; });
+        } catch(e) {}
+    }
+
+    function saveDisabled() {
+        // Build JSON array of disabled names
+        var arr = [];
+        for (var k in disabled) {
+            if (disabled[k]) arr.push(k);
+        }
+        arr.sort();
+        // Update desktop-config immediately (for instant preview/apply)
+        try {
+            var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
+            if (!cfg.wallpaper) cfg.wallpaper = {};
+            cfg.wallpaper.builtin_disabled = arr;
+            // Rebuild builtin list from all files minus disabled
+            var allFiles = [];
+            var cards = document.querySelectorAll('#wps-grid .wps-card');
+            cards.forEach(function(card) {
+                var name = card.getAttribute('data-name');
+                if (name) allFiles.push('/luci-static/desktop/background/' + name);
+            });
+            cfg.wallpaper.builtin = allFiles.filter(function(url) {
+                var name = url.split('/').pop();
+                return !disabled[name];
+            });
+            document.getElementById('desktop-config').textContent = JSON.stringify(cfg);
+        } catch(e) {}
+        // Persist to UCI
+        LuCIDesktop.saveDesktopSection('settings', {builtin_disabled: JSON.stringify(arr)});
+    }
+
+    function isDisabled(name) { return !!disabled[name]; }
 
     var WallpaperManager = {
         open: function() {
             if (panel) { panel.remove(); panel = null; return; }
+
+            loadDisabled();
 
             panel = document.createElement('div');
             panel.id = 'wallpaper-settings-panel';
@@ -46,8 +86,8 @@
             });
 
             // Tab switching
-            tabBtns = panel.querySelectorAll('.wps-tab');
-            tabBodies = panel.querySelectorAll('.wps-tab-body');
+            var tabBtns = panel.querySelectorAll('.wps-tab');
+            var tabBodies = panel.querySelectorAll('.wps-tab-body');
             tabBtns.forEach(function(btn) {
                 btn.addEventListener('click', function() {
                     var t = btn.getAttribute('data-tab');
@@ -104,25 +144,60 @@
                     }
                     grid.innerHTML = '';
                     r.files.forEach(function(f) {
+                        var off = isDisabled(f.name);
+
                         var card = document.createElement('div');
-                        card.style.cssText = 'position:relative;border-radius:6px;overflow:hidden;border:1px solid #333;cursor:pointer;';
+                        card.className = 'wps-card';
+                        card.setAttribute('data-name', f.name);
+                        card.style.cssText = 'position:relative;border-radius:6px;overflow:hidden;' +
+                            'border:1px solid ' + (off ? '#444' : '#333') + ';cursor:pointer;' +
+                            'transition:opacity 0.2s;opacity:' + (off ? '0.35' : '1') + ';';
                         card.innerHTML =
                             '<img src="' + f.url + '" style="width:100%;height:70px;object-fit:cover;display:block;" ' +
                             'onerror="this.style.background=\'#222\';this.style.height=\'50px\';" loading="lazy">' +
                             '<div style="font-size:9px;color:#aaa;padding:2px 4px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" ' +
                             'title="' + f.name + '">' + f.name + '</div>' +
+                            // Delete button (top-right)
                             '<button class="wps-del" data-name="' + f.name + '" ' +
                             'style="position:absolute;top:2px;right:2px;width:18px;height:18px;border:none;border-radius:3px;' +
                             'background:rgba(200,40,40,0.8);color:#fff;font-size:10px;line-height:1;cursor:pointer;display:none;" ' +
-                            'title="Delete">&times;</button>';
-                        // Show delete on hover
-                        card.addEventListener('mouseenter', function() { card.querySelector('.wps-del').style.display = ''; });
-                        card.addEventListener('mouseleave', function() { card.querySelector('.wps-del').style.display = 'none'; });
-                        // Preview
+                            'title="Delete">&times;</button>' +
+                            // Toggle button (top-left) — eye icon
+                            '<button class="wps-toggle" data-name="' + f.name + '" ' +
+                            'style="position:absolute;top:2px;left:2px;width:18px;height:18px;border:none;border-radius:3px;' +
+                            'background:' + (off ? 'rgba(255,255,255,0.15)' : 'rgba(74,144,217,0.8)') + ';color:#fff;font-size:10px;line-height:1;cursor:pointer;display:none;" ' +
+                            'title="' + (off ? 'Enable' : 'Disable') + '">' + (off ? '&#9675;' : '&#9679;') + '</button>';
+
+                        // Show buttons on hover
+                        card.addEventListener('mouseenter', function() {
+                            card.querySelector('.wps-del').style.display = '';
+                            card.querySelector('.wps-toggle').style.display = '';
+                        });
+                        card.addEventListener('mouseleave', function() {
+                            card.querySelector('.wps-del').style.display = 'none';
+                            card.querySelector('.wps-toggle').style.display = 'none';
+                        });
+
+                        // Toggle enable/disable
+                        card.querySelector('.wps-toggle').addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            var name = this.getAttribute('data-name');
+                            if (disabled[name]) {
+                                delete disabled[name];
+                            } else {
+                                disabled[name] = true;
+                            }
+                            saveDisabled();
+                            // Refresh the display
+                            self._loadFiles();
+                        });
+
+                        // Preview on click
                         card.addEventListener('click', function(e) {
-                            if (e.target.classList.contains('wps-del')) return;
+                            if (e.target.classList.contains('wps-del') || e.target.classList.contains('wps-toggle')) return;
                             self._preview(f.url, f.name);
                         });
+
                         // Delete
                         card.querySelector('.wps-del').addEventListener('click', function(e) {
                             e.stopPropagation();
@@ -134,6 +209,7 @@
                                 dx.send('name=' + encodeURIComponent(f.name));
                             }
                         });
+
                         grid.appendChild(card);
                     });
                 } catch(e) { grid.innerHTML = '<span style="color:red;">Error</span>'; }

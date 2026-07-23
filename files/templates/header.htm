@@ -250,6 +250,21 @@
         local wp_builtin = '["' .. media .. '/img/bg1.jpg"]'
 
         -- Always scan builtin wallpapers (needed for switching to builtin in settings)
+        -- Read disabled list from UCI: filter out images user has hidden
+        local builtin_disabled = {}
+        local builtin_disabled_json = "[]"
+        pcall(function()
+            local f = io.popen("uci get desktop.settings.builtin_disabled 2>/dev/null")
+            if f then
+                local raw = f:read("*a"):gsub("%s+","")
+                f:close()
+                if raw and raw ~= "" then builtin_disabled_json = raw end
+                for name in raw:gmatch('"([^"]+)"') do
+                    builtin_disabled[name] = true
+                end
+            end
+        end)
+
         pcall(function()
             local bg_dir = "/www" .. media .. "/background/"
             local imgs = {}
@@ -262,7 +277,9 @@
                     if bn then
                         local ext = bn:match("%.([%w]+)$")
                         if ext and (ext == "jpg" or ext == "jpeg" or ext == "png" or ext == "gif" or ext == "webp") then
-                            imgs[#imgs + 1] = media .. "/background/" .. bn
+                            if not builtin_disabled[bn] then
+                                imgs[#imgs + 1] = media .. "/background/" .. bn
+                            end
                         end
                     end
                 end
@@ -301,7 +318,7 @@
             end
         end
 
-        local wallpaper_json = '{"mode":"' .. wp_mode .. '","url":' .. wp_url .. ',"builtin":' .. wp_builtin .. '}'
+        local wallpaper_json = '{"mode":"' .. wp_mode .. '","url":' .. wp_url .. ',"builtin":' .. wp_builtin .. ',"builtin_disabled":' .. builtin_disabled_json .. '}'
         write('{"widgets":' .. widget_json .. ',"pins":' .. pins_json .. ',"hidden_icons":' .. hidden_json .. ',"theme":')
         theme_json()
         write(',"wallpaper":' .. wallpaper_json .. '}')
