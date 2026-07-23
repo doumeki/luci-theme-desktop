@@ -288,6 +288,11 @@ end
 
 function action_log()
     local lines = luci.http.formvalue("lines") or ""
+    local clear = luci.http.formvalue("clear") or ""
+    if clear == "1" then
+        local fp = io.open("/var/log/desktop-ui.log", "w")
+        if fp then fp:close() end
+    end
     if lines ~= "" then
         local fp = io.open("/var/log/desktop-ui.log", "a")
         if fp then

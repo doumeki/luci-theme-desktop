@@ -3,6 +3,7 @@
  * Intercepts console.log/warn/error, buffers lines in memory,
  * and flushes to server every 5s or on page unload.
  * Log file on router: /var/log/desktop-ui.log
+ * Auto-clears on new login (sysauth cookie change), NOT on F5.
  */
 (function() {
     'use strict';
@@ -18,16 +19,23 @@
                ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
     }
 
-    function flush() {
-        if (buf.length === 0) return;
-        var lines = buf.join('\n') + '\n';
-        buf = [];
+    function send(lines, clearFlag) {
         try {
             var xhr = new XMLHttpRequest();
             xhr.open('POST', '/cgi-bin/luci/admin/desktop/log', true);
             xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-            xhr.send('lines=' + encodeURIComponent(lines));
+            var body = '';
+            if (clearFlag) body = 'clear=1';
+            if (lines) body += (body ? '&' : '') + 'lines=' + encodeURIComponent(lines);
+            xhr.send(body);
         } catch(e) {}
+    }
+
+    function flush() {
+        if (buf.length === 0) return;
+        var lines = buf.join('\n') + '\n';
+        buf = [];
+        send(lines, false);
     }
 
     function add(level, args) {
@@ -48,6 +56,23 @@
         if (buf.length >= MAX) flush();
     }
 
+    // Detect new login: compare sysauth cookie with stored value
+    function checkLoginAndClear() {
+        try {
+            var m = document.cookie.match(/(?:^|;\s*)sysauth=([^;]+)/);
+            var sid = m ? m[1] : '';
+            if (!sid) return; // not logged in yet
+            var last = localStorage.getItem('__desktop_last_sid');
+            if (sid !== last) {
+                // New login — clear server log
+                send('', true);
+                localStorage.setItem('__desktop_last_sid', sid);
+                // Use original console.log (before interception) for this one message
+                if (_orig.log) _orig.log.call(console, '[logger] new login detected, log cleared');
+            }
+        } catch(e) {}
+    }
+
     // Intercept console methods
     var _orig = {};
     ['log', 'warn', 'error'].forEach(function(level) {
@@ -57,6 +82,9 @@
             if (_orig[level]) _orig[level].apply(console, arguments);
         };
     });
+
+    // Clear on new login
+    checkLoginAndClear();
 
     // Periodic flush
     timer = setInterval(flush, FLUSH_INTERVAL);
