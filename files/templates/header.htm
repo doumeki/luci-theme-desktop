@@ -256,11 +256,16 @@
         pcall(function()
             local f = io.popen("uci get desktop.settings.builtin_disabled 2>/dev/null")
             if f then
-                local raw = f:read("*a"):gsub("%s+","")
+                local raw = f:read("*a")
                 f:close()
-                if raw and raw ~= "" then builtin_disabled_json = raw end
-                for name in raw:gmatch('"([^"]+)"') do
-                    builtin_disabled[name] = true
+                if raw and raw ~= "" and raw ~= "[]" then
+                    builtin_disabled_json = raw
+                    local ok, arr = pcall(luci.jsonc and luci.jsonc.parse or luci.json.parse, raw)
+                    if ok and type(arr) == "table" then
+                        for i, name in ipairs(arr) do
+                            builtin_disabled[name] = true
+                        end
+                    end
                 end
             end
         end)
