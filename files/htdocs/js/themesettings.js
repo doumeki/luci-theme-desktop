@@ -74,7 +74,6 @@
                 if (f.id === 'desktop_wallpaper' || f.id === 'login_wallpaper') {
                     html += ' <button class="ts-wp-manage" data-id="' + f.id + '" style="font-size:10px;padding:2px 8px;background:var(--theme-panel-input-bg);color:var(--theme-panel-input-fg);border:1px solid var(--theme-panel-input-border);border-radius:3px;cursor:pointer;margin-left:4px;">Manage</button>';
                     html += ' <button class="ts-wp-refresh" data-id="' + f.id + '" style="display:none;font-size:10px;padding:2px 8px;background:#4a90d9;color:#fff;border:1px solid #3a7bc8;border-radius:3px;cursor:pointer;margin-left:2px;">Refresh</button>';
-                    html += ' <button class="ts-wp-save" data-id="' + f.id + '" style="display:none;font-size:10px;padding:2px 8px;background:#2dce89;color:#fff;border:none;border-radius:3px;cursor:pointer;margin-left:2px;">Save</button>';
                 }
                 html += '</div>';
             }
@@ -235,6 +234,12 @@
                 '<input type="hidden" id="ts-bg_glow_y" value="' + gy + '">' +
                 '<input type="hidden" id="ts-bg_spread" value="' + gs + '">' +
                 '<input type="hidden" id="ts-bg_angle" value="' + ga + '">' +
+                // Save to Built-in button (top-right of preview, only bing/picsum)
+                '<button id="wp-save-btn" title="Save to Built-in" ' +
+                'style="position:absolute;top:4px;right:4px;z-index:10;font-size:10px;padding:2px 8px;' +
+                'background:rgba(45,206,137,0.85);color:#fff;border:none;border-radius:3px;cursor:pointer;' +
+                'display:' + (cfg.desktop_wallpaper === 'bing' || cfg.desktop_wallpaper === 'picsum' ? '' : 'none') + ';">' +
+                'Save</button>' +
                 '</div>';
 
             // Build tab bodies (all pre-rendered, shown/hidden by switchTab)
@@ -295,8 +300,13 @@
                         if (btn) btn.style.display = (mode === 'builtin') ? '' : 'none';
                         var refreshBtn = wrapper.querySelector('.ts-wp-refresh');
                         if (refreshBtn) refreshBtn.style.display = (mode === 'picsum' || mode === 'bing') ? '' : 'none';
-                        var saveBtn = wrapper.querySelector('.ts-wp-save');
-                        if (saveBtn) saveBtn.style.display = (mode === 'bing' || mode === 'picsum') ? '' : 'none';
+                    }
+                    // Toggle preview Save button
+                    var saveBtn = document.getElementById('wp-save-btn');
+                    if (saveBtn) {
+                        saveBtn.style.display = (mode === 'bing' || mode === 'picsum') ? '' : 'none';
+                        saveBtn.disabled = false;
+                        saveBtn.textContent = 'Save';
                     }
                     // Preview only — desktop unchanged until Apply
                     _previewWallpaper(mode);
@@ -361,58 +371,50 @@
                 }
             });
 
-            // Save to builtin button: copies current cache image to background dir
-            p.querySelectorAll('.ts-wp-save').forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                    var wrapper = btn.parentNode;
-                    var sel = wrapper ? wrapper.querySelector('select') : null;
-                    var mode = sel ? sel.value : '';
+            // Save to builtin button (preview box top-right): copies cache image to background dir
+            var wpSaveBtn = document.getElementById('wp-save-btn');
+            if (wpSaveBtn) {
+                wpSaveBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    if (wpSaveBtn.disabled) return;
+                    var mode = (document.getElementById('ts-desktop_wallpaper') || {}).value || '';
                     if (mode !== 'bing' && mode !== 'picsum') return;
                     console.log('[save-to-builtin] mode=' + mode);
-                    btn.textContent = '...';
-                    btn.disabled = true;
-                    btn.style.opacity = '0.5';
+                    wpSaveBtn.textContent = '...';
+                    wpSaveBtn.disabled = true;
                     var xhr = new XMLHttpRequest();
                     xhr.open('POST', '/cgi-bin/luci/admin/desktop/save_to_builtin', true);
                     xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
                     xhr.onload = function() {
-                        btn.textContent = 'Save';
-                        btn.disabled = false;
-                        btn.style.opacity = '';
                         try {
                             var r = JSON.parse(xhr.responseText);
-                            console.log('[save-to-builtin] result: ok=' + r.ok + ' name=' + (r.name || r.msg || ''));
+                            console.log('[save-to-builtin] ok=' + r.ok + ' name=' + (r.name || r.msg || ''));
                             if (r.ok) {
+                                wpSaveBtn.textContent = 'Saved';
+                                wpSaveBtn.style.background = 'rgba(255,255,255,0.08)';
+                                wpSaveBtn.style.color = '#888';
                                 // Add to desktop-config builtin list
-                                var cfg = document.getElementById('desktop-config');
-                                if (cfg) {
-                                    var c = JSON.parse(cfg.textContent);
+                                var cfgEl = document.getElementById('desktop-config');
+                                if (cfgEl) {
+                                    var c = JSON.parse(cfgEl.textContent);
                                     if (c.wallpaper && c.wallpaper.builtin) {
                                         c.wallpaper.builtin.push(r.url);
-                                        cfg.textContent = JSON.stringify(c);
+                                        cfgEl.textContent = JSON.stringify(c);
                                     }
                                 }
-                                // Toast
                                 if (window.LuCIDesktop && LuCIDesktop.emit) {
                                     LuCIDesktop.emit('toast', {msg: 'Saved: ' + r.name, type: 'info'});
                                 }
+                            } else {
+                                wpSaveBtn.textContent = 'Save';
+                                wpSaveBtn.disabled = false;
                             }
-                        } catch(e) { console.log('[save-to-builtin] error:', e.message); }
+                        } catch(e) { wpSaveBtn.textContent = 'Save'; wpSaveBtn.disabled = false; }
                     };
-                    xhr.onerror = function() {
-                        btn.textContent = 'Save';
-                        btn.disabled = false;
-                        btn.style.opacity = '';
-                    };
+                    xhr.onerror = function() { wpSaveBtn.textContent = 'Save'; wpSaveBtn.disabled = false; };
                     xhr.send('mode=' + encodeURIComponent(mode));
                 });
-                // Initial visibility
-                var wrapper3 = btn.parentNode;
-                if (wrapper3) {
-                    var sel = wrapper3.querySelector('select');
-                    if (sel) btn.style.display = (sel.value === 'bing' || sel.value === 'picsum') ? '' : 'none';
-                }
-            });
+            }
 
             // Bg interactive preview: drag glow-dot (position) or handle-dot (spread+angle)
             // State + redraw hoisted so reset handler can access them
