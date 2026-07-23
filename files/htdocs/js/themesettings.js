@@ -512,6 +512,10 @@
                 console.log('[reset] applying defaults: taskbar_color=' + d.taskbar_color);
                 C.writeToDOM(d);
                 C.applyCss(d);
+                // Broadcast to iframes (same path as Apply)
+                if (window.IframeBridge && IframeBridge.broadcastTheme) {
+                    IframeBridge.broadcastTheme(d);
+                }
                 markDirty();
                 // Reset preview state
                 bgState.x = parseInt(d.bg_glow_x, 10);
