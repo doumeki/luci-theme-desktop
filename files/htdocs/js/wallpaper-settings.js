@@ -124,24 +124,27 @@
                 '<h3>Wallpapers</h3>' +
                 '<button id="wps-close">X</button>' +
                 '</div>' +
-                '<div class="widget-settings-body" style="padding:12px;min-height:260px;display:flex;flex-direction:column;">' +
-                '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:8px;flex-shrink:0;">' +
-                '<button class="wps-tab active" data-tab="browse" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;background:rgba(74,144,217,0.25);color:#fff;">Browse</button>' +
-                '<button class="wps-tab" data-tab="upload" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;background:transparent;color:#888;">Upload</button>' +
+                '<div class="widget-settings-body" style="padding:12px;min-height:260px;display:flex;flex-direction:column;' +
+                'color:var(--theme-panel-fg);background:var(--theme-panel-bg);">' +
+                '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--theme-panel-border);padding-bottom:8px;flex-shrink:0;">' +
+                '<button class="wps-tab active" data-tab="browse" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;' +
+                'background:var(--theme-panel-tab-active-bg);color:var(--theme-panel-tab-active-fg);">Browse</button>' +
+                '<button class="wps-tab" data-tab="upload" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;' +
+                'background:transparent;color:var(--theme-panel-tab-inactive-fg);">Upload</button>' +
                 '<span style="flex:1;"></span>' +
-                '<label style="font-size:11px;color:#aaa;cursor:pointer;display:flex;align-items:center;gap:4px;">' +
+                '<label style="font-size:11px;color:var(--theme-panel-muted);cursor:pointer;display:flex;align-items:center;gap:4px;">' +
                 '<input type="checkbox" id="wps-check-all" style="margin:0;"> Check all</label>' +
                 '</div>' +
                 '<div class="wps-tab-body" data-tab="browse" id="wps-browse" style="flex:1;display:flex;flex-direction:column;min-height:0;">' +
                 '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;overflow-y:auto;flex:1;align-content:start;align-items:start;"></div>' +
                 '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;flex-shrink:0;">' +
-                '<button id="wps-cancel" style="padding:6px 14px;background:rgba(255,255,255,0.05);color:#999;border:1px solid rgba(255,255,255,0.15);border-radius:4px;cursor:pointer;font-size:12px;">Cancel</button>' +
+                '<button id="wps-cancel" style="padding:6px 14px;background:transparent;color:var(--theme-panel-fg);border:1px solid var(--theme-panel-border);border-radius:4px;cursor:pointer;font-size:12px;">Cancel</button>' +
                 '<button id="wps-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">OK</button>' +
                 '</div></div>' +
                 '<div class="wps-tab-body" data-tab="upload" id="wps-upload" style="display:none;">' +
-                '<input type="file" id="wps-file-input" accept="image/*" style="margin-bottom:8px;color:#ccc;">' +
-                '<button id="wps-upload-btn" style="padding:6px 14px;background:#4a90d9;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">Upload</button>' +
-                '<span id="wps-upload-status" style="font-size:11px;color:#888;margin-left:8px;"></span>' +
+                '<input type="file" id="wps-file-input" accept="image/*" style="margin-bottom:8px;color:var(--theme-panel-fg);">' +
+                '<button id="wps-upload-btn" style="padding:6px 14px;background:var(--theme-panel-tab-active-bg);color:var(--theme-panel-tab-active-fg);border:none;border-radius:4px;cursor:pointer;font-size:12px;">Upload</button>' +
+                '<span id="wps-upload-status" style="font-size:11px;color:var(--theme-panel-muted);margin-left:8px;"></span>' +
                 '</div></div>';
 
             document.body.appendChild(panel);
@@ -231,7 +234,7 @@
         _loadFiles: function() {
             var grid = document.getElementById('wps-grid');
             if (!grid) return;
-            grid.innerHTML = '<span style="font-size:11px;color:#888;">Loading...</span>';
+            grid.innerHTML = '<span style="font-size:11px;color:var(--theme-panel-muted, #888);">Loading...</span>';
             var xhr = new XMLHttpRequest();
             xhr.open('GET', '/cgi-bin/luci/admin/desktop/list_wallpapers', true);
             var self = this;
@@ -239,7 +242,7 @@
                 try {
                     var r = JSON.parse(xhr.responseText);
                     if (!r.files || !r.files.length) {
-                        grid.innerHTML = '<span style="font-size:11px;color:#888;">No images</span>';
+                        grid.innerHTML = '<span style="font-size:11px;color:var(--theme-panel-muted, #888);">No images</span>';
                         return;
                     }
                     grid.innerHTML = '';
@@ -250,7 +253,7 @@
                         card.className = 'wps-card';
                         card.setAttribute('data-name', f.name);
                         card.style.cssText = 'position:relative;border-radius:6px;overflow:hidden;' +
-                            'border:1px solid #333;cursor:pointer;';
+                            'border:1px solid var(--theme-panel-border, #333);cursor:pointer;';
                         card.innerHTML =
                             '<img class="wps-img" src="' + f.url + '" style="width:100%;height:70px;object-fit:cover;display:block;cursor:pointer;" ' +
                             'onerror="this.style.background=\'#222\';this.style.height=\'50px\';" loading="lazy">' +
@@ -264,7 +267,7 @@
                             '<input type="checkbox" class="wps-cb" data-name="' + f.name + '" ' +
                             (off ? '' : 'checked') + ' style="margin:0;cursor:pointer;flex-shrink:0;" ' +
                             'title="Include in wallpaper rotation">' +
-                            '<span style="color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" ' +
+                            '<span style="color:var(--theme-panel-muted, #aaa);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" ' +
                             'title="' + f.name + '">' + f.name + '</span></label>';
 
                         // Delete on hover
@@ -323,7 +326,7 @@
                         grid.appendChild(card);
                     });
                     updateCheckAll();
-                } catch(e) { grid.innerHTML = '<span style="color:red;">Error</span>'; }
+                } catch(e) { grid.innerHTML = '<span style="font-size:11px;color:var(--theme-panel-muted, #888);">Error loading files</span>'; }
             };
             xhr.send();
         },
@@ -334,8 +337,8 @@
                 'display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;';
             overlay.innerHTML =
                 '<img src="' + url + '" style="max-width:90vw;max-height:80vh;border-radius:8px;box-shadow:0 8px 48px rgba(0,0,0,0.6);">' +
-                '<div style="color:#aaa;font-size:12px;margin-top:8px;">' + name + '</div>' +
-                '<div style="color:#666;font-size:11px;margin-top:4px;">Click anywhere to close</div>';
+                '<div style="color:#ccc;font-size:12px;margin-top:8px;">' + name + '</div>' +
+                '<div style="color:#888;font-size:11px;margin-top:4px;">Click anywhere to close</div>';
             overlay.addEventListener('click', function() { overlay.remove(); });
             document.body.appendChild(overlay);
         }
