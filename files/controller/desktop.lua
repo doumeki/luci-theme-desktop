@@ -333,31 +333,61 @@ function action_save_to_builtin()
     local mode = luci.http.formvalue("mode") or ""
     local cache_file = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
     local bg_dir = "/www/luci-static/desktop/background/"
-    local ts = os.date("%Y%m%d_%H%M%S")
-    local dst_name = mode .. "_" .. ts .. ".jpg"
-    local dst_file = bg_dir .. dst_name
 
     os.execute("mkdir -p " .. bg_dir .. " 2>/dev/null")
 
     local ok = false
     local msg = ""
     local f = io.open(cache_file, "r")
-    if f then
-        f:close()
-        local ret = os.execute("cp " .. cache_file .. " " .. dst_file .. " 2>/dev/null")
-        if ret == 0 then
-            ok = true
-            msg = dst_name
-        else
-            msg = "Copy failed"
-        end
-    else
+    if not f then
         msg = "No cached image for " .. mode
+    else
+        f:close()
+        -- Dedup: check if a file with identical content already exists
+        local existing_name = nil
+        local pipe = io.popen("md5sum " .. cache_file .. " 2>/dev/null")
+        if pipe then
+            local cache_md5 = pipe:read("*a"):match("^(%S+)")
+            pipe:close()
+            if cache_md5 then
+                local bg = io.popen("md5sum " .. bg_dir .. "*.jpg 2>/dev/null")
+                if bg then
+                    for line in bg:lines() do
+                        local h, fname = line:match("^(%S+)%s+(.+)$")
+                        if h == cache_md5 then
+                            existing_name = require("nixio.fs").basename(fname)
+                            break
+                        end
+                    end
+                    bg:close()
+                end
+            end
+        end
+
+        if existing_name then
+            ok = true
+            msg = existing_name .. " (already exists)"
+        else
+            local ts = os.date("%Y%m%d_%H%M%S")
+            local dst_name = mode .. "_" .. ts .. ".jpg"
+            local dst_file = bg_dir .. dst_name
+            local ret = os.execute("cp " .. cache_file .. " " .. dst_file .. " 2>/dev/null")
+            if ret == 0 then
+                ok = true
+                msg = dst_name
+            else
+                msg = "Copy failed"
+            end
+        end
     end
 
     luci.http.prepare_content("application/json")
     if ok then
-        luci.http.write('{"ok":true,"name":"' .. dst_name .. '","url":"/luci-static/desktop/background/' .. dst_name .. '"}')
+        if existing_name then
+            luci.http.write('{"ok":true,"name":"' .. existing_name .. '","url":"/luci-static/desktop/background/' .. existing_name .. '","dup":true}')
+        else
+            luci.http.write('{"ok":true,"name":"' .. dst_name .. '","url":"/luci-static/desktop/background/' .. dst_name .. '"}')
+        end
     else
         luci.http.write('{"ok":false,"msg":"' .. msg .. '"}')
     end

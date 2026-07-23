@@ -390,16 +390,18 @@
                             var r = JSON.parse(xhr.responseText);
                             console.log('[save-to-builtin] ok=' + r.ok + ' name=' + (r.name || r.msg || ''));
                             if (r.ok) {
-                                wpSaveBtn.textContent = 'Saved';
+                                wpSaveBtn.textContent = r.dup ? 'Saved' : 'Saved';
                                 wpSaveBtn.style.background = 'rgba(255,255,255,0.08)';
                                 wpSaveBtn.style.color = '#888';
-                                // Add to desktop-config builtin list
-                                var cfgEl = document.getElementById('desktop-config');
-                                if (cfgEl) {
-                                    var c = JSON.parse(cfgEl.textContent);
-                                    if (c.wallpaper && c.wallpaper.builtin) {
-                                        c.wallpaper.builtin.push(r.url);
-                                        cfgEl.textContent = JSON.stringify(c);
+                                // Add to desktop-config builtin list (only if not duplicate)
+                                if (!r.dup) {
+                                    var cfgEl = document.getElementById('desktop-config');
+                                    if (cfgEl) {
+                                        var c = JSON.parse(cfgEl.textContent);
+                                        if (c.wallpaper && c.wallpaper.builtin) {
+                                            c.wallpaper.builtin.push(r.url);
+                                            cfgEl.textContent = JSON.stringify(c);
+                                        }
                                     }
                                 }
                                 if (window.LuCIDesktop && LuCIDesktop.emit) {
