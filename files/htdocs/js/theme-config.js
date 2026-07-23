@@ -41,7 +41,7 @@
         // Fonts
         {id:'icon_font_size', label:'Desktop Font Size', type:'range', min:'9', max:'24', step:'1', def:'11', css:'--icon-font-size', unit:'px'},
         {id:'icon_font_color', label:'Desktop Font Color', type:'color', def:'#ffffff', css:'--icon-font-color'},
-        {id:'icon_font_shadow', label:'Font Shadow', type:'checkbox', def:true, css:'--icon-font-shadow', transform: function(v) { return (v === '1' || v === true) ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 2px 4px rgba(0,0,0,0.5)' : 'none'; }},
+        {id:'icon_font_shadow', label:'Label Shadow', type:'range', min:'0', max:'2', step:'0.5', def:'1', css:'--icon-font-shadow', unit:'px', transform: function(v) { var w=parseFloat(v); if(w<=0)return'none'; return w+'px '+w+'px 0 #000, -'+w+'px -'+w+'px 0 #000, '+w+'px -'+w+'px 0 #000, -'+w+'px '+w+'px 0 #000, 0 '+Math.round(w*2)+'px '+Math.round(w*3)+'px rgba(0,0,0,0.5)'; }},
         {id:'icon_opacity', label:'Icon Opacity', type:'range', min:'0.5', max:'1', step:'0.05', def:'1', css:'--icon-opacity'},
         {id:'icon_bg', label:'Icon Background', type:'checkbox', def:false, css:'--icon-bg', transform: function(v) { return (v === '1' || v === true) ? 'rgba(255,255,255,0.9)' : 'transparent'; }},
         {id:'menu_font_size', label:'Menu Font Size', type:'range', min:'10', max:'24', step:'1', def:'13', css:'--menu-font-size', unit:'px'},

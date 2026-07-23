@@ -27,7 +27,7 @@
     --desktop-bg: #0d1117;
     --accent-color: #5e72e4;
     --icon-label-color: rgba(255, 255, 255, 0.85);
-    --icon-label-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 2px 4px rgba(0,0,0,0.5);
+    --icon-label-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000, 0 2px 3px rgba(0,0,0,0.5);
 
     /* Start menu */
     --startmenu-bg: rgba(22, 22, 42, 0.97);
@@ -64,7 +64,7 @@ html:not([data-theme="dark"]) {
     --taskbar-fg: #333;
     --desktop-bg: #e8eaed;
     --icon-label-color: rgba(0, 0, 0, 0.75);
-    --icon-label-shadow: 1px 1px 0 rgba(255,255,255,0.8), -1px -1px 0 rgba(255,255,255,0.8), 1px -1px 0 rgba(255,255,255,0.8), -1px 1px 0 rgba(255,255,255,0.8), 0 2px 4px rgba(0,0,0,0.15);
+    --icon-label-shadow: 1px 1px 0 rgba(255,255,255,0.8), -1px 1px 0 rgba(255,255,255,0.8), 1px -1px 0 rgba(255,255,255,0.8), -1px -1px 0 rgba(255,255,255,0.8), 0 2px 3px rgba(0,0,0,0.12);
     --startmenu-bg: rgba(255, 255, 255, 0.97);
     --startmenu-fg: #333;
     --contextmenu-bg: rgba(255, 255, 255, 0.96);
