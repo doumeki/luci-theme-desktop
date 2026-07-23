@@ -343,24 +343,20 @@ function action_save_to_builtin()
         msg = "No cached image for " .. mode
     else
         f:close()
-        -- Dedup: check if a file with identical content already exists
+        -- Dedup: compare file size first, then md5 only on size-matched files
         local existing_name = nil
-        local pipe = io.popen("md5sum " .. cache_file .. " 2>/dev/null")
-        if pipe then
-            local cache_md5 = pipe:read("*a"):match("^(%S+)")
-            pipe:close()
-            if cache_md5 then
-                local bg = io.popen("md5sum " .. bg_dir .. "*.jpg 2>/dev/null")
-                if bg then
-                    for line in bg:lines() do
-                        local h, fname = line:match("^(%S+)%s+(.+)$")
-                        if h == cache_md5 then
-                            existing_name = require("nixio.fs").basename(fname)
-                            break
-                        end
-                    end
-                    bg:close()
-                end
+        local st = require("nixio.fs").stat(cache_file)
+        if st and st.size > 0 then
+            -- Get cache md5 + find background files with same size, md5 them
+            local dedup = io.popen(
+                "cache_md5=$(md5sum " .. cache_file .. " | cut -d' ' -f1); " ..
+                "for f in $(find " .. bg_dir .. " -maxdepth 1 -name '*.jpg' -size " .. st.size .. "c 2>/dev/null); do " ..
+                "  if [ \"$(md5sum \"$f\" | cut -d' ' -f1)\" = \"$cache_md5\" ]; then basename \"$f\"; break; fi; " ..
+                "done 2>/dev/null")
+            if dedup then
+                local name = dedup:read("*a"):gsub("%s+","")
+                dedup:close()
+                if name ~= "" then existing_name = name end
             end
         end
 
