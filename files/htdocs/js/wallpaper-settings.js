@@ -199,53 +199,47 @@
                         card.className = 'wps-card';
                         card.setAttribute('data-name', f.name);
                         card.style.cssText = 'position:relative;border-radius:6px;overflow:hidden;' +
-                            'border:1px solid ' + (off ? '#444' : '#333') + ';cursor:pointer;' +
-                            'transition:opacity 0.2s;opacity:' + (off ? '0.35' : '1') + ';';
+                            'border:1px solid #333;cursor:pointer;';
                         card.innerHTML =
                             '<img src="' + f.url + '" style="width:100%;height:70px;object-fit:cover;display:block;" ' +
                             'onerror="this.style.background=\'#222\';this.style.height=\'50px\';" loading="lazy">' +
-                            '<div style="font-size:9px;color:#aaa;padding:2px 4px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" ' +
-                            'title="' + f.name + '">' + f.name + '</div>' +
-                            // Delete button (top-right)
+                            // Delete button (top-right, hover only)
                             '<button class="wps-del" data-name="' + f.name + '" ' +
                             'style="position:absolute;top:2px;right:2px;width:18px;height:18px;border:none;border-radius:3px;' +
                             'background:rgba(200,40,40,0.8);color:#fff;font-size:10px;line-height:1;cursor:pointer;display:none;" ' +
                             'title="Delete">&times;</button>' +
-                            // Toggle button (top-left) — eye icon
-                            '<button class="wps-toggle" data-name="' + f.name + '" ' +
-                            'style="position:absolute;top:2px;left:2px;width:18px;height:18px;border:none;border-radius:3px;' +
-                            'background:' + (off ? 'rgba(255,255,255,0.15)' : 'rgba(74,144,217,0.8)') + ';color:#fff;font-size:10px;line-height:1;cursor:pointer;display:none;" ' +
-                            'title="' + (off ? 'Disabled — click to enable' : 'Enabled — click to disable') + '">' +
-                            (off ? '&#9675;' : '&#9679;') + '</button>';
+                            // Checkbox + name below thumbnail
+                            '<div style="display:flex;align-items:center;gap:4px;padding:2px 4px;font-size:10px;">' +
+                            '<input type="checkbox" class="wps-cb" data-name="' + f.name + '" ' +
+                            (off ? '' : 'checked') + ' style="margin:0;cursor:pointer;flex-shrink:0;" ' +
+                            'title="Include in wallpaper rotation">' +
+                            '<span style="color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" ' +
+                            'title="' + f.name + '">' + f.name + '</span></div>';
 
-                        // Show buttons on hover
+                        // Show delete on hover
                         card.addEventListener('mouseenter', function() {
                             card.querySelector('.wps-del').style.display = '';
-                            card.querySelector('.wps-toggle').style.display = '';
                         });
                         card.addEventListener('mouseleave', function() {
                             card.querySelector('.wps-del').style.display = 'none';
-                            card.querySelector('.wps-toggle').style.display = 'none';
                         });
 
-                        // Toggle enable/disable (UI only — no save)
-                        card.querySelector('.wps-toggle').addEventListener('click', function(e) {
+                        // Toggle checkbox (UI only — no save)
+                        card.querySelector('.wps-cb').addEventListener('click', function(e) {
                             e.stopPropagation();
                             var name = this.getAttribute('data-name');
-                            if (disabled[name]) {
+                            if (this.checked) {
                                 delete disabled[name];
                             } else {
                                 disabled[name] = true;
                             }
                             console.log('[wp-manager] staged: ' + name + ' ' + (disabled[name] ? 'disabled' : 'enabled') +
                                         ' total_disabled=' + listKeys(disabled));
-                            // Refresh grid to show updated state
-                            self._loadFiles();
                         });
 
-                        // Preview on click
+                        // Preview on click (not on delete or checkbox)
                         card.addEventListener('click', function(e) {
-                            if (e.target.classList.contains('wps-del') || e.target.classList.contains('wps-toggle')) return;
+                            if (e.target.classList.contains('wps-del') || e.target.classList.contains('wps-cb')) return;
                             self._preview(f.url, f.name);
                         });
 
