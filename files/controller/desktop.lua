@@ -289,17 +289,38 @@ end
 function action_log()
     local lines = luci.http.formvalue("lines") or ""
     local clear = luci.http.formvalue("clear") or ""
+    local max_size = 524288  -- 512 KB rolling
+    local logfile = "/var/log/desktop-ui.log"
+
     if clear == "1" then
-        local fp = io.open("/var/log/desktop-ui.log", "w")
+        local fp = io.open(logfile, "w")
         if fp then fp:close() end
     end
     if lines ~= "" then
-        local fp = io.open("/var/log/desktop-ui.log", "a")
+        local fp = io.open(logfile, "a")
         if fp then
             fp:write(lines)
             fp:close()
         end
     end
+    -- Rolling: if file exceeds max_size, keep only the tail half
+    pcall(function()
+        local st = require("nixio.fs").stat(logfile)
+        if st and st.size > max_size then
+            local fp = io.open(logfile, "r")
+            if fp then
+                fp:seek("set", st.size - math.floor(max_size / 2))
+                local tail = fp:read("*a")
+                fp:close()
+                local fp2 = io.open(logfile, "w")
+                if fp2 then
+                    fp2:write("-- [log rotated, " .. os.date("%Y-%m-%d %H:%M:%S") .. "] --\n")
+                    fp2:write(tail)
+                    fp2:close()
+                end
+            end
+        end
+    end)
     luci.http.prepare_content("application/json")
     luci.http.write('{"ok":true}')
 end
