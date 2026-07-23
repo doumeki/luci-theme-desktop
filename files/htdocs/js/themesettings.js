@@ -74,6 +74,7 @@
                 if (f.id === 'desktop_wallpaper' || f.id === 'login_wallpaper') {
                     html += ' <button class="ts-wp-manage" data-id="' + f.id + '" style="font-size:10px;padding:2px 8px;background:var(--theme-panel-input-bg);color:var(--theme-panel-input-fg);border:1px solid var(--theme-panel-input-border);border-radius:3px;cursor:pointer;margin-left:4px;">Manage</button>';
                     html += ' <button class="ts-wp-refresh" data-id="' + f.id + '" style="display:none;font-size:10px;padding:2px 8px;background:#4a90d9;color:#fff;border:1px solid #3a7bc8;border-radius:3px;cursor:pointer;margin-left:2px;">Refresh</button>';
+                    html += ' <button class="ts-wp-save" data-id="' + f.id + '" style="display:none;font-size:10px;padding:2px 8px;background:#2dce89;color:#fff;border:none;border-radius:3px;cursor:pointer;margin-left:2px;">Save</button>';
                 }
                 html += '</div>';
             }
@@ -293,7 +294,9 @@
                         var btn = wrapper.querySelector('.ts-wp-manage');
                         if (btn) btn.style.display = (mode === 'builtin') ? '' : 'none';
                         var refreshBtn = wrapper.querySelector('.ts-wp-refresh');
-                        if (refreshBtn) refreshBtn.style.display = (mode === 'picsum') ? '' : 'none';
+                        if (refreshBtn) refreshBtn.style.display = (mode === 'picsum' || mode === 'bing') ? '' : 'none';
+                        var saveBtn = wrapper.querySelector('.ts-wp-save');
+                        if (saveBtn) saveBtn.style.display = (mode === 'bing' || mode === 'picsum') ? '' : 'none';
                     }
                     // Preview only — desktop unchanged until Apply
                     _previewWallpaper(mode);
@@ -351,10 +354,63 @@
                     xhr.send();
                 });
                 // Initial visibility
-                var wrapper = btn.parentNode;
-                if (wrapper) {
-                    var sel = wrapper.querySelector('select');
-                    if (sel) btn.style.display = (sel.value === 'picsum') ? '' : 'none';
+                var wrapper2 = btn.parentNode;
+                if (wrapper2) {
+                    var sel = wrapper2.querySelector('select');
+                    if (sel) btn.style.display = (sel.value === 'picsum' || sel.value === 'bing') ? '' : 'none';
+                }
+            });
+
+            // Save to builtin button: copies current cache image to background dir
+            p.querySelectorAll('.ts-wp-save').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var wrapper = btn.parentNode;
+                    var sel = wrapper ? wrapper.querySelector('select') : null;
+                    var mode = sel ? sel.value : '';
+                    if (mode !== 'bing' && mode !== 'picsum') return;
+                    console.log('[save-to-builtin] mode=' + mode);
+                    btn.textContent = '...';
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('POST', '/cgi-bin/luci/admin/desktop/save_to_builtin', true);
+                    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                    xhr.onload = function() {
+                        btn.textContent = 'Save';
+                        btn.disabled = false;
+                        btn.style.opacity = '';
+                        try {
+                            var r = JSON.parse(xhr.responseText);
+                            console.log('[save-to-builtin] result: ok=' + r.ok + ' name=' + (r.name || r.msg || ''));
+                            if (r.ok) {
+                                // Add to desktop-config builtin list
+                                var cfg = document.getElementById('desktop-config');
+                                if (cfg) {
+                                    var c = JSON.parse(cfg.textContent);
+                                    if (c.wallpaper && c.wallpaper.builtin) {
+                                        c.wallpaper.builtin.push(r.url);
+                                        cfg.textContent = JSON.stringify(c);
+                                    }
+                                }
+                                // Toast
+                                if (window.LuCIDesktop && LuCIDesktop.emit) {
+                                    LuCIDesktop.emit('toast', {msg: 'Saved: ' + r.name, type: 'info'});
+                                }
+                            }
+                        } catch(e) { console.log('[save-to-builtin] error:', e.message); }
+                    };
+                    xhr.onerror = function() {
+                        btn.textContent = 'Save';
+                        btn.disabled = false;
+                        btn.style.opacity = '';
+                    };
+                    xhr.send('mode=' + encodeURIComponent(mode));
+                });
+                // Initial visibility
+                var wrapper3 = btn.parentNode;
+                if (wrapper3) {
+                    var sel = wrapper3.querySelector('select');
+                    if (sel) btn.style.display = (sel.value === 'bing' || sel.value === 'picsum') ? '' : 'none';
                 }
             });
 

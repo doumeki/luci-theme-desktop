@@ -27,6 +27,10 @@ function index()
     wp_delete.leaf = true
     wp_delete.sysauth = false
 
+    local wp_save = entry({"admin", "desktop", "save_to_builtin"}, call("action_save_to_builtin"))
+    wp_save.leaf = true
+    wp_save.sysauth = false
+
     local log_api = entry({"admin", "desktop", "log"}, call("action_log"))
     log_api.leaf = true
     log_api.sysauth = false
@@ -323,4 +327,38 @@ function action_log()
     end)
     luci.http.prepare_content("application/json")
     luci.http.write('{"ok":true}')
+end
+
+function action_save_to_builtin()
+    local mode = luci.http.formvalue("mode") or ""
+    local cache_file = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
+    local bg_dir = "/www/luci-static/desktop/background/"
+    local ts = os.date("%Y%m%d_%H%M%S")
+    local dst_name = mode .. "_" .. ts .. ".jpg"
+    local dst_file = bg_dir .. dst_name
+
+    os.execute("mkdir -p " .. bg_dir .. " 2>/dev/null")
+
+    local ok = false
+    local msg = ""
+    local f = io.open(cache_file, "r")
+    if f then
+        f:close()
+        local ret = os.execute("cp " .. cache_file .. " " .. dst_file .. " 2>/dev/null")
+        if ret == 0 then
+            ok = true
+            msg = dst_name
+        else
+            msg = "Copy failed"
+        end
+    else
+        msg = "No cached image for " .. mode
+    end
+
+    luci.http.prepare_content("application/json")
+    if ok then
+        luci.http.write('{"ok":true,"name":"' .. dst_name .. '","url":"/luci-static/desktop/background/' .. dst_name .. '"}')
+    else
+        luci.http.write('{"ok":false,"msg":"' .. msg .. '"}')
+    end
 end
