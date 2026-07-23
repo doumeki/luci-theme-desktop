@@ -133,7 +133,7 @@
                 '<input type="checkbox" id="wps-check-all" style="margin:0;"> Check all</label>' +
                 '</div>' +
                 '<div class="wps-tab-body" data-tab="browse" id="wps-browse" style="flex:1;display:flex;flex-direction:column;min-height:0;">' +
-                '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;overflow-y:auto;flex:1;"></div>' +
+                '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;overflow-y:auto;flex:1;align-content:start;align-items:start;"></div>' +
                 '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;flex-shrink:0;">' +
                 '<button id="wps-cancel" style="padding:6px 14px;background:rgba(255,255,255,0.05);color:#999;border:1px solid rgba(255,255,255,0.15);border-radius:4px;cursor:pointer;font-size:12px;">Cancel</button>' +
                 '<button id="wps-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">OK</button>' +
