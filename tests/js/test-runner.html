@@ -131,13 +131,12 @@ var testRunner = {
         document.body.setAttribute('data-test-failed', this.failed);
         document.body.setAttribute('data-test-total', this.passed + this.failed);
 
-        // Headless/CI: report results to test server via fetch
+        // Headless/CI: report results synchronously so browser doesn't exit too early
         try {
-            fetch('/__test_result__', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({passed: this.passed, failed: this.failed, total: this.passed + this.failed, failures: failedNames})
-            });
+            var x = new XMLHttpRequest();
+            x.open('POST', '/__test_result__', false);
+            x.setRequestHeader('Content-Type', 'application/json');
+            x.send(JSON.stringify({passed: this.passed, failed: this.failed, total: this.passed + this.failed, failures: failedNames}));
         } catch(e) {}
     }
 };
