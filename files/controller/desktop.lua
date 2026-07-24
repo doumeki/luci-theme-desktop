@@ -351,6 +351,24 @@ function action_log()
     luci.http.write('{"ok":true}')
 end
 
+-- findmd5: check if file exists in search_dir by size + md5
+-- Returns matching basename (without path) if found, nil otherwise
+local function findmd5(file_path, search_dir)
+    local st = require("nixio.fs").stat(file_path)
+    if not st or st.size <= 0 then return nil end
+    local pipe = io.popen(
+        "src_md5=$(md5sum " .. file_path .. " | cut -d' ' -f1); " ..
+        "for f in $(find " .. search_dir .. " -maxdepth 1 -name '*.jpg' -size " .. st.size .. "c 2>/dev/null); do " ..
+        "  if [ \"$(md5sum \"$f\" | cut -d' ' -f1)\" = \"$src_md5\" ]; then basename \"$f\"; break; fi; " ..
+        "done 2>/dev/null")
+    if pipe then
+        local name = pipe:read("*a"):gsub("%s+","")
+        pipe:close()
+        if name ~= "" then return name end
+    end
+    return nil
+end
+
 function action_save_to_builtin()
     local mode = luci.http.formvalue("mode") or ""
     local cache_file = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
@@ -366,22 +384,7 @@ function action_save_to_builtin()
         server_log("save_to_builtin mode=" .. mode .. " error=no_cache")
     else
         f:close()
-        -- Dedup: compare file size first, then md5 only on size-matched files
-        local existing_name = nil
-        local st = require("nixio.fs").stat(cache_file)
-        if st and st.size > 0 then
-            -- Get cache md5 + find background files with same size, md5 them
-            local dedup = io.popen(
-                "cache_md5=$(md5sum " .. cache_file .. " | cut -d' ' -f1); " ..
-                "for f in $(find " .. bg_dir .. " -maxdepth 1 -name '*.jpg' -size " .. st.size .. "c 2>/dev/null); do " ..
-                "  if [ \"$(md5sum \"$f\" | cut -d' ' -f1)\" = \"$cache_md5\" ]; then basename \"$f\"; break; fi; " ..
-                "done 2>/dev/null")
-            if dedup then
-                local name = dedup:read("*a"):gsub("%s+","")
-                dedup:close()
-                if name ~= "" then existing_name = name end
-            end
-        end
+        local existing_name = findmd5(cache_file, bg_dir)
 
         if existing_name then
             ok = true
@@ -432,19 +435,8 @@ function action_check_saved()
     local saved = false
     local name = ""
 
-    local st = require("nixio.fs").stat(check_file)
-    if st and st.size > 0 then
-        local pipe = io.popen(
-            "cache_md5=$(md5sum " .. check_file .. " | cut -d' ' -f1); " ..
-            "for f in $(find " .. bg_dir .. " -maxdepth 1 -name '*.jpg' -size " .. st.size .. "c 2>/dev/null); do " ..
-            "  if [ \"$(md5sum \"$f\" | cut -d' ' -f1)\" = \"$cache_md5\" ]; then basename \"$f\"; break; fi; " ..
-            "done 2>/dev/null")
-        if pipe then
-            name = pipe:read("*a"):gsub("%s+","")
-            pipe:close()
-            if name ~= "" then saved = true end
-        end
-    end
+    local name = findmd5(check_file, bg_dir) or ""
+    if name ~= "" then saved = true end
 
     luci.http.prepare_content("application/json")
     luci.http.write('{"saved":' .. (saved and 'true' or 'false') .. ',"name":"' .. name .. '"}')
