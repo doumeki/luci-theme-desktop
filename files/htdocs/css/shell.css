@@ -129,6 +129,16 @@ html, body {
 .wp-remote #bg-glow-dot,
 .wp-remote #bg-handle-dot { display: none !important; }
 
+/* Fake download progress shimmer on preview */
+@keyframes wp-shimmer {
+    0%   { opacity: 0.4; }
+    50%  { opacity: 0.15; }
+    100% { opacity: 0.4; }
+}
+#wp-preview-img.wp-loading {
+    animation: wp-shimmer 0.8s ease-in-out infinite;
+}
+
 #desktop-wallpaper {
     position: absolute;
     inset: 0;

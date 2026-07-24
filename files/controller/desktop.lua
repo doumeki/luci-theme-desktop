@@ -31,6 +31,10 @@ function index()
     wp_save.leaf = true
     wp_save.sysauth = false
 
+    local wp_check = entry({"admin", "desktop", "check_saved"}, call("action_check_saved"))
+    wp_check.leaf = true
+    wp_check.sysauth = false
+
     local log_api = entry({"admin", "desktop", "log"}, call("action_log"))
     log_api.leaf = true
     log_api.sysauth = false
@@ -403,4 +407,30 @@ function action_save_to_builtin()
     else
         luci.http.write('{"ok":false,"msg":"' .. msg .. '"}')
     end
+end
+
+-- Lightweight check: is the current cache image already saved to builtin?
+function action_check_saved()
+    local mode = luci.http.formvalue("mode") or ""
+    local cache_file = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
+    local bg_dir = "/www/luci-static/desktop/background/"
+    local saved = false
+    local name = ""
+
+    local st = require("nixio.fs").stat(cache_file)
+    if st and st.size > 0 then
+        local pipe = io.popen(
+            "cache_md5=$(md5sum " .. cache_file .. " | cut -d' ' -f1); " ..
+            "for f in $(find " .. bg_dir .. " -maxdepth 1 -name '*.jpg' -size " .. st.size .. "c 2>/dev/null); do " ..
+            "  if [ \"$(md5sum \"$f\" | cut -d' ' -f1)\" = \"$cache_md5\" ]; then basename \"$f\"; break; fi; " ..
+            "done 2>/dev/null")
+        if pipe then
+            name = pipe:read("*a"):gsub("%s+","")
+            pipe:close()
+            if name ~= "" then saved = true end
+        end
+    end
+
+    luci.http.prepare_content("application/json")
+    luci.http.write('{"saved":' .. (saved and 'true' or 'false') .. ',"name":"' .. name .. '"}')
 end

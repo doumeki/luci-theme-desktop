@@ -276,6 +276,36 @@
             var initialMode = cfg.desktop_wallpaper || 'gradient';
             _previewWallpaper(initialMode);
 
+            // Check if current cache image is already saved to builtin
+            function checkSavedState() {
+                var saveBtn = document.getElementById('wp-save-btn');
+                if (!saveBtn) return;
+                var mode = (document.getElementById('ts-desktop_wallpaper') || {}).value || '';
+                if (mode !== 'bing' && mode !== 'picsum') return;
+                var xhr = new XMLHttpRequest();
+                xhr.open('GET', '/cgi-bin/luci/admin/desktop/check_saved?mode=' + encodeURIComponent(mode), true);
+                xhr.onload = function() {
+                    try {
+                        var r = JSON.parse(xhr.responseText);
+                        if (r.saved) {
+                            saveBtn.textContent = 'Saved';
+                            saveBtn.style.background = 'rgba(255,255,255,0.08)';
+                            saveBtn.style.color = '#888';
+                            saveBtn.disabled = true;
+                            saveBtn.title = 'Already in Built-in: ' + r.name;
+                        } else {
+                            saveBtn.textContent = 'Save';
+                            saveBtn.style.background = 'rgba(45,206,137,0.85)';
+                            saveBtn.style.color = '#fff';
+                            saveBtn.disabled = false;
+                            saveBtn.title = 'Save to Built-in';
+                        }
+                    } catch(e) {}
+                };
+                xhr.send();
+            }
+            checkSavedState();
+
             // Tab switching
             p.querySelectorAll('.ts-tab').forEach(function(btn) {
                 btn.addEventListener('click', function() {
@@ -305,8 +335,7 @@
                     var saveBtn = document.getElementById('wp-save-btn');
                     if (saveBtn) {
                         saveBtn.style.display = (mode === 'bing' || mode === 'picsum') ? '' : 'none';
-                        saveBtn.disabled = false;
-                        saveBtn.textContent = 'Save';
+                        if (mode === 'bing' || mode === 'picsum') checkSavedState();
                     }
                     // Preview only — desktop unchanged until Apply
                     _previewWallpaper(mode);
@@ -332,16 +361,16 @@
                     btn.textContent = '...';
                     btn.disabled = true;
                     btn.style.opacity = '0.5';
-                    // Loading overlay on preview
+                    // Fake download progress shimmer
                     var preview = document.getElementById('wp-preview-img');
-                    if (preview) { preview.style.filter = 'brightness(0.4)'; preview.style.transition = 'filter 0.3s'; }
+                    if (preview) preview.classList.add('wp-loading');
                     var xhr = new XMLHttpRequest();
                     xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode) + '&force=1', true);
                     xhr.onload = function() {
                         btn.textContent = 'Refresh';
                         btn.disabled = false;
                         btn.style.opacity = '';
-                        if (preview) preview.style.filter = '';
+                        if (preview) preview.classList.remove('wp-loading');
                         try {
                             if (xhr.status !== 200) {
                                 console.log('[refresh] XHR failed: ' + xhr.status);
@@ -354,13 +383,14 @@
                             // Update preview only — desktop-config untouched (Apply/OK handles it)
                             _previewWallpaper(mode, r.url);
                             markDirty();
+                            checkSavedState();
                         } catch(e) { console.log('[refresh] error:', e.message); }
                     };
                     xhr.onerror = function() {
                         btn.textContent = 'Refresh';
                         btn.disabled = false;
                         btn.style.opacity = '';
-                        if (preview) preview.style.filter = '';
+                        if (preview) preview.classList.remove('wp-loading');
                         console.log('[refresh] network error');
                         if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: 'Network error, check connection', type: 'error'});
                     };
