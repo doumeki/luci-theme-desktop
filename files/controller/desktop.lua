@@ -118,8 +118,10 @@ function action_random_wallpaper()
         if st and age and age < CACHE_TTL and force ~= "1" then
             local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. "_preview.jpg?v=" .. os.time()
             server_log("random_wallpaper mode=" .. mode .. " action=cache_hit age=" .. age .. "s")
+            log[#log + 1] = "action=cache_hit"
+            log[#log + 1] = "url=" .. cache_url
             luci.http.prepare_content("application/json")
-            luci.http.write('{"url":"' .. cache_url .. '","debug":"' .. table.concat(log, " | ") .. '"}')
+            luci.http.write('{"url":"' .. cache_url .. '","cached":true,"debug":"' .. table.concat(log, " | ") .. '"}')
             return
         end
 

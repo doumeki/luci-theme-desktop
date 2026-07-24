@@ -319,6 +319,8 @@ window.LuCIDesktop = (function() {
                     if (xhr.status !== 200) { console.log('[wp:bg-refresh] XHR failed: ' + xhr.status); return; }
                     var r;
                     try { r = JSON.parse(xhr.responseText); } catch(e) { console.log('[wp:bg-refresh] JSON parse error'); return; }
+                    // Only apply if server actually downloaded a new image (not cached)
+                    if (r.cached) { console.log('[wp:bg-refresh] skip: server cache hit, no new download'); return; }
                     // Normalize: strip ?v= and unify _preview/_desktop suffixes for comparison
                     var norm = function(u) { return (u || '').replace(/\?v=\d+$/,'').replace(/(_preview|_desktop)(?=\.jpg)/,''); };
                     console.log('[wp:bg-refresh] got url=' + (r.url || '').substring(0, 60) + ' current=' + (c.wallpaper.url || '').substring(0, 60));
