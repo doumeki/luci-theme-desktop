@@ -339,7 +339,7 @@
                         var btn = wrapper.querySelector('.ts-wp-manage');
                         if (btn) btn.style.display = (mode === 'builtin') ? '' : 'none';
                         var refreshBtn = wrapper.querySelector('.ts-wp-refresh');
-                        if (refreshBtn) refreshBtn.style.display = (mode === 'picsum' || mode === 'bing') ? '' : 'none';
+                        if (refreshBtn) refreshBtn.style.display = (mode === 'picsum') ? '' : 'none';
                     }
                     // Toggle preview Save button
                     var saveBtn = document.getElementById('wp-save-btn');
@@ -410,7 +410,7 @@
                 var wrapper2 = btn.parentNode;
                 if (wrapper2) {
                     var sel = wrapper2.querySelector('select');
-                    if (sel) btn.style.display = (sel.value === 'picsum' || sel.value === 'bing') ? '' : 'none';
+                    if (sel) btn.style.display = (sel.value === 'picsum') ? '' : 'none';
                 }
             });
 
