@@ -98,13 +98,8 @@ window.LuCIDesktop = (function() {
             };
 
             // Helper: apply wallpaper URL. Browser cache serves it instantly on revisit.
-            // For bing/picsum, prefer the confirmed _desktop.jpg copy (set by Apply/OK)
-            // so that Refresh/download won't change the desktop until next Apply/OK.
             var applyUrl = function(url) {
                 if (!url) return;
-                if (mode === 'bing' || mode === 'picsum') {
-                    url = url.replace(/wallpaper_(bing|picsum)(?:_preview)?\.jpg/, 'wallpaper_$1_desktop.jpg').replace(/\?v=\d+$/, '');
-                }
                 console.log('[wp:apply] desktop BEFORE:', wp.style.backgroundImage.substring(0, 80));
                 wp.style.backgroundImage = 'url("' + url + '")';
                 wp.style.backgroundSize = 'cover';
