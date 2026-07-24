@@ -171,16 +171,27 @@
                         window.__wp_preview_url = '';
                         return;
                     }
-                    // bing / picsum: use disk cache directly — NO download from preview
-                    // On open: show confirmed _desktop.jpg. After Refresh: show downloaded cache file.
-                    var fn = directUrl ? ('wallpaper_' + mode) : ('wallpaper_' + mode + '_desktop');
-                    var cacheUrl = '/luci-static/desktop/cache/' + fn + '.jpg';
-                    window.__wp_preview_url = cacheUrl;
+                    // bing / picsum: show confirmed _desktop.jpg on open, cache file after Refresh.
+                    // If _desktop.jpg doesn't exist yet (never applied for this mode), fall back to cache.
+                    var desktopUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '_desktop.jpg';
+                    var cacheUrl   = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg';
+                    var url = directUrl ? cacheUrl : desktopUrl;
+                    window.__wp_preview_url = url;
                     preview.style.display = '';
-                    preview.style.backgroundImage = 'url("' + cacheUrl + '")';
+                    preview.style.backgroundImage = 'url("' + url + '")';
                     preview.style.backgroundSize = 'cover';
                     preview.style.backgroundPosition = 'center';
-                    console.log('[preview] mode=' + mode + ' url=' + cacheUrl);
+                    console.log('[preview] mode=' + mode + ' url=' + url);
+                    // Fallback: if _desktop.jpg doesn't exist, retry with cache file
+                    if (!directUrl) {
+                        var testImg = new Image();
+                        testImg.onerror = function() {
+                            window.__wp_preview_url = cacheUrl;
+                            preview.style.backgroundImage = 'url("' + cacheUrl + '")';
+                            console.log('[preview] fallback to cache: ' + cacheUrl);
+                        };
+                        testImg.src = desktopUrl;
+                    }
                 }
             }
 
