@@ -621,7 +621,7 @@
                     cx.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
                     cx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
                     cx.onload = function() {
-                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_picsum_desktop.jpg';
+                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_picsum_desktop.jpg?v=' + Date.now();
                         LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
                         markClean();
                     };
@@ -648,7 +648,7 @@
                     cx2.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
                     cx2.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
                     cx2.onload = function() {
-                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_picsum_desktop.jpg';
+                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_picsum_desktop.jpg?v=' + Date.now();
                         LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
                         p.remove();
                     };

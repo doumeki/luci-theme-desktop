@@ -357,6 +357,10 @@ window.LuCIDesktop = (function() {
                             var cx = new XMLHttpRequest();
                             cx.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
                             cx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                            cx.onload = function() {
+                                try { var resp = JSON.parse(cx.responseText); console.log('[wp:bg-refresh] confirm: ' + (resp.ok ? 'ok' : 'fail')); } catch(e) {}
+                            };
+                            cx.onerror = function() { console.log('[wp:bg-refresh] confirm: network error'); };
                             cx.send('mode=' + encodeURIComponent(mode));
                         }
                     };
