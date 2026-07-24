@@ -311,14 +311,19 @@
             end)
         end
 
-        -- For bing/picsum: if local cached image exists, use it in JSON + inline style (instant).
+        -- For bing/picsum: use confirmed desktop file if available (set by Apply/OK),
+        -- otherwise fall back to cache file. This way Refresh/F5 won't change the desktop.
         local wp_local_url = ""
         if wp_mode == "bing" or wp_mode == "picsum" then
+            local desktop_img = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. "_desktop.jpg"
             local cache_img = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. ".jpg"
-            local f = io.open(cache_img, "r")
+            local f = io.open(desktop_img, "r")
+            local img = desktop_img
+            if not f then f = io.open(cache_img, "r"); img = cache_img end
             if f then
                 f:close()
-                wp_local_url = media .. "/cache/wallpaper_" .. wp_mode .. ".jpg"
+                local bn = require("nixio.fs").basename(img)
+                wp_local_url = media .. "/cache/" .. bn
                 wp_url = '"' .. wp_local_url .. '"'
             end
         end

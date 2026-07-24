@@ -35,6 +35,10 @@ function index()
     wp_check.leaf = true
     wp_check.sysauth = false
 
+    local wp_confirm = entry({"admin", "desktop", "confirm_wallpaper"}, call("action_confirm_wallpaper"))
+    wp_confirm.leaf = true
+    wp_confirm.sysauth = false
+
     local log_api = entry({"admin", "desktop", "log"}, call("action_log"))
     log_api.leaf = true
     log_api.sysauth = false
@@ -386,11 +390,13 @@ function action_save_to_builtin()
             local dst_name = mode .. "_" .. ts .. ".jpg"
             local dst_file = bg_dir .. dst_name
             local ret = os.execute("cp " .. cache_file .. " " .. dst_file .. " 2>/dev/null")
+            local dst_name = mode .. "_" .. ts .. ".jpg"
+            local dst_file = bg_dir .. dst_name
+            local ret = os.execute("cp " .. cache_file .. " " .. dst_file .. " 2>/dev/null")
             if ret == 0 then
                 ok = true
                 msg = dst_name
                 server_log("save_to_builtin mode=" .. mode .. " action=saved name=" .. dst_name)
-            else
                 msg = "Copy failed"
                 server_log("save_to_builtin mode=" .. mode .. " action=copy_fail")
             end
@@ -433,4 +439,17 @@ function action_check_saved()
 
     luci.http.prepare_content("application/json")
     luci.http.write('{"saved":' .. (saved and 'true' or 'false') .. ',"name":"' .. name .. '"}')
+    server_log("check_saved mode=" .. mode .. " saved=" .. tostring(saved) .. " name=" .. name)
+end
+
+-- Confirm desktop wallpaper: copy cache to a separate desktop file
+-- so Refresh can update cache without changing the confirmed desktop.
+function action_confirm_wallpaper()
+    local mode = luci.http.formvalue("mode") or ""
+    local cache = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
+    local desktop = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. "_desktop.jpg"
+    local ret = os.execute("cp " .. cache .. " " .. desktop .. " 2>/dev/null")
+    server_log("confirm_wallpaper mode=" .. mode .. " ok=" .. tostring(ret == 0))
+    luci.http.prepare_content("application/json")
+    luci.http.write('{"ok":' .. (ret == 0 and 'true' or 'false') .. '}')
 end

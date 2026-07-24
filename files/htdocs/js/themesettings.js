@@ -598,6 +598,13 @@
                             ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim() +
                             ' select_mode=' + m + ' preview_url=' + u);
                 LuCIDesktop._applyWallpaper({mode: m, url: u});
+                // Copy cache to confirmed desktop file so Refresh/F5 doesn't change it
+                if (m === 'bing' || m === 'picsum') {
+                    var cx = new XMLHttpRequest();
+                    cx.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
+                    cx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                    cx.send('mode=' + encodeURIComponent(m));
+                }
                 markClean();
             });
             p.querySelector('#ts-ok').addEventListener('click', function() {
@@ -613,6 +620,12 @@
                 console.log('[ok] --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                             ' select_mode=' + m + ' preview_url=' + u);
                 LuCIDesktop._applyWallpaper({mode: m, url: u});
+                if (m === 'bing' || m === 'picsum') {
+                    var cx2 = new XMLHttpRequest();
+                    cx2.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
+                    cx2.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                    cx2.send('mode=' + encodeURIComponent(m));
+                }
                 p.remove();
             });
             p.querySelector('#ts-reset').addEventListener('click', function() {
