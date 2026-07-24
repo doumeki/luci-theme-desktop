@@ -71,6 +71,17 @@ function action_save()
     luci.http.write('{"ok":true}')
 end
 
+-- Write timestamped line to UI log file (same file as frontend ui-logger.js)
+local function server_log(msg)
+    pcall(function()
+        local fp = io.open("/var/log/desktop-ui.log", "a")
+        if fp then
+            fp:write(os.date("%Y-%m-%d %H:%M:%S") .. " [server] " .. msg .. "\n")
+            fp:close()
+        end
+    end)
+end
+
 function action_random_wallpaper()
     local mode  = luci.http.formvalue("mode") or "builtin"
     local force = luci.http.formvalue("force") or ""
@@ -97,8 +108,7 @@ function action_random_wallpaper()
         -- Cache is fresh and not forced: return directly — NO download
         if st and age and age < CACHE_TTL and force ~= "1" then
             local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
-            log[#log + 1] = "action=use_cache"
-            log[#log + 1] = "url=" .. cache_url
+            server_log("random_wallpaper mode=" .. mode .. " action=cache_hit age=" .. age .. "s")
             luci.http.prepare_content("application/json")
             luci.http.write('{"url":"' .. cache_url .. '","debug":"' .. table.concat(log, " | ") .. '"}')
             return
@@ -135,6 +145,7 @@ function action_random_wallpaper()
             if ret == 0 then
                 os.execute("mv " .. tmp .. " " .. dst)
                 local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
+                server_log("random_wallpaper mode=" .. mode .. " action=download_ok url=" .. cache_url)
                 log[#log + 1] = "download=ok"
                 log[#log + 1] = "url=" .. cache_url
                 luci.http.prepare_content("application/json")
@@ -143,6 +154,7 @@ function action_random_wallpaper()
             else
                 os.execute("rm -f " .. tmp .. " 2>/dev/null")
                 log[#log + 1] = "download=fail"
+                server_log("random_wallpaper mode=" .. mode .. " action=download_fail")
             end
         end
 
@@ -341,6 +353,7 @@ function action_save_to_builtin()
     local f = io.open(cache_file, "r")
     if not f then
         msg = "No cached image for " .. mode
+        server_log("save_to_builtin mode=" .. mode .. " error=no_cache")
     else
         f:close()
         -- Dedup: compare file size first, then md5 only on size-matched files
@@ -363,6 +376,7 @@ function action_save_to_builtin()
         if existing_name then
             ok = true
             msg = existing_name .. " (already exists)"
+            server_log("save_to_builtin mode=" .. mode .. " action=dup name=" .. existing_name)
         else
             local ts = os.date("%Y%m%d_%H%M%S")
             local dst_name = mode .. "_" .. ts .. ".jpg"
@@ -371,8 +385,10 @@ function action_save_to_builtin()
             if ret == 0 then
                 ok = true
                 msg = dst_name
+                server_log("save_to_builtin mode=" .. mode .. " action=saved name=" .. dst_name)
             else
                 msg = "Copy failed"
+                server_log("save_to_builtin mode=" .. mode .. " action=copy_fail")
             end
         end
     end
