@@ -332,27 +332,27 @@
                     btn.textContent = '...';
                     btn.disabled = true;
                     btn.style.opacity = '0.5';
+                    // Loading overlay on preview
+                    var preview = document.getElementById('wp-preview-img');
+                    if (preview) { preview.style.filter = 'brightness(0.4)'; preview.style.transition = 'filter 0.3s'; }
                     var xhr = new XMLHttpRequest();
                     xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode) + '&force=1', true);
                     xhr.onload = function() {
                         btn.textContent = 'Refresh';
                         btn.disabled = false;
                         btn.style.opacity = '';
+                        if (preview) preview.style.filter = '';
                         try {
-                            if (xhr.status !== 200) { console.log('[refresh] XHR failed: ' + xhr.status); return; }
+                            if (xhr.status !== 200) {
+                                console.log('[refresh] XHR failed: ' + xhr.status);
+                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: 'Refresh failed (server error)', type: 'warn'});
+                                return;
+                            }
                             var r = JSON.parse(xhr.responseText);
                             console.log('[refresh] got url=' + (r.url || '').substring(0, 60) + ' debug=' + (r.debug || ''));
                             if (!r.url) return;
-                            // Update preview area only, not desktop
+                            // Update preview only — desktop-config untouched (Apply/OK handles it)
                             _previewWallpaper(mode, r.url);
-                            var cfg = document.getElementById('desktop-config');
-                            if (cfg) {
-                                try {
-                                    var c = JSON.parse(cfg.textContent);
-                                    if (c.wallpaper) c.wallpaper.url = r.url;
-                                    cfg.textContent = JSON.stringify(c);
-                                } catch(e) {}
-                            }
                             markDirty();
                         } catch(e) { console.log('[refresh] error:', e.message); }
                     };
@@ -360,6 +360,9 @@
                         btn.textContent = 'Refresh';
                         btn.disabled = false;
                         btn.style.opacity = '';
+                        if (preview) preview.style.filter = '';
+                        console.log('[refresh] network error');
+                        if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: 'Network error, check connection', type: 'error'});
                     };
                     xhr.send();
                 });
