@@ -319,10 +319,10 @@ window.LuCIDesktop = (function() {
                     if (xhr.status !== 200) { console.log('[wp:bg-refresh] XHR failed: ' + xhr.status); return; }
                     var r;
                     try { r = JSON.parse(xhr.responseText); } catch(e) { console.log('[wp:bg-refresh] JSON parse error'); return; }
-                    // Strip ?v= cache-bust param for comparison (same file = same image)
-                    var stripV = function(u) { return u ? u.replace(/\?v=\d+$/,'') : u; };
+                    // Normalize: strip ?v= and unify _preview/_desktop suffixes for comparison
+                    var norm = function(u) { return (u || '').replace(/\?v=\d+$/,'').replace(/(_preview|_desktop)(?=\.jpg)/,''); };
                     console.log('[wp:bg-refresh] got url=' + (r.url || '').substring(0, 60) + ' current=' + (c.wallpaper.url || '').substring(0, 60));
-                    if (!r.url || stripV(r.url) === stripV(c.wallpaper.url)) { console.log('[wp:bg-refresh] skip: same image'); return; }
+                    if (!r.url || norm(r.url) === norm(c.wallpaper.url)) { console.log('[wp:bg-refresh] skip: same image'); return; }
 
                     // Preload before applying — don't flash broken images
                     var img = new Image();
@@ -347,10 +347,14 @@ window.LuCIDesktop = (function() {
                         } else {
                             console.log('[wp:bg-refresh] panel open, skipped preview update');
                         }
-                        // Persist silently
+                        // Persist silently + confirm desktop file
                         if (c.theme) {
                             self.saveDesktopSection('settings', c.theme);
                         }
+                        var cx = new XMLHttpRequest();
+                        cx.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
+                        cx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                        cx.send('mode=' + encodeURIComponent(mode));
                     };
                     img.onerror = function() { console.log('[wp:bg-refresh] image preload failed, keeping current'); };
                     img.src = r.url;
