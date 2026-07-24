@@ -313,18 +313,6 @@
                             }
                         });
 
-                        // Delete
-                        card.querySelector('.wps-del').addEventListener('click', function(e) {
-                            e.stopPropagation();
-                            if (confirm('Delete ' + f.name + '?')) {
-                                var dx = new XMLHttpRequest();
-                                dx.open('POST', '/cgi-bin/luci/admin/desktop/delete_wallpaper', true);
-                                dx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-                                dx.onload = function() { self._loadFiles(); };
-                                dx.send('name=' + encodeURIComponent(f.name));
-                            }
-                        });
-
                         grid.appendChild(card);
                     });
                     updateCheckAll();
