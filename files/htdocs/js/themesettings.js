@@ -172,9 +172,17 @@
                         return;
                     }
                     // bing / picsum: use disk cache directly — NO download from preview
-                    // On panel open: show confirmed _desktop.jpg. After Refresh: show cache file.
-                    var name = directUrl ? ('wallpaper_' + mode) : ('wallpaper_' + mode + '_desktop');
-                    var cacheUrl = '/luci-static/desktop/cache/' + name + '.jpg?v=' + Date.now();
+                    // bing: use cache file directly (24h TTL, slow updates)
+                    // picsum: use _desktop on open, cache file after Refresh (separate preview)
+                    var fn;
+                    if (directUrl) {
+                        fn = 'wallpaper_' + mode;  // after Refresh
+                    } else if (mode === 'bing') {
+                        fn = 'wallpaper_' + mode;  // bing has no desktop separation
+                    } else {
+                        fn = 'wallpaper_' + mode + '_desktop';  // picsum opens with confirmed
+                    }
+                    var cacheUrl = '/luci-static/desktop/cache/' + fn + '.jpg?v=' + Date.now();
                     window.__wp_preview_url = cacheUrl;
                     preview.style.display = '';
                     preview.style.backgroundImage = 'url("' + cacheUrl + '")';
@@ -600,8 +608,8 @@
                             ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim() +
                             ' select_mode=' + m + ' preview_url=' + u);
                 LuCIDesktop._applyWallpaper({mode: m, url: u});
-                // Copy cache to confirmed desktop file so Refresh/F5 doesn't change it
-                if (m === 'bing' || m === 'picsum') {
+                // picsum only: copy cache to confirmed desktop file
+                if (m === 'picsum') {
                     var cx = new XMLHttpRequest();
                     cx.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
                     cx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -622,7 +630,7 @@
                 console.log('[ok] --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                             ' select_mode=' + m + ' preview_url=' + u);
                 LuCIDesktop._applyWallpaper({mode: m, url: u});
-                if (m === 'bing' || m === 'picsum') {
+                if (m === 'picsum') {
                     var cx2 = new XMLHttpRequest();
                     cx2.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
                     cx2.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
