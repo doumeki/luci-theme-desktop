@@ -172,16 +172,8 @@
                         return;
                     }
                     // bing / picsum: use disk cache directly — NO download from preview
-                    // bing: use cache file directly (24h TTL, slow updates)
-                    // picsum: use _desktop on open, cache file after Refresh (separate preview)
-                    var fn;
-                    if (directUrl) {
-                        fn = 'wallpaper_' + mode;  // after Refresh
-                    } else if (mode === 'bing') {
-                        fn = 'wallpaper_' + mode;  // bing has no desktop separation
-                    } else {
-                        fn = 'wallpaper_' + mode + '_desktop';  // picsum opens with confirmed
-                    }
+                    // On open: show confirmed _desktop.jpg. After Refresh: show downloaded cache file.
+                    var fn = directUrl ? ('wallpaper_' + mode) : ('wallpaper_' + mode + '_desktop');
                     var cacheUrl = '/luci-static/desktop/cache/' + fn + '.jpg';
                     window.__wp_preview_url = cacheUrl;
                     preview.style.display = '';
@@ -343,7 +335,7 @@
                         var btn = wrapper.querySelector('.ts-wp-manage');
                         if (btn) btn.style.display = (mode === 'builtin') ? '' : 'none';
                         var refreshBtn = wrapper.querySelector('.ts-wp-refresh');
-                        if (refreshBtn) refreshBtn.style.display = (mode === 'picsum') ? '' : 'none';
+                        if (refreshBtn) refreshBtn.style.display = (mode === 'picsum' || mode === 'bing') ? '' : 'none';
                     }
                     // Toggle preview Save button
                     var saveBtn = document.getElementById('wp-save-btn');
@@ -419,7 +411,7 @@
                 var wrapper2 = btn.parentNode;
                 if (wrapper2) {
                     var sel = wrapper2.querySelector('select');
-                    if (sel) btn.style.display = (sel.value === 'picsum') ? '' : 'none';
+                    if (sel) btn.style.display = (sel.value === 'picsum' || sel.value === 'bing') ? '' : 'none';
                 }
             });
 
@@ -616,12 +608,12 @@
                             ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim() +
                             ' select_mode=' + m + ' preview_url=' + u);
                 // picsum: confirm (cache→_desktop) first, then apply _desktop to desktop
-                if (m === 'picsum') {
+                if (m === 'bing' || m === 'picsum') {
                     var cx = new XMLHttpRequest();
                     cx.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
                     cx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
                     cx.onload = function() {
-                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_picsum_desktop.jpg?v=' + Date.now();
+                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_' + m + '_desktop.jpg?v=' + Date.now();
                         LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
                         markClean();
                     };
@@ -643,12 +635,12 @@
                 var r = document.documentElement.style;
                 console.log('[ok] --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                             ' select_mode=' + m + ' preview_url=' + u);
-                if (m === 'picsum') {
+                if (m === 'bing' || m === 'picsum') {
                     var cx2 = new XMLHttpRequest();
                     cx2.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
                     cx2.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
                     cx2.onload = function() {
-                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_picsum_desktop.jpg?v=' + Date.now();
+                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_' + m + '_desktop.jpg?v=' + Date.now();
                         LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
                         p.remove();
                     };

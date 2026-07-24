@@ -353,7 +353,7 @@ window.LuCIDesktop = (function() {
                         if (c.theme) {
                             self.saveDesktopSection('settings', c.theme);
                         }
-                        if (mode === 'picsum') {
+                        if (mode === 'bing' || mode === 'picsum') {
                             var cx = new XMLHttpRequest();
                             cx.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
                             cx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
