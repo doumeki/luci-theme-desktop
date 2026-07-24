@@ -100,8 +100,7 @@ function action_random_wallpaper()
 
     -- === bing / picsum: check disk cache first ===
     if mode == "bing" or mode == "picsum" then
-        -- Use _preview.jpg: Refresh downloads here, never touches desktop file
-        local dst = CACHE_DIR .. "wallpaper_" .. mode .. "_preview.jpg"
+        local dst = CACHE_DIR .. "wallpaper_" .. mode .. ".jpg"
         local st  = fs.stat(dst)
         local age = st and (os.time() - st.mtime) or nil
 
@@ -116,7 +115,7 @@ function action_random_wallpaper()
 
         -- Cache is fresh and not forced: return directly — NO download
         if st and age and age < CACHE_TTL and force ~= "1" then
-            local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. "_preview.jpg?v=" .. os.time()
+            local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
             server_log("random_wallpaper mode=" .. mode .. " action=cache_hit age=" .. age .. "s")
             log[#log + 1] = "action=cache_hit"
             log[#log + 1] = "url=" .. cache_url
@@ -151,11 +150,11 @@ function action_random_wallpaper()
         -- Download to cache
         if remote_url and remote_url ~= "" then
             os.execute("mkdir -p " .. CACHE_DIR .. " 2>/dev/null")
-            local tmp = CACHE_DIR .. "wallpaper_" .. mode .. "_preview.jpg.tmp"
+            local tmp = CACHE_DIR .. "wallpaper_" .. mode .. ".jpg.tmp"
             local ret = os.execute("curl -fksL --max-time 15 -o " .. tmp .. " " .. remote_url .. " 2>/dev/null")
             if ret == 0 then
                 os.execute("mv " .. tmp .. " " .. dst)
-                local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. "_preview.jpg?v=" .. os.time()
+                local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
                 server_log("random_wallpaper mode=" .. mode .. " action=download_ok url=" .. cache_url)
                 log[#log + 1] = "download=ok"
                 log[#log + 1] = "url=" .. cache_url
@@ -173,7 +172,7 @@ function action_random_wallpaper()
         local f = io.open(dst, "r")
         if f then
             f:close()
-            local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. "_preview.jpg"
+            local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
             log[#log + 1] = "fallback=existing_cache"
             log[#log + 1] = "url=" .. cache_url
             luci.http.prepare_content("application/json")
@@ -354,7 +353,7 @@ end
 
 function action_save_to_builtin()
     local mode = luci.http.formvalue("mode") or ""
-    local cache_file = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. "_preview.jpg"
+    local cache_file = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
     local bg_dir = "/www/luci-static/desktop/background/"
 
     os.execute("mkdir -p " .. bg_dir .. " 2>/dev/null")
@@ -421,7 +420,7 @@ end
 -- Lightweight check: is the current cache image already saved to builtin?
 function action_check_saved()
     local mode = luci.http.formvalue("mode") or ""
-    local cache_file = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. "_preview.jpg"
+    local cache_file = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
     local bg_dir = "/www/luci-static/desktop/background/"
     local saved = false
     local name = ""

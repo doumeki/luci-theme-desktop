@@ -321,8 +321,8 @@ window.LuCIDesktop = (function() {
                     try { r = JSON.parse(xhr.responseText); } catch(e) { console.log('[wp:bg-refresh] JSON parse error'); return; }
                     // Only apply if server actually downloaded a new image (not cached)
                     if (r.cached) { console.log('[wp:bg-refresh] skip: server cache hit, no new download'); return; }
-                    // Normalize: strip ?v= and unify _preview/_desktop suffixes for comparison
-                    var norm = function(u) { return (u || '').replace(/\?v=\d+$/,'').replace(/(_preview|_desktop)(?=\.jpg)/,''); };
+                    // Normalize: strip ?v= and unify _desktop suffix for comparison
+                    var norm = function(u) { return (u || '').replace(/\?v=\d+$/,'').replace(/_desktop(?=\.jpg)/,''); };
                     console.log('[wp:bg-refresh] got url=' + (r.url || '').substring(0, 60) + ' current=' + (c.wallpaper.url || '').substring(0, 60));
                     if (!r.url || norm(r.url) === norm(c.wallpaper.url)) { console.log('[wp:bg-refresh] skip: same image'); return; }
 
