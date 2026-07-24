@@ -317,13 +317,15 @@
         if wp_mode == "bing" or wp_mode == "picsum" then
             local desktop_img = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. "_desktop.jpg"
             local preview_img = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. "_preview.jpg"
+            -- If desktop doesn't exist yet, create baseline from preview
             local f = io.open(desktop_img, "r")
-            local img = desktop_img
-            if not f then f = io.open(preview_img, "r"); img = preview_img end
+            if not f then
+                os.execute("cp " .. preview_img .. " " .. desktop_img .. " 2>/dev/null")
+                f = io.open(desktop_img, "r")
+            end
             if f then
                 f:close()
-                local bn = require("nixio.fs").basename(img)
-                wp_local_url = media .. "/cache/" .. bn
+                wp_local_url = media .. "/cache/wallpaper_" .. wp_mode .. "_desktop.jpg"
                 wp_url = '"' .. wp_local_url .. '"'
             end
         end
