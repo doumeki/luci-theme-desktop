@@ -453,15 +453,14 @@
                                     LuCIDesktop.emit('toast', {msg: 'Saved: ' + r.name, type: 'info'});
                                 }
                             } else {
-                                wpSaveBtn.textContent = 'Save';
-                                wpSaveBtn.disabled = false;
-                                wpSaveBtn.style.background = 'rgba(45,206,137,0.85)';
-                                wpSaveBtn.style.color = '#fff';
-                                wpSaveBtn.style.border = 'none';
+                                // Server returned failure — keep disabled, let user retry via mode switch
+                                wpSaveBtn.textContent = 'Error';
+                                wpSaveBtn.style.background = 'rgba(200,40,40,0.3)';
+                                wpSaveBtn.style.color = '#e74c3c';
                             }
-                        } catch(e) { wpSaveBtn.textContent = 'Save'; wpSaveBtn.disabled = false; }
+                        } catch(e) { wpSaveBtn.textContent = 'Error'; wpSaveBtn.style.background = 'rgba(200,40,40,0.3)'; wpSaveBtn.style.color = '#e74c3c'; }
                     };
-                    xhr.onerror = function() { wpSaveBtn.textContent = 'Save'; wpSaveBtn.disabled = false; };
+                    xhr.onerror = function() { wpSaveBtn.textContent = 'Error'; wpSaveBtn.style.background = 'rgba(200,40,40,0.3)'; wpSaveBtn.style.color = '#e74c3c'; };
                     xhr.send('mode=' + encodeURIComponent(mode));
                 });
             }
