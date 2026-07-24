@@ -319,8 +319,10 @@ window.LuCIDesktop = (function() {
                     if (xhr.status !== 200) { console.log('[wp:bg-refresh] XHR failed: ' + xhr.status); return; }
                     var r;
                     try { r = JSON.parse(xhr.responseText); } catch(e) { console.log('[wp:bg-refresh] JSON parse error'); return; }
+                    // Strip ?v= cache-bust param for comparison (same file = same image)
+                    var stripV = function(u) { return u ? u.replace(/\?v=\d+$/,'') : u; };
                     console.log('[wp:bg-refresh] got url=' + (r.url || '').substring(0, 60) + ' current=' + (c.wallpaper.url || '').substring(0, 60));
-                    if (!r.url || r.url === c.wallpaper.url) { console.log('[wp:bg-refresh] skip: same URL'); return; }
+                    if (!r.url || stripV(r.url) === stripV(c.wallpaper.url)) { console.log('[wp:bg-refresh] skip: same image'); return; }
 
                     // Preload before applying — don't flash broken images
                     var img = new Image();
