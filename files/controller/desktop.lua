@@ -402,6 +402,7 @@ function action_save_to_builtin()
                 ok = true
                 msg = dst_name
                 server_log("save_to_builtin mode=" .. mode .. " action=saved name=" .. dst_name)
+            else
                 msg = "Copy failed"
                 server_log("save_to_builtin mode=" .. mode .. " action=copy_fail")
             end
