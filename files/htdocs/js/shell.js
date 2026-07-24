@@ -103,7 +103,7 @@ window.LuCIDesktop = (function() {
             var applyUrl = function(url) {
                 if (!url) return;
                 if (mode === 'bing' || mode === 'picsum') {
-                    url = url.replace(/wallpaper_(bing|picsum)\.jpg/, 'wallpaper_$1_desktop.jpg').replace(/\?v=\d+$/, '');
+                    url = url.replace(/wallpaper_(bing|picsum)(?:_preview)?\.jpg/, 'wallpaper_$1_desktop.jpg').replace(/\?v=\d+$/, '');
                 }
                 console.log('[wp:apply] desktop BEFORE:', wp.style.backgroundImage.substring(0, 80));
                 wp.style.backgroundImage = 'url("' + url + '")';
