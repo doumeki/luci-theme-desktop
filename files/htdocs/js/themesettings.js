@@ -394,6 +394,11 @@
                             var r = JSON.parse(xhr.responseText);
                             console.log('[refresh] got url=' + (r.url || '').substring(0, 60) + ' debug=' + (r.debug || ''));
                             if (!r.url) return;
+                            // Detect server-side download failure (network issue with picsum API)
+                            if (r.debug && r.debug.indexOf('download=fail') !== -1) {
+                                console.log('[refresh] server download failed, using cached image');
+                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: 'Picsum unreachable, showing cached image', type: 'warn'});
+                            }
                             // Update preview only — desktop-config untouched (Apply/OK handles it)
                             _previewWallpaper(mode, r.url);
                             markDirty();
