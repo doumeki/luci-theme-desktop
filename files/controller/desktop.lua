@@ -420,15 +420,22 @@ end
 -- Lightweight check: is the current cache image already saved to builtin?
 function action_check_saved()
     local mode = luci.http.formvalue("mode") or ""
-    local cache_file = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
+    local file = luci.http.formvalue("file") or ""
+    -- Use specified file if provided, otherwise fall back to cache file
+    local check_file
+    if file ~= "" then
+        check_file = "/www/luci-static/desktop/cache/" .. file
+    else
+        check_file = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
+    end
     local bg_dir = "/www/luci-static/desktop/background/"
     local saved = false
     local name = ""
 
-    local st = require("nixio.fs").stat(cache_file)
+    local st = require("nixio.fs").stat(check_file)
     if st and st.size > 0 then
         local pipe = io.popen(
-            "cache_md5=$(md5sum " .. cache_file .. " | cut -d' ' -f1); " ..
+            "cache_md5=$(md5sum " .. check_file .. " | cut -d' ' -f1); " ..
             "for f in $(find " .. bg_dir .. " -maxdepth 1 -name '*.jpg' -size " .. st.size .. "c 2>/dev/null); do " ..
             "  if [ \"$(md5sum \"$f\" | cut -d' ' -f1)\" = \"$cache_md5\" ]; then basename \"$f\"; break; fi; " ..
             "done 2>/dev/null")

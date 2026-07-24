@@ -286,14 +286,18 @@
             var initialMode = cfg.desktop_wallpaper || 'gradient';
             _previewWallpaper(initialMode);
 
-            // Check if current cache image is already saved to builtin
+            // Check if current PREVIEW image is already saved to builtin
             function checkSavedState() {
                 var saveBtn = document.getElementById('wp-save-btn');
                 if (!saveBtn) return;
                 var mode = (document.getElementById('ts-desktop_wallpaper') || {}).value || '';
                 if (mode !== 'bing' && mode !== 'picsum') return;
+                // Check the actual preview image (not cache file behind the scenes)
+                var previewFile = (window.__wp_preview_url || '').split('/').pop();
+                if (!previewFile) return;
                 var xhr = new XMLHttpRequest();
-                xhr.open('GET', '/cgi-bin/luci/admin/desktop/check_saved?mode=' + encodeURIComponent(mode), true);
+                xhr.open('GET', '/cgi-bin/luci/admin/desktop/check_saved?mode=' + encodeURIComponent(mode) +
+                         '&file=' + encodeURIComponent(previewFile), true);
                 xhr.onload = function() {
                     try {
                         var r = JSON.parse(xhr.responseText);
