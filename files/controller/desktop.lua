@@ -76,7 +76,7 @@ function action_random_wallpaper()
     local force = luci.http.formvalue("force") or ""
     local fs    = require "nixio.fs"
     local CACHE_DIR  = "/www/luci-static/desktop/cache/"
-    local CACHE_TTL  = 300  -- 5 min: background refresh gets fresh image fairly often
+    local CACHE_TTL  = 86400  -- 24 hours: bing/picsum only download once per day
     local log = {}
 
     -- === bing / picsum: check disk cache first ===
