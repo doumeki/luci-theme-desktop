@@ -378,13 +378,15 @@ function action_save_to_builtin()
 
     local ok = false
     local msg = ""
+    local existing_name = nil
+    local dst_name = nil
     local f = io.open(cache_file, "r")
     if not f then
         msg = "No cached image for " .. mode
         server_log("save_to_builtin mode=" .. mode .. " error=no_cache")
     else
         f:close()
-        local existing_name = findmd5(cache_file, bg_dir)
+        existing_name = findmd5(cache_file, bg_dir)
 
         if existing_name then
             ok = true
@@ -392,10 +394,7 @@ function action_save_to_builtin()
             server_log("save_to_builtin mode=" .. mode .. " action=dup name=" .. existing_name)
         else
             local ts = os.date("%Y%m%d_%H%M%S") .. "_" .. math.random(1000,9999)
-            local dst_name = mode .. "_" .. ts .. ".jpg"
-            local dst_file = bg_dir .. dst_name
-            local ret = os.execute("cp " .. cache_file .. " " .. dst_file .. " 2>/dev/null")
-            local dst_name = mode .. "_" .. ts .. ".jpg"
+            dst_name = mode .. "_" .. ts .. ".jpg"
             local dst_file = bg_dir .. dst_name
             local ret = os.execute("cp " .. cache_file .. " " .. dst_file .. " 2>/dev/null")
             if ret == 0 then
