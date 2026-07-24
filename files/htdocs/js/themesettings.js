@@ -182,7 +182,7 @@
                     } else {
                         fn = 'wallpaper_' + mode + '_desktop';  // picsum opens with confirmed
                     }
-                    var cacheUrl = '/luci-static/desktop/cache/' + fn + '.jpg?v=' + Date.now();
+                    var cacheUrl = '/luci-static/desktop/cache/' + fn + '.jpg';
                     window.__wp_preview_url = cacheUrl;
                     preview.style.display = '';
                     preview.style.backgroundImage = 'url("' + cacheUrl + '")';
@@ -607,15 +607,21 @@
                 console.log('[apply] AFTER: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                             ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim() +
                             ' select_mode=' + m + ' preview_url=' + u);
-                LuCIDesktop._applyWallpaper({mode: m, url: u});
-                // picsum only: copy cache to confirmed desktop file
+                // picsum: confirm (cache→_desktop) first, then apply _desktop to desktop
                 if (m === 'picsum') {
                     var cx = new XMLHttpRequest();
                     cx.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
                     cx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-                    cx.send('mode=' + encodeURIComponent(m));
+                    cx.onload = function() {
+                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_picsum_desktop.jpg';
+                        LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
+                        markClean();
+                    };
+                    cx.send('mode=' + m);
+                } else {
+                    LuCIDesktop._applyWallpaper({mode: m, url: u});
+                    markClean();
                 }
-                markClean();
             });
             p.querySelector('#ts-ok').addEventListener('click', function() {
                 if (dirty) {
@@ -629,14 +635,20 @@
                 var r = document.documentElement.style;
                 console.log('[ok] --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                             ' select_mode=' + m + ' preview_url=' + u);
-                LuCIDesktop._applyWallpaper({mode: m, url: u});
                 if (m === 'picsum') {
                     var cx2 = new XMLHttpRequest();
                     cx2.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
                     cx2.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-                    cx2.send('mode=' + encodeURIComponent(m));
+                    cx2.onload = function() {
+                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_picsum_desktop.jpg';
+                        LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
+                        p.remove();
+                    };
+                    cx2.send('mode=' + m);
+                } else {
+                    LuCIDesktop._applyWallpaper({mode: m, url: u});
+                    p.remove();
                 }
-                p.remove();
             });
             p.querySelector('#ts-reset').addEventListener('click', function() {
                 var d = C.getDefaults();
