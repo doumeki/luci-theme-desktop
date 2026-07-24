@@ -234,7 +234,7 @@ describe('ThemeConfig field definition completeness', function() {
             '--accent-color', '--taskbar-bg', '--accent-btn', '--startmenu-bg',
             '--startmenu-sel', '--primary', '--icon-font-size', '--icon-font-color',
             '--menu-font-size', '--icon-font-shadow', '--startmenu-fg',
-            '--content-zoom', '--desktop-wallpaper', '--icon-opacity', '--icon-bg'
+            '--content-zoom', '--desktop-wallpaper', '--icon-opacity', '--icon-bg', '--icon-font-weight'
         ];
         C.fields.forEach(function(f) {
             if (!f.css) return;
@@ -253,17 +253,19 @@ describe('ThemeConfig field definition completeness', function() {
 });
 
 describe('New fields: icon_font_shadow', function() {
-    it('should exist with default true', function() {
+    it('should exist with default 0.7', function() {
         var f = C.byId['icon_font_shadow'];
         assert.ok(f, 'field exists');
-        assert.equal(f.type, 'checkbox', 'is checkbox');
-        assert.equal(f.def, true, 'default true');
+        assert.equal(f.type, 'range', 'is range slider');
+        assert.equal(f.def, '0.7', 'default 0.7');
     });
 
-    it('transform: "1" or true → shadow string', function() {
+    it('transform: 0 → none, 1 → glow string', function() {
         var f = C.byId['icon_font_shadow'];
-        assert.equal(f.transform('1'), '0 1px 3px rgba(0,0,0,0.6)', 'on → shadow');
-        assert.equal(f.transform(true), '0 1px 3px rgba(0,0,0,0.6)', 'true → shadow');
+        assert.equal(f.transform('0'), 'none', '0 → none');
+        var g = f.transform('1');
+        assert.ok(g.indexOf('0 0') !== -1, 'glow contains tight shadow');
+        assert.ok(g.indexOf('rgba') !== -1, 'glow contains rgba');
     });
 
     it('transform: "0" or false → none', function() {

@@ -340,14 +340,14 @@ describe('ThemeConfig.applyCss gradient', function() {
         assert.equal(getCSSVar('--icon-font-size'), '18px');
     });
 
-    it('should handle checkbox transform (font shadow)', function() {
+    it('should handle range transform (label glow)', function() {
         ThemeConfig.applyCss(ThemeConfig.mergeDefaults({icon_font_shadow: '1'}));
         var v = getCSSVar('--icon-font-shadow');
-        assert.ok(v.indexOf('rgba') !== -1 || v.indexOf('0 1px') !== -1, 'shadow applied');
+        assert.ok(v.indexOf('rgba') !== -1, 'glow applied at 1');
 
         ThemeConfig.applyCss(ThemeConfig.mergeDefaults({icon_font_shadow: '0'}));
         var v2 = getCSSVar('--icon-font-shadow');
-        assert.equal(v2, 'none', 'shadow removed when unchecked');
+        assert.equal(v2, 'none', 'no glow at 0');
     });
 });
 
