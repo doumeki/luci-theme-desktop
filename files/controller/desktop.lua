@@ -433,8 +433,6 @@ function action_check_saved()
     end
     local bg_dir = "/www/luci-static/desktop/background/"
     local saved = false
-    local name = ""
-
     local name = findmd5(check_file, bg_dir) or ""
     if name ~= "" then saved = true end
 

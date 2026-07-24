@@ -172,9 +172,7 @@
                         return;
                     }
                     // bing / picsum: _desktop.jpg on open (guaranteed by header.htm), cache after Refresh
-                    var url = directUrl
-                        ? '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg'
-                        : '/luci-static/desktop/cache/wallpaper_' + mode + '_desktop.jpg';
+                    var url = '/luci-static/desktop/cache/wallpaper_' + mode + '_desktop.jpg';
                     window.__wp_preview_url = url;
                     preview.style.display = '';
                     preview.style.backgroundImage = 'url("' + url + '")';
@@ -581,12 +579,10 @@
                 var oldWp = wpEl ? wpEl.style.backgroundImage : '';
                 console.log('[close] AFTER revert: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                             ' wp_bg=' + oldWp.substring(0, 60));
-                delete window.__desktop_wp_preview;
                 p.remove();
             });
             // Helper: current wallpaper mode from select + preview URL
             function _getPreviewUrl() {
-                var preview = document.getElementById('wp-preview-img');
                 return window.__wp_preview_url || '';
             }
             function _getWallpaperMode() {
