@@ -172,7 +172,7 @@
                         return;
                     }
                     // bing / picsum: use disk cache directly — NO download from preview
-                    var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg?v=' + Date.now();
+                    var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '_preview.jpg?v=' + Date.now();
                     window.__wp_preview_url = cacheUrl;
                     preview.style.display = '';
                     preview.style.backgroundImage = 'url("' + cacheUrl + '")';
