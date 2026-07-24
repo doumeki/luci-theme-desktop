@@ -171,27 +171,16 @@
                         window.__wp_preview_url = '';
                         return;
                     }
-                    // bing / picsum: show confirmed _desktop.jpg on open, cache file after Refresh.
-                    // If _desktop.jpg doesn't exist yet (never applied for this mode), fall back to cache.
-                    var desktopUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '_desktop.jpg';
-                    var cacheUrl   = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg';
-                    var url = directUrl ? cacheUrl : desktopUrl;
+                    // bing / picsum: _desktop.jpg on open (guaranteed by header.htm), cache after Refresh
+                    var url = directUrl
+                        ? '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg'
+                        : '/luci-static/desktop/cache/wallpaper_' + mode + '_desktop.jpg';
                     window.__wp_preview_url = url;
                     preview.style.display = '';
                     preview.style.backgroundImage = 'url("' + url + '")';
                     preview.style.backgroundSize = 'cover';
                     preview.style.backgroundPosition = 'center';
                     console.log('[preview] mode=' + mode + ' url=' + url);
-                    // Fallback: if _desktop.jpg doesn't exist, retry with cache file
-                    if (!directUrl) {
-                        var testImg = new Image();
-                        testImg.onerror = function() {
-                            window.__wp_preview_url = cacheUrl;
-                            preview.style.backgroundImage = 'url("' + cacheUrl + '")';
-                            console.log('[preview] fallback to cache: ' + cacheUrl);
-                        };
-                        testImg.src = desktopUrl;
-                    }
                 }
             }
 

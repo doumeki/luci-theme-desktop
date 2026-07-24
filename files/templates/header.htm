@@ -314,18 +314,21 @@
         -- For bing/picsum: use confirmed desktop file if available (set by Apply/OK),
         -- otherwise fall back to cache file. This way Refresh/F5 won't change the desktop.
         local wp_local_url = ""
-        if wp_mode == "bing" or wp_mode == "picsum" then
-            local desktop_img = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. "_desktop.jpg"
-            local cache_img  = "/www/luci-static/desktop/cache/wallpaper_" .. wp_mode .. ".jpg"
+        -- Ensure both bing and picsum have _desktop baselines (not just active mode)
+        for _, m in ipairs({"bing", "picsum"}) do
+            local desktop_img = "/www/luci-static/desktop/cache/wallpaper_" .. m .. "_desktop.jpg"
+            local cache_img  = "/www/luci-static/desktop/cache/wallpaper_" .. m .. ".jpg"
             local f = io.open(desktop_img, "r")
             if not f then
                 os.execute("cp " .. cache_img .. " " .. desktop_img .. " 2>/dev/null")
-                f = io.open(desktop_img, "r")
             end
-            if f then
-                f:close()
-                wp_local_url = media .. "/cache/wallpaper_" .. wp_mode .. "_desktop.jpg"
-                wp_url = '"' .. wp_local_url .. '"'
+            if m == wp_mode then
+                f = io.open(desktop_img, "r")
+                if f then
+                    f:close()
+                    wp_local_url = media .. "/cache/wallpaper_" .. wp_mode .. "_desktop.jpg"
+                    wp_url = '"' .. wp_local_url .. '"'
+                end
             end
         end
 
