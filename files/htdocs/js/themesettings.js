@@ -423,9 +423,11 @@
                             var r = JSON.parse(xhr.responseText);
                             console.log('[save-to-builtin] ok=' + r.ok + ' name=' + (r.name || r.msg || ''));
                             if (r.ok) {
-                                wpSaveBtn.textContent = r.dup ? 'Saved' : 'Saved';
-                                wpSaveBtn.style.background = 'rgba(255,255,255,0.08)';
-                                wpSaveBtn.style.color = '#888';
+                                wpSaveBtn.textContent = '✓ Saved';
+                                wpSaveBtn.style.background = 'rgba(45,206,137,0.2)';
+                                wpSaveBtn.style.color = '#2dce89';
+                                wpSaveBtn.style.border = '1px solid rgba(45,206,137,0.4)';
+                                wpSaveBtn.disabled = true;
                                 // Add to desktop-config builtin list (only if not duplicate)
                                 if (!r.dup) {
                                     var cfgEl = document.getElementById('desktop-config');
@@ -443,6 +445,9 @@
                             } else {
                                 wpSaveBtn.textContent = 'Save';
                                 wpSaveBtn.disabled = false;
+                                wpSaveBtn.style.background = 'rgba(45,206,137,0.85)';
+                                wpSaveBtn.style.color = '#fff';
+                                wpSaveBtn.style.border = 'none';
                             }
                         } catch(e) { wpSaveBtn.textContent = 'Save'; wpSaveBtn.disabled = false; }
                     };

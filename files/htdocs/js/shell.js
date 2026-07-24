@@ -97,14 +97,9 @@ window.LuCIDesktop = (function() {
                 return Math.floor(Math.random() * max);
             };
 
-            // Helper: apply wallpaper URL with cache-bust to prevent stale browser cache
+            // Helper: apply wallpaper URL. Browser cache serves it instantly on revisit.
             var applyUrl = function(url) {
                 if (!url) return;
-                // Add ?v= timestamp if not already present (prevents browser from showing
-                // overwritten cache file when server downloads new image from bing/picsum)
-                if (url.indexOf('?v=') === -1 && url.indexOf('/cache/') !== -1) {
-                    url = url + '?v=' + Date.now();
-                }
                 console.log('[wp:apply] desktop BEFORE:', wp.style.backgroundImage.substring(0, 80));
                 wp.style.backgroundImage = 'url("' + url + '")';
                 wp.style.backgroundSize = 'cover';
