@@ -415,14 +415,16 @@
             });
 
             // Save to builtin button (preview box top-right): copies cache image to background dir
+            var _saving = false;
             var wpSaveBtn = document.getElementById('wp-save-btn');
             if (wpSaveBtn) {
                 wpSaveBtn.addEventListener('click', function(e) {
                     e.stopPropagation();
-                    if (wpSaveBtn.disabled) return;
+                    if (_saving || wpSaveBtn.disabled) return;
                     var mode = (document.getElementById('ts-desktop_wallpaper') || {}).value || '';
                     if (mode !== 'bing' && mode !== 'picsum') return;
                     console.log('[save-to-builtin] mode=' + mode);
+                    _saving = true;
                     wpSaveBtn.textContent = '...';
                     wpSaveBtn.disabled = true;
                     var xhr = new XMLHttpRequest();

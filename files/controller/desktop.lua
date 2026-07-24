@@ -388,7 +388,7 @@ function action_save_to_builtin()
             msg = existing_name .. " (already exists)"
             server_log("save_to_builtin mode=" .. mode .. " action=dup name=" .. existing_name)
         else
-            local ts = os.date("%Y%m%d_%H%M%S")
+            local ts = os.date("%Y%m%d_%H%M%S") .. "_" .. math.random(1000,9999)
             local dst_name = mode .. "_" .. ts .. ".jpg"
             local dst_file = bg_dir .. dst_name
             local ret = os.execute("cp " .. cache_file .. " " .. dst_file .. " 2>/dev/null")
