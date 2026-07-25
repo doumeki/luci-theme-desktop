@@ -365,7 +365,6 @@
             regIds.forEach(function(typeId) {
                 var def = self.registry[typeId];
                 var activeIds = self._instancesOf(typeId);
-                // Collect preserved configs for this type
                 var preservedIds = [];
                 for (var pid in self._preservedConfigs) {
                     if (self._preservedConfigs.hasOwnProperty(pid) && self._preservedConfigs[pid].typeId === typeId) {
@@ -373,33 +372,66 @@
                     }
                 }
 
-                // Type header with Add button (multi-instance only)
-                var total = activeIds.length + preservedIds.length;
-                var max = def.maxInstances || 3;
-                var canAdd = def.multi && total < max;
-                html += '<div class="widget-type-group" style="margin-bottom:8px;">' +
-                    '<div style="font-size:13px;font-weight:600;color:var(--theme-panel-fg);padding:4px 0;">' +
-                    def.name +
-                    (def.multi ? ' <span style="font-size:10px;color:var(--theme-panel-muted);">' + total + '/' + max + '</span>' : '') +
-                    (def.multi ? ' <button class="wps-add-instance" data-type="' + typeId +
-                     '" style="font-size:10px;padding:1px 8px;background:' + (canAdd ? 'var(--accent-color,#4a90d9)' : '#555') + ';' +
-                     'color:#fff;border:none;border-radius:3px;cursor:' + (canAdd ? 'pointer' : 'not-allowed') + ';"' +
-                     (canAdd ? '' : ' disabled') + '>+ Add</button>' : '') +
-                    '</div>';
+                if (def.multi) {
+                    // === Multi-instance layout ===
+                    var total = activeIds.length + preservedIds.length;
+                    var max = def.maxInstances || 3;
+                    var canAdd = total < max;
+                    html += '<div class="widget-type-group" style="margin-bottom:8px;">' +
+                        '<div style="font-size:13px;font-weight:600;color:var(--theme-panel-fg);padding:4px 0;">' +
+                        def.name +
+                        ' <span style="font-size:10px;color:var(--theme-panel-muted);">' + total + '/' + max + '</span>' +
+                        ' <button class="wps-add-instance" data-type="' + typeId +
+                        '" style="font-size:10px;padding:1px 8px;background:' + (canAdd ? 'var(--accent-color,#4a90d9)' : '#555') + ';' +
+                        'color:#fff;border:none;border-radius:3px;cursor:' + (canAdd ? 'pointer' : 'not-allowed') + ';"' +
+                        (canAdd ? '' : ' disabled') + '>+ Add</button>' +
+                        '</div>';
+                    activeIds.forEach(function(iid) {
+                        html += self._buildInstanceRow(typeId, iid, self.instances[iid], true);
+                    });
+                    preservedIds.forEach(function(pid) {
+                        html += self._buildInstanceRow(typeId, pid, self._preservedConfigs[pid], false);
+                    });
+                    html += '</div>';
+                } else {
+                    // === Single-instance layout (no ×, no instance row) ===
+                    var iid = activeIds[0];
+                    var inst = iid ? self.instances[iid] : null;
+                    var hasPreserved = preservedIds.length > 0;
+                    var enabled = !!inst;
+                    var opacity = inst ? inst.opacity : def.defaults.opacity;
+                    var ct = inst ? inst.clickThrough : def.defaults.clickThrough;
 
-                // Active instances
-                activeIds.forEach(function(iid) {
-                    var inst = self.instances[iid];
-                    html += self._buildInstanceRow(typeId, iid, inst, true);
-                });
+                    html += '<div class="widget-settings-item" data-widget-id="' + typeId +
+                        '" data-instance="' + (iid || '') + '" data-type="' + typeId + '">' +
+                        '<label class="widget-toggle">' +
+                        '<input type="checkbox" class="widget-enable-cb"' + (enabled ? ' checked' : '') + '>' +
+                        '<span>' + def.name + '</span></label>';
 
-                // Preserved (inactive) instances
-                preservedIds.forEach(function(pid) {
-                    var cfg = self._preservedConfigs[pid];
-                    html += self._buildInstanceRow(typeId, pid, cfg, false);
-                });
+                    if (enabled) {
+                        html += '<div class="widget-controls">' +
+                            '<label>Opacity <input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" value="' + opacity + '"></label>' +
+                            '<label><input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '> Click-through</label>';
+                        if (def.modes) {
+                            html += '<label>Mode <select class="widget-mode">';
+                            Object.keys(def.modes).forEach(function(m) {
+                                html += '<option value="' + m + '"' + (m === inst.data.mode ? ' selected' : '') + '>' + def.modes[m] + '</option>';
+                            });
+                            html += '</select></label>';
+                        }
+                        html += '</div>';
+                    }
 
-                html += '</div>';
+                    // Clear data if preserved
+                    if (hasPreserved) {
+                        html += '<div style="margin-top:4px;margin-left:26px;">' +
+                            '<button class="wps-clear-data" data-instance="' + preservedIds[0] +
+                            '" style="font-size:10px;padding:2px 8px;background:#e74c3c;color:#fff;' +
+                            'border:none;border-radius:3px;cursor:pointer;">Clear data</button></div>';
+                    }
+
+                    html += '</div>';
+                }
             });
 
             html += '</div>';
@@ -458,16 +490,17 @@
             var self = this;
             panel.querySelector('.btn-close-settings').addEventListener('click', function() { self.closeSettings(); });
 
-            // Enable/disable toggle (per instance)
+            // Enable/disable toggle (per instance or single-instance)
             panel.querySelectorAll('.widget-enable-cb').forEach(function(cb) {
                 cb.addEventListener('change', function() {
-                    var row = cb.closest('.widget-instance-row');
+                    var row = cb.closest('.widget-instance-row') || cb.closest('.widget-settings-item');
                     var iid = row.getAttribute('data-instance');
                     var typeId = row.getAttribute('data-type');
                     if (cb.checked) {
-                        self.enable(typeId, {id: iid});
+                        if (iid) { self.enable(typeId, {id: iid}); }
+                        else { self.enable(typeId); }
                     } else {
-                        self.disable(iid);
+                        if (iid) { self.disable(iid); }
                     }
                     self.closeSettings();
                     self.openSettings();
@@ -514,16 +547,27 @@
             // Opacity slider
             panel.querySelectorAll('.widget-opacity').forEach(function(slider) {
                 slider.addEventListener('input', function() {
-                    var iid = slider.closest('.widget-instance-row').getAttribute('data-instance');
-                    self.setOpacity(iid, parseFloat(slider.value));
+                    var row = slider.closest('.widget-instance-row') || slider.closest('.widget-settings-item');
+                    var iid = row.getAttribute('data-instance');
+                    if (iid) self.setOpacity(iid, parseFloat(slider.value));
                 });
             });
 
             // Mode selector
             panel.querySelectorAll('.widget-mode').forEach(function(sel) {
                 sel.addEventListener('change', function() {
-                    var iid = sel.closest('.widget-instance-row').getAttribute('data-instance');
-                    self.setMode(iid, sel.value);
+                    var row = sel.closest('.widget-instance-row') || sel.closest('.widget-settings-item');
+                    var iid = row.getAttribute('data-instance');
+                    if (iid) self.setMode(iid, sel.value);
+                });
+            });
+
+            // Click-through toggle
+            panel.querySelectorAll('.widget-ct').forEach(function(cb) {
+                cb.addEventListener('change', function() {
+                    var row = cb.closest('.widget-instance-row') || cb.closest('.widget-settings-item');
+                    var iid = row.getAttribute('data-instance');
+                    if (iid) self.setClickThrough(iid, cb.checked);
                 });
             });
 
