@@ -454,36 +454,37 @@
             var scale = active ? (obj.scale || 1.0) : (obj.scale || 1.0);
 
             var html = '<div class="widget-instance-row" data-instance="' + instanceId +
-                '" data-type="' + typeId + '" style="display:flex;align-items:center;gap:4px;' +
-                'padding:6px 8px;margin:2px 0;border-radius:6px;' +
+                '" data-type="' + typeId + '" style="margin:2px 0;border-radius:6px;' +
                 'background:' + (active ? 'rgba(74,144,217,0.08)' : 'rgba(255,255,255,0.02)') + ';">' +
-
+                // Row 1: checkbox + label + close
+                '<div style="display:flex;align-items:center;gap:4px;padding:6px 8px 2px;">' +
                 '<input type="checkbox" class="widget-enable-cb"' + (active ? ' checked' : '') +
                 ' style="flex-shrink:0;margin:0;">' +
-
                 '<span style="flex:1;font-size:12px;color:var(--theme-panel-fg);' + (active ? '' : 'opacity:0.5;') + '">' +
                 label + '</span>';
 
             if (active) {
-                // Scale slider
-                html += '<input type="range" class="widget-scale" min="0.5" max="2" step="0.1" ' +
-                    'value="' + scale + '" style="width:50px;" title="Size">';
-                // Opacity slider
-                html += '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" ' +
-                    'value="' + opacity + '" style="width:50px;" title="Opacity">';
-                // Click-through
-                html += '<label title="Click-through" style="font-size:10px;display:flex;align-items:center;gap:1px;' +
-                    'color:var(--theme-panel-muted);white-space:nowrap;">' +
-                    '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '> C</label>';
-
                 html += '<button class="wps-close-instance" data-instance="' + instanceId +
                     '" title="Close" style="background:none;border:none;font-size:14px;' +
                     'cursor:pointer;opacity:0.4;line-height:1;padding:0 2px;color:var(--theme-panel-fg);">&times;</button>';
             } else {
-                html += '<span style="font-size:10px;color:var(--theme-panel-muted);">(closed)</span>' +
-                    '<button class="wps-clear-data" data-instance="' + instanceId +
+                html += '<button class="wps-clear-data" data-instance="' + instanceId +
                     '" title="Permanently delete all content in this note" style="font-size:10px;padding:1px 6px;' +
                     'background:#e74c3c;color:#fff;border:none;border-radius:3px;cursor:pointer;">Clear</button>';
+            }
+
+            html += '</div>';
+
+            // Row 2: controls (only when active)
+            if (active) {
+                html += '<div style="display:flex;align-items:center;gap:6px;padding:2px 8px 6px 24px;font-size:10px;">' +
+                    '<span style="color:var(--theme-panel-muted);white-space:nowrap;">Opacity</span>' +
+                    '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" ' +
+                    'value="' + opacity + '" style="width:50px;">' +
+                    '<label style="display:flex;align-items:center;gap:3px;color:var(--theme-panel-muted);' +
+                    'cursor:pointer;white-space:nowrap;margin-left:4px;">' +
+                    '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>Click-through</label>' +
+                    '</div>';
             }
 
             html += '</div>';
@@ -495,12 +496,11 @@
             if (instanceId.indexOf(typeId + '-') === 0) num = instanceId.substring(typeId.length + 1);
             var label = this.registry[typeId].name + ' ' + num;
             return '<div class="widget-instance-row" data-instance="' + instanceId +
-                '" data-type="' + typeId + '" style="display:flex;align-items:center;gap:4px;' +
-                'padding:6px 8px;margin:2px 0;border-radius:6px;' +
-                'background:rgba(255,255,255,0.02);">' +
+                '" data-type="' + typeId + '" style="margin:2px 0;border-radius:6px;' +
+                'background:rgba(255,255,255,0.02);padding:6px 8px;' +
+                'display:flex;align-items:center;gap:4px;">' +
                 '<input type="checkbox" class="widget-enable-cb" style="flex-shrink:0;margin:0;">' +
                 '<span style="flex:1;font-size:12px;color:var(--theme-panel-muted);">' + label + '</span>' +
-                '<span style="font-size:10px;color:var(--theme-panel-muted);">(empty)</span>' +
                 '</div>';
         },
 
