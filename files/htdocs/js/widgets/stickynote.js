@@ -2,6 +2,7 @@
  *
  * Draggable note with editable text and color picker.
  * Text content persisted to UCI via WidgetManager config.
+ * Saves on input, blur, and periodic 3s interval.
  */
 (function() {
     'use strict';
@@ -17,7 +18,9 @@
             opacity: 0.88,
             clickThrough: false,
             scale: 1.0,
-            updateInterval: 0,  // no periodic update
+            updateInterval: 3000  // periodic save
+        },
+        data: {
             noteText: '',
             noteColor: '#f9e74a'
         },
@@ -46,15 +49,20 @@
                 escapeHTML(data.noteText) +
                 '</div>';
 
-            // Auto-save text on blur (user clicks away)
             var body = el.querySelector('.sticky-body');
             if (body) {
-                body.addEventListener('blur', function() {
+                // Save on every keystroke (input event fires on any content change)
+                body.addEventListener('input', function() {
                     data.noteText = body.textContent || '';
-                    console.log('[sticky-note] text saved: ' + data.noteText.length + ' chars');
                     WidgetManager.saveConfig();
                 });
-                // Focus handling: enable pointer events while editing
+                // Save on blur (user clicks away)
+                body.addEventListener('blur', function() {
+                    data.noteText = body.textContent || '';
+                    console.log('[sticky-note] blur save: ' + data.noteText.length + ' chars');
+                    WidgetManager.saveConfig();
+                });
+                // Focus: ensure pointer events for editing
                 body.addEventListener('focus', function() {
                     el.style.pointerEvents = 'auto';
                 });
@@ -81,18 +89,33 @@
                     e.stopPropagation();
                     data.noteColor = sel.value;
                     el.style.background = data.noteColor;
-                    console.log('[sticky-note] color changed: ' + data.noteColor);
+                    console.log('[sticky-note] color: ' + data.noteColor);
                     WidgetManager.saveConfig();
                 });
-                // Prevent drag from starting on color picker click
                 sel.addEventListener('mousedown', function(e) { e.stopPropagation(); });
             }
 
             console.log('[sticky-note] rendered: text=' + data.noteText.length + ' chars color=' + data.noteColor);
         },
-        update: null,  // no periodic update needed
+        // Periodic save as safety net (every 3s, only if content changed)
+        update: function(el, data) {
+            var body = el.querySelector('.sticky-body');
+            if (!body) return;
+            var current = body.textContent || '';
+            if (current !== data.noteText) {
+                data.noteText = current;
+                console.log('[sticky-note] periodic save: ' + current.length + ' chars');
+                WidgetManager.saveConfig();
+            }
+        },
         destroy: function(el, data) {
-            console.log('[sticky-note] destroyed');
+            // Final save before destroy
+            var body = el.querySelector('.sticky-body');
+            if (body) {
+                data.noteText = body.textContent || '';
+                WidgetManager.saveConfig();
+            }
+            console.log('[sticky-note] destroyed (final save: ' + (data.noteText || '').length + ' chars)');
         }
     });
 

@@ -260,13 +260,15 @@ describe('Feature: Sticky Note widget', function() {
     it('should have correct defaults', function() {
         var def = WidgetManager.registry['sticky-note'];
         assert.equal(def.defaults.clickThrough, false, 'clickThrough false (editable)');
-        assert.equal(def.defaults.noteText, '', 'empty default text');
-        assert.equal(def.defaults.noteColor, '#f9e74a', 'default yellow');
+        assert.equal(def.defaults.updateInterval, 3000, '3s periodic save interval');
+        assert.equal(def.data.noteText, '', 'empty default text in data');
+        assert.equal(def.data.noteColor, '#f9e74a', 'default yellow in data');
     });
 
-    it('should have null update (no periodic timer)', function() {
+    it('should have update for periodic save', function() {
         var def = WidgetManager.registry['sticky-note'];
-        assert.isNull(def.update, 'update is null');
+        assert.ok(def.update, 'update exists');
+        assert.equal(typeof def.update, 'function', 'update is function');
     });
 
     it('should enable and render without error', function() {
@@ -292,9 +294,9 @@ describe('Feature: Sticky Note widget', function() {
         assert.equal(body.getAttribute('contenteditable'), 'true', 'is contenteditable');
     });
 
-    it('should not have update timer', function() {
+    it('should have periodic update timer', function() {
         var inst = WidgetManager.instances['sticky-note'];
-        assert.ok(!inst._timer || inst._timer === null, 'no update timer active');
+        assert.ok(inst._timer, 'update timer active');
     });
 
     it('should disable without error', function() {
