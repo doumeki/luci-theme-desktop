@@ -394,9 +394,21 @@
                         } else if (cfg) {
                             html += self._buildInstanceRow(typeId, iid, cfg, false);
                         } else {
-                            // Empty slot
                             html += self._buildEmptyRow(typeId, iid);
                         }
+                    }
+                    // Shared controls for all instances of this type
+                    var firstActive = activeIds[0] ? self.instances[activeIds[0]] : null;
+                    var sharedOpacity = firstActive ? firstActive.opacity : def.defaults.opacity;
+                    var sharedCT = firstActive ? firstActive.clickThrough : def.defaults.clickThrough;
+                    if (activeIds.length > 0) {
+                        html += '<div class="widget-shared-controls" data-type="' + typeId +
+                            '" style="display:flex;align-items:center;gap:8px;padding:4px 8px 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
+                            '<input type="range" class="widget-opacity-all" min="0.1" max="1" step="0.05" ' +
+                            'value="' + sharedOpacity + '" style="width:80px;" title="Opacity">' +
+                            '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
+                            '<input type="checkbox" class="widget-ct-all"' + (sharedCT ? ' checked' : '') + '>Click-through</label>' +
+                            '</div>';
                     }
                     html += '</div>';
                 } else {
@@ -415,15 +427,16 @@
                         '<span>' + def.name + '</span></label>';
 
                     if (enabled) {
-                        html += '<div class="widget-controls">' +
-                            '<label>Opacity <input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" value="' + opacity + '"></label>' +
-                            '<label><input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '> Click-through</label>';
+                        html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
+                            '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" value="' + opacity + '" style="width:80px;" title="Opacity">' +
+                            '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
+                            '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>Click-through</label>';
                         if (def.modes) {
-                            html += '<label>Mode <select class="widget-mode">';
+                            html += '<select class="widget-mode" style="font-size:11px;padding:1px 3px;">';
                             Object.keys(def.modes).forEach(function(m) {
                                 html += '<option value="' + m + '"' + (m === inst.data.mode ? ' selected' : '') + '>' + def.modes[m] + '</option>';
                             });
-                            html += '</select></label>';
+                            html += '</select>';
                         }
                         html += '</div>';
                     }
@@ -449,15 +462,11 @@
             var num = '';
             if (instanceId.indexOf(typeId + '-') === 0) num = instanceId.substring(typeId.length + 1);
             var label = def.name + ' ' + num;
-            var opacity = active ? obj.opacity : (obj.opacity || def.defaults.opacity);
-            var ct = active ? obj.clickThrough : (obj.clickThrough !== undefined ? obj.clickThrough : def.defaults.clickThrough);
-            var scale = active ? (obj.scale || 1.0) : (obj.scale || 1.0);
 
             var html = '<div class="widget-instance-row" data-instance="' + instanceId +
-                '" data-type="' + typeId + '" style="margin:2px 0;border-radius:6px;' +
+                '" data-type="' + typeId + '" style="display:flex;align-items:center;gap:4px;' +
+                'padding:6px 8px;margin:1px 0;border-radius:6px;' +
                 'background:' + (active ? 'rgba(74,144,217,0.08)' : 'rgba(255,255,255,0.02)') + ';">' +
-                // Row 1: checkbox + label + close
-                '<div style="display:flex;align-items:center;gap:4px;padding:6px 8px 2px;">' +
                 '<input type="checkbox" class="widget-enable-cb"' + (active ? ' checked' : '') +
                 ' style="flex-shrink:0;margin:0;">' +
                 '<span style="flex:1;font-size:12px;color:var(--theme-panel-fg);' + (active ? '' : 'opacity:0.5;') + '">' +
@@ -471,20 +480,6 @@
                 html += '<button class="wps-clear-data" data-instance="' + instanceId +
                     '" title="Permanently delete all content in this note" style="font-size:10px;padding:1px 6px;' +
                     'background:#e74c3c;color:#fff;border:none;border-radius:3px;cursor:pointer;">Clear</button>';
-            }
-
-            html += '</div>';
-
-            // Row 2: controls (only when active)
-            if (active) {
-                html += '<div style="display:flex;align-items:center;gap:6px;padding:2px 8px 6px 24px;font-size:10px;">' +
-                    '<span style="color:var(--theme-panel-muted);white-space:nowrap;">Opacity</span>' +
-                    '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" ' +
-                    'value="' + opacity + '" style="width:50px;">' +
-                    '<label style="display:flex;align-items:center;gap:3px;color:var(--theme-panel-muted);' +
-                    'cursor:pointer;white-space:nowrap;margin-left:4px;">' +
-                    '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>Click-through</label>' +
-                    '</div>';
             }
 
             html += '</div>';
@@ -558,7 +553,24 @@
                 });
             });
 
-            // Opacity slider
+            // Shared opacity slider (applies to all instances of type)
+            panel.querySelectorAll('.widget-opacity-all').forEach(function(slider) {
+                slider.addEventListener('input', function() {
+                    var typeId = slider.closest('.widget-shared-controls').getAttribute('data-type');
+                    var val = parseFloat(slider.value);
+                    self._instancesOf(typeId).forEach(function(iid) { self.setOpacity(iid, val); });
+                });
+            });
+
+            // Shared click-through toggle (applies to all instances of type)
+            panel.querySelectorAll('.widget-ct-all').forEach(function(cb) {
+                cb.addEventListener('change', function() {
+                    var typeId = cb.closest('.widget-shared-controls').getAttribute('data-type');
+                    self._instancesOf(typeId).forEach(function(iid) { self.setClickThrough(iid, cb.checked); });
+                });
+            });
+
+            // Per-instance opacity slider
             panel.querySelectorAll('.widget-opacity').forEach(function(slider) {
                 slider.addEventListener('input', function() {
                     var row = slider.closest('.widget-instance-row') || slider.closest('.widget-settings-item');
