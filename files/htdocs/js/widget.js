@@ -88,17 +88,15 @@
         },
 
         // ===== Lifecycle =====
-        enable: function(typeId, overrides) {
+        enable: function(typeId, overrides, _skipSave) {
             var def = this.registry[typeId];
             if (!def) throw new Error('Widget "' + typeId + '" not registered');
 
-            // Enforce single-instance: if already active, just return existing
             if (!def.multi && this._instancesOf(typeId).length > 0) {
                 console.log('[widget] enable ' + typeId + ' — already active (single-instance)');
                 return;
             }
 
-            // Enforce max instances
             var activeCount = this._instancesOf(typeId).length;
             var max = def.maxInstances || 3;
             if (def.multi && activeCount >= max && !(overrides && overrides.id && this._preservedConfigs[overrides.id])) {
@@ -109,11 +107,9 @@
                 return;
             }
 
-            // Use provided instance ID, or generate one
             var instanceId = (overrides && overrides.id) ? overrides.id : this._nextInstanceId(typeId);
             if (this.instances[instanceId]) throw new Error('Instance "' + instanceId + '" already enabled');
 
-            // Merge defaults + overrides; restore from preserved if available
             var preserved = this._preservedConfigs[instanceId];
             if (preserved) {
                 overrides = Object.assign({}, preserved, overrides || {});
@@ -125,9 +121,7 @@
             var x = cfg.x, y = cfg.y;
             if (x < 0) x = window.innerWidth + x;
             if (y < 0) y = window.innerHeight - 44 + y;
-            if (cfg.instanceOffset) {
-                x += cfg.instanceOffset.x || 0; y += cfg.instanceOffset.y || 0;
-            }
+            if (cfg.instanceOffset) { x += cfg.instanceOffset.x || 0; y += cfg.instanceOffset.y || 0; }
 
             var el = document.createElement('div');
             el.className = 'widget-instance widget-' + typeId;
@@ -140,15 +134,11 @@
             cfg.x = x; cfg.y = y;
 
             var inst = {
-                id: instanceId,
-                typeId: typeId,
-                el: el,
+                id: instanceId, typeId: typeId, el: el,
                 x: x, y: y,
                 _pctX: (x / window.innerWidth * 100),
                 _pctY: Math.max(0, y / (window.innerHeight - 44) * 100),
-                opacity: cfg.opacity,
-                clickThrough: cfg.clickThrough,
-                scale: cfg.scale,
+                opacity: cfg.opacity, clickThrough: cfg.clickThrough, scale: cfg.scale,
                 data: Object.assign({}, def.data || {}, {mode: cfg.mode}, cfg.data || {}),
                 _timer: null
             };
@@ -167,10 +157,9 @@
             this.instances[instanceId] = inst;
             var self = this;
             setTimeout(function() { self._clampOne(inst); }, 50);
-            this.saveConfig();
+            if (!_skipSave) this.saveConfig();
             DESKTOP.emit('widget-enabled', {id: instanceId, typeId: typeId});
-            console.log('[widget] enable ' + instanceId + ' type=' + typeId +
-                        ' total=' + this._instancesOf(typeId).length);
+            console.log('[widget] enable ' + instanceId + ' total=' + this._instancesOf(typeId).length);
         },
 
         disable: function(instanceId) {
@@ -289,13 +278,16 @@
 
                 // Only re-enable if it was active when saved
                 if (cfg.active !== false) {
-                    try { self.enable(typeId, cfg); } catch(e) {
+                    try { self.enable(typeId, cfg, true); } catch(e) {
                         console.log('[widget] loadConfig error for ' + cfg.id + ': ' + e.message);
                     }
                 } else {
                     self._preservedConfigs[cfg.id] = cfg;
                 }
             });
+
+            // Save once after loading all instances (prevents XHR race on rapid refresh)
+            this.saveConfig();
 
             console.log('[widget] loadConfig: ' + Object.keys(self.instances).length + ' active, ' +
                         Object.keys(self._preservedConfigs).length + ' preserved');
@@ -355,6 +347,25 @@
         closeSettings: function() {
             var panel = document.getElementById('widget-settings');
             if (panel) panel.remove();
+        },
+
+        refreshSettings: function() {
+            var panel = document.getElementById('widget-settings');
+            if (!panel) return;
+            // Rebuild body content in-place, preserve header
+            var body = panel.querySelector('.widget-settings-body');
+            if (!body) return;
+            body.innerHTML = '';  // clear old content
+            // Rebuild HTML for the body only and rebind
+            // _buildSettingsHTML returns full HTML; extract just the body portion
+            var full = this._buildSettingsHTML();
+            var tmp = document.createElement('div');
+            tmp.innerHTML = full;
+            var newBody = tmp.querySelector('.widget-settings-body');
+            if (newBody) {
+                body.innerHTML = newBody.innerHTML;
+                this._bindSettingsEvents(panel);
+            }
         },
 
         _buildSettingsHTML: function() {
@@ -515,8 +526,7 @@
                     } else {
                         if (iid) { self.disable(iid); }
                     }
-                    self.closeSettings();
-                    self.openSettings();
+                    self.refreshSettings();
                 });
             });
 
@@ -526,8 +536,7 @@
                     e.stopPropagation();
                     var iid = btn.getAttribute('data-instance');
                     self.disable(iid);
-                    self.closeSettings();
-                    self.openSettings();
+                    self.refreshSettings();
                 });
             });
 
@@ -538,8 +547,7 @@
                     var iid = btn.getAttribute('data-instance');
                     if (confirm('PERMANENTLY DELETE all content in ' + iid + '?\n\nThis cannot be undone.')) {
                         self.clearPreserved(iid);
-                        self.closeSettings();
-                        self.openSettings();
+                        self.refreshSettings();
                     }
                 });
             });
