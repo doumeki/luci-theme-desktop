@@ -234,6 +234,11 @@
                 } catch(e) {}
             }
             // POST to UCI via unified endpoint
+            console.log('[widget] _saveToUCI: ' + data.instances.length + ' instances');
+            if (data.instances.length > 0) {
+                var d0 = data.instances[0].data;
+                console.log('[widget] _saveToUCI first instance: ' + JSON.stringify(d0));
+            }
             LuCIDesktop.saveDesktopSection('widgets', data);
         },
 
@@ -326,7 +331,14 @@
                     var item = cb.closest('.widget-settings-item');
                     var id = item.getAttribute('data-widget-id');
                     if (cb.checked) {
-                        self.enable(id);
+                        // If already enabled (e.g. hidden but not destroyed), just show it
+                        if (self.instances[id]) {
+                            self.instances[id].el.style.display = '';
+                            self.instances[id].data._hidden = false;
+                            self.saveConfig();
+                        } else {
+                            self.enable(id);
+                        }
                     } else {
                         self.disable(id);
                     }

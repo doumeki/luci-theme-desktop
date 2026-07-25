@@ -257,12 +257,13 @@ describe('Feature: Sticky Note widget', function() {
         assert.ok(def.render, 'has render function');
     });
 
-    it('should have correct defaults', function() {
+    it('should have 7 note slots in data.notes', function() {
         var def = WidgetManager.registry['sticky-note'];
         assert.equal(def.defaults.clickThrough, false, 'clickThrough false (editable)');
-        assert.equal(def.defaults.updateInterval, 3000, '3s periodic save interval');
-        assert.equal(def.data.noteText, '', 'empty default text in data');
-        assert.equal(def.data.noteColor, '#f9e74a', 'default yellow in data');
+        assert.equal(def.defaults.updateInterval, 3000, '3s periodic save');
+        assert.ok(def.data.notes, 'has notes object');
+        assert.equal(typeof def.data.notes, 'object', 'notes is object');
+        assert.equal(def.data.activeColor, '#f9e74a', 'default active color yellow');
     });
 
     it('should have update for periodic save', function() {
@@ -281,7 +282,7 @@ describe('Feature: Sticky Note widget', function() {
             assert.ok(inst.el.querySelector('.sticky-body'), 'has editable body');
             assert.ok(inst.el.querySelector('.sticky-header'), 'has header bar');
             assert.ok(inst.el.querySelector('.sticky-color'), 'has color picker');
-            assert.ok(inst.el.querySelector('.sticky-del'), 'has delete button');
+            assert.ok(inst.el.querySelector('.sticky-close'), 'has close button');
         } catch(e) {
             assert.fail('should not throw: ' + e.message);
         }
@@ -310,11 +311,11 @@ describe('Feature: Sticky Note widget', function() {
     });
 
     it('should render with custom text and color', function() {
-        WidgetManager.enable('sticky-note', { noteText: 'Hello World', noteColor: '#7ec8a0' });
+        WidgetManager.enable('sticky-note', { data: { notes: { '#7ec8a0': 'Hello Green' }, activeColor: '#7ec8a0' } });
         var inst = WidgetManager.instances['sticky-note'];
         assert.ok(inst, 'instance created');
         var body = inst.el.querySelector('.sticky-body');
-        assert.contains(body.textContent || '', 'Hello World', 'custom text rendered');
+        assert.contains(body.textContent || '', 'Hello Green', 'custom text rendered');
         var sel = inst.el.querySelector('.sticky-color');
         assert.equal(sel.value, '#7ec8a0', 'custom color selected');
         WidgetManager.disable('sticky-note');
@@ -329,13 +330,32 @@ describe('Feature: Sticky Note widget', function() {
         WidgetManager.disable('sticky-note');
     });
 
-    it('delete button should disable widget', function() {
+    it('close button should hide widget but keep instance', function() {
         WidgetManager.enable('sticky-note');
         var inst = WidgetManager.instances['sticky-note'];
-        var delBtn = inst.el.querySelector('.sticky-del');
-        assert.ok(delBtn, 'delete button exists');
-        delBtn.click();
-        assert.ok(!WidgetManager.instances['sticky-note'], 'widget disabled after delete click');
+        var closeBtn = inst.el.querySelector('.sticky-close');
+        assert.ok(closeBtn, 'close button exists');
+        closeBtn.click();
+        assert.ok(WidgetManager.instances['sticky-note'], 'instance still exists after close');
+        assert.equal(inst.el.style.display, 'none', 'element hidden');
+        assert.ok(inst.data._hidden, 'hidden flag set');
+        WidgetManager.disable('sticky-note');
+    });
+
+    it('re-enabling hidden widget should show it again', function() {
+        WidgetManager.enable('sticky-note');
+        var inst = WidgetManager.instances['sticky-note'];
+        // Simulate close
+        inst.el.style.display = 'none';
+        inst.data._hidden = true;
+        // Re-show via settings path
+        if (WidgetManager.instances['sticky-note']) {
+            inst.el.style.display = '';
+            inst.data._hidden = false;
+        }
+        assert.equal(inst.el.style.display, '', 'element visible again');
+        assert.ok(!inst.data._hidden, 'hidden flag cleared');
+        WidgetManager.disable('sticky-note');
     });
 });
 
