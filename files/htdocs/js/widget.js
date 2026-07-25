@@ -182,8 +182,8 @@
             if (def && def.destroy) { def.destroy.call(def, inst.el, inst.data); }
             if (inst.el && inst.el.parentNode) { inst.el.parentNode.removeChild(inst.el); }
 
-            // Preserve config before removing instance
-            this._preservedConfigs[instanceId] = this._buildConfig(inst);
+            // Preserve config before removing instance (mark inactive)
+            this._preservedConfigs[instanceId] = this._buildConfig(inst, false);
             console.log('[widget] disable ' + instanceId + ' — config preserved');
 
             delete this.instances[instanceId];
@@ -197,7 +197,7 @@
             this._instancesOf(typeId).forEach(function(iid) { self.disable(iid); });
         },
 
-        _buildConfig: function(inst) {
+        _buildConfig: function(inst, active) {
             var extra = {};
             for (var k in inst.data) {
                 if (inst.data.hasOwnProperty(k) && k !== 'mode') extra[k] = inst.data[k];
@@ -208,7 +208,8 @@
                 x: inst.x, y: inst.y,
                 opacity: inst.opacity, clickThrough: inst.clickThrough,
                 scale: inst.scale, mode: inst.data.mode,
-                data: extra
+                data: extra,
+                active: active !== false
             };
         },
 
@@ -239,6 +240,13 @@
             if (!inst || !def) return;
             inst.data.mode = mode;
             def.render.call(def, inst.el, inst.data);
+            this.saveConfig();
+        },
+        setScale: function(instanceId, value) {
+            var inst = this.instances[instanceId];
+            if (!inst) return;
+            inst.scale = Math.max(0.5, Math.min(2.0, parseFloat(value) || 1.0));
+            inst.el.style.transform = 'scale(' + inst.scale + ')';
             this.saveConfig();
         },
         setPosition: function(instanceId, x, y) {
@@ -279,14 +287,12 @@
                 // If already enabled (duplicate), store as preserved
                 if (self.instances[cfg.id]) return;
 
-                try { self.enable(typeId, cfg); } catch(e) {
-                    console.log('[widget] loadConfig error for ' + cfg.id + ': ' + e.message);
-                }
-            });
-
-            // Track which configs were loaded — any not loaded are preserved
-            data.instances.forEach(function(cfg) {
-                if (!self.instances[cfg.id] && self.registry[cfg.typeId || cfg.id]) {
+                // Only re-enable if it was active when saved
+                if (cfg.active !== false) {
+                    try { self.enable(typeId, cfg); } catch(e) {
+                        console.log('[widget] loadConfig error for ' + cfg.id + ': ' + e.message);
+                    }
+                } else {
                     self._preservedConfigs[cfg.id] = cfg;
                 }
             });
@@ -302,7 +308,7 @@
             // Active instances
             for (var iid in this.instances) {
                 if (this.instances.hasOwnProperty(iid)) {
-                    data.instances.push(this._buildConfig(this.instances[iid]));
+                    data.instances.push(this._buildConfig(this.instances[iid], true));
                 }
             }
 
@@ -373,25 +379,25 @@
                 }
 
                 if (def.multi) {
-                    // === Multi-instance layout ===
-                    var total = activeIds.length + preservedIds.length;
+                    // === Multi-instance: fixed slots (1..max), no Add button ===
                     var max = def.maxInstances || 3;
-                    var canAdd = total < max;
                     html += '<div class="widget-type-group" style="margin-bottom:8px;">' +
                         '<div style="font-size:13px;font-weight:600;color:var(--theme-panel-fg);padding:4px 0;">' +
-                        def.name +
-                        ' <span style="font-size:10px;color:var(--theme-panel-muted);">' + total + '/' + max + '</span>' +
-                        ' <button class="wps-add-instance" data-type="' + typeId +
-                        '" style="font-size:10px;padding:1px 8px;background:' + (canAdd ? 'var(--accent-color,#4a90d9)' : '#555') + ';' +
-                        'color:#fff;border:none;border-radius:3px;cursor:' + (canAdd ? 'pointer' : 'not-allowed') + ';"' +
-                        (canAdd ? '' : ' disabled') + '>+ Add</button>' +
-                        '</div>';
-                    activeIds.forEach(function(iid) {
-                        html += self._buildInstanceRow(typeId, iid, self.instances[iid], true);
-                    });
-                    preservedIds.forEach(function(pid) {
-                        html += self._buildInstanceRow(typeId, pid, self._preservedConfigs[pid], false);
-                    });
+                        def.name + '</div>';
+
+                    for (var n = 1; n <= max; n++) {
+                        var iid = typeId + '-' + n;
+                        var inst = self.instances[iid];
+                        var cfg = self._preservedConfigs[iid];
+                        if (inst) {
+                            html += self._buildInstanceRow(typeId, iid, inst, true);
+                        } else if (cfg) {
+                            html += self._buildInstanceRow(typeId, iid, cfg, false);
+                        } else {
+                            // Empty slot
+                            html += self._buildEmptyRow(typeId, iid);
+                        }
+                    }
                     html += '</div>';
                 } else {
                     // === Single-instance layout (no ×, no instance row) ===
@@ -442,48 +448,60 @@
             var def = this.registry[typeId];
             var num = '';
             if (instanceId.indexOf(typeId + '-') === 0) num = instanceId.substring(typeId.length + 1);
-            // Single-instance: just the widget name. Multi: "Note 1", "Note 2"
-            var label = def.multi ? (def.name + ' ' + num) : def.name;
+            var label = def.name + ' ' + num;
             var opacity = active ? obj.opacity : (obj.opacity || def.defaults.opacity);
             var ct = active ? obj.clickThrough : (obj.clickThrough !== undefined ? obj.clickThrough : def.defaults.clickThrough);
+            var scale = active ? (obj.scale || 1.0) : (obj.scale || 1.0);
 
             var html = '<div class="widget-instance-row" data-instance="' + instanceId +
-                '" data-type="' + typeId + '" style="display:flex;align-items:center;gap:6px;' +
+                '" data-type="' + typeId + '" style="display:flex;align-items:center;gap:4px;' +
                 'padding:6px 8px;margin:2px 0;border-radius:6px;' +
                 'background:' + (active ? 'rgba(74,144,217,0.08)' : 'rgba(255,255,255,0.02)') + ';">' +
 
-                '<label class="widget-toggle" style="flex:0;min-width:0;cursor:pointer;">' +
-                '<input type="checkbox" class="widget-enable-cb"' + (active ? ' checked' : '') + '>' +
-                '</label>' +
+                '<input type="checkbox" class="widget-enable-cb"' + (active ? ' checked' : '') +
+                ' style="flex-shrink:0;margin:0;">' +
 
                 '<span style="flex:1;font-size:12px;color:var(--theme-panel-fg);' + (active ? '' : 'opacity:0.5;') + '">' +
                 label + '</span>';
 
             if (active) {
+                // Scale slider
+                html += '<input type="range" class="widget-scale" min="0.5" max="2" step="0.1" ' +
+                    'value="' + scale + '" style="width:50px;" title="Size">';
+                // Opacity slider
                 html += '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" ' +
-                    'value="' + opacity + '" style="width:60px;" title="Opacity">';
-
-                if (def.modes) {
-                    html += '<select class="widget-mode" style="font-size:10px;padding:1px 2px;width:60px;">';
-                    Object.keys(def.modes).forEach(function(m) {
-                        html += '<option value="' + m + '"' + (m === obj.data.mode ? ' selected' : '') + '>' + def.modes[m] + '</option>';
-                    });
-                    html += '</select>';
-                }
+                    'value="' + opacity + '" style="width:50px;" title="Opacity">';
+                // Click-through
+                html += '<label title="Click-through" style="font-size:10px;display:flex;align-items:center;gap:1px;' +
+                    'color:var(--theme-panel-muted);white-space:nowrap;">' +
+                    '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '> C</label>';
 
                 html += '<button class="wps-close-instance" data-instance="' + instanceId +
                     '" title="Close" style="background:none;border:none;font-size:14px;' +
                     'cursor:pointer;opacity:0.4;line-height:1;padding:0 2px;color:var(--theme-panel-fg);">&times;</button>';
             } else {
-                // Inactive: show restore hint + delete button
                 html += '<span style="font-size:10px;color:var(--theme-panel-muted);">(closed)</span>' +
                     '<button class="wps-clear-data" data-instance="' + instanceId +
-                    '" title="Delete permanently" style="font-size:10px;padding:1px 6px;' +
+                    '" title="Permanently delete all content in this note" style="font-size:10px;padding:1px 6px;' +
                     'background:#e74c3c;color:#fff;border:none;border-radius:3px;cursor:pointer;">Clear</button>';
             }
 
             html += '</div>';
             return html;
+        },
+
+        _buildEmptyRow: function(typeId, instanceId) {
+            var num = '';
+            if (instanceId.indexOf(typeId + '-') === 0) num = instanceId.substring(typeId.length + 1);
+            var label = this.registry[typeId].name + ' ' + num;
+            return '<div class="widget-instance-row" data-instance="' + instanceId +
+                '" data-type="' + typeId + '" style="display:flex;align-items:center;gap:4px;' +
+                'padding:6px 8px;margin:2px 0;border-radius:6px;' +
+                'background:rgba(255,255,255,0.02);">' +
+                '<input type="checkbox" class="widget-enable-cb" style="flex-shrink:0;margin:0;">' +
+                '<span style="flex:1;font-size:12px;color:var(--theme-panel-muted);">' + label + '</span>' +
+                '<span style="font-size:10px;color:var(--theme-panel-muted);">(empty)</span>' +
+                '</div>';
         },
 
         _bindSettingsEvents: function(panel) {
@@ -507,19 +525,6 @@
                 });
             });
 
-            // Add new instance
-            panel.querySelectorAll('.wps-add-instance').forEach(function(btn) {
-                btn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    var typeId = btn.getAttribute('data-type');
-                    // Offset new instances so they don't stack exactly on top
-                    var n = self._totalCount(typeId);
-                    self.enable(typeId, {instanceOffset: {x: n * 30, y: n * 30}});
-                    self.closeSettings();
-                    self.openSettings();
-                });
-            });
-
             // Close instance (disable)
             panel.querySelectorAll('.wps-close-instance').forEach(function(btn) {
                 btn.addEventListener('click', function(e) {
@@ -536,11 +541,20 @@
                 btn.addEventListener('click', function(e) {
                     e.stopPropagation();
                     var iid = btn.getAttribute('data-instance');
-                    if (confirm('Permanently delete ' + iid + '?')) {
+                    if (confirm('PERMANENTLY DELETE all content in ' + iid + '?\n\nThis cannot be undone.')) {
                         self.clearPreserved(iid);
                         self.closeSettings();
                         self.openSettings();
                     }
+                });
+            });
+
+            // Scale slider
+            panel.querySelectorAll('.widget-scale').forEach(function(slider) {
+                slider.addEventListener('input', function() {
+                    var row = slider.closest('.widget-instance-row');
+                    var iid = row.getAttribute('data-instance');
+                    if (iid) self.setScale(iid, parseFloat(slider.value));
                 });
             });
 
