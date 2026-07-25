@@ -80,7 +80,7 @@
                 opacity: cfg.opacity,
                 clickThrough: cfg.clickThrough,
                 scale: cfg.scale,
-                data: Object.assign({}, def.data || {}, {mode: cfg.mode}),
+                data: Object.assign({}, def.data || {}, {mode: cfg.mode}, cfg.data || {}),
                 _timer: null
             };
 
@@ -178,19 +178,6 @@
         // ===== Config persistence =====
 
         saveConfig: function() {
-            var data = {instances: []};
-            var self = this;
-            Object.keys(this.instances).forEach(function(id) {
-                var i = self.instances[id];
-                data.instances.push({
-                    id: id,
-                    x: i.x, y: i.y,
-                    opacity: i.opacity,
-                    clickThrough: i.clickThrough,
-                    scale: i.scale,
-                    mode: i.data.mode
-                });
-            });
             this._saveToUCI();
         },
 
@@ -225,10 +212,16 @@
             var self = this;
             Object.keys(this.instances).forEach(function(id) {
                 var i = self.instances[id];
+                // Persist all widget-specific data fields (noteText, noteColor, etc.)
+                var extra = {};
+                for (var k in i.data) {
+                    if (i.data.hasOwnProperty(k) && k !== 'mode') extra[k] = i.data[k];
+                }
                 data.instances.push({
                     id: id, x: i.x, y: i.y,
                     opacity: i.opacity, clickThrough: i.clickThrough,
-                    scale: i.scale, mode: i.data.mode
+                    scale: i.scale, mode: i.data.mode,
+                    data: extra
                 });
             });
             // Update in-page config immediately (like ThemeConfig does)
