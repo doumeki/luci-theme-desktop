@@ -1,94 +1,121 @@
 # TODO — Desktop Theme
 
-## P0 — Bugs
+## 已完成 ✅
 
-1. ~~**搜索功能无效**~~ ✅
-2. ~~**Tab 渲染错误**~~ ✅
-3. ~~**`<%+header%>` 双重 include**~~ ✅ — pcall guard 已实现
-4. ~~**DDNS 编辑打开桌面嵌套**~~ ✅ — iframe-bridge 检测缺失 embed=1 并修复
+<details>
+<summary>P0 — Bugs</summary>
 
-## P1 — 已完成
+1. ~~搜索功能无效~~
+2. ~~Tab 渲染错误~~
+3. ~~`<%+header%>` 双重 include~~ — pcall guard
+4. ~~DDNS 编辑打开桌面嵌套~~ — iframe-bridge 检测缺失 embed=1
 
-5. ~~小组件 UCI 持久化~~ ✅
-6. ~~菜单分组 (status/system/network)~~ ✅
-7. ~~Pin to Desktop + 改名~~ ✅
-8. ~~退出按钮 + 确认~~ ✅
+</details>
+<details>
+<summary>P1 — 基础功能</summary>
 
-## P2 — 体验增强
+5. ~~小组件 UCI 持久化~~
+6. ~~菜单分组 (status/system/network)~~
+7. ~~Pin to Desktop + 改名~~
+8. ~~退出按钮 + 确认~~
 
-9. ~~**亮色主题**~~ ✅ — config 级别 dark/light 切换
-10. ~~**字体缩放**~~ ✅ — config 级别
-11. ~~**记忆窗口大小**~~ — 暂不考虑
+</details>
+<details>
+<summary>P2 — 体验增强</summary>
 
-## 新功能需求
+9.  ~~亮色主题~~ — config 级别 dark/light
+10. ~~字体缩放~~ — config 级别
+11. ~~记忆窗口大小~~ — 暂不考虑
 
-12. ~~**Auto-refresh 开关**~~ ✅ — 任务栏滑动开关，控制所有 iframe 的 XHR 轮询，默认开
-13. ~~**桌面图标阴影选项**~~ ✅ — Fonts 标签 Desktop 分组内
-14. ~~**菜单字体颜色**~~ ✅ — 独立 `--startmenu-fg`，右键菜单用 `--contextmenu-fg` 分离
-15. ~~**Config 版本管理**~~ ✅ — `config_version=1`，同版本跳过，异版/缺失覆盖
-16. ~~**颜色选择器关闭问题**~~ — 暂不考虑
+</details>
+<details>
+<summary>新功能需求</summary>
 
-## 新需求
+12. ~~Auto-refresh 开关~~ — 任务栏滑动开关
+13. ~~桌面图标阴影选项~~ — Fonts 标签 Desktop 分组
+14. ~~菜单字体颜色~~ — `--startmenu-fg`
+15. ~~Config 版本管理~~ — `config_version=1`
+16. ~~Builtin 自定义随机池~~ — WallpaperManager 勾选 + Save to Built-in
 
-17. **更多 Widget** — system-info widget（CPU/内存/温度）、网络流量 widget
-18. **移动端适配** — 小屏幕回退到标准布局
-19. **键盘快捷键优化** — Alt+Tab/Win/Alt+F4 体验不好，需优化
+</details>
+<details>
+<summary>架构修复</summary>
 
-## 新应用
+- ~~拖拽遮罩统一~~ — shell.js showDragOverlay/hideDragOverlay
+- ~~clamp() 工具函数~~ — shell.js
+- ~~wm.js getEmbedUrl 缺少 return~~
+- ~~iframe-bridge.js getEmbedUrl 结构损坏~~
+- ~~主题镜像代码残留清理~~
 
-26. **内置浏览器**
-    - 在桌面环境中嵌入一个简易浏览器
-    - 支持地址栏输入 URL、前进/后退、刷新
-    - 可作为独立窗口或 widget 运行
+</details>
 
-27. **桌面便签**
-    - 可拖动的便签贴纸，支持富文本或纯文本
-    - 多种颜色选择
-    - 内容持久化到 UCI
+---
 
-## 架构改进
+## 待完成（按难度排序）
 
-20. **统一交互管理中心**
-    - 当前三块各自为政：
-      - 桌面管理：拖动、缩放、打开、关闭、隐藏、变色
-      - 开始菜单：滑动、展开、变色
-      - 主题设置：颜色选择、滑杆调节、checkbox、UCI 读写、下载图片、变色
-    - 目标：抽取一个中心管理器，统一定义操作方法（颜色变更、字体大小变更、背景图变更等），
-      三块只负责触发，管理器负责执行和通知订阅者。
-    - 好处：Apply/OK 不再需要各自调 `applyCss` + `_applyWallpaper`，管理器自动同步。
+### 简单
 
-21. **图标系统**
-    - 桌面图标、开始菜单图标、任务栏图标目前散落各处
-    - 需要一个图标注册/获取机制，支持自定义图标
+1. **URL 自带 App 地址处理**
+   - `?app=status/overview` 参数 → 直接打开对应窗口
+   - 桌面启动时或直接访问 embed URL 时触发
+   - 改动：shell.js boot() 里解析 URL，调用 WM.open
 
-22. **小组件代码结构化**
-    - 当前 `widget.js` 和 `widgets/clock.js` 是约定式写法
-    - 需要正式的 Widget API 定义（生命周期、配置面板、UCI 读写）
-    - 让别人可以独立写插件，不用改核心代码
+2. **不存在 App 的清理**
+   - UCI pins/hidden 里可能有已卸载 app 的配置
+   - 启动时比对可用菜单，删除无效项
+   - 避免"幽灵图标"或点击无反应
+   - 改动：desktop.js init 里加一次校验
 
-23. **不存在 App 的清理**
-    - 如果 UCI pins/hidden 里配置了一个已经被删除的 app
-    - 应该在启动时检测并主动隐藏或删除它
-    - 避免桌面上出现"幽灵图标"或点击无反应
+3. **桌面便签**
+   - 可拖动的便签贴纸，纯文本
+   - 多种颜色选择
+   - 内容持久化到 UCI
+   - 改动：新 widget 文件
 
-24. **URL 自带 App 地址的处理**
-    - 场景：`https://tec.com/cgi-bin/luci/admin/status/overview?embed=1` 直接访问
-    - 或桌面启动时 URL 带了 `?app=xxx` 参数
-    - 需要决定：直接打开对应窗口？还是忽略？
+### 中等
 
-25. **Builtin 自定义随机池**
-    - 当前：`builtin` 模式从 `/background/` 目录全部图片中随机
-    - 需求：用户可勾选哪些图参与随机，未勾选的图不出现
-    - ~~需在 WallpaperManager 中加一个"启用/禁用"的开关，持久化到 UCI~~ ✅
-    - 额外：添加 Save to Built-in 按钮，可将 bing/picsum 当前预览图永久保存到 builtin 目录
+4. **图标系统**
+   - 桌面图标、开始菜单、任务栏图标散落各处
+   - 需要统一的图标注册/获取机制
+   - 支持自定义图标（URL 或内置）
+   - 改动：新 icon-registry.js，各模块引用
 
-## 已知限制
+5. **更多 Widget**
+   - system-info widget：CPU / 内存 / 温度
+   - 网络流量 widget：接口实时速率
+   - 改动：新 widget 文件 + `/proc` 读取
 
-17. ~~**主题镜像代码残留**~~ ✅ — 已全部清理
-18. ~~**REFACTOR #5: 拖拽遮罩统一**~~ ✅ — shell.js showDragOverlay/hideDragOverlay
-19. ~~**REFACTOR #6: clamp() 工具函数**~~ ✅ — shell.js clamp(value, min, max)
-20. ~~**Bug: wm.js getEmbedUrl 缺少 return**~~ ✅ — 修复
-21. ~~**Bug: iframe-bridge.js getEmbedUrl 结构损坏**~~ ✅ — 修复
+6. **键盘快捷键优化**
+   - Alt+Tab / Win / Alt+F4 体验不好
+   - 需要分析当前问题并重新设计
+   - 改动：shell.js `_initKeyboard`
+
+7. **Widget API 正式化**
+   - 当前 `widget.js` / `widgets/` 是约定式写法
+   - 定义正式 API：生命周期、配置面板、UCI 读写
+   - 让第三方独立写插件，不改核心代码
+   - 改动：widget.js 重构 + 文档
+
+### 困难
+
+8. **内置浏览器**
+   - 桌面环境内嵌简易浏览器
+   - 地址栏输入 URL、前进/后退/刷新
+   - 可作为独立窗口或 widget
+   - 改动：新 browser.js + 窗口 + iframe sandbox
+
+9. **统一交互管理中心**
+   - 当前三块各自为政：桌面管理 / 开始菜单 / 主题设置
+   - 抽取中心管理器，统一定义操作（颜色、字体、背景图等）
+   - 三块只负责触发，管理器负责执行和通知订阅者
+   - 改动：几乎所有模块
+
+10. **移动端适配**
+    - 小屏幕回退到标准 LuCI 布局
+    - 或简化桌面交互
+    - 改动：CSS 响应式 + JS 检测
+
+---
 
 ## 容易反复出错的坑
 
