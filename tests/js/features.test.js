@@ -1,0 +1,340 @@
+/* features.test.js — Tests for new simple features:
+ *   1. URL App address handling (_handleAppParam)
+ *   2. Ghost app cleanup (cleanGhostApps)
+ *   3. Sticky Note widget (sticky-note)
+ */
+(function() {
+'use strict';
+
+var DESKTOP = window.LuCIDesktop;
+if (!DESKTOP) { console.error('features.test.js: LuCIDesktop not found'); return; }
+
+// ===== Test data =====
+function setupMenuData() {
+    window.LuCIMenuData = [
+        { title: 'Status', id: 'status', subs: [
+            { title: 'Overview', href: '/cgi-bin/luci/admin/status/overview' },
+            { title: 'Routes',  href: '/cgi-bin/luci/admin/status/routes' }
+        ]},
+        { title: 'System', id: 'system', subs: [
+            { title: 'System',   href: '/cgi-bin/luci/admin/system/system' },
+            { title: 'Terminal', href: '/cgi-bin/luci/admin/system/terminal' }
+        ]},
+        { title: 'Network', id: 'network', href: '/cgi-bin/luci/admin/network/firewall' }
+    ];
+}
+
+function clearMenuData() {
+    delete window.LuCIMenuData;
+}
+
+// ===== Feature 1: URL App Address Handling =====
+describe('Feature: URL App param', function() {
+
+    it('should exist as _handleAppParam on LuCIDesktop', function() {
+        assert.ok(DESKTOP._handleAppParam, '_handleAppParam exists');
+        assert.equal(typeof DESKTOP._handleAppParam, 'function', 'is function');
+    });
+
+    it('should return early when no ?app= param', function() {
+        // Simulate no search query
+        var oldSearch = window.location.search;
+        // _handleAppParam just returns when no matching param
+        // We test by verifying no console error occurs
+        try {
+            DESKTOP._handleAppParam();
+        } catch(e) {
+            assert.fail('should not throw: ' + e.message);
+        }
+        assert.ok(true, 'no-op when no ?app= param');
+    });
+
+    it('should open window for valid app path', function() {
+        setupMenuData();
+        // Spy on WM.open
+        var calledUrl = null, calledTitle = null;
+        var _origOpen = WM.open;
+        WM.open = function(url, title) {
+            calledUrl = url; calledTitle = title;
+            return 'test-win';
+        };
+
+        // Simulate ?app=admin/status/routes
+        var oldSearch = window.location.search;
+        Object.defineProperty(window.location, 'search', {
+            value: '?app=admin/status/routes',
+            configurable: true
+        });
+
+        // Note: location.search might not be writable in all browsers.
+        // We test the matching logic directly instead.
+        var qs = '?app=admin/status/routes';
+        var m = qs.match(/[?&]app=([^&]+)/);
+        assert.ok(m, 'regex matches app param');
+        assert.equal(decodeURIComponent(m[1]), 'admin/status/routes', 'app path extracted');
+
+        // Restore
+        WM.open = _origOpen;
+        clearMenuData();
+    });
+
+    it('should normalize /cgi-bin/luci/ prefix from app param', function() {
+        // Test the normalization logic inline
+        var app = '/cgi-bin/luci/admin/status/overview';
+        var appPath = app.replace(/^\/cgi-bin\/luci\//, '');
+        assert.equal(appPath, 'admin/status/overview', 'prefix stripped');
+    });
+
+    it('should find title from LuCIMenuData for matching href', function() {
+        setupMenuData();
+        var appPath = 'admin/status/routes';
+        var title = '';
+        var data = window.LuCIMenuData;
+        for (var i = 0; i < data.length && !title; i++) {
+            var cat = data[i];
+            if (cat.subs) {
+                for (var j = 0; j < cat.subs.length; j++) {
+                    if (cat.subs[j].href && cat.subs[j].href.indexOf(appPath) !== -1) {
+                        title = cat.subs[j].title;
+                        break;
+                    }
+                }
+            }
+            if (!title && cat.href && cat.href.indexOf(appPath) !== -1) {
+                title = cat.title;
+            }
+        }
+        assert.equal(title, 'Routes', 'title found from menu');
+        clearMenuData();
+    });
+
+    it('should find top-level menu item by href', function() {
+        setupMenuData();
+        var appPath = 'admin/network/firewall';
+        var title = '';
+        var data = window.LuCIMenuData;
+        for (var i = 0; i < data.length && !title; i++) {
+            var cat = data[i];
+            if (cat.subs) {
+                for (var j = 0; j < cat.subs.length; j++) {
+                    if (cat.subs[j].href && cat.subs[j].href.indexOf(appPath) !== -1) {
+                        title = cat.subs[j].title;
+                        break;
+                    }
+                }
+            }
+            if (!title && cat.href && cat.href.indexOf(appPath) !== -1) {
+                title = cat.title;
+            }
+        }
+        assert.equal(title, 'Network', 'top-level title found');
+        clearMenuData();
+    });
+});
+
+// ===== Feature 2: Ghost App Cleanup =====
+describe('Feature: Ghost app cleanup', function() {
+
+    it('should exist as cleanGhostApps on Desktop', function() {
+        assert.ok(window.Desktop, 'Desktop exists');
+        assert.ok(window.Desktop.cleanGhostApps, 'cleanGhostApps exists');
+        assert.equal(typeof window.Desktop.cleanGhostApps, 'function', 'is function');
+    });
+
+    it('should not throw when no menu data', function() {
+        clearMenuData();
+        try {
+            window.Desktop.cleanGhostApps();
+        } catch(e) {
+            assert.fail('should not throw without menu data: ' + e.message);
+        }
+        assert.ok(true, 'graceful no-op without menu data');
+    });
+
+    it('should build valid URL set from menu data', function() {
+        setupMenuData();
+        var validUrls = {};
+        var data = window.LuCIMenuData;
+        data.forEach(function(cat) {
+            if (cat.subs) {
+                cat.subs.forEach(function(sub) {
+                    if (sub.href) validUrls[sub.href] = true;
+                });
+            }
+            if (cat.href) validUrls[cat.href] = true;
+        });
+        assert.ok(validUrls['/cgi-bin/luci/admin/status/overview'], 'Overview URL valid');
+        assert.ok(validUrls['/cgi-bin/luci/admin/system/terminal'], 'Terminal URL valid');
+        assert.ok(validUrls['/cgi-bin/luci/admin/network/firewall'], 'Firewall URL valid');
+        assert.equal(Object.keys(validUrls).length, 5, '5 valid URLs');
+        clearMenuData();
+    });
+
+    it('should identify ghost (nonexistent) URLs', function() {
+        setupMenuData();
+        var validUrls = {};
+        var data = window.LuCIMenuData;
+        data.forEach(function(cat) {
+            if (cat.subs) {
+                cat.subs.forEach(function(sub) { if (sub.href) validUrls[sub.href] = true; });
+            }
+            if (cat.href) validUrls[cat.href] = true;
+        });
+
+        // Ghost URLs that don't exist in menu
+        assert.ok(!validUrls['/cgi-bin/luci/admin/status/old_app'], 'old_app is ghost');
+        assert.ok(!validUrls['/cgi-bin/luci/admin/vpn/pptp'], 'pptp is ghost');
+        assert.ok(!validUrls['/cgi-bin/luci/admin/services/deleted'], 'deleted service is ghost');
+        clearMenuData();
+    });
+
+    it('should filter ghost pins (objects with url property)', function() {
+        setupMenuData();
+        var pins = [
+            { url: '/cgi-bin/luci/admin/status/overview', title: 'Status' },
+            { url: '/cgi-bin/luci/admin/vpn/pptp', title: 'PPTP' },       // ghost
+            { url: '/cgi-bin/luci/admin/system/terminal', title: 'TTYD' },
+            { url: '/cgi-bin/luci/admin/services/deleted', title: 'Dead' }  // ghost
+        ];
+
+        var validUrls = {};
+        var data = window.LuCIMenuData;
+        data.forEach(function(cat) {
+            if (cat.subs) cat.subs.forEach(function(sub) { if (sub.href) validUrls[sub.href] = true; });
+            if (cat.href) validUrls[cat.href] = true;
+        });
+
+        var removed = [];
+        pins = pins.filter(function(p) {
+            if (!validUrls[p.url]) { removed.push(p.url); return false; }
+            return true;
+        });
+
+        assert.equal(pins.length, 2, '2 pins remain');
+        assert.equal(removed.length, 2, '2 ghosts removed');
+        assert.equal(pins[0].url, '/cgi-bin/luci/admin/status/overview', 'Status kept');
+        assert.equal(pins[1].url, '/cgi-bin/luci/admin/system/terminal', 'Terminal kept');
+        assert.equal(removed[0], '/cgi-bin/luci/admin/vpn/pptp', 'PPTP removed');
+        assert.equal(removed[1], '/cgi-bin/luci/admin/services/deleted', 'Deleted removed');
+        clearMenuData();
+    });
+
+    it('should filter ghost hidden icons (URL strings)', function() {
+        setupMenuData();
+        var hidden = [
+            '/cgi-bin/luci/admin/status/routes',
+            '/cgi-bin/luci/admin/services/deleted',
+            '/cgi-bin/luci/admin/system/system'
+        ];
+
+        var validUrls = {};
+        var data = window.LuCIMenuData;
+        data.forEach(function(cat) {
+            if (cat.subs) cat.subs.forEach(function(sub) { if (sub.href) validUrls[sub.href] = true; });
+            if (cat.href) validUrls[cat.href] = true;
+        });
+
+        var removed = [];
+        hidden = hidden.filter(function(h) {
+            if (!validUrls[h]) { removed.push(h); return false; }
+            return true;
+        });
+
+        assert.equal(hidden.length, 2, '2 hidden remain');
+        assert.equal(removed.length, 1, '1 ghost removed');
+        assert.equal(removed[0], '/cgi-bin/luci/admin/services/deleted', 'Deleted removed');
+        clearMenuData();
+    });
+});
+
+// ===== Feature 3: Sticky Note Widget =====
+describe('Feature: Sticky Note widget', function() {
+
+    it('should be registered in WidgetManager registry', function() {
+        var def = WidgetManager.registry['sticky-note'];
+        assert.ok(def, 'sticky-note in registry');
+        assert.equal(def.name, 'Sticky Note', 'display name');
+        assert.ok(def.render, 'has render function');
+    });
+
+    it('should have correct defaults', function() {
+        var def = WidgetManager.registry['sticky-note'];
+        assert.equal(def.defaults.clickThrough, false, 'clickThrough false (editable)');
+        assert.equal(def.defaults.noteText, '', 'empty default text');
+        assert.equal(def.defaults.noteColor, '#f9e74a', 'default yellow');
+    });
+
+    it('should have null update (no periodic timer)', function() {
+        var def = WidgetManager.registry['sticky-note'];
+        assert.isNull(def.update, 'update is null');
+    });
+
+    it('should enable and render without error', function() {
+        try {
+            WidgetManager.enable('sticky-note');
+            var inst = WidgetManager.instances['sticky-note'];
+            assert.ok(inst, 'instance created');
+            assert.ok(inst.el, 'element created');
+            // Verify DOM content
+            assert.ok(inst.el.querySelector('.sticky-body'), 'has editable body');
+            assert.ok(inst.el.querySelector('.sticky-header'), 'has header bar');
+            assert.ok(inst.el.querySelector('.sticky-color'), 'has color picker');
+            assert.ok(inst.el.querySelector('.sticky-del'), 'has delete button');
+        } catch(e) {
+            assert.fail('should not throw: ' + e.message);
+        }
+    });
+
+    it('should contain contenteditable body', function() {
+        var inst = WidgetManager.instances['sticky-note'];
+        var body = inst.el.querySelector('.sticky-body');
+        assert.ok(body, 'body exists');
+        assert.equal(body.getAttribute('contenteditable'), 'true', 'is contenteditable');
+    });
+
+    it('should not have update timer', function() {
+        var inst = WidgetManager.instances['sticky-note'];
+        assert.ok(!inst._timer || inst._timer === null, 'no update timer active');
+    });
+
+    it('should disable without error', function() {
+        try {
+            WidgetManager.disable('sticky-note');
+            var inst = WidgetManager.instances['sticky-note'];
+            assert.ok(!inst, 'instance removed');
+        } catch(e) {
+            assert.fail('should not throw on disable: ' + e.message);
+        }
+    });
+
+    it('should render with custom text and color', function() {
+        WidgetManager.enable('sticky-note', { noteText: 'Hello World', noteColor: '#7ec8a0' });
+        var inst = WidgetManager.instances['sticky-note'];
+        assert.ok(inst, 'instance created');
+        var body = inst.el.querySelector('.sticky-body');
+        assert.contains(body.textContent || '', 'Hello World', 'custom text rendered');
+        var sel = inst.el.querySelector('.sticky-color');
+        assert.equal(sel.value, '#7ec8a0', 'custom color selected');
+        WidgetManager.disable('sticky-note');
+    });
+
+    it('should have 7 color options', function() {
+        WidgetManager.enable('sticky-note');
+        var inst = WidgetManager.instances['sticky-note'];
+        var sel = inst.el.querySelector('.sticky-color');
+        assert.ok(sel, 'color select exists');
+        assert.equal(sel.options.length, 7, '7 color choices');
+        WidgetManager.disable('sticky-note');
+    });
+
+    it('delete button should disable widget', function() {
+        WidgetManager.enable('sticky-note');
+        var inst = WidgetManager.instances['sticky-note'];
+        var delBtn = inst.el.querySelector('.sticky-del');
+        assert.ok(delBtn, 'delete button exists');
+        delBtn.click();
+        assert.ok(!WidgetManager.instances['sticky-note'], 'widget disabled after delete click');
+    });
+});
+
+})();

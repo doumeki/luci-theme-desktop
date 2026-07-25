@@ -56,6 +56,50 @@ window.LuCIDesktop = (function() {
         self._backgroundRefresh();
         // Register keyboard shortcuts
         self._initKeyboard();
+        // Handle ?app= URL parameter
+        self._handleAppParam();
+    };
+
+    // Parse ?app=admin/status/overview URL parameter and auto-open the window.
+    // Supports full paths and shortcuts; looks up title from menu data.
+    self._handleAppParam = function() {
+        try {
+            var qs = window.location.search;
+            if (!qs) return;
+            var m = qs.match(/[?&]app=([^&]+)/);
+            if (!m) return;
+            var app = decodeURIComponent(m[1]);
+            console.log('[app-url] ?app=' + app);
+            // Normalize: strip leading /cgi-bin/luci/ if present
+            var appPath = app.replace(/^\/cgi-bin\/luci\//, '');
+            // Build full URL
+            var url = (appPath.indexOf('/cgi-bin/') === 0) ? appPath : '/cgi-bin/luci/' + appPath;
+            // Look up title from menu data
+            var title = '';
+            var data = window.LuCIMenuData;
+            if (data) {
+                for (var i = 0; i < data.length && !title; i++) {
+                    var cat = data[i];
+                    if (cat.subs) {
+                        for (var j = 0; j < cat.subs.length; j++) {
+                            if (cat.subs[j].href && cat.subs[j].href.indexOf(appPath) !== -1) {
+                                title = cat.subs[j].title;
+                                console.log('[app-url] found title: ' + title + ' in ' + cat.id);
+                                break;
+                            }
+                        }
+                    }
+                    if (!title && cat.href && cat.href.indexOf(appPath) !== -1) {
+                        title = cat.title;
+                        console.log('[app-url] found title: ' + title + ' (top-level)');
+                    }
+                }
+            }
+            if (window.WM) {
+                WM.open(url, title || appPath);
+                console.log('[app-url] WM.open: ' + url + ' title="' + (title || appPath) + '"');
+            }
+        } catch(e) { console.log('[app-url] error:', e.message); }
     };
 
     // Apply desktop wallpaper (reads wallpaper config, picks randomly via crypto.getRandomValues)

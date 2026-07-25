@@ -41,8 +41,62 @@
     var Desktop = {
         init: function() {
             loadConfig();
+            this.cleanGhostApps();
             this.renderShortcuts();
             this.bindEvents();
+        },
+
+        // Remove pins/hidden entries whose URL no longer exists in the menu tree.
+        // Prevents "ghost icons" from uninstalled/deleted apps.
+        cleanGhostApps: function() {
+            var data = window.LuCIMenuData;
+            if (!data) { console.log('[ghost-clean] no menu data, skip'); return; }
+
+            var validUrls = {};
+            data.forEach(function(cat) {
+                if (cat.subs) {
+                    cat.subs.forEach(function(sub) {
+                        if (sub.href) validUrls[sub.href] = true;
+                    });
+                }
+                if (cat.href) validUrls[cat.href] = true;
+            });
+
+            // Clean pinned items (array of {url, title})
+            var removedPins = [];
+            var oldPinLen = pinnedItems.length;
+            pinnedItems = pinnedItems.filter(function(p) {
+                if (!validUrls[p.url]) {
+                    removedPins.push(p.url);
+                    console.log('[ghost-clean] pin ghost: ' + p.url + ' title="' + p.title + '"');
+                    return false;
+                }
+                return true;
+            });
+            if (removedPins.length > 0) {
+                console.log('[ghost-clean] removed ' + removedPins.length + ' pins: ' + removedPins.join(', '));
+                savePins();
+            }
+
+            // Clean hidden icons (array of URL strings)
+            var removedHidden = [];
+            var oldHiddenLen = hiddenIcons.length;
+            hiddenIcons = hiddenIcons.filter(function(h) {
+                if (!validUrls[h]) {
+                    removedHidden.push(h);
+                    console.log('[ghost-clean] hidden ghost: ' + h);
+                    return false;
+                }
+                return true;
+            });
+            if (removedHidden.length > 0) {
+                console.log('[ghost-clean] removed ' + removedHidden.length + ' hidden: ' + removedHidden.join(', '));
+                saveHidden();
+            }
+
+            if (removedPins.length === 0 && removedHidden.length === 0) {
+                console.log('[ghost-clean] all clean, no ghosts (checked ' + oldPinLen + ' pins + ' + oldHiddenLen + ' hidden)');
+            }
         },
 
         pinItem: function(url, title) {
