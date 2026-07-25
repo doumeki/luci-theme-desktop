@@ -25,7 +25,8 @@
             this.registry[def.id] = {
                 id: def.id,
                 name: def.name || def.id,
-                multi: def.multi !== false,  // default true: allow multiple instances
+                multi: def.multi === true,       // default false: single-instance (opt-in)
+                maxInstances: def.maxInstances || 3,
                 defaults: Object.assign({ x: 100, y: 100, opacity: 0.7, clickThrough: true, scale: 1.0 }, def.defaults || {}),
                 render: def.render,
                 update: def.update || null,
@@ -36,17 +37,31 @@
         },
 
         // ===== Instance ID helpers =====
+        // Generate next instance ID. Prefers reusing a preserved (closed) slot
+        // so re-enabling fills the gap instead of creating a new number.
         _nextInstanceId: function(typeId) {
+            var def = this.registry[typeId];
+            var max = def.maxInstances || 3;
+
+            // Find a preserved config to reuse
+            for (var n = 1; n <= max; n++) {
+                var candidate = typeId + '-' + n;
+                if (this._preservedConfigs[candidate] && !this.instances[candidate]) {
+                    return candidate;
+                }
+            }
+
+            // No preserved slot — find first unused number
             if (!this._nextNum[typeId]) this._nextNum[typeId] = 1;
-            var n = this._nextNum[typeId];
-            // Check existing instances + preserved configs to avoid collision
-            var candidate;
-            do {
-                candidate = typeId + '-' + n;
-                n++;
-            } while (this.instances[candidate] || this._preservedConfigs[candidate]);
-            this._nextNum[typeId] = n;
-            return candidate;
+            for (var n = this._nextNum[typeId]; n <= max; n++) {
+                var candidate = typeId + '-' + n;
+                if (!this.instances[candidate] && !this._preservedConfigs[candidate]) {
+                    this._nextNum[typeId] = n + 1;
+                    return candidate;
+                }
+            }
+            // All slots full — return max slot (caller should check before enable)
+            return typeId + '-' + max;
         },
 
         // List all instance IDs for a given widget type
@@ -76,6 +91,23 @@
         enable: function(typeId, overrides) {
             var def = this.registry[typeId];
             if (!def) throw new Error('Widget "' + typeId + '" not registered');
+
+            // Enforce single-instance: if already active, just return existing
+            if (!def.multi && this._instancesOf(typeId).length > 0) {
+                console.log('[widget] enable ' + typeId + ' — already active (single-instance)');
+                return;
+            }
+
+            // Enforce max instances
+            var activeCount = this._instancesOf(typeId).length;
+            var max = def.maxInstances || 3;
+            if (def.multi && activeCount >= max && !(overrides && overrides.id && this._preservedConfigs[overrides.id])) {
+                console.log('[widget] enable ' + typeId + ' — max ' + max + ' instances reached');
+                if (window.LuCIDesktop && LuCIDesktop.emit) {
+                    LuCIDesktop.emit('toast', {msg: 'Max ' + max + ' instances of ' + def.name, type: 'warn'});
+                }
+                return;
+            }
 
             // Use provided instance ID, or generate one
             var instanceId = (overrides && overrides.id) ? overrides.id : this._nextInstanceId(typeId);
@@ -341,13 +373,18 @@
                     }
                 }
 
-                // Type header
+                // Type header with Add button (multi-instance only)
+                var total = activeIds.length + preservedIds.length;
+                var max = def.maxInstances || 3;
+                var canAdd = def.multi && total < max;
                 html += '<div class="widget-type-group" style="margin-bottom:8px;">' +
                     '<div style="font-size:13px;font-weight:600;color:var(--theme-panel-fg);padding:4px 0;">' +
                     def.name +
-                    (def.multi !== false ? ' <button class="wps-add-instance" data-type="' + typeId +
-                     '" style="font-size:10px;padding:1px 8px;background:var(--accent-color,#4a90d9);' +
-                     'color:#fff;border:none;border-radius:3px;cursor:pointer;">+ Add</button>' : '') +
+                    (def.multi ? ' <span style="font-size:10px;color:var(--theme-panel-muted);">' + total + '/' + max + '</span>' : '') +
+                    (def.multi ? ' <button class="wps-add-instance" data-type="' + typeId +
+                     '" style="font-size:10px;padding:1px 8px;background:' + (canAdd ? 'var(--accent-color,#4a90d9)' : '#555') + ';' +
+                     'color:#fff;border:none;border-radius:3px;cursor:' + (canAdd ? 'pointer' : 'not-allowed') + ';"' +
+                     (canAdd ? '' : ' disabled') + '>+ Add</button>' : '') +
                     '</div>';
 
                 // Active instances

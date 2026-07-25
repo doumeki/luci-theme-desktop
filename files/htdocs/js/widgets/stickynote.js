@@ -14,6 +14,8 @@
     WidgetManager.register({
         id: 'sticky-note',
         name: 'Sticky Note',
+        multi: true,
+        maxInstances: 3,
         defaults: {
             x: 60, y: 120,
             opacity: 0.88,
