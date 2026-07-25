@@ -282,8 +282,7 @@ describe('Feature: Sticky Note widget', function() {
             assert.ok(inst.el.querySelector('.sticky-body'), 'has editable body');
             assert.ok(inst.el.querySelector('.sticky-header'), 'has header bar');
             assert.ok(inst.el.querySelector('.sticky-color'), 'has color picker');
-            assert.ok(inst.el.querySelector('.sticky-del'), 'has delete button');
-            assert.ok(inst.el.querySelector('.sticky-clear'), 'has clear button');
+            assert.ok(inst.el.querySelector('.sticky-del'), 'has close button');
         } catch(e) {
             assert.fail('should not throw: ' + e.message);
         }
@@ -331,30 +330,35 @@ describe('Feature: Sticky Note widget', function() {
         WidgetManager.disable('sticky-note');
     });
 
-    it('del button should permanently delete widget', function() {
-        var confirmCalls = 0;
-        var oldConfirm = window.confirm;
-        window.confirm = function() { confirmCalls++; return true; };
-        WidgetManager.enable('sticky-note');
+    it('close button should disable widget, preserving config', function() {
+        WidgetManager.enable('sticky-note', { data: { notes: { '#f9e74a': 'keep me' }, activeColor: '#f9e74a' } });
         var inst = WidgetManager.instances['sticky-note'];
-        var delBtn = inst.el.querySelector('.sticky-del');
-        assert.ok(delBtn, 'delete button exists');
-        delBtn.click();
-        assert.ok(!WidgetManager.instances['sticky-note'], 'instance removed after delete');
-        assert.equal(confirmCalls, 1, 'confirm dialog shown');
-        window.confirm = oldConfirm;
+        var closeBtn = inst.el.querySelector('.sticky-del');
+        assert.ok(closeBtn, 'close button exists');
+        closeBtn.click();
+        // Widget should be removed from instances
+        assert.ok(!WidgetManager.instances['sticky-note'], 'instance removed');
+        // But config is preserved
+        assert.ok(WidgetManager._preservedConfigs['sticky-note'], 'config preserved');
+        assert.equal(WidgetManager._preservedConfigs['sticky-note'].data.notes['#f9e74a'], 'keep me', 'data preserved');
     });
 
-    it('clear button should empty current note text', function() {
-        WidgetManager.enable('sticky-note', { data: { notes: { '#f9e74a': 'to be cleared' }, activeColor: '#f9e74a' } });
+    it('re-enable restores from preserved config', function() {
+        WidgetManager._preservedConfigs['sticky-note'] = {
+            id: 'sticky-note', x: 60, y: 120, opacity: 0.88, clickThrough: false, scale: 1,
+            data: { notes: { '#f9e74a': 'restored' }, activeColor: '#f9e74a' }
+        };
+        WidgetManager.enable('sticky-note');
         var inst = WidgetManager.instances['sticky-note'];
-        var body = inst.el.querySelector('.sticky-body');
-        assert.contains(body.textContent || '', 'to be cleared', 'text present before clear');
-        var clearBtn = inst.el.querySelector('.sticky-clear');
-        assert.ok(clearBtn, 'clear button exists');
-        clearBtn.click();
-        assert.equal(body.textContent || '', '', 'text cleared');
+        assert.ok(inst, 're-enabled');
+        assert.equal(inst.data.notes['#f9e74a'], 'restored', 'data restored');
         WidgetManager.disable('sticky-note');
+    });
+
+    it('clearPreserved should remove preserved config', function() {
+        WidgetManager._preservedConfigs['sticky-note'] = { id: 'sticky-note', data: {} };
+        WidgetManager.clearPreserved('sticky-note');
+        assert.ok(!WidgetManager._preservedConfigs['sticky-note'], 'preserved config removed');
     });
 });
 

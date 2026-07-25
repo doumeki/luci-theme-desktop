@@ -1,8 +1,9 @@
 /* Widget: Sticky Note
  *
- * 7 colored sticky notes, each with independent text content.
- * Color picker switches between notes. X button deletes permanently.
- * Clear button empties current note. Toggle off = hide, data preserved.
+ * 7 colored notes with independent text content.
+ * Color picker switches between notes. X button closes (disables) widget
+ * but data is preserved — re-enable from Widget Settings to restore.
+ * "Clear data" button in Widget Settings permanently deletes all notes.
  */
 (function() {
     'use strict';
@@ -43,9 +44,7 @@
                 'background:rgba(0,0,0,0.08);cursor:grab;user-select:none;">' +
                 '<span class="sticky-title" style="flex:1;font-size:11px;font-weight:600;opacity:0.6;">Note</span>' +
                 buildColorPicker(c) +
-                '<button class="sticky-clear" title="Clear current note" style="background:none;border:none;' +
-                'font-size:11px;cursor:pointer;opacity:0.4;line-height:1;padding:0 2px;">&#10761;</button>' +
-                '<button class="sticky-del" title="Delete widget" style="background:none;border:none;' +
+                '<button class="sticky-del" title="Close" style="background:none;border:none;' +
                 'font-size:14px;cursor:pointer;opacity:0.5;line-height:1;padding:0 2px;">&times;</button>' +
                 '</div>' +
                 '<div class="sticky-body" contenteditable="true" style="padding:8px 10px;min-height:100px;' +
@@ -55,7 +54,6 @@
 
             var body = el.querySelector('.sticky-body');
 
-            // Save helper
             var save = function() {
                 if (body) data.notes[data.activeColor] = body.textContent || '';
                 WidgetManager.saveConfig();
@@ -68,46 +66,28 @@
                     console.log('[sticky-note] blur save: color=' + data.activeColor +
                                 ' len=' + (data.notes[data.activeColor] || '').length);
                 });
-                body.addEventListener('focus', function() {
-                    el.style.pointerEvents = 'auto';
-                });
+                body.addEventListener('focus', function() { el.style.pointerEvents = 'auto'; });
                 body.addEventListener('blur', function() {
                     if (data.clickThrough) el.style.pointerEvents = 'none';
                 });
             }
 
-            // Clear button: empty current note's text only
-            var clearBtn = el.querySelector('.sticky-clear');
-            if (clearBtn) {
-                clearBtn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    if (body) {
-                        body.textContent = '';
-                        data.notes[data.activeColor] = '';
-                    }
-                    save();
-                    console.log('[sticky-note] cleared: color=' + data.activeColor);
-                });
-            }
-
-            // X button: permanently delete widget from UCI
+            // X button: close widget, data preserved in _preservedConfigs
             var delBtn = el.querySelector('.sticky-del');
             if (delBtn) {
                 delBtn.addEventListener('click', function(e) {
                     e.stopPropagation();
-                    if (!confirm('Delete this sticky note? All 7 notes will be lost.')) return;
-                    console.log('[sticky-note] permanently deleted');
+                    console.log('[sticky-note] close — data preserved');
                     WidgetManager.disable('sticky-note');
                 });
             }
 
-            // Color picker: save current note, switch to new color
+            // Color picker: save current note, switch to another color
             var sel = el.querySelector('.sticky-color');
             if (sel) {
                 sel.value = data.activeColor;
                 sel.addEventListener('change', function(e) {
                     e.stopPropagation();
-                    // Save current note before switching
                     if (body) data.notes[data.activeColor] = body.textContent || '';
                     data.activeColor = sel.value;
                     var newText = data.notes[data.activeColor] || '';
@@ -119,8 +99,7 @@
             }
 
             console.log('[sticky-note] rendered: color=' + data.activeColor +
-                        ' notes=' + Object.keys(data.notes).length +
-                        ' text_len=' + text.length);
+                        ' notes=' + Object.keys(data.notes).length + ' text_len=' + text.length);
         },
         update: function(el, data) {
             var body = el.querySelector('.sticky-body');
@@ -136,7 +115,7 @@
         destroy: function(el, data) {
             var body = el.querySelector('.sticky-body');
             if (body) data.notes[data.activeColor] = body.textContent || '';
-            console.log('[sticky-note] destroyed');
+            console.log('[sticky-note] destroy — notes=' + Object.keys(data.notes || {}).length);
         }
     });
 
