@@ -72,13 +72,14 @@
                 });
             }
 
-            // X button: close widget, data preserved in _preservedConfigs
+            // X button: close this instance, data preserved in _preservedConfigs
+            var instanceId = el.getAttribute('data-widget-id');
             var delBtn = el.querySelector('.sticky-del');
             if (delBtn) {
                 delBtn.addEventListener('click', function(e) {
                     e.stopPropagation();
-                    console.log('[sticky-note] close — data preserved');
-                    WidgetManager.disable('sticky-note');
+                    console.log('[sticky-note] close ' + instanceId + ' — data preserved');
+                    WidgetManager.disable(instanceId);
                 });
             }
 

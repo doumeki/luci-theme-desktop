@@ -1,20 +1,20 @@
 /* Desktop Theme - Widget Manager
  *
- * Pluggable desktop widget system.
- * Third-party widgets: call WidgetManager.register({...}) before boot.
+ * Pluggable desktop widget system. Multi-instance: each enable() call
+ * creates a unique instance (e.g. sticky-note-1, sticky-note-2).
  *
  * Lifecycle: register → enable → render → (update*) → disable → destroy
- * Config: persisted to UCI via desktop-config.
- * Disable preserves config in _preservedConfigs so data survives toggle-off/X.
+ * Disable preserves config in _preservedConfigs so data survives close/toggle-off.
  */
 (function() {
     'use strict';
 
     var DESKTOP = window.LuCIDesktop;
     var WidgetManager = {
-        registry: {},         // id → {id, name, defaults, render, update, destroy}
-        instances: {},        // id → {id, el, x, y, opacity, clickThrough, data}
-        _preservedConfigs: {},// id → saved config for disabled-but-data-preserved widgets
+        registry: {},         // typeId → {id, name, defaults, render, update, destroy}
+        instances: {},        // instanceId → {id, typeId, el, x, y, opacity, clickThrough, data}
+        _preservedConfigs: {},// instanceId → saved config for disabled-but-preserved instances
+        _nextNum: {},         // typeId → next instance number
         _dragging: null,
 
         // ===== Registration =====
@@ -25,6 +25,7 @@
             this.registry[def.id] = {
                 id: def.id,
                 name: def.name || def.id,
+                multi: def.multi !== false,  // default true: allow multiple instances
                 defaults: Object.assign({ x: 100, y: 100, opacity: 0.7, clickThrough: true, scale: 1.0 }, def.defaults || {}),
                 render: def.render,
                 update: def.update || null,
@@ -34,27 +35,71 @@
             };
         },
 
-        // ===== Lifecycle =====
-        enable: function(id, overrides) {
-            var def = this.registry[id];
-            if (!def) throw new Error('Widget "' + id + '" not registered');
-            if (this.instances[id]) throw new Error('Widget "' + id + '" already enabled');
+        // ===== Instance ID helpers =====
+        _nextInstanceId: function(typeId) {
+            if (!this._nextNum[typeId]) this._nextNum[typeId] = 1;
+            var n = this._nextNum[typeId];
+            // Check existing instances + preserved configs to avoid collision
+            var candidate;
+            do {
+                candidate = typeId + '-' + n;
+                n++;
+            } while (this.instances[candidate] || this._preservedConfigs[candidate]);
+            this._nextNum[typeId] = n;
+            return candidate;
+        },
 
-            // Restore from preserved config if available
-            if (!overrides && this._preservedConfigs[id]) {
-                overrides = this._preservedConfigs[id];
-                delete this._preservedConfigs[id];
-                console.log('[widget] enable ' + id + ' — restored preserved config');
+        // List all instance IDs for a given widget type
+        _instancesOf: function(typeId) {
+            var ids = [];
+            for (var iid in this.instances) {
+                if (this.instances.hasOwnProperty(iid) && this.instances[iid].typeId === typeId) {
+                    ids.push(iid);
+                }
+            }
+            return ids;
+        },
+
+        // Total count (active + preserved) for a type
+        _totalCount: function(typeId) {
+            var active = this._instancesOf(typeId).length;
+            var preserved = 0;
+            for (var iid in this._preservedConfigs) {
+                if (this._preservedConfigs.hasOwnProperty(iid) && this._preservedConfigs[iid].typeId === typeId) {
+                    preserved++;
+                }
+            }
+            return active + preserved;
+        },
+
+        // ===== Lifecycle =====
+        enable: function(typeId, overrides) {
+            var def = this.registry[typeId];
+            if (!def) throw new Error('Widget "' + typeId + '" not registered');
+
+            // Use provided instance ID, or generate one
+            var instanceId = (overrides && overrides.id) ? overrides.id : this._nextInstanceId(typeId);
+            if (this.instances[instanceId]) throw new Error('Instance "' + instanceId + '" already enabled');
+
+            // Merge defaults + overrides; restore from preserved if available
+            var preserved = this._preservedConfigs[instanceId];
+            if (preserved) {
+                overrides = Object.assign({}, preserved, overrides || {});
+                delete this._preservedConfigs[instanceId];
+                console.log('[widget] enable ' + instanceId + ' — restored preserved config');
             }
 
             var cfg = Object.assign({}, def.defaults, overrides || {});
             var x = cfg.x, y = cfg.y;
             if (x < 0) x = window.innerWidth + x;
             if (y < 0) y = window.innerHeight - 44 + y;
+            if (cfg.instanceOffset) {
+                x += cfg.instanceOffset.x || 0; y += cfg.instanceOffset.y || 0;
+            }
 
             var el = document.createElement('div');
-            el.className = 'widget-instance widget-' + id;
-            el.setAttribute('data-widget-id', id);
+            el.className = 'widget-instance widget-' + typeId;
+            el.setAttribute('data-widget-id', instanceId);
             el.style.cssText =
                 'position:absolute;left:' + x + 'px;top:' + y + 'px;' +
                 'opacity:' + cfg.opacity + ';' +
@@ -63,7 +108,9 @@
             cfg.x = x; cfg.y = y;
 
             var inst = {
-                id: id, el: el,
+                id: instanceId,
+                typeId: typeId,
+                el: el,
                 x: x, y: y,
                 _pctX: (x / window.innerWidth * 100),
                 _pctY: Math.max(0, y / (window.innerHeight - 44) * 100),
@@ -84,81 +131,86 @@
                 }, (cfg.updateInterval || 5000));
             }
 
-            this._makeDraggable(el, id);
-            this.instances[id] = inst;
+            this._makeDraggable(el, instanceId);
+            this.instances[instanceId] = inst;
             var self = this;
             setTimeout(function() { self._clampOne(inst); }, 50);
             this.saveConfig();
-            DESKTOP.emit('widget-enabled', {id: id});
+            DESKTOP.emit('widget-enabled', {id: instanceId, typeId: typeId});
+            console.log('[widget] enable ' + instanceId + ' type=' + typeId +
+                        ' total=' + this._instancesOf(typeId).length);
         },
 
-        // Disable: removes DOM, stops timer, calls destroy.
-        // Config is preserved in _preservedConfigs so re-enable restores data.
-        disable: function(id) {
-            var inst = this.instances[id];
+        disable: function(instanceId) {
+            var inst = this.instances[instanceId];
             if (!inst) return;
-            var def = this.registry[id];
+            var def = this.registry[inst.typeId];
 
             if (inst._timer) { clearInterval(inst._timer); inst._timer = null; }
             if (def && def.destroy) { def.destroy.call(def, inst.el, inst.data); }
             if (inst.el && inst.el.parentNode) { inst.el.parentNode.removeChild(inst.el); }
 
-            // Preserve full config before deleting instance
-            this._preservedConfigs[id] = this._buildConfig(inst);
-            console.log('[widget] disable ' + id + ' — config preserved, data keys=' +
-                        Object.keys(inst.data).filter(function(k){return k!=='mode'}).join(','));
+            // Preserve config before removing instance
+            this._preservedConfigs[instanceId] = this._buildConfig(inst);
+            console.log('[widget] disable ' + instanceId + ' — config preserved');
 
-            delete this.instances[id];
+            delete this.instances[instanceId];
             this.saveConfig();
-            DESKTOP.emit('widget-disabled', {id: id});
+            DESKTOP.emit('widget-disabled', {id: instanceId, typeId: inst.typeId});
         },
 
-        // Build a storable config from an instance (used by disable + _saveToUCI)
+        // Disable ALL instances of a type (for backward compat / clear)
+        disableAll: function(typeId) {
+            var self = this;
+            this._instancesOf(typeId).forEach(function(iid) { self.disable(iid); });
+        },
+
         _buildConfig: function(inst) {
             var extra = {};
             for (var k in inst.data) {
                 if (inst.data.hasOwnProperty(k) && k !== 'mode') extra[k] = inst.data[k];
             }
             return {
-                id: inst.id, x: inst.x, y: inst.y,
+                id: inst.id,
+                typeId: inst.typeId,
+                x: inst.x, y: inst.y,
                 opacity: inst.opacity, clickThrough: inst.clickThrough,
                 scale: inst.scale, mode: inst.data.mode,
                 data: extra
             };
         },
 
-        // Permanently remove preserved config (for "Clear data" button)
-        clearPreserved: function(id) {
-            delete this._preservedConfigs[id];
+        clearPreserved: function(instanceId) {
+            delete this._preservedConfigs[instanceId];
             this.saveConfig();
-            console.log('[widget] clearPreserved ' + id);
+            console.log('[widget] clearPreserved ' + instanceId);
         },
 
-        // ===== Per-widget controls =====
-        setOpacity: function(id, value) {
-            var inst = this.instances[id];
+        // ===== Per-instance controls =====
+        setOpacity: function(instanceId, value) {
+            var inst = this.instances[instanceId];
             if (!inst) return;
             inst.opacity = Math.max(0.1, Math.min(1.0, parseFloat(value) || 0.7));
             inst.el.style.opacity = inst.opacity;
             this.saveConfig();
         },
-        setClickThrough: function(id, bool) {
-            var inst = this.instances[id];
+        setClickThrough: function(instanceId, bool) {
+            var inst = this.instances[instanceId];
             if (!inst) return;
             inst.clickThrough = !!bool;
             inst.el.style.pointerEvents = inst.clickThrough ? 'none' : 'auto';
             this.saveConfig();
         },
-        setMode: function(id, mode) {
-            var inst = this.instances[id];
-            var def = this.registry[id];
+        setMode: function(instanceId, mode) {
+            var inst = this.instances[instanceId];
+            var def = this.registry[inst.typeId];
             if (!inst || !def) return;
             inst.data.mode = mode;
             def.render.call(def, inst.el, inst.data);
             this.saveConfig();
         },
-        setPosition: function(id, x, y) {
-            var inst = this.instances[id];
+        setPosition: function(instanceId, x, y) {
+            var inst = this.instances[instanceId];
             if (!inst) return;
             inst.x = Math.max(0, x); inst.y = Math.max(0, y);
             inst._pctX = inst.x / window.innerWidth * 100;
@@ -177,26 +229,38 @@
             if (cfgEl) {
                 try { var cfg = JSON.parse(cfgEl.textContent); if (cfg.widgets) data = cfg.widgets; } catch(e) {}
             }
-            if (!data) return;
-            if (data.instances && data.instances.length) {
-                var self = this;
-                data.instances.forEach(function(cfg) {
-                    if (!self.registry[cfg.id]) return;
-                    // If widget is already enabled, it's a preserved config
-                    if (self.instances[cfg.id]) return;
-                    try { self.enable(cfg.id, cfg); } catch(e) {}
-                });
-            }
-            // Any instances in UCI that aren't active → store as preserved
-            if (data.instances) {
-                var self = this;
-                data.instances.forEach(function(cfg) {
-                    if (!self.instances[cfg.id] && self.registry[cfg.id]) {
-                        self._preservedConfigs[cfg.id] = cfg;
-                        console.log('[widget] loadConfig: preserved ' + cfg.id);
-                    }
-                });
-            }
+            if (!data || !data.instances) return;
+
+            var self = this;
+            data.instances.forEach(function(cfg) {
+                if (!self.registry[cfg.typeId] && !self.registry[cfg.id]) return;
+                var typeId = cfg.typeId || cfg.id;  // backward compat: old format had typeId == id
+                if (!self.registry[typeId]) return;
+
+                // Normalize: ensure cfg has typeId and unique id
+                if (!cfg.typeId) cfg.typeId = typeId;
+                // Old single-ID format: 'sticky-note' → 'sticky-note-1'
+                if (cfg.id === typeId) {
+                    cfg.id = typeId + '-1';
+                }
+
+                // If already enabled (duplicate), store as preserved
+                if (self.instances[cfg.id]) return;
+
+                try { self.enable(typeId, cfg); } catch(e) {
+                    console.log('[widget] loadConfig error for ' + cfg.id + ': ' + e.message);
+                }
+            });
+
+            // Track which configs were loaded — any not loaded are preserved
+            data.instances.forEach(function(cfg) {
+                if (!self.instances[cfg.id] && self.registry[cfg.typeId || cfg.id]) {
+                    self._preservedConfigs[cfg.id] = cfg;
+                }
+            });
+
+            console.log('[widget] loadConfig: ' + Object.keys(self.instances).length + ' active, ' +
+                        Object.keys(self._preservedConfigs).length + ' preserved');
         },
 
         _saveToUCI: function() {
@@ -204,17 +268,18 @@
             var self = this;
 
             // Active instances
-            Object.keys(this.instances).forEach(function(id) {
-                data.instances.push(self._buildConfig(self.instances[id]));
-            });
-
-            // Preserved (disabled) configs — data survives toggle-off/X
-            Object.keys(this._preservedConfigs).forEach(function(id) {
-                // Avoid duplicates if somehow both active and preserved
-                if (!self.instances[id]) {
-                    data.instances.push(self._preservedConfigs[id]);
+            for (var iid in this.instances) {
+                if (this.instances.hasOwnProperty(iid)) {
+                    data.instances.push(this._buildConfig(this.instances[iid]));
                 }
-            });
+            }
+
+            // Preserved configs
+            for (var pid in this._preservedConfigs) {
+                if (this._preservedConfigs.hasOwnProperty(pid)) {
+                    data.instances.push(this._preservedConfigs[pid]);
+                }
+            }
 
             // Update in-page config
             var cfgEl = document.getElementById('desktop-config');
@@ -226,7 +291,7 @@
                 } catch(e) {}
             }
 
-            console.log('[widget] _saveToUCI: ' + data.instances.length + ' instances (active=' +
+            console.log('[widget] _saveToUCI: ' + data.instances.length + ' total (active=' +
                         Object.keys(this.instances).length + ' preserved=' + Object.keys(this._preservedConfigs).length + ')');
 
             LuCIDesktop.saveDesktopSection('widgets', data);
@@ -265,44 +330,87 @@
                 html += '<p class="widget-settings-empty">No widgets registered.</p>';
             }
 
-            regIds.forEach(function(id) {
-                var def = self.registry[id];
-                var inst = self.instances[id];
-                var hasPreserved = !!self._preservedConfigs[id];
-                var enabled = !!inst;
-
-                html += '<div class="widget-settings-item" data-widget-id="' + id + '">' +
-                    '<label class="widget-toggle">' +
-                    '<input type="checkbox" class="widget-enable-cb"' + (enabled ? ' checked' : '') + '>' +
-                    '<span>' + def.name + '</span></label>';
-
-                if (enabled) {
-                    var opacity = inst.opacity;
-                    var ct = inst.clickThrough;
-                    html += '<div class="widget-controls">' +
-                        '<label>Opacity <input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" value="' + opacity + '"></label>' +
-                        '<label><input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '> Click-through</label>';
-                    if (def.modes) {
-                        html += '<label>Mode <select class="widget-mode">';
-                        Object.keys(def.modes).forEach(function(m) {
-                            html += '<option value="' + m + '"' + (m === inst.data.mode ? ' selected' : '') + '>' + def.modes[m] + '</option>';
-                        });
-                        html += '</select></label>';
+            regIds.forEach(function(typeId) {
+                var def = self.registry[typeId];
+                var activeIds = self._instancesOf(typeId);
+                // Collect preserved configs for this type
+                var preservedIds = [];
+                for (var pid in self._preservedConfigs) {
+                    if (self._preservedConfigs.hasOwnProperty(pid) && self._preservedConfigs[pid].typeId === typeId) {
+                        preservedIds.push(pid);
                     }
-                    html += '</div>';
                 }
 
-                // "Clear data" button for widgets that have preserved data
-                if (hasPreserved) {
-                    html += '<div style="margin-top:4px;margin-left:26px;">' +
-                        '<button class="wps-clear-data" data-id="' + id + '" ' +
-                        'style="font-size:10px;padding:2px 8px;background:#e74c3c;color:#fff;' +
-                        'border:none;border-radius:3px;cursor:pointer;" ' +
-                        'title="Permanently delete all saved content">Clear data</button></div>';
-                }
+                // Type header
+                html += '<div class="widget-type-group" style="margin-bottom:8px;">' +
+                    '<div style="font-size:13px;font-weight:600;color:var(--theme-panel-fg);padding:4px 0;">' +
+                    def.name +
+                    (def.multi !== false ? ' <button class="wps-add-instance" data-type="' + typeId +
+                     '" style="font-size:10px;padding:1px 8px;background:var(--accent-color,#4a90d9);' +
+                     'color:#fff;border:none;border-radius:3px;cursor:pointer;">+ Add</button>' : '') +
+                    '</div>';
+
+                // Active instances
+                activeIds.forEach(function(iid) {
+                    var inst = self.instances[iid];
+                    html += self._buildInstanceRow(typeId, iid, inst, true);
+                });
+
+                // Preserved (inactive) instances
+                preservedIds.forEach(function(pid) {
+                    var cfg = self._preservedConfigs[pid];
+                    html += self._buildInstanceRow(typeId, pid, cfg, false);
+                });
 
                 html += '</div>';
             });
+
+            html += '</div>';
+            return html;
+        },
+
+        _buildInstanceRow: function(typeId, instanceId, obj, active) {
+            var def = this.registry[typeId];
+            var label = instanceId;
+            // Shorten label for display
+            if (label.indexOf(typeId + '-') === 0) label = '#' + label.substring(typeId.length + 1);
+            var opacity = active ? obj.opacity : (obj.opacity || def.defaults.opacity);
+            var ct = active ? obj.clickThrough : (obj.clickThrough !== undefined ? obj.clickThrough : def.defaults.clickThrough);
+
+            var html = '<div class="widget-instance-row" data-instance="' + instanceId +
+                '" data-type="' + typeId + '" style="display:flex;align-items:center;gap:6px;' +
+                'padding:6px 8px;margin:2px 0;border-radius:6px;' +
+                'background:' + (active ? 'rgba(74,144,217,0.08)' : 'rgba(255,255,255,0.02)') + ';">' +
+
+                '<label class="widget-toggle" style="flex:0;min-width:0;cursor:pointer;">' +
+                '<input type="checkbox" class="widget-enable-cb"' + (active ? ' checked' : '') + '>' +
+                '</label>' +
+
+                '<span style="flex:1;font-size:12px;color:var(--theme-panel-fg);' + (active ? '' : 'opacity:0.5;') + '">' +
+                label + '</span>';
+
+            if (active) {
+                html += '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" ' +
+                    'value="' + opacity + '" style="width:60px;" title="Opacity">';
+
+                if (def.modes) {
+                    html += '<select class="widget-mode" style="font-size:10px;padding:1px 2px;width:60px;">';
+                    Object.keys(def.modes).forEach(function(m) {
+                        html += '<option value="' + m + '"' + (m === obj.data.mode ? ' selected' : '') + '>' + def.modes[m] + '</option>';
+                    });
+                    html += '</select>';
+                }
+
+                html += '<button class="wps-close-instance" data-instance="' + instanceId +
+                    '" title="Close" style="background:none;border:none;font-size:14px;' +
+                    'cursor:pointer;opacity:0.4;line-height:1;padding:0 2px;color:var(--theme-panel-fg);">&times;</button>';
+            } else {
+                // Inactive: show restore hint + delete button
+                html += '<span style="font-size:10px;color:var(--theme-panel-muted);">(closed)</span>' +
+                    '<button class="wps-clear-data" data-instance="' + instanceId +
+                    '" title="Delete permanently" style="font-size:10px;padding:1px 6px;' +
+                    'background:#e74c3c;color:#fff;border:none;border-radius:3px;cursor:pointer;">Clear</button>';
+            }
 
             html += '</div>';
             return html;
@@ -312,58 +420,80 @@
             var self = this;
             panel.querySelector('.btn-close-settings').addEventListener('click', function() { self.closeSettings(); });
 
-            // Enable/disable toggle
+            // Enable/disable toggle (per instance)
             panel.querySelectorAll('.widget-enable-cb').forEach(function(cb) {
                 cb.addEventListener('change', function() {
-                    var item = cb.closest('.widget-settings-item');
-                    var id = item.getAttribute('data-widget-id');
+                    var row = cb.closest('.widget-instance-row');
+                    var iid = row.getAttribute('data-instance');
+                    var typeId = row.getAttribute('data-type');
                     if (cb.checked) {
-                        self.enable(id);  // restores from _preservedConfigs if available
+                        self.enable(typeId, {id: iid});
                     } else {
-                        self.disable(id); // preserves config in _preservedConfigs
+                        self.disable(iid);
                     }
                     self.closeSettings();
                     self.openSettings();
                 });
             });
 
-            // Clear data button
+            // Add new instance
+            panel.querySelectorAll('.wps-add-instance').forEach(function(btn) {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    var typeId = btn.getAttribute('data-type');
+                    // Offset new instances so they don't stack exactly on top
+                    var n = self._totalCount(typeId);
+                    self.enable(typeId, {instanceOffset: {x: n * 30, y: n * 30}});
+                    self.closeSettings();
+                    self.openSettings();
+                });
+            });
+
+            // Close instance (disable)
+            panel.querySelectorAll('.wps-close-instance').forEach(function(btn) {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    var iid = btn.getAttribute('data-instance');
+                    self.disable(iid);
+                    self.closeSettings();
+                    self.openSettings();
+                });
+            });
+
+            // Clear preserved data
             panel.querySelectorAll('.wps-clear-data').forEach(function(btn) {
                 btn.addEventListener('click', function(e) {
                     e.stopPropagation();
-                    var id = btn.getAttribute('data-id');
-                    if (confirm('Permanently delete all saved data for ' + id + '?')) {
-                        self.clearPreserved(id);
+                    var iid = btn.getAttribute('data-instance');
+                    if (confirm('Permanently delete ' + iid + '?')) {
+                        self.clearPreserved(iid);
                         self.closeSettings();
                         self.openSettings();
                     }
                 });
             });
 
+            // Opacity slider
             panel.querySelectorAll('.widget-opacity').forEach(function(slider) {
                 slider.addEventListener('input', function() {
-                    var id = slider.closest('.widget-settings-item').getAttribute('data-widget-id');
-                    self.setOpacity(id, parseFloat(slider.value));
+                    var iid = slider.closest('.widget-instance-row').getAttribute('data-instance');
+                    self.setOpacity(iid, parseFloat(slider.value));
                 });
             });
-            panel.querySelectorAll('.widget-ct').forEach(function(cb) {
-                cb.addEventListener('change', function() {
-                    var id = cb.closest('.widget-settings-item').getAttribute('data-widget-id');
-                    self.setClickThrough(id, cb.checked);
-                });
-            });
+
+            // Mode selector
             panel.querySelectorAll('.widget-mode').forEach(function(sel) {
                 sel.addEventListener('change', function() {
-                    var id = sel.closest('.widget-settings-item').getAttribute('data-widget-id');
-                    self.setMode(id, sel.value);
+                    var iid = sel.closest('.widget-instance-row').getAttribute('data-instance');
+                    self.setMode(iid, sel.value);
                 });
             });
+
             panel.addEventListener('keydown', function(e) { if (e.key === 'Escape') self.closeSettings(); });
         },
 
         // ===== Dragging =====
         _makeDraggable: function(el, id) { el.style.cursor = 'grab'; },
-        _dragMove: function(e) {},
 
         _getLayer: function() {
             var layer = document.getElementById('widget-layer');
@@ -392,7 +522,9 @@
 
         _clampOnResize: function() {
             var self = this;
-            Object.keys(this.instances).forEach(function(id) { self._clampOne(self.instances[id]); });
+            for (var iid in this.instances) {
+                if (this.instances.hasOwnProperty(iid)) self._clampOne(self.instances[iid]);
+            }
         },
 
         _loadAll: function() { this.loadConfig(); }
@@ -402,10 +534,10 @@
     document.addEventListener('mousedown', function(e) {
         var widgetEl = e.target.closest('.widget-instance');
         if (!widgetEl) return;
-        var id = widgetEl.getAttribute('data-widget-id');
-        var inst = WidgetManager.instances[id];
+        var iid = widgetEl.getAttribute('data-widget-id');
+        var inst = WidgetManager.instances[iid];
         if (!inst) return;
-        dragState = { id: id, startX: e.clientX, startY: e.clientY, origX: inst.x, origY: inst.y };
+        dragState = { id: iid, startX: e.clientX, startY: e.clientY, origX: inst.x, origY: inst.y };
         widgetEl.style.pointerEvents = 'auto';
     });
     document.addEventListener('mousemove', function(e) {

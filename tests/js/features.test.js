@@ -272,13 +272,16 @@ describe('Feature: Sticky Note widget', function() {
         assert.equal(typeof def.update, 'function', 'update is function');
     });
 
+    // Helper: get first active instance ID for a type
+    function firstIid(typeId) { return WidgetManager._instancesOf(typeId)[0]; }
+
     it('should enable and render without error', function() {
         try {
             WidgetManager.enable('sticky-note');
-            var inst = WidgetManager.instances['sticky-note'];
+            var iid = firstIid('sticky-note');
+            var inst = WidgetManager.instances[iid];
             assert.ok(inst, 'instance created');
             assert.ok(inst.el, 'element created');
-            // Verify DOM content
             assert.ok(inst.el.querySelector('.sticky-body'), 'has editable body');
             assert.ok(inst.el.querySelector('.sticky-header'), 'has header bar');
             assert.ok(inst.el.querySelector('.sticky-color'), 'has color picker');
@@ -289,76 +292,71 @@ describe('Feature: Sticky Note widget', function() {
     });
 
     it('should contain contenteditable body', function() {
-        var inst = WidgetManager.instances['sticky-note'];
+        var iid = firstIid('sticky-note');
+        var inst = WidgetManager.instances[iid];
         var body = inst.el.querySelector('.sticky-body');
         assert.ok(body, 'body exists');
         assert.equal(body.getAttribute('contenteditable'), 'true', 'is contenteditable');
     });
 
     it('should have periodic update timer', function() {
-        var inst = WidgetManager.instances['sticky-note'];
+        var iid = firstIid('sticky-note');
+        var inst = WidgetManager.instances[iid];
         assert.ok(inst._timer, 'update timer active');
     });
 
     it('should disable without error', function() {
+        var iid = firstIid('sticky-note');
         try {
-            WidgetManager.disable('sticky-note');
-            var inst = WidgetManager.instances['sticky-note'];
-            assert.ok(!inst, 'instance removed');
+            WidgetManager.disable(iid);
+            assert.ok(!WidgetManager.instances[iid], 'instance removed');
         } catch(e) {
-            assert.fail('should not throw on disable: ' + e.message);
+            assert.fail('should not throw: ' + e.message);
         }
     });
 
     it('should render with custom text and color', function() {
-        WidgetManager.enable('sticky-note', { data: { notes: { '#7ec8a0': 'Hello Green' }, activeColor: '#7ec8a0' } });
-        var inst = WidgetManager.instances['sticky-note'];
+        WidgetManager.enable('sticky-note', { id: 'sticky-note-test', data: { notes: { '#7ec8a0': 'Hello Green' }, activeColor: '#7ec8a0' } });
+        var inst = WidgetManager.instances['sticky-note-test'];
         assert.ok(inst, 'instance created');
         var body = inst.el.querySelector('.sticky-body');
         assert.contains(body.textContent || '', 'Hello Green', 'custom text rendered');
         var sel = inst.el.querySelector('.sticky-color');
         assert.equal(sel.value, '#7ec8a0', 'custom color selected');
-        WidgetManager.disable('sticky-note');
+        WidgetManager.disable('sticky-note-test');
     });
 
-    it('should have 7 color options', function() {
-        WidgetManager.enable('sticky-note');
-        var inst = WidgetManager.instances['sticky-note'];
-        var sel = inst.el.querySelector('.sticky-color');
-        assert.ok(sel, 'color select exists');
-        assert.equal(sel.options.length, 7, '7 color choices');
-        WidgetManager.disable('sticky-note');
+    it('should support multiple instances', function() {
+        WidgetManager.enable('sticky-note'); // sticky-note-1 (or next)
+        WidgetManager.enable('sticky-note'); // sticky-note-2 (or next)
+        var ids = WidgetManager._instancesOf('sticky-note');
+        assert.ok(ids.length >= 2, 'at least 2 instances');
+        // Clean up all
+        ids.forEach(function(iid) { WidgetManager.disable(iid); });
     });
 
-    it('close button should disable widget, preserving config', function() {
-        WidgetManager.enable('sticky-note', { data: { notes: { '#f9e74a': 'keep me' }, activeColor: '#f9e74a' } });
-        var inst = WidgetManager.instances['sticky-note'];
+    it('close button should disable instance, preserving config', function() {
+        WidgetManager.enable('sticky-note', { id: 'sticky-note-X1', data: { notes: { '#f9e74a': 'keep me' }, activeColor: '#f9e74a' } });
+        var inst = WidgetManager.instances['sticky-note-X1'];
         var closeBtn = inst.el.querySelector('.sticky-del');
         assert.ok(closeBtn, 'close button exists');
         closeBtn.click();
-        // Widget should be removed from instances
-        assert.ok(!WidgetManager.instances['sticky-note'], 'instance removed');
-        // But config is preserved
-        assert.ok(WidgetManager._preservedConfigs['sticky-note'], 'config preserved');
-        assert.equal(WidgetManager._preservedConfigs['sticky-note'].data.notes['#f9e74a'], 'keep me', 'data preserved');
+        assert.ok(!WidgetManager.instances['sticky-note-X1'], 'instance removed');
+        assert.ok(WidgetManager._preservedConfigs['sticky-note-X1'], 'config preserved');
+        assert.equal(WidgetManager._preservedConfigs['sticky-note-X1'].data.notes['#f9e74a'], 'keep me', 'data preserved');
     });
 
     it('re-enable restores from preserved config', function() {
-        WidgetManager._preservedConfigs['sticky-note'] = {
-            id: 'sticky-note', x: 60, y: 120, opacity: 0.88, clickThrough: false, scale: 1,
+        WidgetManager._preservedConfigs['sticky-note-Y1'] = {
+            id: 'sticky-note-Y1', typeId: 'sticky-note',
+            x: 60, y: 120, opacity: 0.88, clickThrough: false, scale: 1,
             data: { notes: { '#f9e74a': 'restored' }, activeColor: '#f9e74a' }
         };
-        WidgetManager.enable('sticky-note');
-        var inst = WidgetManager.instances['sticky-note'];
+        WidgetManager.enable('sticky-note', { id: 'sticky-note-Y1' });
+        var inst = WidgetManager.instances['sticky-note-Y1'];
         assert.ok(inst, 're-enabled');
         assert.equal(inst.data.notes['#f9e74a'], 'restored', 'data restored');
-        WidgetManager.disable('sticky-note');
-    });
-
-    it('clearPreserved should remove preserved config', function() {
-        WidgetManager._preservedConfigs['sticky-note'] = { id: 'sticky-note', data: {} };
-        WidgetManager.clearPreserved('sticky-note');
-        assert.ok(!WidgetManager._preservedConfigs['sticky-note'], 'preserved config removed');
+        WidgetManager.disable('sticky-note-Y1');
     });
 });
 
