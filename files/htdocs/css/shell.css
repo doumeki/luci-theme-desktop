@@ -54,6 +54,11 @@
     --theme-panel-tab-active-fg: #fff;
     --theme-panel-tab-inactive-fg: #888;
     --theme-panel-section-label: #888;
+
+    /* Widget content */
+    --widget-fg: rgba(255, 255, 255, 0.9);
+    --widget-bg: rgba(0, 0, 0, 0.25);
+    --widget-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
 }
 
 /* ===== Light mode overrides ===== */
@@ -84,6 +89,11 @@ html:not([data-theme="dark"]) {
     --theme-panel-tab-active-fg: #333;
     --theme-panel-tab-inactive-fg: #666;
     --theme-panel-section-label: #777;
+
+    /* Widget content */
+    --widget-fg: rgba(0, 0, 0, 0.8);
+    --widget-bg: rgba(255, 255, 255, 0.3);
+    --widget-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
 /* ===== Reset ===== */
