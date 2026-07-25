@@ -408,9 +408,10 @@
 
         _buildInstanceRow: function(typeId, instanceId, obj, active) {
             var def = this.registry[typeId];
-            var label = instanceId;
-            // Shorten label for display
-            if (label.indexOf(typeId + '-') === 0) label = '#' + label.substring(typeId.length + 1);
+            var num = '';
+            if (instanceId.indexOf(typeId + '-') === 0) num = instanceId.substring(typeId.length + 1);
+            // Single-instance: just the widget name. Multi: "Note 1", "Note 2"
+            var label = def.multi ? (def.name + ' ' + num) : def.name;
             var opacity = active ? obj.opacity : (obj.opacity || def.defaults.opacity);
             var ct = active ? obj.clickThrough : (obj.clickThrough !== undefined ? obj.clickThrough : def.defaults.clickThrough);
 
