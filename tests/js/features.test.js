@@ -282,7 +282,8 @@ describe('Feature: Sticky Note widget', function() {
             assert.ok(inst.el.querySelector('.sticky-body'), 'has editable body');
             assert.ok(inst.el.querySelector('.sticky-header'), 'has header bar');
             assert.ok(inst.el.querySelector('.sticky-color'), 'has color picker');
-            assert.ok(inst.el.querySelector('.sticky-close'), 'has close button');
+            assert.ok(inst.el.querySelector('.sticky-del'), 'has delete button');
+            assert.ok(inst.el.querySelector('.sticky-clear'), 'has clear button');
         } catch(e) {
             assert.fail('should not throw: ' + e.message);
         }
@@ -330,31 +331,29 @@ describe('Feature: Sticky Note widget', function() {
         WidgetManager.disable('sticky-note');
     });
 
-    it('close button should hide widget but keep instance', function() {
+    it('del button should permanently delete widget', function() {
+        var confirmCalls = 0;
+        var oldConfirm = window.confirm;
+        window.confirm = function() { confirmCalls++; return true; };
         WidgetManager.enable('sticky-note');
         var inst = WidgetManager.instances['sticky-note'];
-        var closeBtn = inst.el.querySelector('.sticky-close');
-        assert.ok(closeBtn, 'close button exists');
-        closeBtn.click();
-        assert.ok(WidgetManager.instances['sticky-note'], 'instance still exists after close');
-        assert.equal(inst.el.style.display, 'none', 'element hidden');
-        assert.ok(inst.data._hidden, 'hidden flag set');
-        WidgetManager.disable('sticky-note');
+        var delBtn = inst.el.querySelector('.sticky-del');
+        assert.ok(delBtn, 'delete button exists');
+        delBtn.click();
+        assert.ok(!WidgetManager.instances['sticky-note'], 'instance removed after delete');
+        assert.equal(confirmCalls, 1, 'confirm dialog shown');
+        window.confirm = oldConfirm;
     });
 
-    it('re-enabling hidden widget should show it again', function() {
-        WidgetManager.enable('sticky-note');
+    it('clear button should empty current note text', function() {
+        WidgetManager.enable('sticky-note', { data: { notes: { '#f9e74a': 'to be cleared' }, activeColor: '#f9e74a' } });
         var inst = WidgetManager.instances['sticky-note'];
-        // Simulate close
-        inst.el.style.display = 'none';
-        inst.data._hidden = true;
-        // Re-show via settings path
-        if (WidgetManager.instances['sticky-note']) {
-            inst.el.style.display = '';
-            inst.data._hidden = false;
-        }
-        assert.equal(inst.el.style.display, '', 'element visible again');
-        assert.ok(!inst.data._hidden, 'hidden flag cleared');
+        var body = inst.el.querySelector('.sticky-body');
+        assert.contains(body.textContent || '', 'to be cleared', 'text present before clear');
+        var clearBtn = inst.el.querySelector('.sticky-clear');
+        assert.ok(clearBtn, 'clear button exists');
+        clearBtn.click();
+        assert.equal(body.textContent || '', '', 'text cleared');
         WidgetManager.disable('sticky-note');
     });
 });

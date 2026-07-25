@@ -331,7 +331,7 @@
                     var item = cb.closest('.widget-settings-item');
                     var id = item.getAttribute('data-widget-id');
                     if (cb.checked) {
-                        // If already enabled (e.g. hidden but not destroyed), just show it
+                        // Re-show: either re-enable or just show hidden instance
                         if (self.instances[id]) {
                             self.instances[id].el.style.display = '';
                             self.instances[id].data._hidden = false;
@@ -340,7 +340,12 @@
                             self.enable(id);
                         }
                     } else {
-                        self.disable(id);
+                        // Hide without deleting data
+                        if (self.instances[id]) {
+                            self.instances[id].el.style.display = 'none';
+                            self.instances[id].data._hidden = true;
+                            self.saveConfig();
+                        }
                     }
                     // Refresh panel
                     self.closeSettings();
