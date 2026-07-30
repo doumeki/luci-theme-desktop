@@ -10,12 +10,12 @@
         if (dirty) return;
         dirty = true;
         var btn = document.getElementById('ts-apply');
-        if (btn) { btn.style.background = '#4a90d9'; btn.style.color = '#fff'; btn.style.border = '1px solid #3a7bc8'; btn.style.opacity = '1'; btn.textContent = 'Apply *'; }
+        if (btn) { btn.style.background = '#4a90d9'; btn.style.color = '#fff'; btn.style.border = '1px solid #3a7bc8'; btn.style.opacity = '1'; btn.textContent = _('Apply *'); }
     }
     function markClean() {
         dirty = false;
         var btn = document.getElementById('ts-apply');
-        if (btn) { btn.style.background = ''; btn.style.color = 'var(--theme-panel-fg)'; btn.style.border = '1px solid var(--theme-panel-border)'; btn.style.opacity = ''; btn.textContent = 'Apply'; }
+        if (btn) { btn.style.background = ''; btn.style.color = 'var(--theme-panel-fg)'; btn.style.border = '1px solid var(--theme-panel-border)'; btn.style.opacity = ''; btn.textContent = _('Apply'); }
     }
 
     // ===== Unified field change handler =====
@@ -49,7 +49,7 @@
 
             if (f.type === 'range') {
                 html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:var(--theme-panel-fg);">' +
-                    '<span style="width:120px;">' + (f.label || 'Opacity') + '</span>' +
+                    '<span style="width:120px;">' + (f.label || _('Opacity')) + '</span>' +
                     '<input type="range" id="ts-' + f.id + '" min="' + (f.min||'') +
                     '" max="' + (f.max||'') + '" step="' + (f.step||'') + '" value="' + v + '" style="flex:1;max-width:120px;">' +
                     ' <span style="font-size:11px;color:var(--theme-panel-muted);min-width:36px;" id="tsv-' + f.id + '">' + C.formatValue(f, v) + '</span></div>';
@@ -72,10 +72,17 @@
                 });
                 html += '</select>';
                 if (f.id === 'desktop_wallpaper' || f.id === 'login_wallpaper') {
-                    html += ' <button class="ts-wp-manage" data-id="' + f.id + '" style="font-size:10px;padding:2px 8px;background:var(--theme-panel-input-bg);color:var(--theme-panel-input-fg);border:1px solid var(--theme-panel-input-border);border-radius:3px;cursor:pointer;margin-left:4px;">Manage</button>';
-                    html += ' <button class="ts-wp-refresh" data-id="' + f.id + '" style="display:none;font-size:10px;padding:2px 8px;background:#4a90d9;color:#fff;border:1px solid #3a7bc8;border-radius:3px;cursor:pointer;margin-left:2px;">Refresh</button>';
+                    html += ' <button class="ts-wp-manage" data-id="' + f.id + '" style="font-size:10px;padding:2px 8px;background:var(--theme-panel-input-bg);color:var(--theme-panel-input-fg);border:1px solid var(--theme-panel-input-border);border-radius:3px;cursor:pointer;margin-left:4px;">' + _('Manage') + '</button>';
+                    html += ' <button class="ts-wp-refresh" data-id="' + f.id + '" style="display:none;font-size:10px;padding:2px 8px;background:#4a90d9;color:#fff;border:1px solid #3a7bc8;border-radius:3px;cursor:pointer;margin-left:2px;">' + _('Refresh') + '</button>';
                 }
                 html += '</div>';
+                if (f.id === 'desktop_wallpaper') {
+                    var paChk = (vals.picsum_auto_refresh === '1' || vals.picsum_auto_refresh === true) ? ' checked' : '';
+                    html += '<div class="ts-picsum-auto" style="display:none;margin:4px 0 4px 128px;">' +
+                        '<input type="hidden" id="ts-picsum_auto_refresh" value="' + (vals.picsum_auto_refresh || '0') + '">' +
+                        '<label style="font-size:11px;color:var(--theme-panel-muted);cursor:pointer;">' +
+                        '<input type="checkbox" id="ts-picsum-auto-cb"' + paChk + '>' + _('Picsum Auto Refresh') + '</label></div>';
+                }
             }
         }
         ids.forEach(function(item) {
@@ -91,10 +98,10 @@
 
     // ===== Tab definitions =====
     var TABS = [
-        { id: 'main',   label: 'Main',   fields: C.layout.main.concat(['menu_hover_mode']) },
-        { id: 'fonts',  label: 'Fonts',  fields: C.layout.fonts },
-        { id: 'bg',     label: 'Bg',     fields: C.layout.bg },
-        { id: 'theme',  label: 'Theme',  fields: C.layout.theme }
+        { id: 'main',   label: _('Main'),   fields: C.layout.main.concat(['menu_hover_mode']) },
+        { id: 'fonts',  label: _('Fonts'),  fields: C.layout.fonts },
+        { id: 'bg',     label: _('Bg'),     fields: C.layout.bg },
+        { id: 'theme',  label: _('Theme'),  fields: C.layout.theme }
     ];
 
     function switchTab(panel, tabId) {
@@ -235,11 +242,11 @@
                 '<input type="hidden" id="ts-bg_spread" value="' + gs + '">' +
                 '<input type="hidden" id="ts-bg_angle" value="' + ga + '">' +
                 // Save to Built-in button (top-right of preview, only bing/picsum)
-                '<button id="wp-save-btn" title="Save to Built-in" ' +
+                '<button id="wp-save-btn" title="' + _('Save to Built-in') + '" ' +
                 'style="position:absolute;top:4px;right:4px;z-index:10;font-size:10px;padding:2px 8px;' +
                 'background:rgba(45,206,137,0.85);color:#fff;border:none;border-radius:3px;cursor:pointer;' +
                 'display:' + (cfg.desktop_wallpaper === 'bing' || cfg.desktop_wallpaper === 'picsum' ? '' : 'none') + ';">' +
-                'Save</button>' +
+                _('Save') + '</button>' +
                 '</div>';
 
             // Build tab bodies (all pre-rendered, shown/hidden by switchTab)
@@ -251,14 +258,14 @@
                     renderFields(tab.fields, vals) + extra + '</div>';
             });
 
-            var html = '<div class="widget-settings-header" style="background:var(--theme-panel-bg);color:var(--theme-panel-fg);"><h3 style="margin:0;font-size:14px;">Theme Settings</h3><button id="ts-close" style="color:var(--theme-panel-muted);background:none;border:none;font-size:14px;cursor:pointer;">X</button></div>';
+            var html = '<div class="widget-settings-header" style="background:var(--theme-panel-bg);color:var(--theme-panel-fg);"><h3 style="margin:0;font-size:14px;">' + _('Theme Settings') + '</h3><button id="ts-close" style="color:var(--theme-panel-muted);background:none;border:none;font-size:14px;cursor:pointer;">&#x2715;</button></div>';
             html += '<div class="widget-settings-body" style="padding:12px;min-height:220px;color:var(--theme-panel-fg);background:var(--theme-panel-bg);">';
             html += tabBarHtml;
             html += bodiesHtml;
             html += '<div style="display:flex;gap:8px;margin-top:10px;">' +
-                '<button id="ts-apply" style="padding:6px 14px;color:var(--theme-panel-fg);border:1px solid var(--theme-panel-border);border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">Apply</button>' +
-                '<button id="ts-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">OK</button>' +
-                '<button id="ts-reset" style="padding:6px 14px;background:#e74c3c;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">Defaults</button>' +
+                '<button id="ts-apply" style="padding:6px 14px;color:var(--theme-panel-fg);border:1px solid var(--theme-panel-border);border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">' + _('Apply') + '</button>' +
+                '<button id="ts-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">' + _('OK') + '</button>' +
+                '<button id="ts-reset" style="padding:6px 14px;background:#e74c3c;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">' + _('Defaults') + '</button>' +
                 '</div></div>';
 
             p = document.createElement('div');
@@ -292,17 +299,17 @@
                     try {
                         var r = JSON.parse(xhr.responseText);
                         if (r.saved) {
-                            saveBtn.textContent = 'Saved';
+                            saveBtn.textContent = _('Saved');
                             saveBtn.style.background = 'rgba(255,255,255,0.08)';
                             saveBtn.style.color = '#888';
                             saveBtn.disabled = true;
-                            saveBtn.title = 'Already in Built-in: ' + r.name;
+                            saveBtn.title = _('Already in Built-in: ') + r.name;
                         } else {
-                            saveBtn.textContent = 'Save';
+                            saveBtn.textContent = _('Save');
                             saveBtn.style.background = 'rgba(45,206,137,0.85)';
                             saveBtn.style.color = '#fff';
                             saveBtn.disabled = false;
-                            saveBtn.title = 'Save to Built-in';
+                            saveBtn.title = _('Save to Built-in');
                         }
                     } catch(e) {}
                 };
@@ -324,6 +331,19 @@
             p.querySelectorAll('input[type=checkbox]').forEach(function(el) {
                 el.addEventListener('change', function() { onFieldChange(el); });
             });
+            // Picsum auto-refresh checkbox: sync hidden input value
+            var paCb = document.getElementById('ts-picsum-auto-cb');
+            if (paCb) {
+                paCb.addEventListener('change', function() {
+                    var hidden = document.getElementById('ts-picsum_auto_refresh');
+                    if (hidden) hidden.value = paCb.checked ? '1' : '0';
+                    onFieldChange(hidden);
+                });
+            }
+            // Initial picsum auto-refresh checkbox visibility
+            var wpSel = document.getElementById('ts-desktop_wallpaper');
+            var paDiv = document.querySelector('.ts-picsum-auto');
+            if (wpSel && paDiv) paDiv.style.display = (wpSel.value === 'picsum') ? '' : 'none';
             p.querySelectorAll('select').forEach(function(el) {
                 el.addEventListener('change', function() {
                     onFieldChange(el);
@@ -335,6 +355,9 @@
                         var refreshBtn = wrapper.querySelector('.ts-wp-refresh');
                         if (refreshBtn) refreshBtn.style.display = (mode === 'picsum' || mode === 'bing') ? '' : 'none';
                     }
+                    // Toggle picsum auto-refresh checkbox
+                    var paDiv = document.querySelector('.ts-picsum-auto');
+                    if (paDiv) paDiv.style.display = (mode === 'picsum') ? '' : 'none';
                     // Toggle preview Save button
                     var saveBtn = document.getElementById('wp-save-btn');
                     if (saveBtn) {
@@ -362,7 +385,7 @@
                     var sel = wrapper ? wrapper.querySelector('select') : null;
                     var mode = sel ? sel.value : 'picsum';
                     console.log('[refresh] mode=' + mode + ' forcing download...');
-                    btn.textContent = '...';
+                    btn.textContent = _('...');
                     btn.disabled = true;
                     btn.style.opacity = '0.5';
                     // Fake download progress shimmer
@@ -378,7 +401,7 @@
                         try {
                             if (xhr.status !== 200) {
                                 console.log('[refresh] XHR failed: ' + xhr.status);
-                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: 'Refresh failed (server error)', type: 'warn'});
+                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Refresh failed (server error)'), type: 'warn'});
                                 return;
                             }
                             var r = JSON.parse(xhr.responseText);
@@ -387,7 +410,7 @@
                             // Detect server-side download failure (network issue with picsum API)
                             if (r.debug && r.debug.indexOf('download=fail') !== -1) {
                                 console.log('[refresh] server download failed, using cached image');
-                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: 'Picsum unreachable, showing cached image', type: 'warn'});
+                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Picsum unreachable, showing cached image'), type: 'warn'});
                             }
                             // Update preview only — desktop-config untouched (Apply/OK handles it)
                             _previewWallpaper(mode, r.url);
@@ -401,7 +424,7 @@
                         btn.style.opacity = '';
                         if (preview) preview.classList.remove('wp-loading');
                         console.log('[refresh] network error');
-                        if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: 'Network error, check connection', type: 'error'});
+                        if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Network error, check connection'), type: 'error'});
                     };
                     xhr.send();
                 });
@@ -432,7 +455,7 @@
                             var r = JSON.parse(xhr.responseText);
                             console.log('[save-to-builtin] ok=' + r.ok + ' name=' + (r.name || r.msg || ''));
                             if (r.ok) {
-                                wpSaveBtn.textContent = '✓ Saved';
+                                wpSaveBtn.textContent = _('✓ Saved');
                                 wpSaveBtn.style.background = 'rgba(45,206,137,0.2)';
                                 wpSaveBtn.style.color = '#2dce89';
                                 wpSaveBtn.style.border = '1px solid rgba(45,206,137,0.4)';
@@ -449,17 +472,17 @@
                                     }
                                 }
                                 if (window.LuCIDesktop && LuCIDesktop.emit) {
-                                    LuCIDesktop.emit('toast', {msg: 'Saved: ' + r.name, type: 'info'});
+                                    LuCIDesktop.emit('toast', {msg: _('Saved: ') + r.name, type: 'info'});
                                 }
                             } else {
                                 // Server returned failure — keep disabled, let user retry via mode switch
-                                wpSaveBtn.textContent = 'Error';
+                                wpSaveBtn.textContent = _('Error');
                                 wpSaveBtn.style.background = 'rgba(200,40,40,0.3)';
                                 wpSaveBtn.style.color = '#e74c3c';
                             }
-                        } catch(e) { wpSaveBtn.textContent = 'Error'; wpSaveBtn.style.background = 'rgba(200,40,40,0.3)'; wpSaveBtn.style.color = '#e74c3c'; }
+                        } catch(e) { wpSaveBtn.textContent = _('Error'); wpSaveBtn.style.background = 'rgba(200,40,40,0.3)'; wpSaveBtn.style.color = '#e74c3c'; }
                     };
-                    xhr.onerror = function() { wpSaveBtn.textContent = 'Error'; wpSaveBtn.style.background = 'rgba(200,40,40,0.3)'; wpSaveBtn.style.color = '#e74c3c'; };
+                    xhr.onerror = function() { wpSaveBtn.textContent = _('Error'); wpSaveBtn.style.background = 'rgba(200,40,40,0.3)'; wpSaveBtn.style.color = '#e74c3c'; };
                     xhr.send('mode=' + encodeURIComponent(mode));
                 });
             }

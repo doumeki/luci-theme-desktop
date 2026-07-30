@@ -10,69 +10,70 @@
     // ===== Field Definitions =====
     var FIELDS = [
         // Titlebar
-        {id:'titlebar_color', label:'Titlebar (active)', type:'color', def:'#1a1a2e', css:'--win-titlebar-bg;--win-titlebar-active-bg;--accent-color', rgba:['1', [26,26,46]]},
-        {id:'titlebar_inactive_color', label:'Titlebar (inactive)', type:'color', def:'#444466', css:'--win-titlebar-inactive-bg'},
-        {id:'titlebar_opacity', label:'Titlebar Opacity', type:'range', min:'0.2', max:'1', step:'0.05', def:'1'},
+        {id:'titlebar_color', label:_('Titlebar (active)'), type:'color', def:'#1a1a2e', css:'--win-titlebar-bg;--win-titlebar-active-bg;--accent-color', rgba:['1', [26,26,46]]},
+        {id:'titlebar_inactive_color', label:_('Titlebar (inactive)'), type:'color', def:'#444466', css:'--win-titlebar-inactive-bg'},
+        {id:'titlebar_opacity', label:_('Titlebar Opacity'), type:'range', min:'0.2', max:'1', step:'0.05', def:'1'},
         // Taskbar
-        {id:'taskbar_color', label:'Taskbar', type:'color', def:'#0d111c', css:'--taskbar-bg', rgba:['0.94', [13,13,28]]},
-        {id:'taskbar_opacity', label:'Taskbar Opacity', type:'range', min:'0.1', max:'1', step:'0.05', def:'0.94'},
-        {id:'taskbar_btn_color', label:'Taskbar Btn (active)', type:'color', def:'#4a90d9', css:'--accent-btn', rgba:['0.35', [74,144,217]]},
+        {id:'taskbar_color', label:_('Taskbar'), type:'color', def:'#0d111c', css:'--taskbar-bg', rgba:['0.94', [13,13,28]]},
+        {id:'taskbar_opacity', label:_('Taskbar Opacity'), type:'range', min:'0.1', max:'1', step:'0.05', def:'0.94'},
+        {id:'taskbar_btn_color', label:_('Taskbar Btn (active)'), type:'color', def:'#4a90d9', css:'--accent-btn', rgba:['0.35', [74,144,217]]},
         // Start menu
-        {id:'startmenu_color', label:'Start Menu', type:'color', def:'#16162a', css:'--startmenu-bg', rgba:['0.97', [22,22,42]]},
-        {id:'startmenu_opacity', label:'Start Menu Opacity', type:'range', min:'0.1', max:'1', step:'0.05', def:'0.97'},
-        {id:'startmenu_sel_color', label:'Menu Selected', type:'color', def:'#4a90d9', css:'--startmenu-sel'},
+        {id:'startmenu_color', label:_('Start Menu'), type:'color', def:'#16162a', css:'--startmenu-bg', rgba:['0.97', [22,22,42]]},
+        {id:'startmenu_opacity', label:_('Start Menu Opacity'), type:'range', min:'0.1', max:'1', step:'0.05', def:'0.97'},
+        {id:'startmenu_sel_color', label:_('Menu Selected'), type:'color', def:'#4a90d9', css:'--startmenu-sel'},
         // App content (iframe-internal theme, overrides cascade.css)
-        {id:'app_dark_mode', label:'Dark Mode', type:'checkbox', def:true},
-        {id:'app_primary_color', label:'App Primary', type:'color', def:'#286d31', css:'--primary'},
-        {id:'app_primary_color_dark', label:'App Primary (dark)', type:'color', def:'#197025'},
+        {id:'app_dark_mode', label:_('Dark Mode'), type:'checkbox', def:true},
+        {id:'app_primary_color', label:_('App Primary'), type:'color', def:'#286d31', css:'--primary'},
+        {id:'app_primary_color_dark', label:_('App Primary (dark)'), type:'color', def:'#197025'},
         // Login page wallpaper
-        {id:'desktop_wallpaper', label:'Desktop Wallpaper', type:'select', def:'gradient', opts:[
-            {v:'gradient',  l:'Gradient'},
-            {v:'builtin',   l:'Built-in'},
-            {v:'bing',      l:'Bing Daily'},
-            {v:'picsum',    l:'Picsum Photos'}
+        {id:'desktop_wallpaper', label:_('Desktop Wallpaper'), type:'select', def:'gradient', opts:[
+            {v:'gradient',  l:_('Gradient')},
+            {v:'builtin',   l:_('Built-in')},
+            {v:'bing',      l:_('Bing Daily')},
+            {v:'picsum',    l:_('Picsum Photos')}
         ]},
-        {id:'login_wallpaper', label:'Login Wallpaper', type:'select', def:'gradient', opts:[
-            {v:'gradient',  l:'Gradient'},
-            {v:'builtin',   l:'Built-in'},
-            {v:'bing',      l:'Bing Daily'},
-            {v:'picsum',    l:'Picsum Photos'}
+        {id:'login_wallpaper', label:_('Login Wallpaper'), type:'select', def:'gradient', opts:[
+            {v:'gradient',  l:_('Gradient')},
+            {v:'builtin',   l:_('Built-in')},
+            {v:'bing',      l:_('Bing Daily')},
+            {v:'picsum',    l:_('Picsum Photos')}
         ]},
         // Fonts
-        {id:'icon_font_size', label:'Desktop Font Size', type:'range', min:'9', max:'24', step:'1', def:'11', css:'--icon-font-size', unit:'px'},
-        {id:'icon_font_color', label:'Desktop Font Color', type:'color', def:'#ffffff', css:'--icon-font-color'},
-        {id:'icon_font_bold', label:'Bold', type:'checkbox', def:true, css:'--icon-font-weight', transform: function(v) { return (v === '1' || v === true) ? '700' : '400'; }},
-        {id:'icon_font_shadow', label:'Label Glow', type:'range', min:'0', max:'1', step:'0.05', def:'0.7', css:'--icon-font-shadow', transform: function(v) { var a=parseFloat(v); if(a<=0)return'none'; return '0 0 '+(a*2).toFixed(1)+'px rgba(0,0,0,'+(a*0.8).toFixed(1)+'), 0 1px '+(a*3).toFixed(1)+'px rgba(0,0,0,'+(a*0.5).toFixed(1)+')'; }},
-        {id:'icon_opacity', label:'Icon Opacity', type:'range', min:'0.5', max:'1', step:'0.05', def:'1', css:'--icon-opacity'},
-        {id:'icon_bg', label:'Icon Background', type:'checkbox', def:false, css:'--icon-bg', transform: function(v) { return (v === '1' || v === true) ? 'rgba(255,255,255,0.9)' : 'transparent'; }},
-        {id:'menu_font_size', label:'Menu Font Size', type:'range', min:'10', max:'24', step:'1', def:'13', css:'--menu-font-size', unit:'px'},
-        {id:'menu_font_color', label:'Menu Font Color', type:'color', def:'#e0e0e0', css:'--startmenu-fg'},
-        {id:'content_zoom', label:'Content Zoom', type:'range', min:'80', max:'150', step:'5', def:'100', css:'--content-zoom', unit:'%', transform: function(v) { return (parseInt(v) / 100); }},
+        {id:'icon_font_size', label:_('Desktop Font Size'), type:'range', min:'9', max:'24', step:'1', def:'11', css:'--icon-font-size', unit:'px'},
+        {id:'icon_font_color', label:_('Desktop Font Color'), type:'color', def:'#ffffff', css:'--icon-font-color'},
+        {id:'icon_font_bold', label:_('Bold'), type:'checkbox', def:true, css:'--icon-font-weight', transform: function(v) { return (v === '1' || v === true) ? '700' : '400'; }},
+        {id:'icon_font_shadow', label:_('Label Glow'), type:'range', min:'0', max:'1', step:'0.05', def:'0.7', css:'--icon-font-shadow', transform: function(v) { var a=parseFloat(v); if(a<=0)return'none'; return '0 0 '+(a*2).toFixed(1)+'px rgba(0,0,0,'+(a*0.8).toFixed(1)+'), 0 1px '+(a*3).toFixed(1)+'px rgba(0,0,0,'+(a*0.5).toFixed(1)+')'; }},
+        {id:'icon_opacity', label:_('Icon Opacity'), type:'range', min:'0.5', max:'1', step:'0.05', def:'1', css:'--icon-opacity'},
+        {id:'icon_bg', label:_('Icon Background'), type:'checkbox', def:false, css:'--icon-bg', transform: function(v) { return (v === '1' || v === true) ? 'rgba(255,255,255,0.9)' : 'transparent'; }},
+        {id:'menu_font_size', label:_('Menu Font Size'), type:'range', min:'10', max:'24', step:'1', def:'13', css:'--menu-font-size', unit:'px'},
+        {id:'menu_font_color', label:_('Menu Font Color'), type:'color', def:'#e0e0e0', css:'--startmenu-fg'},
+        {id:'content_zoom', label:_('Content Zoom'), type:'range', min:'80', max:'150', step:'5', def:'100', css:'--content-zoom', unit:'%', transform: function(v) { return (parseInt(v) / 100); }},
         // Desktop background
-        {id:'desktop_color1', label:'Bg Base', type:'color', def:'#0d1117'},
-        {id:'desktop_color2', label:'Bg Glow', type:'color', def:'#1a3a5c'},
+        {id:'desktop_color1', label:_('Bg Base'), type:'color', def:'#0d1117'},
+        {id:'desktop_color2', label:_('Bg Glow'), type:'color', def:'#1a3a5c'},
         // Gradient position / spread / angle
-        {id:'bg_glow_x', label:'Glow X', type:'range', min:'5', max:'95', step:'1', def:'30', unit:'%'},
-        {id:'bg_glow_y', label:'Glow Y', type:'range', min:'5', max:'95', step:'1', def:'20', unit:'%'},
-        {id:'bg_spread', label:'Spread', type:'range', min:'30', max:'90', step:'1', def:'60', unit:'%'},
-        {id:'bg_angle',  label:'Angle', type:'range', min:'0', max:'359', step:'1', def:'135', unit:'deg'},
+        {id:'bg_glow_x', label:_('Glow X'), type:'range', min:'5', max:'95', step:'1', def:'30', unit:'%'},
+        {id:'bg_glow_y', label:_('Glow Y'), type:'range', min:'5', max:'95', step:'1', def:'20', unit:'%'},
+        {id:'bg_spread', label:_('Spread'), type:'range', min:'30', max:'90', step:'1', def:'60', unit:'%'},
+        {id:'bg_angle',  label:_('Angle'), type:'range', min:'0', max:'359', step:'1', def:'135', unit:'deg'},
         // Misc
-        {id:'menu_hover_mode', label:'Menu Hover', type:'checkbox', def:true},
-        {id:'auto_refresh', label:'Auto Refresh', type:'checkbox', def:true}
+        {id:'menu_hover_mode', label:_('Menu Hover'), type:'checkbox', def:true},
+        {id:'auto_refresh', label:_('Auto Refresh'), type:'checkbox', def:true},
+        {id:'picsum_auto_refresh', label:_('Picsum Auto Refresh'), type:'hidden', def:'0'}
     ];
 
     // Layout groups for the settings panel
     var LAYOUT = {
         main: [
-            {label:'Titlebar', fields:['titlebar_color','titlebar_inactive_color','titlebar_opacity']},
-            {label:'Taskbar',  fields:['taskbar_color','taskbar_opacity','taskbar_btn_color']},
-            {label:'Start Menu', fields:['startmenu_color','startmenu_opacity','startmenu_sel_color']},
-            {label:'Desktop Icons', fields:['icon_opacity','icon_bg']}
+            {label:_('Titlebar'), fields:['titlebar_color','titlebar_inactive_color','titlebar_opacity']},
+            {label:_('Taskbar'),  fields:['taskbar_color','taskbar_opacity','taskbar_btn_color']},
+            {label:_('Start Menu'), fields:['startmenu_color','startmenu_opacity','startmenu_sel_color']},
+            {label:_('Desktop Icons'), fields:['icon_opacity','icon_bg']}
         ],
         theme: ['app_dark_mode','app_primary_color','app_primary_color_dark','login_wallpaper'],
         fonts: [
-            {label:'Desktop', fields:['icon_font_size','icon_font_color','icon_font_bold','icon_font_shadow']},
-            {label:'Menu',    fields:['menu_font_size','menu_font_color','content_zoom']}
+            {label:_('Desktop'), fields:['icon_font_size','icon_font_color','icon_font_bold','icon_font_shadow']},
+            {label:_('Menu'),    fields:['menu_font_size','menu_font_color','content_zoom']}
         ],
         bg: ['desktop_wallpaper','desktop_color1','desktop_color2']
     };

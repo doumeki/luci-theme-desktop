@@ -50,8 +50,12 @@ window.LuCIDesktop = (function() {
         if (window.WidgetManager && WidgetManager._loadAll) {
             WidgetManager._loadAll();
         }
+        // Detect new session (login) vs same-session refresh (F5/Ctrl+R)
+        self._isNewSession = !sessionStorage.getItem('_desktop_sid');
+        if (self._isNewSession) sessionStorage.setItem('_desktop_sid', '1');
+        console.log('[boot] ' + (self._isNewSession ? 'new session (login)' : 'page refresh (F5)'));
         // Apply desktop wallpaper image (if set)
-        self._applyWallpaper();
+        self._applyWallpaper({forceRefresh: self._isNewSession});
         // Background wallpaper refresh (silent, no impact if network fails)
         self._backgroundRefresh();
         // Register keyboard shortcuts
@@ -353,7 +357,11 @@ window.LuCIDesktop = (function() {
                 var mode = (c.theme && c.theme.desktop_wallpaper) ||
                            (c.wallpaper && c.wallpaper.mode);
                 console.log('[wp:bg-refresh] mode=' + mode + ' has_url=' + !!(c.wallpaper && c.wallpaper.url) + ' panel_open=' + !!document.getElementById('theme-settings-panel'));
-                if (mode !== 'bing' && mode !== 'picsum') { console.log('[wp:bg-refresh] skip: not remote mode'); return; }
+                if (mode === 'picsum') {
+                    if ((c.theme && c.theme.picsum_auto_refresh) !== '1') {
+                        console.log('[wp:bg-refresh] skip: picsum auto refresh disabled'); return;
+                    }
+                } else if (mode !== 'bing') { console.log('[wp:bg-refresh] skip: not bing or picsum'); return; }
                 if (!c.wallpaper || !c.wallpaper.url) { console.log('[wp:bg-refresh] skip: no cached URL'); return; }
 
                 var wp = document.getElementById('desktop-wallpaper');
@@ -365,10 +373,8 @@ window.LuCIDesktop = (function() {
                     try { r = JSON.parse(xhr.responseText); } catch(e) { console.log('[wp:bg-refresh] JSON parse error'); return; }
                     // Only apply if server actually downloaded a new image (not cached)
                     if (r.cached) { console.log('[wp:bg-refresh] skip: server cache hit, no new download'); return; }
-                    // Normalize: strip ?v= and unify _desktop suffix for comparison
-                    var norm = function(u) { return (u || '').replace(/\?v=\d+$/,'').replace(/_desktop(?=\.jpg)/,''); };
                     console.log('[wp:bg-refresh] got url=' + (r.url || '').substring(0, 60) + ' current=' + (c.wallpaper.url || '').substring(0, 60));
-                    if (!r.url || norm(r.url) === norm(c.wallpaper.url)) { console.log('[wp:bg-refresh] skip: same image'); return; }
+                    if (!r.url) { console.log('[wp:bg-refresh] skip: no url'); return; }
 
                     // Preload before applying — don't flash broken images
                     var img = new Image();

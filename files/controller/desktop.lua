@@ -95,7 +95,7 @@ function action_random_wallpaper()
     local force = luci.http.formvalue("force") or ""
     local fs    = require "nixio.fs"
     local CACHE_DIR  = "/www/luci-static/desktop/cache/"
-    local CACHE_TTL  = 86400  -- 24 hours: bing/picsum only download once per day
+    local CACHE_TTL  = 0      -- no cache, always fetch fresh
     local log = {}
 
     -- === bing / picsum: check disk cache first ===
@@ -128,10 +128,13 @@ function action_random_wallpaper()
         log[#log + 1] = "action=download"
         if force == "1" then
             log[#log + 1] = "reason=forced"
+            server_log("random_wallpaper mode=" .. mode .. " action=download reason=forced age=" .. (age or 0) .. "s")
         elseif not st then
             log[#log + 1] = "reason=no_cache"
+            server_log("random_wallpaper mode=" .. mode .. " action=download reason=no_cache")
         else
             log[#log + 1] = "reason=stale age=" .. (age or "?") .. "s"
+            server_log("random_wallpaper mode=" .. mode .. " action=download reason=stale age=" .. (age or 0) .. "s")
         end
 
         -- Get remote URL
@@ -146,16 +149,17 @@ function action_random_wallpaper()
             p:close()
         end
         log[#log + 1] = "remote=" .. (remote_url ~= "" and remote_url or "empty")
+        server_log("random_wallpaper mode=" .. mode .. " remote=" .. (remote_url ~= "" and remote_url:sub(1,80) or "empty"))
 
         -- Download to cache
         if remote_url and remote_url ~= "" then
             os.execute("mkdir -p " .. CACHE_DIR .. " 2>/dev/null")
-            local tmp = CACHE_DIR .. "wallpaper_" .. mode .. ".jpg.tmp"
-            local ret = os.execute("curl -fksL --max-time 15 -o " .. tmp .. " " .. remote_url .. " 2>/dev/null")
+            local tmp = CACHE_DIR .. "wallpaper_" .. mode .. "_" .. tostring(os.time()) .. ".jpg.tmp"
+            local ret = os.execute("/usr/bin/curl -fksL --max-time 15 -o " .. tmp .. " '" .. remote_url .. "' 2>/dev/null")
+            server_log("random_wallpaper mode=" .. mode .. " curl_exit=" .. tostring(ret) .. " remote=" .. remote_url:sub(1,80))
             if ret == 0 then
-                os.execute("mv " .. tmp .. " " .. dst)
+                os.execute("/bin/mv " .. tmp .. " " .. dst .. " 2>/dev/null")
                 local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
-                server_log("random_wallpaper mode=" .. mode .. " action=download_ok url=" .. cache_url)
                 log[#log + 1] = "download=ok"
                 log[#log + 1] = "url=" .. cache_url
                 luci.http.prepare_content("application/json")
@@ -163,8 +167,8 @@ function action_random_wallpaper()
                 return
             else
                 os.execute("rm -f " .. tmp .. " 2>/dev/null")
-                log[#log + 1] = "download=fail"
-                server_log("random_wallpaper mode=" .. mode .. " action=download_fail")
+                log[#log + 1] = "download=fail curl_exit=" .. tostring(ret)
+                server_log("random_wallpaper mode=" .. mode .. " action=download_fail curl_exit=" .. tostring(ret))
             end
         end
 
@@ -175,6 +179,7 @@ function action_random_wallpaper()
             local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
             log[#log + 1] = "fallback=existing_cache"
             log[#log + 1] = "url=" .. cache_url
+            server_log("random_wallpaper mode=" .. mode .. " fallback=existing_cache url=" .. cache_url)
             luci.http.prepare_content("application/json")
             luci.http.write('{"url":"' .. cache_url .. '","debug":"' .. table.concat(log, " | ") .. '"}')
             return
@@ -182,6 +187,7 @@ function action_random_wallpaper()
         local fallback = "/luci-static/desktop/img/bg1.jpg"
         log[#log + 1] = "fallback=default"
         log[#log + 1] = "url=" .. fallback
+        server_log("random_wallpaper mode=" .. mode .. " fallback=default bg1")
         luci.http.prepare_content("application/json")
         luci.http.write('{"url":"' .. fallback .. '","debug":"' .. table.concat(log, " | ") .. '"}')
         return
@@ -396,7 +402,7 @@ function action_save_to_builtin()
             local ts = os.date("%Y%m%d_%H%M%S") .. "_" .. math.random(1000,9999)
             dst_name = mode .. "_" .. ts .. ".jpg"
             local dst_file = bg_dir .. dst_name
-            local ret = os.execute("cp " .. cache_file .. " " .. dst_file .. " 2>/dev/null")
+            local ret = os.execute("/bin/cp " .. cache_file .. " " .. dst_file .. " 2>/dev/null")
             if ret == 0 then
                 ok = true
                 msg = dst_name
@@ -447,7 +453,7 @@ function action_confirm_wallpaper()
     local mode = luci.http.formvalue("mode") or ""
     local cache = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
     local desktop = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. "_desktop.jpg"
-    local ret = os.execute("cp " .. cache .. " " .. desktop .. " 2>/dev/null")
+    local ret = os.execute("/bin/cp " .. cache .. " " .. desktop .. " 2>/dev/null")
     server_log("confirm_wallpaper mode=" .. mode .. " ok=" .. tostring(ret == 0))
     luci.http.prepare_content("application/json")
     luci.http.write('{"ok":' .. (ret == 0 and 'true' or 'false') .. '}')
