@@ -6,12 +6,11 @@
 MODE="$1"
 CACHE_URL="/var/run/desktop_${MODE}.url"
 CACHE_TS="/var/run/desktop_${MODE}.ts"
-MAX_AGE=3600  # 1 hour default
-[ "$MODE" = "bing" ] && MAX_AGE=86400  # 24 hours for bing
+MAX_AGE=0     # no cache, always fetch fresh
 
 # Return cached URL if still fresh
 if [ -f "$CACHE_URL" ] && [ -f "$CACHE_TS" ]; then
-    NOW=$(date +%s)
+    NOW=$(/bin/date +%s)
     TS=$(cat "$CACHE_TS" 2>/dev/null)
     AGE=$((NOW - TS))
     if [ "$AGE" -lt "$MAX_AGE" ]; then
@@ -24,18 +23,18 @@ fi
 URL=""
 case "$MODE" in
     bing)
-        DATA=$(curl -fks --max-time 3 "https://www.bing.com/HPImageArchive.aspx?format=js&n=1" 2>/dev/null)
-        PATH=$(echo "$DATA" | sed -n 's/.*"url":"\([^"]*\)".*/\1/p')
+        DATA=$(/usr/bin/curl -fks --max-time 3 "https://www.bing.com/HPImageArchive.aspx?format=js&n=1" 2>/dev/null)
+        PATH=$(echo "$DATA" | /bin/sed -n 's/.*"url":"\([^"]*\)".*/\1/p')
         [ -n "$PATH" ] && URL="https://www.bing.com$PATH"
         ;;
     picsum)
-        URL=$(curl -fksL --max-time 3 -o /dev/null -w "%{url_effective}" "https://picsum.photos/1920/1080" 2>/dev/null)
+        URL=$(/usr/bin/curl -fksL --max-time 3 -o /dev/null -w "%{url_effective}" "https://picsum.photos/1920/1080" 2>/dev/null)
         ;;
 esac
 
 if [ -n "$URL" ]; then
     echo "$URL" > "$CACHE_URL"
-    date +%s > "$CACHE_TS"
+    /bin/date +%s > "$CACHE_TS"
     echo "$URL"
 elif [ -f "$CACHE_URL" ]; then
     cat "$CACHE_URL"

@@ -19,9 +19,9 @@
 
         // ===== Registration =====
         register: function(def) {
-            if (!def.id) throw new Error('Widget requires an id');
-            if (!def.render) throw new Error('Widget requires a render function');
-            if (this.registry[def.id]) throw new Error('Widget "' + def.id + '" already registered');
+            if (!def.id) throw new Error(_('Widget requires an id'));
+            if (!def.render) throw new Error(_('Widget requires a render function'));
+            if (this.registry[def.id]) throw new Error(_('Widget "') + def.id + _('" already registered'));
             this.registry[def.id] = {
                 id: def.id,
                 name: def.name || def.id,
@@ -90,7 +90,7 @@
         // ===== Lifecycle =====
         enable: function(typeId, overrides, _skipSave) {
             var def = this.registry[typeId];
-            if (!def) throw new Error('Widget "' + typeId + '" not registered');
+            if (!def) throw new Error(_('Widget "') + typeId + _('" not registered'));
 
             if (!def.multi && this._instancesOf(typeId).length > 0) {
                 console.log('[widget] enable ' + typeId + ' — already active (single-instance)');
@@ -102,7 +102,7 @@
             if (def.multi && activeCount >= max && !(overrides && overrides.id && this._preservedConfigs[overrides.id])) {
                 console.log('[widget] enable ' + typeId + ' — max ' + max + ' instances reached');
                 if (window.LuCIDesktop && LuCIDesktop.emit) {
-                    LuCIDesktop.emit('toast', {msg: 'Max ' + max + ' instances of ' + def.name, type: 'warn'});
+                    LuCIDesktop.emit('toast', {msg: _('Max ') + max + _(' instances of ') + def.name, type: 'warn'});
                 }
                 return;
             }
@@ -370,13 +370,13 @@
 
         _buildSettingsHTML: function() {
             var self = this;
-            var html = '<div class="widget-settings-header"><h3>Desktop Widgets</h3>' +
+            var html = '<div class="widget-settings-header"><h3>' + _('Desktop Widgets') + '</h3>' +
                 '<button class="btn-close-settings">✕</button></div>' +
                 '<div class="widget-settings-body">';
 
             var regIds = Object.keys(this.registry);
             if (regIds.length === 0) {
-                html += '<p class="widget-settings-empty">No widgets registered.</p>';
+                html += '<p class="widget-settings-empty">' + _('No widgets registered.') + '</p>';
             }
 
             regIds.forEach(function(typeId) {
@@ -416,9 +416,9 @@
                         html += '<div class="widget-shared-controls" data-type="' + typeId +
                             '" style="display:flex;align-items:center;gap:8px;padding:4px 8px 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
                             '<input type="range" class="widget-opacity-all" min="0.1" max="1" step="0.05" ' +
-                            'value="' + sharedOpacity + '" style="width:80px;" title="Opacity">' +
+                            'value="' + sharedOpacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
-                            '<input type="checkbox" class="widget-ct-all"' + (sharedCT ? ' checked' : '') + '>Click-through</label>' +
+                            '<input type="checkbox" class="widget-ct-all"' + (sharedCT ? ' checked' : '') + '>' + _('Click-through') + '</label>' +
                             '</div>';
                     }
                     html += '</div>';
@@ -426,7 +426,6 @@
                     // === Single-instance layout (no ×, no instance row) ===
                     var iid = activeIds[0];
                     var inst = iid ? self.instances[iid] : null;
-                    var hasPreserved = preservedIds.length > 0;
                     var enabled = !!inst;
                     var opacity = inst ? inst.opacity : def.defaults.opacity;
                     var ct = inst ? inst.clickThrough : def.defaults.clickThrough;
@@ -439,9 +438,9 @@
 
                     if (enabled) {
                         html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
-                            '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" value="' + opacity + '" style="width:80px;" title="Opacity">' +
+                            '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" value="' + opacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
-                            '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>Click-through</label>';
+                            '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>' + _('Click-through') + '</label>';
                         if (def.modes) {
                             html += '<select class="widget-mode" style="font-size:11px;padding:1px 3px;">';
                             Object.keys(def.modes).forEach(function(m) {
@@ -450,14 +449,6 @@
                             html += '</select>';
                         }
                         html += '</div>';
-                    }
-
-                    // Clear data if preserved
-                    if (hasPreserved) {
-                        html += '<div style="margin-top:4px;margin-left:26px;">' +
-                            '<button class="wps-clear-data" data-instance="' + preservedIds[0] +
-                            '" style="font-size:10px;padding:2px 8px;background:#e74c3c;color:#fff;' +
-                            'border:none;border-radius:3px;cursor:pointer;">Clear data</button></div>';
                     }
 
                     html += '</div>';
@@ -485,12 +476,12 @@
 
             if (active) {
                 html += '<button class="wps-close-instance" data-instance="' + instanceId +
-                    '" title="Close" style="background:none;border:none;font-size:14px;' +
+                    '" title="' + _('Close') + '" style="background:none;border:none;font-size:14px;' +
                     'cursor:pointer;opacity:0.4;line-height:1;padding:0 2px;color:var(--theme-panel-fg);">&times;</button>';
             } else {
                 html += '<button class="wps-clear-data" data-instance="' + instanceId +
-                    '" title="Permanently delete all content in this note" style="font-size:10px;padding:1px 6px;' +
-                    'background:#e74c3c;color:#fff;border:none;border-radius:3px;cursor:pointer;">Clear</button>';
+                    '" title="' + _('Permanently delete all content in this note') + '" style="font-size:10px;padding:1px 6px;' +
+                    'background:#e74c3c;color:#fff;border:none;border-radius:3px;cursor:pointer;">' + _('Clear') + '</button>';
             }
 
             html += '</div>';
@@ -545,7 +536,7 @@
                 btn.addEventListener('click', function(e) {
                     e.stopPropagation();
                     var iid = btn.getAttribute('data-instance');
-                    if (confirm('PERMANENTLY DELETE all content in ' + iid + '?\n\nThis cannot be undone.')) {
+                    if (confirm(_('PERMANENTLY DELETE all content in ') + iid + _('?\n\nThis cannot be undone.'))) {
                         self.clearPreserved(iid);
                         self.refreshSettings();
                     }

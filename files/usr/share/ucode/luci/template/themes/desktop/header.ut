@@ -1,0 +1,16 @@
+{# Desktop Theme - Header (ucode-native) #}
+{%
+    http.prepare_content("text/html; charset=UTF-8");
+    let is_embedded = false;
+%}
+<!DOCTYPE html>
+<html>
+<head><title>TEST V2</title></head>
+<body>
+{% if (!is_embedded): %}
+<h1>SHELL MODE OK</h1>
+{% else %}
+<h1>EMBED MODE OK</h1>
+{% endif %}
+</body>
+</html>

@@ -16,8 +16,6 @@
     local boardinfo = util.ubus("system", "board")
     local request   = disp.context.path
     local category  = request[1]
-    local cattree   = category and disp.node(category)
-    local tree      = disp.node()
     local node      = disp.context.dispatched
 
     -- Guard: pages calling include('header') trigger us twice.
@@ -70,13 +68,7 @@
     -- send as HTML5
     http.prepare_content("text/html")
 
-    local function nodeurl(prefix, name, query)
-        local u = url(prefix, name)
-        if query then
-            u = u .. http.build_querystring(query)
-        end
-        return pcdata(u)
-    end
+    local compat = require "luci.desktop.compat"
 
     -- Serialize the dispatcher menu tree to JSON for the start menu
     local function json_escape(s)
@@ -88,59 +80,18 @@
     end
 
     local function render_menu_json()
-        -- Guard: if no category (e.g. root login page), skip menu
-        if not category then write("[]") return end
+        write(compat.render_menu_json(category))
+    end
 
-        local tree = disp.node()
-        local childs = disp.node_childs(tree)
-
-        -- Drill into single top-level node (admin) to get real categories
-        if #childs == 1 and tree.nodes[childs[1]] then
-            tree = tree.nodes[childs[1]]
-            childs = disp.node_childs(tree)
-        end
-
-        local first = true
-        write("[")
-        for i, r in ipairs(childs) do
-            local nnode = tree.nodes[r]
-            if nnode.title and nnode.title ~= "" and r ~= "logout" then
-                if not first then write(",") end
-                first = false
-
-                write('{"title":"' .. json_escape(striptags(translate(nnode.title))) ..
-                      '","id":"' .. json_escape(r) .. '"')
-
-                local grandchildren = disp.node_childs(nnode)
-                if #grandchildren > 0 then
-                    write(',"subs":[')
-                    local subfirst = true
-                    for j, s in ipairs(grandchildren) do
-                        local snode = nnode.nodes[s]
-                        if snode.title and snode.title ~= "" and not snode.hidden then
-                            if not subfirst then write(",") end
-                            subfirst = false
-
-                            write('{"title":"' ..
-                                json_escape(striptags(translate(snode.title))) ..
-                                '","href":"' ..
-                                json_escape(url(category, r, s)) ..
-                                '"}')
-                        end
-                    end
-                    write("]")
-                else
-                    write(',"href":"' ..
-                        json_escape(url(category, r)) .. '"')
-                end
-                write("}")
-            end
-        end
-        write("]")
+    -- Language: luci.i18n.context.lang may be nil on older LuCI versions.
+    -- Fallback: read UCI luci.main.lang, then default to "en".
+    local lang = luci.i18n.context.lang
+    if not lang or lang == "" then
+        lang = luci.sys.exec("uci -q get luci.main.lang 2>/dev/null"):match("[^\n]+") or "en"
     end
 -%>
 <!DOCTYPE html>
-<html lang="<%=luci.i18n.context.lang%>"<%=embed_dark_attr%>>
+<html lang="<%=lang%>"<%=embed_dark_attr%>>
 <head>
     <meta charset="utf-8">
     <title><%=striptags(node and node.title and translate(node.title) or boardinfo.hostname or "OpenWrt")%></title>
@@ -166,10 +117,18 @@
     <% if css then %>
         <style title="text/css"><%= css %></style>
     <% end -%>
+    <!-- LuCI compat: format polyfill (both versions) + cbi.js (ucode only) -->
+    <script>
+    if(!String.prototype.format)String.prototype.format=function(){var a=[].slice.call(arguments);return this.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
+    if(!String.format)String.format=function(f){var a=[].slice.call(arguments,1);return f.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
+    </script>
+    <% if luci.dispatcher.menu_json then %>
+    <script src="<%=resource%>/cbi.js"></script>
+    <% end %>
     <script src="<%=resource%>/xhr.js"></script>
     <script>
         // Shell mode: prevent controller JS from XHR polling (content is hidden)
-        XHR.poll = function() {}; // no-op — controller doesn't need live data here
+        if (typeof XHR !== 'undefined') XHR.poll = function() {};
     </script>
 </head>
 <body class="lang_<%=luci.i18n.context.lang%> shell <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
@@ -369,6 +328,7 @@
     </div>
 
     <!-- JS modules (load order matters) -->
+    <script src="<%=media%>/js/i18n.js"></script>
     <script src="<%=media%>/js/ui-logger.js"></script>
     <script src="<%=media%>/js/shell.js"></script>
     <script src="<%=media%>/js/wm.js"></script>
@@ -436,12 +396,30 @@
     <% if css then %>
         <style title="text/css"><%= css %></style>
     <% end -%>
+    <!-- LuCI ucode compat: globals normally defined by cbi.js -->
+    <script>
+    if(!String.prototype.format)String.prototype.format=function(){var a=[].slice.call(arguments);return this.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
+    if(!String.format)String.format=function(f){var a=[].slice.call(arguments,1);return f.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
+    window.E=function(){return L.dom.create.apply(L.dom,arguments);};
+    window.findParent=function(node,sel){return L.dom.parent(node,sel);};
+    window.matchesElem=function(node,sel){return L.dom.matches(node,sel);};
+    window.isElem=function(e){return L.dom.elem(e);};
+    window.cbi_init=window.cbi_init||function(){};
+    window.N_=window.N_||function(s,p,n){return n===1?s:p;};
+    window._desktop_shell_mode=true;
+    /* Shell mode: suppress errors from hidden content view loading.
+       L.init renders the status overview into #luci-content-wrapper (hidden).
+       Missing DSL files, UCI resources etc. are expected on minimal systems. */
+    window.addEventListener('unhandledrejection',function(e){
+        if(e.reason&&e.reason.message&&/404|Resource not found/.test(e.reason.message)){e.preventDefault();}
+    });
+    </script>
     <script src="<%=resource%>/xhr.js"></script>
     <script>
     /* Auto-refresh control: wrap XHR.run so parent can block/resume.
        Default unblocked — page initializes normally. Parent sends command after load. */
     (function(){
-        if (window.parent === window) return;
+        if (window.parent === window || typeof XHR === 'undefined') return;
         var _origRun = XHR.run;
         var _origHalt = XHR.halt;
         var _blocked = false;
@@ -507,31 +485,5 @@
 </head>
 <body class="lang_<%=luci.i18n.context.lang%> embedded <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
     <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
-    <% if request and #request >= 4 then
-        -- At depth 4+ (app sub-page): show siblings as tabs
-        local parent = disp.node()
-        for i = 1, #request - 1 do
-            if parent and parent.nodes then
-                parent = parent.nodes[request[i]]
-            else parent = nil break end
-        end
-        if parent then
-            local siblings = disp.node_childs(parent)
-            if #siblings > 1 then
-                local prefix = table.concat(request, "/", 1, #request - 1)
-                write('<ul class="tabs">')
-                for i, t in ipairs(siblings) do
-                    local tnode = parent.nodes[t]
-                    if tnode and tnode.title and tnode.title ~= "" then
-                        local active = (t == request[#request]) and ' active' or ''
-                        write('<li class="tabmenu-item-' .. t .. active .. '">')
-                        write('<a href="' .. pcdata(url(prefix .. '/' .. t)) .. '">')
-                        write(striptags(translate(tnode.title)))
-                        write('</a></li>')
-                    end
-                end
-                write('</ul>')
-            end
-        end
-    end %>
+    <% write(compat.render_sibling_tabs(request, write, pcdata)) %>
 <% end -- not is_embedded %>

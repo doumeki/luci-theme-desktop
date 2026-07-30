@@ -38,11 +38,11 @@
                 }
             }
             if (!data || !data.length) {
-                menuEl.innerHTML = '<div class="menu-empty">No menu items</div>';
+                menuEl.innerHTML = '<div class="menu-empty">' + _('No menu items') + '</div>';
                 return;
             }
 
-            var html = '<div class="menu-search"><input type="text" placeholder="Search..." id="menu-search-input"></div>';
+            var html = '<div class="menu-search"><input type="text" placeholder="' + _('Search...') + '" id="menu-search-input"></div>';
             html += '<div class="menu-panels">';
 
             // Left panel: categories
@@ -84,8 +84,8 @@
             // About / version footer + logout
             var ver = menuEl.getAttribute('data-version') || '?.?.?';
             html += '<div class="menu-footer">' +
-                '<span class="menu-footer-ver">Desktop Theme v' + ver + '</span>' +
-                '<button class="menu-logout-btn" title="Logout">Exit</button>' +
+                '<span class="menu-footer-ver">' + _('Desktop Theme v') + ver + '</span>' +
+                '<button class="menu-logout-btn" title="' + _('Logout') + '">' + _('Exit') + '</button>' +
                 '</div>';
 
             menuEl.innerHTML = html;
@@ -157,7 +157,7 @@
             var logoutBtn = menuEl.querySelector('.menu-logout-btn');
             if (logoutBtn) {
                 logoutBtn.addEventListener('click', function() {
-                    if (confirm('确定要退出吗？')) {
+                    if (confirm(_('确定要退出吗？'))) {
                         window.top.location.href = '/cgi-bin/luci/admin/logout';
                     }
                 });
@@ -209,7 +209,7 @@
             menu.className = 'context-menu';
             menu.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;';
             menu.innerHTML =
-                '<div class="context-item" data-action="pin">Pin to Desktop</div>';
+                '<div class="context-item" data-action="pin">' + _('Pin to Desktop') + '</div>';
             document.body.appendChild(menu);
 
             var self = this;
@@ -218,7 +218,7 @@
                 if (!act) return;
                 if (act.getAttribute('data-action') === 'pin') {
                     // Prompt for display name
-                    var name = prompt('Desktop label:', title);
+                    var name = prompt(_('Desktop label:'), title);
                     if (name && name.trim()) {
                         if (window.Desktop) Desktop.pinItem(url, name.trim());
                     }

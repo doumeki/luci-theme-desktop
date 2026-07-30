@@ -1,0 +1,413 @@
+# LuCI Desktop Theme — Translation Template
+# Copyright 2026 DMKLIGHT
+#
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+# theme-config.js — field labels
+msgid "Titlebar (active)"
+msgstr ""
+
+msgid "Titlebar (inactive)"
+msgstr ""
+
+msgid "Titlebar Opacity"
+msgstr ""
+
+msgid "Taskbar"
+msgstr ""
+
+msgid "Taskbar Opacity"
+msgstr ""
+
+msgid "Taskbar Btn (active)"
+msgstr ""
+
+msgid "Start Menu"
+msgstr ""
+
+msgid "Start Menu Opacity"
+msgstr ""
+
+msgid "Menu Selected"
+msgstr ""
+
+msgid "Dark Mode"
+msgstr ""
+
+msgid "App Primary"
+msgstr ""
+
+msgid "App Primary (dark)"
+msgstr ""
+
+msgid "Desktop Wallpaper"
+msgstr ""
+
+msgid "Gradient"
+msgstr ""
+
+msgid "Built-in"
+msgstr ""
+
+msgid "Bing Daily"
+msgstr ""
+
+msgid "Picsum Photos"
+msgstr ""
+
+msgid "Login Wallpaper"
+msgstr ""
+
+msgid "Desktop Font Size"
+msgstr ""
+
+msgid "Desktop Font Color"
+msgstr ""
+
+msgid "Bold"
+msgstr ""
+
+msgid "Label Glow"
+msgstr ""
+
+msgid "Icon Opacity"
+msgstr ""
+
+msgid "Icon Background"
+msgstr ""
+
+msgid "Menu Font Size"
+msgstr ""
+
+msgid "Menu Font Color"
+msgstr ""
+
+msgid "Content Zoom"
+msgstr ""
+
+msgid "Bg Base"
+msgstr ""
+
+msgid "Bg Glow"
+msgstr ""
+
+msgid "Glow X"
+msgstr ""
+
+msgid "Glow Y"
+msgstr ""
+
+msgid "Spread"
+msgstr ""
+
+msgid "Angle"
+msgstr ""
+
+msgid "Menu Hover"
+msgstr ""
+
+msgid "Auto Refresh"
+msgstr ""
+
+# theme-config.js — layout section labels
+msgid "Titlebar"
+msgstr ""
+
+msgid "Desktop Icons"
+msgstr ""
+
+msgid "Desktop"
+msgstr ""
+
+msgid "Menu"
+msgstr ""
+
+# themesettings.js
+msgid "Apply"
+msgstr ""
+
+msgid "Apply *"
+msgstr ""
+
+msgid "Opacity"
+msgstr ""
+
+msgid "Manage"
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+msgid "Main"
+msgstr ""
+
+msgid "Fonts"
+msgstr ""
+
+msgid "Bg"
+msgstr ""
+
+msgid "Theme"
+msgstr ""
+
+msgid "Save to Built-in"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Theme Settings"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Defaults"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Refresh failed (server error)"
+msgstr ""
+
+msgid "Picsum unreachable, showing cached image"
+msgstr ""
+
+msgid "Network error, check connection"
+msgstr ""
+
+msgid "Saved: "
+msgstr ""
+
+msgid "Error"
+msgstr ""
+
+msgid "Already in Built-in: "
+msgstr ""
+
+msgid "✓ Saved"
+msgstr ""
+
+# widget.js
+msgid "Desktop Widgets"
+msgstr ""
+
+msgid "No widgets registered."
+msgstr ""
+
+msgid "Click-through"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Permanently delete all content in this note"
+msgstr ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "PERMANENTLY DELETE all content in "
+msgstr ""
+
+msgid "?\n\nThis cannot be undone."
+msgstr ""
+
+msgid "Max "
+msgstr ""
+
+msgid " instances of "
+msgstr ""
+
+msgid "Widget requires an id"
+msgstr ""
+
+msgid "Widget requires a render function"
+msgstr ""
+
+msgid "Widget \""
+msgstr ""
+
+msgid "\" already registered"
+msgstr ""
+
+msgid "\" not registered"
+msgstr ""
+
+# wallpaper-settings.js
+msgid "Wallpapers"
+msgstr ""
+
+msgid "Browse"
+msgstr ""
+
+msgid "Upload"
+msgstr ""
+
+msgid "Check all"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Select a file"
+msgstr ""
+
+msgid "Uploading..."
+msgstr ""
+
+msgid "Done: "
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "Loading..."
+msgstr ""
+
+msgid "No images"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Include in wallpaper rotation"
+msgstr ""
+
+msgid "Delete "
+msgstr ""
+
+msgid "?"
+msgstr ""
+
+msgid "Error loading files"
+msgstr ""
+
+msgid "Click anywhere to close"
+msgstr ""
+
+# desktop.js
+msgid "Status"
+msgstr ""
+
+msgid "Terminal"
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "Firewall"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Hide"
+msgstr ""
+
+msgid "Hide this icon?"
+msgstr ""
+
+msgid "Rename"
+msgstr ""
+
+msgid "Unpin"
+msgstr ""
+
+msgid "New name:"
+msgstr ""
+
+msgid "Widgets"
+msgstr ""
+
+msgid "Theme settings loading..."
+msgstr ""
+
+# wm.js
+msgid "Untitled"
+msgstr ""
+
+msgid "Minimize"
+msgstr ""
+
+msgid "Maximize"
+msgstr ""
+
+# startmenu.js
+msgid "No menu items"
+msgstr ""
+
+msgid "Search..."
+msgstr ""
+
+msgid "Desktop Theme v"
+msgstr ""
+
+msgid "Exit"
+msgstr ""
+
+msgid "Logout"
+msgstr ""
+
+msgid "确定要退出吗？"
+msgstr ""
+
+msgid "Pin to Desktop"
+msgstr ""
+
+msgid "Desktop label:"
+msgstr ""
+
+# taskbar.js
+msgid "Auto Refresh: ON"
+msgstr ""
+
+msgid "Auto Refresh: OFF"
+msgstr ""
+
+msgid "Window"
+msgstr ""
+
+# widgets/stickynote.js
+msgid "Yellow"
+msgstr ""
+
+msgid "Coral"
+msgstr ""
+
+msgid "Green"
+msgstr ""
+
+msgid "Blue"
+msgstr ""
+
+msgid "Purple"
+msgstr ""
+
+msgid "Pink"
+msgstr ""
+
+msgid "White"
+msgstr ""
+
+msgid "Sticky "
+msgstr ""
+
+# widgets/clock.js
+msgid "Analog"
+msgstr ""
+
+msgid "Digital"
+msgstr ""
+
+# widgets/system-info.js
+msgid "CPU"
+msgstr ""
+
+msgid "Mem"
+msgstr ""
+
+msgid "Up"
+msgstr ""

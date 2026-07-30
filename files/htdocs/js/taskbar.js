@@ -50,7 +50,7 @@
 
         _setToggleState: function(btn, on) {
             btn.classList.toggle('on', on);
-            btn.title = on ? 'Auto Refresh: ON' : 'Auto Refresh: OFF';
+            btn.title = on ? _('Auto Refresh: ON') : _('Auto Refresh: OFF');
         },
 
         _readAutoRefresh: function() {
@@ -232,7 +232,7 @@
             if (title.length > 25) {
                 title = title.substring(0, 23) + '..';
             }
-            btn.textContent = title || 'Window';
+            btn.textContent = title || _('Window');
             list.appendChild(btn);
         },
 

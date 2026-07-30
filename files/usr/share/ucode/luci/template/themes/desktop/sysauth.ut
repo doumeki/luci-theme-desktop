@@ -1,0 +1,122 @@
+{#
+    Desktop Theme — Login Page (ucode-native)
+    Copyright 2026 DMKLIGHT
+    Licensed under the Apache License v2.0
+-#}
+
+{%
+    import { readfile, access } from 'fs';
+    import { cursor } from 'uci';
+
+    const boardinfo = ubus.call("system", "board");
+    const hostname = striptags(boardinfo?.hostname ?? '?');
+
+    let uci = cursor();
+
+    // Determine wallpaper
+    let wp_mode = uci.get("desktop", "settings", "login_wallpaper") ?? "gradient";
+    let wp_url = "";
+
+    // Collect wallpaper builtin list + current URL
+    let wp_builtin_list = [];
+    let bg_dir = '/www/luci-static/desktop/background/';
+    if (access(bg_dir)) {
+        let glob_result = fs.glob(bg_dir + '*');
+        if (glob_result)
+            for (let f = glob_result(); f; f = glob_result())
+                if (f.match(/\.(jpg|jpeg|png|gif|webp)$/i))
+                    push(wp_builtin_list, '/' + f);
+        wp_builtin_list.sort();
+    }
+
+    // Read disabled list
+    let disabled_str = uci.get("desktop", "wallpaper", "disabled") ?? '';
+    let wp_disabled = {};
+    if (disabled_str)
+        for (let d in split(disabled_str, /\s+/))
+            wp_disabled[d] = true;
+
+    let builtin_filtered = wp_builtin_list.filter(f => !(f in wp_disabled));
+
+    if (wp_mode == "bing" || wp_mode == "picsum") {
+        let desktop_path = `/www/luci-static/desktop/cache/wallpaper_${wp_mode}_desktop.jpg`;
+        if (access(desktop_path))
+            wp_url = `/luci-static/desktop/cache/wallpaper_${wp_mode}_desktop.jpg`;
+        else {
+            let cache_path = `/www/luci-static/desktop/cache/wallpaper_${wp_mode}.jpg`;
+            if (access(cache_path))
+                wp_url = `/luci-static/desktop/cache/wallpaper_${wp_mode}.jpg`;
+        }
+    } else if (wp_mode == "builtin" && length(builtin_filtered) > 0) {
+        wp_url = builtin_filtered[0];
+    }
+
+    // Gradient CSS
+    let gradient = "radial-gradient(ellipse at 30% 20%, #1a3a5c 0%, transparent 60%),radial-gradient(ellipse at 70% 80%, #0d1117 0%, transparent 60%),linear-gradient(135deg, #0d1117 0%, #0d1117 50%, #0d1117 100%)";
+    let dc1 = uci.get("desktop", "settings", "desktop_color1") ?? '#0d1117';
+    let dc2 = uci.get("desktop", "settings", "desktop_color2") ?? '#1a3a5c';
+    let gx = uci.get("desktop", "settings", "bg_glow_x") ?? '30';
+    let gy = uci.get("desktop", "settings", "bg_glow_y") ?? '20';
+    let gs = uci.get("desktop", "settings", "bg_spread") ?? '60';
+    let ga = uci.get("desktop", "settings", "bg_angle") ?? '135';
+    let oppX = min(95, max(5, 100 - int(gx)));
+    let oppY = min(95, max(5, 100 - int(gy)));
+    gradient = `radial-gradient(ellipse at ${gx}% ${gy}%, ${dc2} 0%, transparent ${gs}%),radial-gradient(ellipse at ${oppX}% ${oppY}%, ${dc1} 0%, transparent ${gs}%),linear-gradient(${ga}deg, ${dc1} 0%, ${dc1} 50%, ${dc1} 100%)`;
+
+    http.prepare_content("text/html; charset=UTF-8");
+%}
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang ?? 'en' }}">
+<head>
+    <meta charset="utf-8">
+    <title>{{ hostname }} — {{ translate('Login') }}</title>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
+    <link rel="stylesheet" href="{{ media }}/css/shell.css">
+    <link rel="shortcut icon" href="{{ media }}/favicon.ico">
+    <style>
+        html, body {
+            display: flex; align-items: center; justify-content: center;
+            min-height: 100vh; overflow: auto;
+        }
+        #desktop {
+            position: fixed; inset: 0; z-index: 0;
+        }
+        #desktop-wallpaper {
+            background-size: cover !important;
+            background-position: center !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="desktop">
+        {% if (wp_url): %}
+        <div id="desktop-wallpaper" style="background-image:url({{ wp_url }})"></div>
+        {% else %}
+        <div id="desktop-wallpaper"></div>
+        {% endif %}
+    </div>
+    <script id="login-wallpaper-config" type="application/json">
+    {{ replace(sprintf('%J', {
+        mode: wp_mode,
+        url: wp_url,
+        builtin: wp_builtin_list,
+        builtin_disabled: wp_disabled,
+        gradient: gradient
+    }), '/', '\\/') }}
+    </script>
+    <script type="text/javascript">//<![CDATA[
+        var wp = document.getElementById('desktop-wallpaper');
+        if (wp) {
+            var cfg = JSON.parse(document.getElementById('login-wallpaper-config').textContent);
+            if (cfg.mode === 'gradient') {
+                wp.style.backgroundImage = '';
+                wp.style.background = cfg.gradient;
+            } else if (cfg.url) {
+                wp.style.backgroundImage = 'url("' + cfg.url + '")';
+            } else {
+                wp.style.background = cfg.gradient;
+            }
+        }
+    //]]></script>
+</body>
+</html>

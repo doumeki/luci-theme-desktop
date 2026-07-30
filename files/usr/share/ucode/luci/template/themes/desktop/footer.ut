@@ -1,0 +1,51 @@
+{#
+    Desktop Theme - Footer (ucode-native)
+    Copyright 2026 DMKLIGHT
+    Licensed under the Apache License v2.0
+-#}
+
+{%
+    let is_embedded = (http.formvalue("embed") ?? "") == "1";
+%}
+
+{% if (!is_embedded): %}
+    <!-- ===== DESKTOP SHELL MODE ===== -->
+    </div><!-- close luci-content-wrapper -->
+    <footer style="display:none;">
+        Powered by LuCI
+    </footer>
+    <script>
+        var luciLocation = {{ sprintf('%J', ctx.request_path) }};
+        window.__DESKTOP_THEME_VERSION__ = '0.1.0';
+        if (window.LuCIDesktop && window.LuCIDesktop.boot) {
+            LuCIDesktop.boot();
+        }
+        var wrapper = document.getElementById('luci-content-wrapper');
+        if (wrapper) {
+            if (window.XHR && XHR.halt) XHR.halt();
+        }
+    </script>
+{% else %}
+    <!-- ===== EMBEDDED MODE ===== -->
+    </div></div></div></div><!-- close .container, #maincontent, .main-right, .main -->
+    <script>
+        var luciLocation = {{ sprintf('%J', ctx.request_path) }};
+        document.querySelectorAll('.cbi-section > legend').forEach(function(el) {
+            if (!el.parentNode.querySelector('.panel-title')) {
+                var span = document.createElement('span');
+                span.className = 'panel-title';
+                span.textContent = el.textContent;
+                el.parentNode.insertBefore(span, el.nextSibling);
+            }
+        });
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+                type: 'iframe-loaded',
+                title: document.title || '',
+                url: window.location.href
+            }, '*');
+        }
+    </script>
+{% endif %}
+</body>
+</html>

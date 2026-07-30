@@ -31,7 +31,7 @@
 
         open: function(url, title, icon) {
             var id = DESKTOP.nextId();
-            title = title || 'Untitled';
+            title = title || _('Untitled');
 
             // Create window element
             var win = document.createElement('div');
@@ -50,9 +50,9 @@
             titlebar.innerHTML =
                 '<span class="window-title">' + escapeHTML(title) + '</span>' +
                 '<div class="window-controls">' +
-                '<button class="btn-minimize" title="Minimize">&minus;</button>' +
-                '<button class="btn-maximize" title="Maximize">&#x25A1;</button>' +
-                '<button class="btn-close" title="Close">&#x2715;</button>' +
+                '<button class="btn-minimize" title="' + _('Minimize') + '">&minus;</button>' +
+                '<button class="btn-maximize" title="' + _('Maximize') + '">&#x25A1;</button>' +
+                '<button class="btn-close" title="' + _('Close') + '">&#x2715;</button>' +
                 '</div>';
 
             titlebar.addEventListener('mousedown', function(e) {

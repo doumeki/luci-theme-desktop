@@ -1,0 +1,212 @@
+/* i18n — Multi-language support
+ *
+ * Usage: _('English string') → translated string (or English if not found)
+ * Language auto-detected from <html lang="..."> attribute.
+ *
+ * Translation dictionaries are keyed by language code.
+ * English is the default (msgid) - no dictionary needed.
+ */
+
+(function() {
+    'use strict';
+
+    window.__I18N = {
+        'zh_cn': {
+            // ===== theme-config.js =====
+            'Titlebar (active)': '标题栏（活动）',
+            'Titlebar (inactive)': '标题栏（非活动）',
+            'Titlebar Opacity': '标题栏透明度',
+            'Taskbar': '任务栏',
+            'Taskbar Opacity': '任务栏透明度',
+            'Taskbar Btn (active)': '任务栏按钮（活动）',
+            'Start Menu': '开始菜单',
+            'Start Menu Opacity': '开始菜单透明度',
+            'Menu Selected': '菜单选中项',
+            'Dark Mode': '深色模式',
+            'App Primary': '应用主色',
+            'App Primary (dark)': '应用主色（暗色）',
+            'Desktop Wallpaper': '桌面壁纸',
+            'Gradient': '渐变',
+            'Built-in': '内置',
+            'Bing Daily': '必应每日',
+            'Picsum Photos': 'Picsum 照片',
+            'Login Wallpaper': '登录页壁纸',
+            'Desktop Font Size': '桌面字体大小',
+            'Desktop Font Color': '桌面字体颜色',
+            'Bold': '粗体',
+            'Label Glow': '标签发光',
+            'Icon Opacity': '图标透明度',
+            'Icon Background': '图标背景',
+            'Menu Font Size': '菜单字体大小',
+            'Menu Font Color': '菜单字体颜色',
+            'Content Zoom': '内容缩放',
+            'Bg Base': '背景底色',
+            'Bg Glow': '背景光晕',
+            'Glow X': '光晕 X',
+            'Glow Y': '光晕 Y',
+            'Spread': '扩散',
+            'Angle': '角度',
+            'Menu Hover': '菜单悬停切换',
+            'Auto Refresh': '自动刷新',
+            'Picsum Auto Refresh': '登录刷新',
+            // Layout section labels
+            'Titlebar': '标题栏',
+            'Desktop Icons': '桌面图标',
+            'Desktop': '桌面',
+            'Menu': '菜单',
+
+            // ===== themesettings.js =====
+            'Apply': '应用',
+            'Apply *': '应用 *',
+            'Opacity': '透明度',
+            'Manage': '管理',
+            'Refresh': '刷新',
+            'Main': '主要',
+            'Fonts': '字体',
+            'Bg': '背景',
+            'Theme': '主题',
+            'Save to Built-in': '保存到内置',
+            'Save': '保存',
+            'Theme Settings': '主题设置',
+            'OK': '确定',
+            'Defaults': '默认值',
+            'Saved': '已保存',
+            'Refresh failed (server error)': '刷新失败（服务器错误）',
+            'Picsum unreachable, showing cached image': 'Picsum 不可达，显示缓存图片',
+            'Network error, check connection': '网络错误，请检查连接',
+            'Saved: ': '已保存: ',
+            'Error': '错误',
+            'Already in Built-in: ': '已在内置中: ',
+            '✓ Saved': '✓ 已保存',
+
+            // ===== widget.js =====
+            'Desktop Widgets': '桌面组件',
+            'No widgets registered.': '没有注册的组件。',
+            'Click-through': '点击穿透',
+            'Close': '关闭',
+            'Permanently delete all content in this note': '永久删除此便签中的所有内容',
+            'Clear': '清空',
+            'PERMANENTLY DELETE all content in ': '永久删除 ',
+            '?\n\nThis cannot be undone.': ' 中的所有内容？\n\n此操作不可撤销。',
+
+            // ===== wallpaper-settings.js =====
+            'Wallpapers': '壁纸管理',
+            'Browse': '浏览',
+            'Upload': '上传',
+            'Check all': '全选',
+            'Cancel': '取消',
+            'Select a file': '选择一个文件',
+            'Uploading...': '上传中...',
+            'Done: ': '完成: ',
+            'Failed': '失败',
+            'Loading...': '加载中...',
+            'No images': '没有图片',
+            'Delete': '删除',
+            'Include in wallpaper rotation': '包含在壁纸轮播中',
+            'Delete ': '删除 ',
+            '?': '？',
+            'Error loading files': '加载文件出错',
+            'Click anywhere to close': '点击任意位置关闭',
+
+            // ===== desktop.js =====
+            'Status': '状态',
+            'Terminal': '终端',
+            'System': '系统',
+            'Firewall': '防火墙',
+            'Open': '打开',
+            'Hide': '隐藏',
+            'Hide this icon?': '隐藏此图标？',
+            'Rename': '重命名',
+            'Unpin': '取消固定',
+            'New name:': '新名称：',
+            'Widgets': '组件',
+            'Theme settings loading...': '主题设置加载中...',
+
+            // ===== wm.js =====
+            'Untitled': '无标题',
+            'Minimize': '最小化',
+            'Maximize': '最大化',
+
+            // ===== startmenu.js =====
+            'No menu items': '没有菜单项',
+            'Search...': '搜索...',
+            'Desktop Theme v': 'Desktop 主题 v',
+            'Exit': '退出',
+            'Logout': '退出登录',
+            '确定要退出吗？': '确定要退出吗？',
+            'Pin to Desktop': '固定到桌面',
+            'Desktop label:': '桌面标签：',
+
+            // ===== taskbar.js =====
+            'Auto Refresh: ON': '自动刷新：开',
+            'Auto Refresh: OFF': '自动刷新：关',
+            'Window': '窗口',
+
+            // ===== widgets/stickynote.js =====
+            'Sticky Note': '便签',
+            'Yellow': '黄色',
+            'Coral': '珊瑚色',
+            'Green': '绿色',
+            'Blue': '蓝色',
+            'Purple': '紫色',
+            'Pink': '粉色',
+            'White': '白色',
+            'Sticky ': '便签 ',
+
+            // ===== widgets/clock.js =====
+            'Desktop Clock': '桌面时钟',
+            'Analog': '指针',
+            'Digital': '数字',
+
+            // ===== widgets/system-info.js =====
+            'System Info': '系统信息',
+            'CPU': 'CPU',
+            'Mem': '内存',
+            'Up': '运行',
+            'd ': '天 ',
+            'h': '时',
+
+            // ===== tray.js =====
+            'Tray item requires an id': '托盘项需要 id',
+            'Tray item "': '托盘项 "',
+            '" already registered': '" 已注册',
+            '" not registered': '" 未注册',
+
+            // ===== widget error messages =====
+            'Widget requires an id': '组件需要 id',
+            'Widget requires a render function': '组件需要 render 函数',
+            'Widget "': '组件 "',
+            '" already registered': '" 已注册',
+            '" not registered': '" 未注册',
+            'Max ': '已达最大实例数 ',
+            ' instances of ': '：',
+        }
+    };
+
+    // Language detection
+    function getLang() {
+        var html = document.documentElement;
+        var lang = html.getAttribute('lang') || html.getAttribute('data-lang') || '';
+        if (lang) return lang.replace(/-/g, '_');
+        return '';
+    }
+
+    // Translation lookup — returns translation or the original English string
+    window._ = function(text) {
+        var lang = getLang();
+        if (!lang || lang === 'en' || lang === 'en_US') return text;
+        var dict = window.__I18N[lang];
+        if (!dict) return text;
+        return (dict.hasOwnProperty(text) && dict[text] !== undefined) ? dict[text] : text;
+    };
+
+    // Formatted translation: _f('Max %d instances of %s', max, name)
+    window._f = function(text) {
+        var translated = window._(text);
+        var args = Array.prototype.slice.call(arguments, 1);
+        return translated.replace(/%[ds]/g, function() { return args.length ? String(args.shift()) : ''; });
+    };
+
+    console.log('[i18n] lang=' + (getLang() || '(default en)') + ' strings=' +
+        Object.keys((window.__I18N[getLang()] || {})).length);
+})();

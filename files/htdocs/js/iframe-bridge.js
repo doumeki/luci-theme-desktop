@@ -174,11 +174,9 @@
                 var arOn = this.getAutoRefresh();
                 this.broadcastAutoRefresh(arOn);
 
-                // Read title from iframe
-                var title = doc.title || '';
-                if (title) {
-                    WM.setTitle(winId, title);
-                }
+                // Keep the original app name from the menu as window title.
+                // doc.title is the page's internal tab name which is less useful
+                // on the taskbar than the app name set during WM.open().
             } catch (e) {
                 console.warn('iframe-bridge: cannot access iframe content for ' + winId, e.message);
             }
