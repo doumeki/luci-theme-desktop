@@ -76,19 +76,19 @@ html:not([data-theme="dark"]) .menu-category-item.active:hover { background: var
 }
 .menu-item:hover { background: var(--startmenu-hover-bg, rgba(255, 255, 255, 0.2)); }
 html:not([data-theme="dark"]) .menu-item:hover { background: rgba(0, 0, 0, 0.12); }
-.menu-empty { padding: 40px; text-align: center; color: rgba(255, 255, 255, 0.4); }
+.menu-empty { padding: 40px; text-align: center; color: var(--startmenu-fg-muted, rgba(255, 255, 255, 0.4)); }
 
 .menu-footer {
     padding: 6px 12px;
     font-size: 10px;
-    color: rgba(255, 255, 255, 0.3);
+    color: var(--startmenu-fg-muted, rgba(255, 255, 255, 0.3));
     display: flex; align-items: center; justify-content: space-between;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    border-top: 1px solid var(--startmenu-fg-muted, rgba(255, 255, 255, 0.05));
     flex-shrink: 0;
 }
 .menu-logout-btn {
-    padding: 3px 12px; border: 1px solid rgba(255,255,255,0.15);
+    padding: 3px 12px; border: 1px solid var(--startmenu-fg-muted, rgba(255,255,255,0.15));
     border-radius: 4px; background: rgba(255,255,255,0.06);
-    color: rgba(255,255,255,0.5); font-size: 11px; cursor: pointer;
+    color: var(--startmenu-fg-muted, rgba(255,255,255,0.5)); font-size: 11px; cursor: pointer;
 }
 .menu-logout-btn:hover { background: rgba(231,76,60,0.3); color: #e74c3c; border-color: #e74c3c; }

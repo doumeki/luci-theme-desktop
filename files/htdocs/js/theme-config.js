@@ -234,6 +234,8 @@
             var smSelRgb = hexToRgb(vals.startmenu_sel_color) || [74,144,217];
             var smSelYiq = (smSelRgb[0]*299 + smSelRgb[1]*587 + smSelRgb[2]*114) / 1000;
             r.setProperty('--startmenu-sel-fg', smSelYiq >= 150 ? '#222' : '#fff');
+            // Muted fg for empty-state / footer / logout (light or dark start menu)
+            r.setProperty('--startmenu-fg-muted', smYiq >= 150 ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.4)');
 
             // Log actual CSS vars after apply
             console.log('[theme] after apply: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
