@@ -414,18 +414,37 @@
         if(e.reason&&e.reason.message&&/404|Resource not found/.test(e.reason.message)){e.preventDefault();}
     });
     /* Save & Apply feedback (Lua LuCI submits natively with no visual cue):
-       disable the button and show 'Applying…' while the server applies. */
-    console.log('[desktop] cbi-apply hook active');
+       disable the button and show 'Applying…' while the server applies.
+       Two hooks: click on .cbi-button-apply (fast path) and form submit
+       (fallback that catches any cbi form regardless of button class). */
+    console.log('[desktop] cbi-apply hook active, btn=' + !!document.querySelector('.cbi-button-apply'));
+    var _disableApplyBtn = function(form) {
+        var btn = form.querySelector ? form.querySelector('.cbi-button-apply') : null;
+        if (!btn || btn.disabled) return;
+        btn.disabled = true;
+        btn.value = 'Applying…';
+    };
     document.addEventListener('click', function(e) {
         var btn = e.target.closest ? e.target.closest('.cbi-button-apply') : null;
         if (!btn || btn.disabled) return;
-        console.log('[desktop] cbi-apply intercepted');
+        console.log('[desktop] cbi-apply intercepted (click)');
         e.preventDefault();
-        btn.disabled = true;
-        btn.value = 'Applying…';
+        _disableApplyBtn(btn.form);
         setTimeout(function() {
             console.log('[desktop] cbi-apply submitting');
             if (btn.form) btn.form.submit();
+        }, 120);
+    }, true);
+    document.addEventListener('submit', function(e) {
+        var form = e.target;
+        if (e.defaultPrevented || !form || form.tagName !== 'FORM') return;
+        if (!form.querySelector('.cbi-button-apply')) return;
+        console.log('[desktop] cbi-apply intercepted (submit)');
+        e.preventDefault();
+        _disableApplyBtn(form);
+        setTimeout(function() {
+            console.log('[desktop] cbi-apply submitting');
+            form.submit();
         }, 120);
     }, true);
     </script>
