@@ -415,13 +415,16 @@
     });
     /* Save & Apply feedback (Lua LuCI submits natively with no visual cue):
        disable the button and show 'Applying…' while the server applies. */
+    console.log('[desktop] cbi-apply hook active');
     document.addEventListener('click', function(e) {
         var btn = e.target.closest ? e.target.closest('.cbi-button-apply') : null;
         if (!btn || btn.disabled) return;
+        console.log('[desktop] cbi-apply intercepted');
         e.preventDefault();
         btn.disabled = true;
         btn.value = 'Applying…';
         setTimeout(function() {
+            console.log('[desktop] cbi-apply submitting');
             if (btn.form) btn.form.submit();
         }, 120);
     }, true);
