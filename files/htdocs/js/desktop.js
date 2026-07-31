@@ -119,10 +119,10 @@
             if (!container) return;
 
             var defaults = [
-                { title: 'Status', url: '/cgi-bin/luci/admin/status/overview' },
-                { title: 'Terminal', url: '/cgi-bin/luci/admin/system/terminal' },
-                { title: 'System', url: '/cgi-bin/luci/admin/system/system' },
-                { title: 'Firewall', url: '/cgi-bin/luci/admin/network/firewall' }
+                { title: _('Status'), url: '/cgi-bin/luci/admin/status/overview' },
+                { title: _('Terminal'), url: '/cgi-bin/luci/admin/system/terminal' },
+                { title: _('System'), url: '/cgi-bin/luci/admin/system/system' },
+                { title: _('Firewall'), url: '/cgi-bin/luci/admin/network/firewall' }
             ];
 
             var all = defaults.concat(pinnedItems.map(function(p, i) {
@@ -216,15 +216,15 @@
             var m = _makeMenu(x, y);
             m.id = 'icon-context-menu';
             m.innerHTML =
-                '<div class="context-item" data-act="open">Open</div>' +
-                '<div class="context-item" data-act="hide">Hide</div>';
+                '<div class="context-item" data-act="open">' + _('Open') + '</div>' +
+                '<div class="context-item" data-act="hide">' + _('Hide') + '</div>';
             m.addEventListener('click', function(e) {
                 var act = e.target.closest('.context-item');
                 if (!act) return;
                 if (act.getAttribute('data-act') === 'open') {
                     WM.open(url, title);
                 } else if (act.getAttribute('data-act') === 'hide') {
-                    if (confirm('Hide this icon?')) {
+                    if (confirm(_('Hide this icon?'))) {
                         iconEl.style.display = 'none';
                         hiddenIcons.push(url);
                         saveHidden();
@@ -238,10 +238,10 @@
             var m = _makeMenu(x, y);
             m.id = 'icon-context-menu';
             m.innerHTML =
-                '<div class="context-item" data-act="open">Open</div>' +
-                '<div class="context-item" data-act="rename">Rename</div>' +
+                '<div class="context-item" data-act="open">' + _('Open') + '</div>' +
+                '<div class="context-item" data-act="rename">' + _('Rename') + '</div>' +
                 '<div class="context-separator"></div>' +
-                '<div class="context-item" data-act="unpin">Unpin</div>';
+                '<div class="context-item" data-act="unpin">' + _('Unpin') + '</div>';
             m.addEventListener('click', function(e) {
                 var act = e.target.closest('.context-item');
                 if (!act) return;
@@ -249,7 +249,7 @@
                 if (a === 'open') {
                     WM.open(pinned.url, pinned.title);
                 } else if (a === 'rename') {
-                    var name = prompt('New name:', pinned.title);
+                    var name = prompt(_('New name:'), pinned.title);
                     if (name && name.trim()) { pinned.title = name.trim(); savePins(); Desktop.renderShortcuts(); }
                 } else if (a === 'unpin') {
                     Desktop.unpinItem(pinned.url);
@@ -262,15 +262,15 @@
             var m = _makeMenu(x, y);
             m.id = 'desktop-context-menu';
             m.innerHTML =
-                '<div class="context-item" data-act="theme">Theme</div>' +
-                '<div class="context-item" data-act="widgets">Widgets</div>' +
+                '<div class="context-item" data-act="theme">' + _('Theme') + '</div>' +
+                '<div class="context-item" data-act="widgets">' + _('Widgets') + '</div>' +
                 '<div class="context-separator"></div>' +
-                '<div class="context-item" data-act="refresh">Refresh</div>';
+                '<div class="context-item" data-act="refresh">' + _('Refresh') + '</div>';
             m.addEventListener('click', function(e) {
                 var act = e.target.closest('.context-item');
                 if (!act) return;
                 var a = act.getAttribute('data-act');
-                if (a === 'theme') window.ThemeSettings ? ThemeSettings.open() : alert('Theme settings loading...');
+                if (a === 'theme') window.ThemeSettings ? ThemeSettings.open() : alert(_('Theme settings loading...'));
                 else if (a === 'widgets') WidgetManager.openSettings();
                 else if (a === 'refresh') {
                     Object.keys(DESKTOP.windows).forEach(function(id) {

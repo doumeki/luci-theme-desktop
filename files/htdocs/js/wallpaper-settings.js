@@ -121,29 +121,29 @@
             panel.className = 'widget-settings';
             panel.innerHTML =
                 '<div class="widget-settings-header">' +
-                '<h3>Wallpapers</h3>' +
-                '<button id="wps-close">X</button>' +
+                '<h3>' + _('Wallpapers') + '</h3>' +
+                '<button id="wps-close">&#x2715;</button>' +
                 '</div>' +
                 '<div class="widget-settings-body" style="padding:12px;min-height:260px;display:flex;flex-direction:column;' +
                 'color:var(--theme-panel-fg);background:var(--theme-panel-bg);">' +
                 '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--theme-panel-border);padding-bottom:8px;flex-shrink:0;">' +
                 '<button class="wps-tab active" data-tab="browse" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;' +
-                'background:var(--theme-panel-tab-active-bg);color:var(--theme-panel-tab-active-fg);">Browse</button>' +
+                'background:var(--theme-panel-tab-active-bg);color:var(--theme-panel-tab-active-fg);">' + _('Browse') + '</button>' +
                 '<button class="wps-tab" data-tab="upload" style="padding:4px 14px;border:none;border-radius:4px;font-size:12px;cursor:pointer;' +
-                'background:transparent;color:var(--theme-panel-tab-inactive-fg);">Upload</button>' +
+                'background:transparent;color:var(--theme-panel-tab-inactive-fg);">' + _('Upload') + '</button>' +
                 '<span style="flex:1;"></span>' +
                 '<label style="font-size:11px;color:var(--theme-panel-muted);cursor:pointer;display:flex;align-items:center;gap:4px;">' +
-                '<input type="checkbox" id="wps-check-all" style="margin:0;"> Check all</label>' +
+                '<input type="checkbox" id="wps-check-all" style="margin:0;"> ' + _('Check all') + '</label>' +
                 '</div>' +
                 '<div class="wps-tab-body" data-tab="browse" id="wps-browse" style="flex:1;display:flex;flex-direction:column;min-height:0;">' +
                 '<div id="wps-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;overflow:auto;flex:1;align-content:start;align-items:start;min-width:0;"></div>' +
                 '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;flex-shrink:0;">' +
-                '<button id="wps-cancel" style="padding:6px 14px;background:transparent;color:var(--theme-panel-fg);border:1px solid var(--theme-panel-border);border-radius:4px;cursor:pointer;font-size:12px;">Cancel</button>' +
-                '<button id="wps-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">OK</button>' +
+                '<button id="wps-cancel" style="padding:6px 14px;background:transparent;color:var(--theme-panel-fg);border:1px solid var(--theme-panel-border);border-radius:4px;cursor:pointer;font-size:12px;">' + _('Cancel') + '</button>' +
+                '<button id="wps-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">' + _('OK') + '</button>' +
                 '</div></div>' +
                 '<div class="wps-tab-body" data-tab="upload" id="wps-upload" style="display:none;">' +
                 '<input type="file" id="wps-file-input" accept="image/*" style="margin-bottom:8px;color:var(--theme-panel-fg);">' +
-                '<button id="wps-upload-btn" style="padding:6px 14px;background:var(--theme-panel-tab-active-bg);color:var(--theme-panel-tab-active-fg);border:none;border-radius:4px;cursor:pointer;font-size:12px;">Upload</button>' +
+                '<button id="wps-upload-btn" style="padding:6px 14px;background:var(--theme-panel-tab-active-bg);color:var(--theme-panel-tab-active-fg);border:none;border-radius:4px;cursor:pointer;font-size:12px;">' + _('Upload') + '</button>' +
                 '<span id="wps-upload-status" style="font-size:11px;color:var(--theme-panel-muted);margin-left:8px;"></span>' +
                 '</div></div>';
 
@@ -213,19 +213,19 @@
             panel.querySelector('#wps-upload-btn').addEventListener('click', function() {
                 var input = document.getElementById('wps-file-input');
                 var status = document.getElementById('wps-upload-status');
-                if (!input.files || !input.files[0]) { status.textContent = 'Select a file'; return; }
+                if (!input.files || !input.files[0]) { status.textContent = _('Select a file'); return; }
                 var file = input.files[0];
                 var form = new FormData();
                 form.append('file', file);
-                status.textContent = 'Uploading...';
+                status.textContent = _('Uploading...');
                 var xhr = new XMLHttpRequest();
                 xhr.open('POST', '/cgi-bin/luci/admin/desktop/upload_wallpaper', true);
                 xhr.onload = function() {
                     try {
                         var r = JSON.parse(xhr.responseText);
-                        status.textContent = r.ok ? 'Done: ' + r.msg : 'Failed';
+                        status.textContent = r.ok ? _('Done: ') + r.msg : _('Failed');
                         if (r.ok) { input.value = ''; self._loadFiles(); }
-                    } catch(e) { status.textContent = 'Error'; }
+                    } catch(e) { status.textContent = _('Error'); }
                 };
                 xhr.send(form);
             });
@@ -236,7 +236,7 @@
         _loadFiles: function() {
             var grid = document.getElementById('wps-grid');
             if (!grid) return;
-            grid.innerHTML = '<span style="font-size:11px;color:var(--theme-panel-muted, #888);">Loading...</span>';
+            grid.innerHTML = '<span style="font-size:11px;color:var(--theme-panel-muted, #888);">' + _('Loading...') + '</span>';
             var xhr = new XMLHttpRequest();
             xhr.open('GET', '/cgi-bin/luci/admin/desktop/list_wallpapers', true);
             var self = this;
@@ -244,7 +244,7 @@
                 try {
                     var r = JSON.parse(xhr.responseText);
                     if (!r.files || !r.files.length) {
-                        grid.innerHTML = '<span style="font-size:11px;color:var(--theme-panel-muted, #888);">No images</span>';
+                        grid.innerHTML = '<span style="font-size:11px;color:var(--theme-panel-muted, #888);">' + _('No images') + '</span>';
                         return;
                     }
                     grid.innerHTML = '';
@@ -263,12 +263,12 @@
                             '<button class="wps-del" data-name="' + f.name + '" ' +
                             'style="position:absolute;top:2px;right:2px;width:18px;height:18px;border:none;border-radius:3px;' +
                             'background:rgba(200,40,40,0.8);color:#fff;font-size:10px;line-height:1;cursor:pointer;display:none;" ' +
-                            'title="Delete">&times;</button>' +
+                            'title="' + _('Delete') + '">&times;</button>' +
                             // Checkbox + clickable label below thumbnail
                             '<label style="display:flex;align-items:center;gap:4px;padding:2px 4px;font-size:10px;cursor:pointer;">' +
                             '<input type="checkbox" class="wps-cb" data-name="' + f.name + '" ' +
                             (off ? '' : 'checked') + ' style="margin:0;cursor:pointer;flex-shrink:0;" ' +
-                            'title="Include in wallpaper rotation">' +
+                            'title="' + _('Include in wallpaper rotation') + '">' +
                             '<span style="color:var(--theme-panel-muted, #aaa);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" ' +
                             'title="' + f.name + '">' + f.name + '</span></label>';
 
@@ -304,7 +304,7 @@
                         // Delete
                         card.querySelector('.wps-del').addEventListener('click', function(e) {
                             e.stopPropagation();
-                            if (confirm('Delete ' + f.name + '?')) {
+                            if (confirm(_('Delete ') + f.name + _('?'))) {
                                 var dx = new XMLHttpRequest();
                                 dx.open('POST', '/cgi-bin/luci/admin/desktop/delete_wallpaper', true);
                                 dx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -316,7 +316,7 @@
                         grid.appendChild(card);
                     });
                     updateCheckAll();
-                } catch(e) { grid.innerHTML = '<span style="font-size:11px;color:var(--theme-panel-muted, #888);">Error loading files</span>'; }
+                } catch(e) { grid.innerHTML = '<span style="font-size:11px;color:var(--theme-panel-muted, #888);">' + _('Error loading files') + '</span>'; }
             };
             xhr.send();
         },
@@ -328,7 +328,7 @@
             overlay.innerHTML =
                 '<img src="' + url + '" style="max-width:90vw;max-height:80vh;border-radius:8px;box-shadow:0 8px 48px rgba(0,0,0,0.6);">' +
                 '<div style="color:#ccc;font-size:12px;margin-top:8px;">' + name + '</div>' +
-                '<div style="color:#888;font-size:11px;margin-top:4px;">Click anywhere to close</div>';
+                '<div style="color:#888;font-size:11px;margin-top:4px;">' + _('Click anywhere to close') + '</div>';
             overlay.addEventListener('click', function() { overlay.remove(); });
             document.body.appendChild(overlay);
         }
