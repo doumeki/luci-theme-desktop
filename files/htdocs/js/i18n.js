@@ -58,7 +58,6 @@
             // ===== themesettings.js =====
             'Apply': '应用',
             'Apply *': '应用 *',
-            'Applied': '已应用',
             'Opacity': '透明度',
             'Manage': '管理',
             'Refresh': '刷新',

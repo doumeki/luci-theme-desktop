@@ -130,9 +130,6 @@ msgstr "应用"
 msgid "Apply *"
 msgstr "应用 *"
 
-msgid "Applied"
-msgstr "已应用"
-
 msgid "Opacity"
 msgstr "透明度"
 
