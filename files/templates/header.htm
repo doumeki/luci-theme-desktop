@@ -16,8 +16,6 @@
     local boardinfo = util.ubus("system", "board")
     local request   = disp.context.path
     local category  = request[1]
-    local cattree   = category and disp.node(category)
-    local tree      = disp.node()
     local node      = disp.context.dispatched
 
     -- Guard: pages calling include('header') trigger us twice.
@@ -87,56 +85,10 @@
                  :gsub('\t', '\\t'))
     end
 
+    -- Menu JSON: dispatched to compat layer (Lua vs ucode dispatcher)
     local function render_menu_json()
-        -- Guard: if no category (e.g. root login page), skip menu
-        if not category then write("[]") return end
-
-        local tree = disp.node()
-        local childs = disp.node_childs(tree)
-
-        -- Drill into single top-level node (admin) to get real categories
-        if #childs == 1 and tree.nodes[childs[1]] then
-            tree = tree.nodes[childs[1]]
-            childs = disp.node_childs(tree)
-        end
-
-        local first = true
-        write("[")
-        for i, r in ipairs(childs) do
-            local nnode = tree.nodes[r]
-            if nnode.title and nnode.title ~= "" and r ~= "logout" then
-                if not first then write(",") end
-                first = false
-
-                write('{"title":"' .. json_escape(striptags(translate(nnode.title))) ..
-                      '","id":"' .. json_escape(r) .. '"')
-
-                local grandchildren = disp.node_childs(nnode)
-                if #grandchildren > 0 then
-                    write(',"subs":[')
-                    local subfirst = true
-                    for j, s in ipairs(grandchildren) do
-                        local snode = nnode.nodes[s]
-                        if snode.title and snode.title ~= "" and not snode.hidden then
-                            if not subfirst then write(",") end
-                            subfirst = false
-
-                            write('{"title":"' ..
-                                json_escape(striptags(translate(snode.title))) ..
-                                '","href":"' ..
-                                json_escape(url(category, r, s)) ..
-                                '"}')
-                        end
-                    end
-                    write("]")
-                else
-                    write(',"href":"' ..
-                        json_escape(url(category, r)) .. '"')
-                end
-                write("}")
-            end
-        end
-        write("]")
+        local compat = require "luci.desktop.compat"
+        write(compat.render_menu_json(category))
     end
 -%>
 <!DOCTYPE html>
@@ -509,30 +461,8 @@
 <body class="lang_<%=luci.i18n.context.lang%> embedded <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
     <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
     <% if request and #request >= 4 then
-        -- At depth 4+ (app sub-page): show siblings as tabs
-        local parent = disp.node()
-        for i = 1, #request - 1 do
-            if parent and parent.nodes then
-                parent = parent.nodes[request[i]]
-            else parent = nil break end
-        end
-        if parent then
-            local siblings = disp.node_childs(parent)
-            if #siblings > 1 then
-                local prefix = table.concat(request, "/", 1, #request - 1)
-                write('<ul class="tabs">')
-                for i, t in ipairs(siblings) do
-                    local tnode = parent.nodes[t]
-                    if tnode and tnode.title and tnode.title ~= "" then
-                        local active = (t == request[#request]) and ' active' or ''
-                        write('<li class="tabmenu-item-' .. t .. active .. '">')
-                        write('<a href="' .. pcdata(url(prefix .. '/' .. t)) .. '">')
-                        write(striptags(translate(tnode.title)))
-                        write('</a></li>')
-                    end
-                end
-                write('</ul>')
-            end
-        end
+        -- At depth 4+ (app sub-page): show siblings as tabs (compat: Lua vs ucode)
+        local compat = require "luci.desktop.compat"
+        write(compat.render_sibling_tabs(request, write, pcdata))
     end %>
 <% end -- not is_embedded %>
