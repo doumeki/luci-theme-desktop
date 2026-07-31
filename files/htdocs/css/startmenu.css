@@ -60,9 +60,9 @@
     cursor: pointer; border-radius: 4px; margin: 1px 4px;
     transition: background 0.15s;
 }
-.menu-category-item:hover { background: rgba(255, 255, 255, 0.2); }
+.menu-category-item:hover { background: var(--startmenu-hover-bg, rgba(255, 255, 255, 0.2)); }
 .menu-category-item.active,
-.menu-category-item.active:hover { background: var(--startmenu-sel, var(--accent-color, rgba(74, 144, 217, 0.2))); color: #fff; }
+.menu-category-item.active:hover { background: var(--startmenu-sel, var(--accent-color, rgba(74, 144, 217, 0.2))); color: var(--startmenu-sel-fg, #fff); }
 html:not([data-theme="dark"]) .menu-category-item:hover { background: rgba(0, 0, 0, 0.12); }
 html:not([data-theme="dark"]) .menu-category-item.active,
 html:not([data-theme="dark"]) .menu-category-item.active:hover { background: var(--startmenu-sel, var(--accent-color, rgba(74, 144, 217, 0.3))); }
@@ -74,7 +74,7 @@ html:not([data-theme="dark"]) .menu-category-item.active:hover { background: var
     cursor: pointer; border-radius: 4px; margin: 1px 4px;
     transition: background 0.15s;
 }
-.menu-item:hover { background: rgba(255, 255, 255, 0.2); }
+.menu-item:hover { background: var(--startmenu-hover-bg, rgba(255, 255, 255, 0.2)); }
 html:not([data-theme="dark"]) .menu-item:hover { background: rgba(0, 0, 0, 0.12); }
 .menu-empty { padding: 40px; text-align: center; color: rgba(255, 255, 255, 0.4); }
 

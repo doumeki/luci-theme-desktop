@@ -227,6 +227,14 @@
             var yiq = (tbRgb[0]*299 + tbRgb[1]*587 + tbRgb[2]*114) / 1000;
             r.setProperty('--win-titlebar-fg', yiq >= 150 ? '#222' : '#f0f0f0');
 
+            // Start menu: hover background + selected-item foreground contrast
+            var smBgRgb = hexToRgb(vals.startmenu_color) || [22,22,42];
+            var smYiq = (smBgRgb[0]*299 + smBgRgb[1]*587 + smBgRgb[2]*114) / 1000;
+            r.setProperty('--startmenu-hover-bg', smYiq >= 150 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.2)');
+            var smSelRgb = hexToRgb(vals.startmenu_sel_color) || [74,144,217];
+            var smSelYiq = (smSelRgb[0]*299 + smSelRgb[1]*587 + smSelRgb[2]*114) / 1000;
+            r.setProperty('--startmenu-sel-fg', smSelYiq >= 150 ? '#222' : '#fff');
+
             // Log actual CSS vars after apply
             console.log('[theme] after apply: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                         ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim() +
