@@ -413,6 +413,18 @@
     window.addEventListener('unhandledrejection',function(e){
         if(e.reason&&e.reason.message&&/404|Resource not found/.test(e.reason.message)){e.preventDefault();}
     });
+    /* Save & Apply feedback (Lua LuCI submits natively with no visual cue):
+       disable the button and show 'Applying…' while the server applies. */
+    document.addEventListener('submit', function(e) {
+        var form = e.target;
+        if (e.defaultPrevented || !form || form.tagName !== 'FORM') return;
+        var btn = form.querySelector('.cbi-button-apply');
+        if (!btn) return;
+        e.preventDefault();
+        btn.disabled = true;
+        btn.value = 'Applying…';
+        setTimeout(function() { form.submit(); }, 120);
+    }, true);
     </script>
     <script src="<%=resource%>/xhr.js"></script>
     <script>
