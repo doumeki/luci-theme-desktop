@@ -388,8 +388,11 @@ window.LuCIDesktop = (function() {
                         c.wallpaper.url = r.url;
                         c.wallpaper.mode = mode;
                         el.textContent = JSON.stringify(c);
-                        // Also update preview in open panel (only if user isn't editing settings)
-                        if (!document.getElementById('theme-settings-panel')) {
+                        // Update preview in open panel too, if the user is viewing
+                        // the same mode — bg-refresh applied a new desktop image
+                        var panelOpen = !!document.getElementById('theme-settings-panel');
+                        var selMode = (document.getElementById('ts-desktop_wallpaper') || {}).value;
+                        if (!panelOpen || selMode === mode) {
                             var preview = document.getElementById('wp-preview-img');
                             if (preview) {
                                 preview.style.backgroundImage = 'url("' + r.url + '")';
@@ -397,7 +400,7 @@ window.LuCIDesktop = (function() {
                                 preview.style.backgroundPosition = 'center';
                             }
                         } else {
-                            console.log('[wp:bg-refresh] panel open, skipped preview update');
+                            console.log('[wp:bg-refresh] panel open on different mode, skipped preview update');
                         }
                         // Persist silently + confirm desktop file (picsum only)
                         if (c.theme) {
