@@ -221,6 +221,12 @@
             var iconFg = vals.icon_font_color || '#ffffff';
             r.setProperty('--icon-text', (iconBg === '1' || iconBg === true) ? '#333' : iconFg);
 
+            // Titlebar foreground: pick a contrasting color (light/dark) against
+            // the titlebar background so title text and window controls stay visible
+            var tbRgb = hexToRgb(vals.titlebar_color) || [26,26,46];
+            var yiq = (tbRgb[0]*299 + tbRgb[1]*587 + tbRgb[2]*114) / 1000;
+            r.setProperty('--win-titlebar-fg', yiq >= 150 ? '#222' : '#f0f0f0');
+
             // Log actual CSS vars after apply
             console.log('[theme] after apply: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                         ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim() +
