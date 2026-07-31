@@ -88,11 +88,20 @@
             var body = document.createElement('div');
             body.className = 'window-body';
 
+            // Loading placeholder while the app page loads
+            var loading = document.createElement('div');
+            loading.className = 'window-loading';
+            loading.innerHTML =
+                '<div class="window-loading-spinner"></div>' +
+                '<div class="window-loading-text">' + _('Applying…') + '</div>';
+            body.appendChild(loading);
+
             var iframe = document.createElement('iframe');
             iframe.src = this.getEmbedUrl(url);
 
             // Wire up iframe bridge: inject CSS, intercept links, detect logout
             iframe.addEventListener('load', function() {
+                if (loading && loading.parentNode) loading.remove();
                 if (window.IframeBridge) {
                     IframeBridge.onIframeLoad(iframe, id);
                 }
