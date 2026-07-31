@@ -332,6 +332,9 @@ msgstr "主题设置加载中..."
 msgid "Untitled"
 msgstr "无标题"
 
+msgid "Applying…"
+msgstr "正在应用…"
+
 msgid "Minimize"
 msgstr "最小化"
 

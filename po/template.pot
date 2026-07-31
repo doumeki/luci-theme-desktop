@@ -332,6 +332,9 @@ msgstr ""
 msgid "Untitled"
 msgstr ""
 
+msgid "Applying…"
+msgstr ""
+
 msgid "Minimize"
 msgstr ""
 

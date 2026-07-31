@@ -125,6 +125,7 @@
 
             // ===== wm.js =====
             'Untitled': '无标题',
+            'Applying…': '正在应用…',
             'Minimize': '最小化',
             'Maximize': '最大化',
 
