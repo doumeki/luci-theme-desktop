@@ -227,6 +227,12 @@
             var yiq = (tbRgb[0]*299 + tbRgb[1]*587 + tbRgb[2]*114) / 1000;
             r.setProperty('--win-titlebar-fg', yiq >= 150 ? '#222' : '#f0f0f0');
 
+            // Taskbar foreground: clock, start button (●) and tray icons
+            // must contrast against the user's taskbar color
+            var tkRgb = hexToRgb(vals.taskbar_color) || [13,17,28];
+            var tkYiq = (tkRgb[0]*299 + tkRgb[1]*587 + tkRgb[2]*114) / 1000;
+            r.setProperty('--taskbar-fg', tkYiq >= 150 ? '#222' : '#e8e8ea');
+
             // Start menu: hover background + selected-item foreground contrast
             var smBgRgb = hexToRgb(vals.startmenu_color) || [22,22,42];
             var smYiq = (smBgRgb[0]*299 + smBgRgb[1]*587 + smBgRgb[2]*114) / 1000;
