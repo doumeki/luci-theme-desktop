@@ -159,6 +159,9 @@ function action_random_wallpaper()
             server_log("random_wallpaper mode=" .. mode .. " curl_exit=" .. tostring(ret) .. " remote=" .. remote_url:sub(1,80))
             if ret == 0 then
                 os.execute("/bin/mv " .. tmp .. " " .. dst .. " 2>/dev/null")
+                -- Keep _desktop.jpg in sync so the settings preview and F5
+                -- show the wallpaper currently on the desktop (same as confirm_wallpaper)
+                os.execute("/bin/cp " .. dst .. " " .. CACHE_DIR .. "wallpaper_" .. mode .. "_desktop.jpg 2>/dev/null")
                 local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
                 log[#log + 1] = "download=ok"
                 log[#log + 1] = "url=" .. cache_url
