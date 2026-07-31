@@ -417,7 +417,13 @@
        disable the button and show 'Applying…' while the server applies.
        Two hooks: click on .cbi-button-apply (fast path) and form submit
        (fallback that catches any cbi form regardless of button class). */
-    console.log('[desktop] cbi-apply hook active, btn=' + !!document.querySelector('.cbi-button-apply'));
+    console.log('[desktop] cbi-apply hook active');
+    document.addEventListener('DOMContentLoaded', function() {
+        var btns = [].map.call(document.querySelectorAll('input[type="submit"]'), function(b) {
+            return (b.className || '') + '|' + (b.value || '');
+        });
+        console.log('[desktop] cbi-apply submit buttons: ' + JSON.stringify(btns));
+    });
     var _disableApplyBtn = function(form) {
         var btn = form.querySelector ? form.querySelector('.cbi-button-apply') : null;
         if (!btn || btn.disabled) return;
