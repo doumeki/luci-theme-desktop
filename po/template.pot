@@ -209,6 +209,9 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
+msgid "Clear data"
+msgstr ""
+
 msgid "PERMANENTLY DELETE all content in "
 msgstr ""
 
@@ -351,7 +354,7 @@ msgstr ""
 msgid "Logout"
 msgstr ""
 
-msgid "确定要退出吗？"
+msgid "Are you sure you want to logout?"
 msgstr ""
 
 msgid "Pin to Desktop"

@@ -86,6 +86,7 @@
             'Close': '关闭',
             'Permanently delete all content in this note': '永久删除此便签中的所有内容',
             'Clear': '清空',
+            'Clear data': '清空数据',
             'PERMANENTLY DELETE all content in ': '永久删除 ',
             '?\n\nThis cannot be undone.': ' 中的所有内容？\n\n此操作不可撤销。',
 
@@ -133,7 +134,7 @@
             'Desktop Theme v': 'Desktop 主题 v',
             'Exit': '退出',
             'Logout': '退出登录',
-            '确定要退出吗？': '确定要退出吗？',
+            'Are you sure you want to logout?': '确定要退出吗？',
             'Pin to Desktop': '固定到桌面',
             'Desktop label:': '桌面标签：',
 
@@ -187,8 +188,11 @@
     function getLang() {
         var html = document.documentElement;
         var lang = html.getAttribute('lang') || html.getAttribute('data-lang') || '';
-        if (lang) return lang.replace(/-/g, '_');
-        return '';
+        if (!lang) return '';
+        lang = lang.replace(/-/g, '_');
+        // LuCI >= 23.05 reports zh_Hans / zh_Hant; our dictionary is keyed zh_cn
+        if (lang === 'zh_Hans') lang = 'zh_cn';
+        return lang;
     }
 
     // Translation lookup — returns translation or the original English string

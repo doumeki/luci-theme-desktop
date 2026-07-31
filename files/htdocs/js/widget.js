@@ -102,7 +102,7 @@
             if (def.multi && activeCount >= max && !(overrides && overrides.id && this._preservedConfigs[overrides.id])) {
                 console.log('[widget] enable ' + typeId + ' — max ' + max + ' instances reached');
                 if (window.LuCIDesktop && LuCIDesktop.emit) {
-                    LuCIDesktop.emit('toast', {msg: _('Max ') + max + _(' instances of ') + def.name, type: 'warn'});
+                    LuCIDesktop.emit('toast', {msg: _('Max ') + max + _(' instances of ') + _(def.name), type: 'warn'});
                 }
                 return;
             }
@@ -394,7 +394,7 @@
                     var max = def.maxInstances || 3;
                     html += '<div class="widget-type-group" style="margin-bottom:8px;">' +
                         '<div style="font-size:13px;font-weight:600;color:var(--theme-panel-fg);padding:4px 0;">' +
-                        def.name + '</div>';
+                        _(def.name) + '</div>';
 
                     for (var n = 1; n <= max; n++) {
                         var iid = typeId + '-' + n;
@@ -434,7 +434,7 @@
                         '" data-instance="' + (iid || '') + '" data-type="' + typeId + '">' +
                         '<label class="widget-toggle">' +
                         '<input type="checkbox" class="widget-enable-cb"' + (enabled ? ' checked' : '') + '>' +
-                        '<span>' + def.name + '</span></label>';
+                        '<span>' + _(def.name) + '</span></label>';
 
                     if (enabled) {
                         html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
@@ -444,13 +444,20 @@
                         if (def.modes) {
                             html += '<select class="widget-mode" style="font-size:11px;padding:1px 3px;">';
                             Object.keys(def.modes).forEach(function(m) {
-                                html += '<option value="' + m + '"' + (m === inst.data.mode ? ' selected' : '') + '>' + def.modes[m] + '</option>';
+                                html += '<option value="' + m + '"' + (m === inst.data.mode ? ' selected' : '') + '>' + _(def.modes[m]) + '</option>';
                             });
                             html += '</select>';
                         }
                         html += '</div>';
                     }
 
+                    // Clear data if preserved
+                    if (hasPreserved) {
+                        html += '<div style="margin-top:4px;margin-left:26px;">' +
+                            '<button class="wps-clear-data" data-instance="' + preservedIds[0] +
+                            '" style="font-size:10px;padding:2px 8px;background:#e74c3c;color:#fff;' +
+                            'border:none;border-radius:3px;cursor:pointer;">' + _('Clear data') + '</button></div>';
+                    }
                     html += '</div>';
                 }
             });
@@ -463,7 +470,7 @@
             var def = this.registry[typeId];
             var num = '';
             if (instanceId.indexOf(typeId + '-') === 0) num = instanceId.substring(typeId.length + 1);
-            var label = def.name + ' ' + num;
+            var label = _(def.name) + ' ' + num;
 
             var html = '<div class="widget-instance-row" data-instance="' + instanceId +
                 '" data-type="' + typeId + '" style="display:flex;align-items:center;gap:4px;' +
@@ -491,7 +498,7 @@
         _buildEmptyRow: function(typeId, instanceId) {
             var num = '';
             if (instanceId.indexOf(typeId + '-') === 0) num = instanceId.substring(typeId.length + 1);
-            var label = this.registry[typeId].name + ' ' + num;
+            var label = _(this.registry[typeId].name) + ' ' + num;
             return '<div class="widget-instance-row" data-instance="' + instanceId +
                 '" data-type="' + typeId + '" style="margin:2px 0;border-radius:6px;' +
                 'background:rgba(255,255,255,0.02);padding:6px 8px;' +

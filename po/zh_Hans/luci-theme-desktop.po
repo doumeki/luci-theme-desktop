@@ -209,6 +209,9 @@ msgstr "永久删除此便签中的所有内容"
 msgid "Clear"
 msgstr "清空"
 
+msgid "Clear data"
+msgstr "清空数据"
+
 msgid "PERMANENTLY DELETE all content in "
 msgstr "永久删除 "
 
@@ -351,7 +354,7 @@ msgstr "退出"
 msgid "Logout"
 msgstr "退出登录"
 
-msgid "确定要退出吗？"
+msgid "Are you sure you want to logout?"
 msgstr "确定要退出吗？"
 
 msgid "Pin to Desktop"

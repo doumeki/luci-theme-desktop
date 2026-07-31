@@ -394,7 +394,7 @@
                     var xhr = new XMLHttpRequest();
                     xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode) + '&force=1', true);
                     xhr.onload = function() {
-                        btn.textContent = 'Refresh';
+                        btn.textContent = _('Refresh');
                         btn.disabled = false;
                         btn.style.opacity = '';
                         if (preview) preview.classList.remove('wp-loading');
@@ -419,7 +419,7 @@
                         } catch(e) { console.log('[refresh] error:', e.message); }
                     };
                     xhr.onerror = function() {
-                        btn.textContent = 'Refresh';
+                        btn.textContent = _('Refresh');
                         btn.disabled = false;
                         btn.style.opacity = '';
                         if (preview) preview.classList.remove('wp-loading');
