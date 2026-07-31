@@ -30,8 +30,18 @@
         },
 
         open: function(url, title, icon) {
+            // Single-instance: same app URL → focus existing window instead of opening a new one
+            for (var _id in DESKTOP.windows) {
+                var _w = DESKTOP.windows[_id];
+                if (_w.url === url) {
+                    if (_w.minimized) WM.restore(_id);
+                    WM.focus(_id);
+                    return;
+                }
+            }
+
             var id = DESKTOP.nextId();
-            title = title || 'Untitled';
+            title = title || _('Untitled');
 
             // Create window element
             var win = document.createElement('div');
