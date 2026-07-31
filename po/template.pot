@@ -130,9 +130,6 @@ msgstr ""
 msgid "Apply *"
 msgstr ""
 
-msgid "Applied"
-msgstr ""
-
 msgid "Opacity"
 msgstr ""
 

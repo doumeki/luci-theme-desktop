@@ -614,19 +614,6 @@
             }
 
             p.querySelector('#ts-apply').addEventListener('click', function() {
-                // Visual feedback: button shows progress until everything is applied
-                var btn = p.querySelector('#ts-apply');
-                btn.textContent = _('Applying…');
-                btn.disabled = true;
-                var done = function() {
-                    btn.textContent = _('Applied');
-                    btn.disabled = false;
-                    setTimeout(function() { if (!dirty) btn.textContent = _('Apply'); }, 1200);
-                };
-                var fail = function() {
-                    btn.textContent = _('Apply');
-                    btn.disabled = false;
-                };
                 var r = document.documentElement.style;
                 console.log('[apply] BEFORE: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                             ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim());
@@ -648,14 +635,11 @@
                         var desktopUrl = '/luci-static/desktop/cache/wallpaper_' + m + '_desktop.jpg?v=' + Date.now();
                         LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
                         markClean();
-                        done();
                     };
-                    cx.onerror = fail;
                     cx.send('mode=' + m);
                 } else {
                     LuCIDesktop._applyWallpaper({mode: m, url: u});
                     markClean();
-                    done();
                 }
             });
             p.querySelector('#ts-ok').addEventListener('click', function() {
