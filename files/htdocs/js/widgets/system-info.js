@@ -20,10 +20,10 @@
             data._ready = false;
             el.innerHTML =
                 '<div class="widget-sysinfo">' +
-                '<div class="widget-sysinfo-title">System</div>' +
-                '<div class="widget-sysinfo-row"><span class="label">CPU</span><span class="value" id="si-cpu">--</span></div>' +
-                '<div class="widget-sysinfo-row"><span class="label">Mem</span><span class="value" id="si-mem">--</span></div>' +
-                '<div class="widget-sysinfo-row"><span class="label">Up</span><span class="value" id="si-uptime">--</span></div>' +
+                '<div class="widget-sysinfo-title">' + _('System') + '</div>' +
+                '<div class="widget-sysinfo-row"><span class="label">' + _('CPU') + '</span><span class="value" id="si-cpu">--</span></div>' +
+                '<div class="widget-sysinfo-row"><span class="label">' + _('Mem') + '</span><span class="value" id="si-mem">--</span></div>' +
+                '<div class="widget-sysinfo-row"><span class="label">' + _('Up') + '</span><span class="value" id="si-uptime">--</span></div>' +
                 '</div>';
         },
         update: function(el, data) {

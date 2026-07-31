@@ -102,7 +102,7 @@
             if (def.multi && activeCount >= max && !(overrides && overrides.id && this._preservedConfigs[overrides.id])) {
                 console.log('[widget] enable ' + typeId + ' — max ' + max + ' instances reached');
                 if (window.LuCIDesktop && LuCIDesktop.emit) {
-                    LuCIDesktop.emit('toast', {msg: 'Max ' + max + ' instances of ' + def.name, type: 'warn'});
+                    LuCIDesktop.emit('toast', {msg: _('Max ') + max + _(' instances of ') + _(def.name), type: 'warn'});
                 }
                 return;
             }
@@ -370,7 +370,7 @@
 
         _buildSettingsHTML: function() {
             var self = this;
-            var html = '<div class="widget-settings-header"><h3>Desktop Widgets</h3>' +
+            var html = '<div class="widget-settings-header"><h3>' + _('Desktop Widgets') + '</h3>' +
                 '<button class="btn-close-settings">✕</button></div>' +
                 '<div class="widget-settings-body">';
 
@@ -394,7 +394,7 @@
                     var max = def.maxInstances || 3;
                     html += '<div class="widget-type-group" style="margin-bottom:8px;">' +
                         '<div style="font-size:13px;font-weight:600;color:var(--theme-panel-fg);padding:4px 0;">' +
-                        def.name + '</div>';
+                        _(def.name) + '</div>';
 
                     for (var n = 1; n <= max; n++) {
                         var iid = typeId + '-' + n;
@@ -416,9 +416,9 @@
                         html += '<div class="widget-shared-controls" data-type="' + typeId +
                             '" style="display:flex;align-items:center;gap:8px;padding:4px 8px 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
                             '<input type="range" class="widget-opacity-all" min="0.1" max="1" step="0.05" ' +
-                            'value="' + sharedOpacity + '" style="width:80px;" title="Opacity">' +
+                            'value="' + sharedOpacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
-                            '<input type="checkbox" class="widget-ct-all"' + (sharedCT ? ' checked' : '') + '>Click-through</label>' +
+                            '<input type="checkbox" class="widget-ct-all"' + (sharedCT ? ' checked' : '') + '>' + _('Click-through') + '</label>' +
                             '</div>';
                     }
                     html += '</div>';
@@ -435,17 +435,17 @@
                         '" data-instance="' + (iid || '') + '" data-type="' + typeId + '">' +
                         '<label class="widget-toggle">' +
                         '<input type="checkbox" class="widget-enable-cb"' + (enabled ? ' checked' : '') + '>' +
-                        '<span>' + def.name + '</span></label>';
+                        '<span>' + _(def.name) + '</span></label>';
 
                     if (enabled) {
                         html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
-                            '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" value="' + opacity + '" style="width:80px;" title="Opacity">' +
+                            '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" value="' + opacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
-                            '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>Click-through</label>';
+                            '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>' + _('Click-through') + '</label>';
                         if (def.modes) {
                             html += '<select class="widget-mode" style="font-size:11px;padding:1px 3px;">';
                             Object.keys(def.modes).forEach(function(m) {
-                                html += '<option value="' + m + '"' + (m === inst.data.mode ? ' selected' : '') + '>' + def.modes[m] + '</option>';
+                                html += '<option value="' + m + '"' + (m === inst.data.mode ? ' selected' : '') + '>' + _(def.modes[m]) + '</option>';
                             });
                             html += '</select>';
                         }
@@ -457,7 +457,7 @@
                         html += '<div style="margin-top:4px;margin-left:26px;">' +
                             '<button class="wps-clear-data" data-instance="' + preservedIds[0] +
                             '" style="font-size:10px;padding:2px 8px;background:#e74c3c;color:#fff;' +
-                            'border:none;border-radius:3px;cursor:pointer;">Clear data</button></div>';
+                            'border:none;border-radius:3px;cursor:pointer;">' + _('Clear data') + '</button></div>';
                     }
 
                     html += '</div>';
@@ -472,7 +472,7 @@
             var def = this.registry[typeId];
             var num = '';
             if (instanceId.indexOf(typeId + '-') === 0) num = instanceId.substring(typeId.length + 1);
-            var label = def.name + ' ' + num;
+            var label = _(def.name) + ' ' + num;
 
             var html = '<div class="widget-instance-row" data-instance="' + instanceId +
                 '" data-type="' + typeId + '" style="display:flex;align-items:center;gap:4px;' +
@@ -485,12 +485,12 @@
 
             if (active) {
                 html += '<button class="wps-close-instance" data-instance="' + instanceId +
-                    '" title="Close" style="background:none;border:none;font-size:14px;' +
+                    '" title="' + _('Close') + '" style="background:none;border:none;font-size:14px;' +
                     'cursor:pointer;opacity:0.4;line-height:1;padding:0 2px;color:var(--theme-panel-fg);">&times;</button>';
             } else {
                 html += '<button class="wps-clear-data" data-instance="' + instanceId +
-                    '" title="Permanently delete all content in this note" style="font-size:10px;padding:1px 6px;' +
-                    'background:#e74c3c;color:#fff;border:none;border-radius:3px;cursor:pointer;">Clear</button>';
+                    '" title="' + _('Permanently delete all content in this note') + '" style="font-size:10px;padding:1px 6px;' +
+                    'background:#e74c3c;color:#fff;border:none;border-radius:3px;cursor:pointer;">' + _('Clear') + '</button>';
             }
 
             html += '</div>';
@@ -500,7 +500,7 @@
         _buildEmptyRow: function(typeId, instanceId) {
             var num = '';
             if (instanceId.indexOf(typeId + '-') === 0) num = instanceId.substring(typeId.length + 1);
-            var label = this.registry[typeId].name + ' ' + num;
+            var label = _(this.registry[typeId].name) + ' ' + num;
             return '<div class="widget-instance-row" data-instance="' + instanceId +
                 '" data-type="' + typeId + '" style="margin:2px 0;border-radius:6px;' +
                 'background:rgba(255,255,255,0.02);padding:6px 8px;' +
@@ -545,7 +545,7 @@
                 btn.addEventListener('click', function(e) {
                     e.stopPropagation();
                     var iid = btn.getAttribute('data-instance');
-                    if (confirm('PERMANENTLY DELETE all content in ' + iid + '?\n\nThis cannot be undone.')) {
+                    if (confirm(_('PERMANENTLY DELETE all content in ') + iid + _('?\n\nThis cannot be undone.'))) {
                         self.clearPreserved(iid);
                         self.refreshSettings();
                     }

@@ -157,7 +157,7 @@
             var logoutBtn = menuEl.querySelector('.menu-logout-btn');
             if (logoutBtn) {
                 logoutBtn.addEventListener('click', function() {
-                    if (confirm(_('确定要退出吗？'))) {
+                    if (confirm(_('Are you sure you want to logout?'))) {
                         window.top.location.href = '/cgi-bin/luci/admin/logout';
                     }
                 });
