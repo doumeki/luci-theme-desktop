@@ -431,12 +431,36 @@
         btn.disabled = true;
         btn.value = _('Applying…');
     };
+    /* Popup overlay while the app page applies changes (Lua LuCI gives
+       no feedback natively). Removed automatically when the page
+       navigates after submit. */
+    var _showApplyOverlay = function() {
+        if (document.getElementById('desktop-apply-overlay')) return;
+        var st = document.createElement('style');
+        st.textContent = '@keyframes desktop-apply-spin { to { transform: rotate(360deg); } }';
+        document.head.appendChild(st);
+        var ov = document.createElement('div');
+        ov.id = 'desktop-apply-overlay';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.45);' +
+            'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+            'gap:12px;color:#fff;font-size:14px;font-family:sans-serif;';
+        var sp = document.createElement('div');
+        sp.style.cssText = 'width:28px;height:28px;border:3px solid rgba(255,255,255,0.3);' +
+            'border-top-color:#fff;border-radius:50%;' +
+            'animation:desktop-apply-spin 0.8s linear infinite;';
+        var tx = document.createElement('div');
+        tx.textContent = _('Applying…');
+        ov.appendChild(sp);
+        ov.appendChild(tx);
+        document.body.appendChild(ov);
+    };
     document.addEventListener('click', function(e) {
         var btn = e.target.closest ? e.target.closest('.cbi-button-apply') : null;
         if (!btn || btn.disabled) return;
         console.log('[desktop] cbi-apply intercepted (click)');
         e.preventDefault();
         _disableApplyBtn(btn.form);
+        _showApplyOverlay();
         setTimeout(function() {
             console.log('[desktop] cbi-apply submitting');
             if (btn.form) btn.form.submit();
@@ -449,6 +473,7 @@
         console.log('[desktop] cbi-apply intercepted (submit)');
         e.preventDefault();
         _disableApplyBtn(form);
+        _showApplyOverlay();
         setTimeout(function() {
             console.log('[desktop] cbi-apply submitting');
             form.submit();
