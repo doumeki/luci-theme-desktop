@@ -77,8 +77,6 @@
                 body.addEventListener('input', save);
                 body.addEventListener('blur', function() {
                     save();
-                    console.log('[sticky-note] ' + num + ' blur save: color=' + data.activeColor +
-                                ' len=' + (data.notes[data.activeColor] || '').length);
                 });
                 body.addEventListener('focus', function() { el.style.pointerEvents = 'auto'; });
                 body.addEventListener('blur', function() {
@@ -91,7 +89,6 @@
             if (delBtn) {
                 delBtn.addEventListener('click', function(e) {
                     e.stopPropagation();
-                    console.log('[sticky-note] ' + num + ' closed — data preserved');
                     WidgetManager.disable(iid);
                 });
             }
@@ -105,7 +102,6 @@
                     if (body) data.notes[data.activeColor] = body.textContent || '';
                     data.activeColor = sel.value;
                     var newText = data.notes[data.activeColor] || '';
-                    console.log('[sticky-note] ' + num + ' switch: ' + data.activeColor + ' len=' + newText.length);
                     WidgetManager.registry['sticky-note'].render.call(
                         WidgetManager.registry['sticky-note'], el, data);
                 });
@@ -136,12 +132,8 @@
                     resizeState = null;
                     if (data.clickThrough) el.style.pointerEvents = 'none';
                     save();
-                    console.log('[sticky-note] ' + num + ' resized: ' + data.w + 'x' + data.h);
                 });
             }
-
-            console.log('[sticky-note] ' + num + ' rendered: color=' + data.activeColor +
-                        ' notes=' + Object.keys(data.notes).length + ' text=' + text.length + ' size=' + data.w + 'x' + data.h);
         },
         update: function(el, data) {
             var body = el.querySelector('.sticky-body');

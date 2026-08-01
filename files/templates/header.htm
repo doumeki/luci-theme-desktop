@@ -418,13 +418,6 @@
        disable the button and show 'Applying…' while the server applies.
        Two hooks: click on .cbi-button-apply (fast path) and form submit
        (fallback that catches any cbi form regardless of button class). */
-    console.log('[desktop] cbi-apply hook active');
-    document.addEventListener('DOMContentLoaded', function() {
-        var btns = [].map.call(document.querySelectorAll('input[type="submit"]'), function(b) {
-            return (b.className || '') + '|' + (b.value || '');
-        });
-        console.log('[desktop] cbi-apply submit buttons: ' + JSON.stringify(btns));
-    });
     var _disableApplyBtn = function(form) {
         var btn = form.querySelector ? form.querySelector('.cbi-button-apply') : null;
         if (!btn || btn.disabled) return;
@@ -457,12 +450,10 @@
     document.addEventListener('click', function(e) {
         var btn = e.target.closest ? e.target.closest('.cbi-button-apply') : null;
         if (!btn || btn.disabled) return;
-        console.log('[desktop] cbi-apply intercepted (click)');
         e.preventDefault();
         _disableApplyBtn(btn.form);
         _showApplyOverlay();
         setTimeout(function() {
-            console.log('[desktop] cbi-apply submitting');
             if (btn.form) btn.form.submit();
         }, 120);
     }, true);
@@ -470,12 +461,10 @@
         var form = e.target;
         if (e.defaultPrevented || !form || form.tagName !== 'FORM') return;
         if (!form.querySelector('.cbi-button-apply')) return;
-        console.log('[desktop] cbi-apply intercepted (submit)');
         e.preventDefault();
         _disableApplyBtn(form);
         _showApplyOverlay();
         setTimeout(function() {
-            console.log('[desktop] cbi-apply submitting');
             form.submit();
         }, 120);
     }, true);
