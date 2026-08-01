@@ -173,20 +173,27 @@ window.LuCIDesktop = (function() {
         window.addEventListener('message', function(e) {
             if (!e.data || e.data.type !== 'desktop-app-save') return;
             _lastSubmitType = e.data.submitType || null;
+            console.log('[uci] shell got msg: submitType=' + (e.data.submitType || '-') +
+                        ' isUci=' + (e.data.isUci ? 'true' : 'false') +
+                        ' windows=' + Object.keys(DESKTOP.windows).length);
             if (e.data.isUci) {
                 setTimeout(function() {
+                    var closed = 0, refreshed = 0;
                     for (var id in DESKTOP.windows) {
                         var w = DESKTOP.windows[id];
                         if (!w.el) continue;
                         if (w.url && w.url.indexOf('/uci/') !== -1) {
+                            console.log('[uci] closing window ' + id + ' url=' + w.url);
                             WM.close(id);
+                            closed++;
                         } else {
                             var fr = w.el.querySelector('iframe');
                             if (fr && fr.contentWindow) {
-                                try { fr.contentWindow.location.reload(); } catch(err) {}
+                                try { fr.contentWindow.location.reload(); console.log('[uci] refreshing window ' + id); refreshed++; } catch(err) {}
                             }
                         }
                     }
+                    console.log('[uci] done: closed=' + closed + ' refreshed=' + refreshed);
                 }, 1500);
             }
             setTimeout(check, 1500);
