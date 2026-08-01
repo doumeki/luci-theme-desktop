@@ -144,6 +144,11 @@
             'Auto Refresh: OFF': '自动刷新：关',
             'Window': '窗口',
 
+            // ===== uci indicator =====
+            'Unsaved Changes': '未保存的配置',
+            'No password set!': '未设置密码！',
+            'Password': '密码',
+
             // ===== widgets/stickynote.js =====
             'Sticky Note': '便签',
             'Yellow': '黄色',

@@ -62,6 +62,54 @@ window.LuCIDesktop = (function() {
         self._initKeyboard();
         // Handle ?app= URL parameter
         self._handleAppParam();
+        // Tray indicators: unsaved UCI changes + root password warning
+        self._initUciIndicator();
+    };
+
+    // Poll server for uncommitted UCI changes and root password state,
+    // shown in the taskbar tray (same data bootstrap renders in its header).
+    self._initUciIndicator = function() {
+        var el = document.getElementById('uci-change-indicator');
+        var pw = document.getElementById('pw-warning');
+        if (!el && !pw) return;
+
+        var check = function() {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/cgi-bin/luci/admin/desktop/uci_changes', true);
+            xhr.onload = function() {
+                if (xhr.status !== 200) return;
+                try {
+                    var r = JSON.parse(xhr.responseText);
+                    if (el) {
+                        if (r.count > 0) {
+                            el.style.display = '';
+                            el.textContent = _('Unsaved Changes') + ': ' + r.count;
+                            el.title = _('Unsaved Changes');
+                        } else {
+                            el.style.display = 'none';
+                        }
+                    }
+                    if (pw) {
+                        pw.style.display = r.no_password ? '' : 'none';
+                        pw.title = _('No password set!');
+                    }
+                } catch(e) {}
+            };
+            xhr.send();
+        };
+
+        if (el) {
+            el.addEventListener('click', function() {
+                WM.open('/cgi-bin/luci/admin/uci/changes', _('Unsaved Changes'));
+            });
+        }
+        if (pw) {
+            pw.addEventListener('click', function() {
+                WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
+            });
+        }
+        check();
+        setInterval(check, 10000);
     };
 
     // Parse ?app=admin/status/overview URL parameter and auto-open the window.

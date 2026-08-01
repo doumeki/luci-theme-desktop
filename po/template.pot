@@ -376,6 +376,15 @@ msgstr ""
 msgid "Window"
 msgstr ""
 
+msgid "Unsaved Changes"
+msgstr ""
+
+msgid "No password set!"
+msgstr ""
+
+msgid "Password"
+msgstr ""
+
 # widgets/stickynote.js
 msgid "Yellow"
 msgstr ""

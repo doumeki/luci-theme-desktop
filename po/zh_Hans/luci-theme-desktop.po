@@ -376,6 +376,15 @@ msgstr "自动刷新：关"
 msgid "Window"
 msgstr "窗口"
 
+msgid "Unsaved Changes"
+msgstr "未保存的配置"
+
+msgid "No password set!"
+msgstr "未设置密码！"
+
+msgid "Password"
+msgstr "密码"
+
 # widgets/stickynote.js
 msgid "Yellow"
 msgstr "黄色"
