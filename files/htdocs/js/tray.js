@@ -126,7 +126,8 @@
         notify: function(message, opts) {
             opts = opts || {};
             var type = opts.type || 'info';     // info | warn | error
-            var duration = opts.duration || 4000;
+            var duration = opts.duration || 0;  // 0 = stay until dismissed (notifications);
+                                                // pass a positive value for transient feedback
             var action = opts.action || null;   // {label, onClick}
             var title = opts.title || null;     // Win10/11 style: small title above message
             var icon = opts.icon || null;       // emoji / svg string
@@ -176,10 +177,11 @@
                 });
             }
 
-            // Auto-dismiss
-            var timer = setTimeout(function() { _dismissToast(toast); }, duration);
-
-            toast._dismissTimer = timer;
+            // Auto-dismiss only for transient feedback toasts (duration > 0)
+            if (duration > 0) {
+                var timer = setTimeout(function() { _dismissToast(toast); }, duration);
+                toast._dismissTimer = timer;
+            }
 
             DESKTOP.emit('notification-shown', {message: message, type: type});
         },
