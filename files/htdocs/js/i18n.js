@@ -148,6 +148,9 @@
             'Unsaved Changes': '未保存的配置',
             'No password set!': '未设置密码！',
             'Password': '密码',
+            'Security': '安全',
+            'View': '查看',
+            'Set password': '设置密码',
 
             // ===== widgets/stickynote.js =====
             'Sticky Note': '便签',

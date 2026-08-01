@@ -385,6 +385,15 @@ msgstr "未设置密码！"
 msgid "Password"
 msgstr "密码"
 
+msgid "Security"
+msgstr "安全"
+
+msgid "View"
+msgstr "查看"
+
+msgid "Set password"
+msgstr "设置密码"
+
 # widgets/stickynote.js
 msgid "Yellow"
 msgstr "黄色"
