@@ -396,6 +396,7 @@
     <% if css then %>
         <style title="text/css"><%= css %></style>
     <% end -%>
+    <script src="<%=media%>/js/i18n.js"></script>
     <!-- LuCI ucode compat: globals normally defined by cbi.js -->
     <script>
     if(!String.prototype.format)String.prototype.format=function(){var a=[].slice.call(arguments);return this.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
@@ -413,7 +414,6 @@
     window.addEventListener('unhandledrejection',function(e){
         if(e.reason&&e.reason.message&&/404|Resource not found/.test(e.reason.message)){e.preventDefault();}
     });
-    <script src="<%=media%>/js/i18n.js"></script>
     /* Save & Apply feedback (Lua LuCI submits natively with no visual cue):
        disable the button and show 'Applying…' while the server applies.
        Two hooks: click on .cbi-button-apply (fast path) and form submit
