@@ -143,6 +143,11 @@
             html += '<button class="toast-close">✕</button>';
             toast.innerHTML = html;
 
+            // Stack toasts so multiple notifications never overlap
+            var existing = document.querySelectorAll('.desktop-toast:not(.toast-hiding)');
+            var offset = existing.length * 96;
+            toast.style.bottom = 'calc(var(--taskbar-height) + ' + (12 + offset) + 'px)';
+
             document.body.appendChild(toast);
 
             // Animate in
@@ -156,9 +161,9 @@
                 _dismissToast(toast);
             });
 
-            // Whole card click triggers the action (Win11 behavior)
+            // Only the action button opens the related window (not the whole card)
             if (action) {
-                toast.addEventListener('click', function() {
+                toast.querySelector('.toast-action').addEventListener('click', function() {
                     action.onClick();
                     _dismissToast(toast);
                 });

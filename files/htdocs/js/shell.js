@@ -67,15 +67,40 @@ window.LuCIDesktop = (function() {
     };
 
     // Poll server for uncommitted UCI changes and root password state.
-    // Both are consolidated into the ▲ tray button (badge/highlight);
-    // clicking it pops the Win10/11 style toasts — no app window opens
-    // unless the user clicks a toast action.
+    // ▲ tray button shows badge/highlight; notifications pop actively:
+    // on new uncommitted changes, after save/apply (count → 0), and
+    // once per session when root has no password. Clicking ▲ re-pops
+    // the current toasts for review.
     self._initUciIndicator = function() {
         var btn = document.getElementById('btn-notifications');
         if (!btn) return;
 
         var _count = 0;
         var _noPw = false;
+        var _prevCount = 0;
+        var _changesNotified = false;   // notify once per uncommitted batch
+        var _pwNotified = false;        // notify once per session
+
+        var notifyChanges = function() {
+            if (window.TrayManager) {
+                TrayManager.notify(_('Unsaved Changes') + ': ' + _count,
+                    { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
+                      duration: 6000,
+                      action: { label: _('View'), onClick: function() {
+                          WM.open('/cgi-bin/luci/admin/uci/changes', _('Unsaved Changes'));
+                      } } });
+            }
+        };
+        var notifyPassword = function() {
+            if (window.TrayManager) {
+                TrayManager.notify(_('No password set!'),
+                    { title: _('Security'), icon: '⚠️', type: 'error',
+                      duration: 8000,
+                      action: { label: _('Set password'), onClick: function() {
+                          WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
+                      } } });
+            }
+        };
 
         var updateBtn = function() {
             btn.classList.toggle('has-changes', _count > 0);
@@ -87,26 +112,11 @@ window.LuCIDesktop = (function() {
             btn.title = t.join(' · ') || _('Notifications');
         };
 
-        var showToasts = function() {
-            if (_count > 0 && window.TrayManager) {
-                TrayManager.notify(_('Unsaved Changes') + ': ' + _count,
-                    { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
-                      duration: 6000,
-                      action: { label: _('View'), onClick: function() {
-                          WM.open('/cgi-bin/luci/admin/uci/changes', _('Unsaved Changes'));
-                      } } });
-            }
-            if (_noPw && window.TrayManager) {
-                TrayManager.notify(_('No password set!'),
-                    { title: _('Security'), icon: '⚠️', type: 'error',
-                      duration: 8000,
-                      action: { label: _('Set password'), onClick: function() {
-                          WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
-                      } } });
-            }
-        };
-
-        btn.addEventListener('click', showToasts);
+        // Clicking ▲ pops current toasts (manual review, no window opens)
+        btn.addEventListener('click', function() {
+            if (_count > 0) notifyChanges();
+            if (_noPw) notifyPassword();
+        });
 
         var check = function() {
             var xhr = new XMLHttpRequest();
@@ -117,6 +127,24 @@ window.LuCIDesktop = (function() {
                     var r = JSON.parse(xhr.responseText);
                     _count = r.count || 0;
                     _noPw = !!r.no_password;
+
+                    // Active notifications on state transitions
+                    if (_count > 0 && _prevCount === 0 && !_changesNotified) {
+                        _changesNotified = true;
+                        notifyChanges();
+                    } else if (_count === 0 && _prevCount > 0) {
+                        // Saved/applied/reverted — feedback instead of hiding it
+                        _changesNotified = false;
+                        if (window.TrayManager) {
+                            TrayManager.notify(_('Saved'),
+                                { title: _('Configuration'), icon: '✅', type: 'info', duration: 3000 });
+                        }
+                    }
+                    if (_noPw && !_pwNotified) {
+                        _pwNotified = true;
+                        notifyPassword();
+                    }
+                    _prevCount = _count;
                     updateBtn();
                 } catch(e) {}
             };

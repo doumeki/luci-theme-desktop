@@ -394,6 +394,9 @@ msgstr ""
 msgid "Set password"
 msgstr ""
 
+msgid "Configuration"
+msgstr ""
+
 # widgets/stickynote.js
 msgid "Yellow"
 msgstr ""
