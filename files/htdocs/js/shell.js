@@ -81,13 +81,18 @@ window.LuCIDesktop = (function() {
         var _changesNotified = false;   // notify once per uncommitted batch
         var _pwNotified = false;        // notify once per session
 
+        // Open uci/changes in embed mode with redir back to itself, so
+        // apply/revert lands on the changes page again instead of a blank frame
+        var changesUrl = '/cgi-bin/luci/admin/uci/changes?embed=1&redir=' +
+            encodeURIComponent('/cgi-bin/luci/admin/uci/changes?embed=1');
+
         var notifyChanges = function() {
             if (window.TrayManager) {
                 TrayManager.notify(_('Unsaved Changes') + ': ' + _count,
                     { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
-                      duration: 6000,
+                      key: 'changes', duration: 6000,
                       action: { label: _('View'), onClick: function() {
-                          WM.open('/cgi-bin/luci/admin/uci/changes', _('Unsaved Changes'));
+                          WM.open(changesUrl, _('Unsaved Changes'));
                       } } });
             }
         };
@@ -95,7 +100,7 @@ window.LuCIDesktop = (function() {
             if (window.TrayManager) {
                 TrayManager.notify(_('No password set!'),
                     { title: _('Security'), icon: '⚠️', type: 'error',
-                      duration: 8000,
+                      key: 'password', duration: 8000,
                       action: { label: _('Set password'), onClick: function() {
                           WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
                       } } });
@@ -137,7 +142,8 @@ window.LuCIDesktop = (function() {
                         _changesNotified = false;
                         if (window.TrayManager) {
                             TrayManager.notify(_('Saved'),
-                                { title: _('Configuration'), icon: '✅', type: 'info', duration: 3000 });
+                                { title: _('Configuration'), icon: '✅', type: 'info',
+                                  key: 'saved', duration: 3000 });
                         }
                     }
                     if (_noPw && !_pwNotified) {

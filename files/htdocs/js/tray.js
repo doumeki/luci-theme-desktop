@@ -131,8 +131,15 @@
             var title = opts.title || null;     // Win10/11 style: small title above message
             var icon = opts.icon || null;       // emoji / svg string
 
+            // Dedupe: skip if a toast with the same key is still on screen
+            if (opts.key) {
+                var dupes = document.querySelectorAll('.desktop-toast[data-key="' + opts.key + '"]:not(.toast-hiding)');
+                if (dupes.length > 0) return;
+            }
+
             var toast = document.createElement('div');
             toast.className = 'desktop-toast toast-' + type;
+            if (opts.key) toast.setAttribute('data-key', opts.key);
             var html = '';
             if (icon) html += '<div class="toast-icon">' + icon + '</div>';
             html += '<div class="toast-body">';
