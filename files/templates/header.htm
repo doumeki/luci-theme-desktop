@@ -432,6 +432,7 @@
             x.send('lines=' + encodeURIComponent('[iframe] ' + msg + '\n'));
         } catch(e) {}
     };
+    _ulog('[uci] embed hook active path=' + location.pathname);
     var _disableApplyBtn = function(form) {
         var btn = form.querySelector ? form.querySelector('input[name="cbi.apply"]') : null;
         if (!btn || btn.disabled) return;
