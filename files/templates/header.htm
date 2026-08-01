@@ -453,6 +453,9 @@
               ' applyXhr=' + !!document.querySelector('[id^="cbi-apply-"]') +
               ' hasApplyXhrText=' + (body.indexOf('apply_xhr') !== -1) +
               ' hasApplyingText=' + (body.indexOf('Applying changes') !== -1) +
+              ' title=' + (document.title || '?') +
+              ' form=' + !!document.querySelector('form') +
+              ' applyBtn=' + !!document.querySelector('.cbi-button-apply') +
               ' url=' + location.pathname);
     });
     var _disableApplyBtn = function(form) {
