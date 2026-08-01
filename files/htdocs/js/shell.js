@@ -90,7 +90,7 @@ window.LuCIDesktop = (function() {
             if (window.TrayManager) {
                 TrayManager.notify(_('Unsaved Changes') + ': ' + _count,
                     { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
-                      key: 'changes', duration: 6000,
+                      key: 'changes',   // no duration: stays until dismissed
                       action: { label: _('View'), onClick: function() {
                           WM.open(changesUrl, _('Unsaved Changes'));
                       } } });
@@ -100,7 +100,7 @@ window.LuCIDesktop = (function() {
             if (window.TrayManager) {
                 TrayManager.notify(_('No password set!'),
                     { title: _('Security'), icon: '⚠️', type: 'error',
-                      key: 'password', duration: 8000,
+                      key: 'password',  // no duration: stays until dismissed
                       action: { label: _('Set password'), onClick: function() {
                           WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
                       } } });
@@ -159,6 +159,13 @@ window.LuCIDesktop = (function() {
 
         check();
         setInterval(check, 10000);
+
+        // An app window submitted a form — check immediately (short delay
+        // lets the server finish) instead of waiting for the poll
+        window.addEventListener('message', function(e) {
+            if (!e.data || e.data.type !== 'desktop-app-save') return;
+            setTimeout(check, 1500);
+        });
     };
 
     // Parse ?app=admin/status/overview URL parameter and auto-open the window.
