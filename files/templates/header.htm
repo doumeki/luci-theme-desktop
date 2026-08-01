@@ -413,6 +413,7 @@
     window.addEventListener('unhandledrejection',function(e){
         if(e.reason&&e.reason.message&&/404|Resource not found/.test(e.reason.message)){e.preventDefault();}
     });
+    <script src="<%=media%>/js/i18n.js"></script>
     /* Save & Apply feedback (Lua LuCI submits natively with no visual cue):
        disable the button and show 'Applying…' while the server applies.
        Two hooks: click on .cbi-button-apply (fast path) and form submit
@@ -428,7 +429,7 @@
         var btn = form.querySelector ? form.querySelector('.cbi-button-apply') : null;
         if (!btn || btn.disabled) return;
         btn.disabled = true;
-        btn.value = 'Applying…';
+        btn.value = _('Applying…');
     };
     document.addEventListener('click', function(e) {
         var btn = e.target.closest ? e.target.closest('.cbi-button-apply') : null;
