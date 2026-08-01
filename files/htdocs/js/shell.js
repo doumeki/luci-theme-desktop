@@ -75,6 +75,16 @@ window.LuCIDesktop = (function() {
     // the current toasts for review.
     self._initUciIndicator = function() {
         var btn = document.getElementById('btn-notifications');
+        // Direct server-side logging (sync, bypasses ui-logger forwarding)
+        var _slog = function(msg) {
+            try {
+                var x = new XMLHttpRequest();
+                x.open('POST', '/cgi-bin/luci/admin/desktop/log', false);
+                x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                x.send('lines=' + encodeURIComponent('[shell] ' + msg + '\n'));
+            } catch(e) {}
+        };
+        _slog('[uci] indicator init: btn=' + (btn ? 'yes' : 'no'));
         if (!btn) return;
 
         var _count = 0;
@@ -173,9 +183,9 @@ window.LuCIDesktop = (function() {
         window.addEventListener('message', function(e) {
             if (!e.data || e.data.type !== 'desktop-app-save') return;
             _lastSubmitType = e.data.submitType || null;
-            console.log('[uci] shell got msg: submitType=' + (e.data.submitType || '-') +
-                        ' isUci=' + (e.data.isUci ? 'true' : 'false') +
-                        ' windows=' + Object.keys(DESKTOP.windows).length);
+            _slog('[uci] shell got msg: submitType=' + (e.data.submitType || '-') +
+                  ' isUci=' + (e.data.isUci ? 'true' : 'false') +
+                  ' windows=' + Object.keys(DESKTOP.windows).length);
             if (e.data.isUci) {
                 setTimeout(function() {
                     var closed = 0;
@@ -183,12 +193,12 @@ window.LuCIDesktop = (function() {
                         var w = DESKTOP.windows[id];
                         if (!w.el) continue;
                         if (w.url && w.url.indexOf('/uci/') !== -1) {
-                            console.log('[uci] closing window ' + id + ' url=' + w.url);
+                            _slog('[uci] closing window ' + id + ' url=' + w.url);
                             WM.close(id);
                             closed++;
                         }
                     }
-                    console.log('[uci] done: closed=' + closed);
+                    _slog('[uci] done: closed=' + closed);
                 }, 1500);
             }
             setTimeout(check, 1500);

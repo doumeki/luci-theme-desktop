@@ -501,8 +501,13 @@
                   ' btnCls=' + btnCls +
                   ' submitType=' + msg.submitType +
                   ' isUci=' + msg.isUci);
+            _ulog('[uci] posting to parent: type=' + msg.type +
+                  ' submitType=' + msg.submitType + ' isUci=' + msg.isUci);
             window.parent.postMessage(msg, '*');
-        } catch(err) {}
+            _ulog('[uci] posted ok');
+        } catch(err) {
+            _ulog('[uci] post exception: ' + (err && err.message));
+        }
         // Fill empty redir fields so LuCI redirects back here after
         // apply/revert instead of navigating to a blank URL
         var redir = form.querySelector('input[name="redir"]');
