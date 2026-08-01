@@ -448,9 +448,12 @@
         _ulog('[cbi] page error: ' + (e.message || '?') + ' @ ' + (e.filename || '?') + ':' + (e.lineno || '?'));
     });
     document.addEventListener('DOMContentLoaded', function() {
+        var body = document.body ? document.body.innerHTML : '';
         _ulog('[cbi] domready: XHR=' + (typeof XHR) +
               ' applyXhr=' + !!document.querySelector('[id^="cbi-apply-"]') +
-              ' scripts=' + document.scripts.length);
+              ' hasApplyXhrText=' + (body.indexOf('apply_xhr') !== -1) +
+              ' hasApplyingText=' + (body.indexOf('Applying changes') !== -1) +
+              ' url=' + location.pathname);
     });
     var _disableApplyBtn = function(form) {
         var btn = form.querySelector ? form.querySelector('input[name="cbi.apply"]') : null;
