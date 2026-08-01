@@ -178,7 +178,7 @@ window.LuCIDesktop = (function() {
                         ' windows=' + Object.keys(DESKTOP.windows).length);
             if (e.data.isUci) {
                 setTimeout(function() {
-                    var closed = 0, refreshed = 0;
+                    var closed = 0;
                     for (var id in DESKTOP.windows) {
                         var w = DESKTOP.windows[id];
                         if (!w.el) continue;
@@ -186,14 +186,9 @@ window.LuCIDesktop = (function() {
                             console.log('[uci] closing window ' + id + ' url=' + w.url);
                             WM.close(id);
                             closed++;
-                        } else {
-                            var fr = w.el.querySelector('iframe');
-                            if (fr && fr.contentWindow) {
-                                try { fr.contentWindow.location.reload(); console.log('[uci] refreshing window ' + id); refreshed++; } catch(err) {}
-                            }
                         }
                     }
-                    console.log('[uci] done: closed=' + closed + ' refreshed=' + refreshed);
+                    console.log('[uci] done: closed=' + closed);
                 }, 1500);
             }
             setTimeout(check, 1500);

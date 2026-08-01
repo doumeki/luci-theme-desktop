@@ -426,8 +426,10 @@
     // Forward iframe-side logs to the server log file (/var/log/desktop-ui.log)
     var _ulog = function(msg) {
         try {
+            // Sync XHR: the form submit navigates the iframe right after,
+            // which would abort an async request before it reaches the server
             var x = new XMLHttpRequest();
-            x.open('POST', '/cgi-bin/luci/admin/desktop/log', true);
+            x.open('POST', '/cgi-bin/luci/admin/desktop/log', false);
             x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
             x.send('lines=' + encodeURIComponent('[iframe] ' + msg + '\n'));
         } catch(e) {}
