@@ -151,6 +151,7 @@
             'Security': '安全',
             'View': '查看',
             'Set password': '设置密码',
+            'Configuration': '配置',
 
             // ===== widgets/stickynote.js =====
             'Sticky Note': '便签',

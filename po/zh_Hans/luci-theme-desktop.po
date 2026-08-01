@@ -394,6 +394,9 @@ msgstr "查看"
 msgid "Set password"
 msgstr "设置密码"
 
+msgid "Configuration"
+msgstr "配置"
+
 # widgets/stickynote.js
 msgid "Yellow"
 msgstr "黄色"
