@@ -180,6 +180,13 @@ window.LuCIDesktop = (function() {
         // lets the server finish) instead of waiting for the poll. For
         // uci apply/revert pages, close uci windows and refresh every
         // other open app window so they show the new configuration.
+        // Catch-all listener: log every incoming message to confirm delivery
+        window.addEventListener('message', function(e) {
+            _slog('[uci] any msg: type=' + (e.data && e.data.type) +
+                  ' origin=' + e.origin +
+                  ' srcIsWindow=' + (e.source && e.source === window ? 'self' : 'other'));
+        });
+
         window.addEventListener('message', function(e) {
             if (!e.data || e.data.type !== 'desktop-app-save') return;
             _lastSubmitType = e.data.submitType || null;
