@@ -502,7 +502,8 @@
                   ' submitType=' + msg.submitType +
                   ' isUci=' + msg.isUci);
             _ulog('[uci] posting to parent: type=' + msg.type +
-                  ' submitType=' + msg.submitType + ' isUci=' + msg.isUci);
+                  ' submitType=' + msg.submitType + ' isUci=' + msg.isUci +
+                  ' parentSelf=' + (window.parent === window ? 'yes' : 'no'));
             window.parent.postMessage(msg, '*');
             _ulog('[uci] posted ok');
         } catch(err) {
