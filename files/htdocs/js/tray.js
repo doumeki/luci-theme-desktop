@@ -128,13 +128,20 @@
             var type = opts.type || 'info';     // info | warn | error
             var duration = opts.duration || 4000;
             var action = opts.action || null;   // {label, onClick}
+            var title = opts.title || null;     // Win10/11 style: small title above message
+            var icon = opts.icon || null;       // emoji / svg string
 
             var toast = document.createElement('div');
             toast.className = 'desktop-toast toast-' + type;
-            toast.innerHTML =
-                '<span class="toast-msg">' + escapeHTML(message) + '</span>' +
-                (action ? '<button class="toast-action">' + escapeHTML(action.label) + '</button>' : '') +
-                '<button class="toast-close">✕</button>';
+            var html = '';
+            if (icon) html += '<div class="toast-icon">' + icon + '</div>';
+            html += '<div class="toast-body">';
+            if (title) html += '<div class="toast-title">' + escapeHTML(title) + '</div>';
+            html += '<div class="toast-msg">' + escapeHTML(message) + '</div>';
+            if (action) html += '<div class="toast-action-row"><button class="toast-action">' + escapeHTML(action.label) + '</button></div>';
+            html += '</div>';
+            html += '<button class="toast-close">✕</button>';
+            toast.innerHTML = html;
 
             document.body.appendChild(toast);
 
@@ -143,14 +150,15 @@
                 toast.classList.add('toast-visible');
             });
 
-            // Close button
-            toast.querySelector('.toast-close').addEventListener('click', function() {
+            // Close button (top-right, does not trigger action)
+            toast.querySelector('.toast-close').addEventListener('click', function(e) {
+                e.stopPropagation();
                 _dismissToast(toast);
             });
 
-            // Action button
+            // Whole card click triggers the action (Win11 behavior)
             if (action) {
-                toast.querySelector('.toast-action').addEventListener('click', function() {
+                toast.addEventListener('click', function() {
                     action.onClick();
                     _dismissToast(toast);
                 });

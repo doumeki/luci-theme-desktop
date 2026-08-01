@@ -67,11 +67,14 @@ window.LuCIDesktop = (function() {
     };
 
     // Poll server for uncommitted UCI changes and root password state,
-    // shown in the taskbar tray (same data bootstrap renders in its header).
+    // shown in the taskbar tray + Win10/11 style notification on change.
     self._initUciIndicator = function() {
         var el = document.getElementById('uci-change-indicator');
         var pw = document.getElementById('pw-warning');
         if (!el && !pw) return;
+
+        var _changesNotified = false;   // notify once per uncommitted batch
+        var _pwNotified = false;        // notify once per session
 
         var check = function() {
             var xhr = new XMLHttpRequest();
@@ -85,13 +88,34 @@ window.LuCIDesktop = (function() {
                             el.style.display = '';
                             el.textContent = _('Unsaved Changes') + ': ' + r.count;
                             el.title = _('Unsaved Changes');
+                            if (!_changesNotified) {
+                                _changesNotified = true;
+                                if (window.TrayManager) TrayManager.notify(
+                                    _('Unsaved Changes') + ': ' + r.count,
+                                    { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
+                                      duration: 6000,
+                                      action: { label: _('View'), onClick: function() {
+                                          WM.open('/cgi-bin/luci/admin/uci/changes', _('Unsaved Changes'));
+                                      } } });
+                            }
                         } else {
                             el.style.display = 'none';
+                            _changesNotified = false;
                         }
                     }
                     if (pw) {
                         pw.style.display = r.no_password ? '' : 'none';
                         pw.title = _('No password set!');
+                        if (r.no_password && !_pwNotified) {
+                            _pwNotified = true;
+                            if (window.TrayManager) TrayManager.notify(
+                                _('No password set!'),
+                                { title: _('Security'), icon: '⚠️', type: 'error',
+                                  duration: 8000,
+                                  action: { label: _('Set password'), onClick: function() {
+                                      WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
+                                  } } });
+                        }
                     }
                 } catch(e) {}
             };
