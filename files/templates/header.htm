@@ -103,6 +103,17 @@
 
 <% if not is_embedded then %>
     <!-- ===== DESKTOP SHELL MODE ===== -->
+    <script>
+    /* LuCI redirects after form submit can lose embed=1, so this shell
+       page may be loaded inside an app iframe. Bounce back to embed mode
+       immediately — before the shell gets a chance to render. */
+    (function() {
+        if (window.top !== window && location.href.indexOf('embed=1') === -1) {
+            var u = location.href + (location.href.indexOf('?') === -1 ? '?' : '&') + 'embed=1';
+            location.replace(u);
+        }
+    })();
+    </script>
     <link rel="stylesheet" href="<%=media%>/css/shell.css">
     <link rel="stylesheet" href="<%=media%>/css/window.css">
     <link rel="stylesheet" href="<%=media%>/css/taskbar.css">
