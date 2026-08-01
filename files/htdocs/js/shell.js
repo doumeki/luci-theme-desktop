@@ -150,8 +150,9 @@ window.LuCIDesktop = (function() {
                                 { title: _('Configuration'), icon: doneIcon, type: 'info',
                                   key: 'saved', duration: 3000 });
                         }
-                        _lastSubmitType = null;
                     }
+                    // Consume the submit type regardless of branch taken
+                    _lastSubmitType = null;
                     if (_noPw && !_pwNotified) {
                         _pwNotified = true;
                         notifyPassword();
@@ -172,8 +173,8 @@ window.LuCIDesktop = (function() {
         window.addEventListener('message', function(e) {
             if (!e.data || e.data.type !== 'desktop-app-save') return;
             _lastSubmitType = e.data.submitType || null;
-            if (e.data.isUci) {
-                setTimeout(function() {
+            setTimeout(function() {
+                if (e.data.isUci) {
                     for (var id in self.windows) {
                         var w = self.windows[id];
                         if (!w.el) continue;
@@ -181,9 +182,9 @@ window.LuCIDesktop = (function() {
                             WM.close(id);
                         }
                     }
-                }, 1500);
-            }
-            setTimeout(check, 1500);
+                }
+                check();
+            }, 1500);
         });
     };
 
