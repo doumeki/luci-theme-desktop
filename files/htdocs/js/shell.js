@@ -66,15 +66,47 @@ window.LuCIDesktop = (function() {
         self._initUciIndicator();
     };
 
-    // Poll server for uncommitted UCI changes and root password state,
-    // shown in the taskbar tray + Win10/11 style notification on change.
+    // Poll server for uncommitted UCI changes and root password state.
+    // Both are consolidated into the ▲ tray button (badge/highlight);
+    // clicking it pops the Win10/11 style toasts — no app window opens
+    // unless the user clicks a toast action.
     self._initUciIndicator = function() {
-        var el = document.getElementById('uci-change-indicator');
-        var pw = document.getElementById('pw-warning');
-        if (!el && !pw) return;
+        var btn = document.getElementById('btn-notifications');
+        if (!btn) return;
 
-        var _changesNotified = false;   // notify once per uncommitted batch
-        var _pwNotified = false;        // notify once per session
+        var _count = 0;
+        var _noPw = false;
+
+        var updateBtn = function() {
+            btn.classList.toggle('has-changes', _count > 0);
+            btn.classList.toggle('has-warning', _noPw);
+            btn.textContent = (_count > 0) ? '▲ ' + _count : '▲';
+            var t = [];
+            if (_count > 0) t.push(_('Unsaved Changes') + ': ' + _count);
+            if (_noPw) t.push(_('No password set!'));
+            btn.title = t.join(' · ') || _('Notifications');
+        };
+
+        var showToasts = function() {
+            if (_count > 0 && window.TrayManager) {
+                TrayManager.notify(_('Unsaved Changes') + ': ' + _count,
+                    { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
+                      duration: 6000,
+                      action: { label: _('View'), onClick: function() {
+                          WM.open('/cgi-bin/luci/admin/uci/changes', _('Unsaved Changes'));
+                      } } });
+            }
+            if (_noPw && window.TrayManager) {
+                TrayManager.notify(_('No password set!'),
+                    { title: _('Security'), icon: '⚠️', type: 'error',
+                      duration: 8000,
+                      action: { label: _('Set password'), onClick: function() {
+                          WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
+                      } } });
+            }
+        };
+
+        btn.addEventListener('click', showToasts);
 
         var check = function() {
             var xhr = new XMLHttpRequest();
@@ -83,55 +115,14 @@ window.LuCIDesktop = (function() {
                 if (xhr.status !== 200) return;
                 try {
                     var r = JSON.parse(xhr.responseText);
-                    if (el) {
-                        if (r.count > 0) {
-                            el.style.display = '';
-                            el.textContent = _('Unsaved Changes') + ': ' + r.count;
-                            el.title = _('Unsaved Changes');
-                            if (!_changesNotified) {
-                                _changesNotified = true;
-                                if (window.TrayManager) TrayManager.notify(
-                                    _('Unsaved Changes') + ': ' + r.count,
-                                    { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
-                                      duration: 6000,
-                                      action: { label: _('View'), onClick: function() {
-                                          WM.open('/cgi-bin/luci/admin/uci/changes', _('Unsaved Changes'));
-                                      } } });
-                            }
-                        } else {
-                            el.style.display = 'none';
-                            _changesNotified = false;
-                        }
-                    }
-                    if (pw) {
-                        pw.style.display = r.no_password ? '' : 'none';
-                        pw.title = _('No password set!');
-                        if (r.no_password && !_pwNotified) {
-                            _pwNotified = true;
-                            if (window.TrayManager) TrayManager.notify(
-                                _('No password set!'),
-                                { title: _('Security'), icon: '⚠️', type: 'error',
-                                  duration: 8000,
-                                  action: { label: _('Set password'), onClick: function() {
-                                      WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
-                                  } } });
-                        }
-                    }
+                    _count = r.count || 0;
+                    _noPw = !!r.no_password;
+                    updateBtn();
                 } catch(e) {}
             };
             xhr.send();
         };
 
-        if (el) {
-            el.addEventListener('click', function() {
-                WM.open('/cgi-bin/luci/admin/uci/changes', _('Unsaved Changes'));
-            });
-        }
-        if (pw) {
-            pw.addEventListener('click', function() {
-                WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
-            });
-        }
         check();
         setInterval(check, 10000);
     };

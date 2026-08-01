@@ -321,8 +321,7 @@
         </div>
         <div id="taskbar-windows"></div>
         <div id="taskbar-tray">
-            <span id="uci-change-indicator" style="display:none;cursor:pointer;color:#f0ad4e;font-size:11px;padding:0 6px;font-weight:600;"></span>
-            <span id="pw-warning" style="display:none;cursor:pointer;color:#e74c3c;font-size:12px;padding:0 6px;font-weight:700;">⚠</span>
+            <button id="btn-notifications" title="Notifications" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.5;font-size:12px;cursor:pointer;padding:0 6px;line-height:1;">▲</button>
             <span id="taskbar-clock"></span>
             <button id="btn-auto-refresh" class="toggle-switch on" title="Auto Refresh"></button>
             <button id="btn-show-desktop" title="<%:Show Desktop%>">▌</button>
@@ -556,23 +555,6 @@
     <script src="<%=resource%>/cbi.js"></script>
 </head>
 <body class="lang_<%=luci.i18n.context.lang%> embedded <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
-    <%# Unsaved changes indicator (same server-side mechanism as bootstrap/argon) %>
-    <%
-        local ucichanges = 0
-        for i, j in pairs(require("luci.model.uci").cursor():changes()) do
-            for k, l in pairs(j) do
-                for m, n in pairs(l) do ucichanges = ucichanges + 1 end
-            end
-        end
-        if ucichanges > 0 then
-            write('<a class="uci_change_indicator label notice" href="' ..
-                pcdata(url(category, 'uci/changes')) ..
-                '" style="position:fixed;top:0;left:0;right:0;z-index:9999;' ..
-                'background:#f0ad4e;color:#fff;text-align:center;padding:6px 10px;' ..
-                'font-size:12px;text-decoration:none;display:block;">' ..
-                translate('Unsaved Changes') .. ': ' .. ucichanges .. ' →</a>')
-        end
-    %>
     <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
     <% write(compat.render_sibling_tabs(request, write, pcdata)) %>
 <% end -- not is_embedded %>

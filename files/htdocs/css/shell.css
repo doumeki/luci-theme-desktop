@@ -316,6 +316,19 @@ html, body {
     pointer-events: none;
 }
 
+/* ===== Notification tray button (▲) ===== */
+#btn-notifications.has-changes {
+    opacity: 1;
+    color: #f0ad4e;
+    font-weight: 700;
+}
+#btn-notifications.has-warning {
+    opacity: 1;
+    color: #e74c3c;
+    font-weight: 700;
+}
+#btn-notifications:hover { opacity: 1; }
+
 /* ===== Toast notifications (Win10/11 style) ===== */
 .desktop-toast {
     position: fixed;
