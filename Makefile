@@ -54,6 +54,9 @@ if [ -z "$${IPKG_INSTROOT}" ]; then
 		rm -f /etc/uci-defaults/luci-theme-$(THEME_NAME)
 	fi
 	rm -rf /tmp/luci-indexcache /tmp/luci-modulecache
+	# Lua templates are cached in the uhttpd process (luci.template
+	# memory cache) — restart to pick up updated theme templates.
+	/etc/init.d/uhttpd restart 2>/dev/null || true
 fi
 exit 0
 endef
