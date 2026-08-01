@@ -81,10 +81,10 @@ window.LuCIDesktop = (function() {
         var _changesNotified = false;   // notify once per uncommitted batch
         var _pwNotified = false;        // notify once per session
 
-        // Open uci/changes in embed mode with redir back to itself, so
-        // apply/revert lands on the changes page again instead of a blank frame
-        var changesUrl = '/cgi-bin/luci/admin/uci/changes?embed=1&redir=' +
-            encodeURIComponent('/cgi-bin/luci/admin/uci/changes?embed=1');
+        // Open uci/changes in embed mode (single param — multi-param queries
+        // break luci-lua-runtime's formvalue). The redir back to this page
+        // is filled in by the embed script on submit.
+        var changesUrl = '/cgi-bin/luci/admin/uci/changes?embed=1';
 
         var notifyChanges = function() {
             if (window.TrayManager) {

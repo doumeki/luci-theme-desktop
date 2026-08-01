@@ -475,6 +475,10 @@
     document.addEventListener('submit', function(e) {
         var form = e.target;
         if (e.defaultPrevented || !form || form.tagName !== 'FORM') return;
+        // Fill empty redir fields so LuCI redirects back here after
+        // apply/revert instead of navigating to a blank URL
+        var redir = form.querySelector('input[name="redir"]');
+        if (redir && !redir.value) redir.value = window.location.href;
         var sub = e.submitter;
         if (!sub || !_isApplyBtn(sub)) return;
         e.preventDefault();
