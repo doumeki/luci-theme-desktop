@@ -255,6 +255,9 @@
 
         getEmbedUrl: function(url) {
             if (!url) return url;
+            // Never duplicate the embed param (multi-param query confuses
+            // luci-lua-runtime's formvalue parsing)
+            if (url.indexOf('embed=') !== -1) return url;
             var sep = url.indexOf('?') === -1 ? '?' : '&';
             return url + sep + 'embed=1';
         }
