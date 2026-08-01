@@ -80,6 +80,7 @@ window.LuCIDesktop = (function() {
         var _prevCount = 0;
         var _changesNotified = false;   // notify once per uncommitted batch
         var _pwNotified = false;        // notify once per session
+        var _lastSubmitType = null;     // 'save' | 'apply' | 'revert' (from app-save msg)
 
         // Open uci/changes in embed mode (single param — multi-param queries
         // break luci-lua-runtime's formvalue). The redir back to this page
@@ -141,10 +142,13 @@ window.LuCIDesktop = (function() {
                         // Saved/applied/reverted — feedback instead of hiding it
                         _changesNotified = false;
                         if (window.TrayManager) {
-                            TrayManager.notify(_('Saved'),
-                                { title: _('Configuration'), icon: '✅', type: 'info',
+                            var doneMsg = (_lastSubmitType === 'revert') ? _('Reverted') : _('Saved');
+                            var doneIcon = (_lastSubmitType === 'revert') ? '↩️' : '✅';
+                            TrayManager.notify(doneMsg,
+                                { title: _('Configuration'), icon: doneIcon, type: 'info',
                                   key: 'saved', duration: 3000 });
                         }
+                        _lastSubmitType = null;
                     }
                     if (_noPw && !_pwNotified) {
                         _pwNotified = true;
@@ -164,6 +168,7 @@ window.LuCIDesktop = (function() {
         // lets the server finish) instead of waiting for the poll
         window.addEventListener('message', function(e) {
             if (!e.data || e.data.type !== 'desktop-app-save') return;
+            _lastSubmitType = e.data.submitType || null;
             setTimeout(check, 1500);
         });
     };
