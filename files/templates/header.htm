@@ -477,7 +477,14 @@
         if (e.defaultPrevented || !form || form.tagName !== 'FORM') return;
         // Notify the desktop shell immediately so it re-checks status
         // (save/apply feedback without waiting for the poll)
-        try { window.parent.postMessage({type: 'desktop-app-save'}, '*'); } catch(err) {}
+        try {
+            var msg = {type: 'desktop-app-save'};
+            var btnCls = e.submitter ? (e.submitter.className || '') : '';
+            if (/reset/.test(btnCls)) msg.submitType = 'revert';
+            else if (/save/.test(btnCls)) msg.submitType = 'save';
+            else if (/apply/.test(btnCls)) msg.submitType = 'apply';
+            window.parent.postMessage(msg, '*');
+        } catch(err) {}
         // Fill empty redir fields so LuCI redirects back here after
         // apply/revert instead of navigating to a blank URL
         var redir = form.querySelector('input[name="redir"]');

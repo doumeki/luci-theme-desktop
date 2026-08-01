@@ -152,6 +152,7 @@
             'View': '查看',
             'Set password': '设置密码',
             'Configuration': '配置',
+            'Reverted': '已放弃',
 
             // ===== widgets/stickynote.js =====
             'Sticky Note': '便签',
