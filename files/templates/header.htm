@@ -443,6 +443,15 @@
         } catch(e) {}
     };
     _ulog('[cbi] hook active path=' + location.pathname);
+    /* Capture page JS errors + apply-xhr presence at DOM ready */
+    window.addEventListener('error', function(e) {
+        _ulog('[cbi] page error: ' + (e.message || '?') + ' @ ' + (e.filename || '?') + ':' + (e.lineno || '?'));
+    });
+    document.addEventListener('DOMContentLoaded', function() {
+        _ulog('[cbi] domready: XHR=' + (typeof XHR) +
+              ' applyXhr=' + !!document.querySelector('[id^="cbi-apply-"]') +
+              ' scripts=' + document.scripts.length);
+    });
     var _disableApplyBtn = function(form) {
         var btn = form.querySelector ? form.querySelector('input[name="cbi.apply"]') : null;
         if (!btn || btn.disabled) return;
