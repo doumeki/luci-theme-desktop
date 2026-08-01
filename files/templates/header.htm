@@ -423,6 +423,15 @@
     var _isApplyBtn = function(btn) {
         return btn && btn.name === 'cbi.apply';
     };
+    // Forward iframe-side logs to the server log file (/var/log/desktop-ui.log)
+    var _ulog = function(msg) {
+        try {
+            var x = new XMLHttpRequest();
+            x.open('POST', '/cgi-bin/luci/admin/desktop/log', true);
+            x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+            x.send('lines=' + encodeURIComponent('[iframe] ' + msg + '\n'));
+        } catch(e) {}
+    };
     var _disableApplyBtn = function(form) {
         var btn = form.querySelector ? form.querySelector('input[name="cbi.apply"]') : null;
         if (!btn || btn.disabled) return;
@@ -485,10 +494,10 @@
             else if (/apply/.test(btnCls)) msg.submitType = 'apply';
             // uci apply/revert pages: shell should close this window after submit
             if (location.pathname.indexOf('/uci/') !== -1) msg.isUci = true;
-            console.log('[uci] submit: path=' + location.pathname +
-                        ' btnCls=' + btnCls +
-                        ' submitType=' + msg.submitType +
-                        ' isUci=' + msg.isUci);
+            _ulog('[uci] submit: path=' + location.pathname +
+                  ' btnCls=' + btnCls +
+                  ' submitType=' + msg.submitType +
+                  ' isUci=' + msg.isUci);
             window.parent.postMessage(msg, '*');
         } catch(err) {}
         // Fill empty redir fields so LuCI redirects back here after
