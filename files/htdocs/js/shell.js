@@ -42,6 +42,8 @@ window.LuCIDesktop = (function() {
     // Boot sequence: called from footer.htm after all JS loaded
     self.boot = function() {
         document.documentElement.classList.add('desktop-ready');
+        // Clear any drag overlay / disabled iframes left by an interrupted drag
+        if (self.hideDragOverlay) self.hideDragOverlay();
         // Apply theme defaults, merge any saved values on top — no dependency on CSS :root
         if (window.ThemeConfig) {
             ThemeConfig.applyCss(ThemeConfig.mergeDefaults(ThemeConfig.readFromConfig()));
