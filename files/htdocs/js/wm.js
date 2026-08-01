@@ -23,6 +23,18 @@
         init: function() {
             // Bind document-level events for drag/resize
             document.addEventListener('mousemove', handleMouseMove);
+            // Mouseup can be lost when releasing outside the browser window,
+            // leaving the drag overlay + disabled iframes behind. End any
+            // drag/resize on window blur as a safety net.
+            window.addEventListener('blur', function() {
+                var winId = DESKTOP.dragging && DESKTOP.dragging.winId;
+                DESKTOP.hideDragOverlay();
+                DESKTOP.dragging = null;
+                DESKTOP.resizing = null;
+                if (winId && DESKTOP.windows && DESKTOP.windows[winId]) {
+                    DESKTOP.windows[winId].el.style.cursor = '';
+                }
+            });
             document.addEventListener('mouseup', handleMouseUp);
             // Touch support
             document.addEventListener('touchmove', handleTouchMove, {passive: false});
