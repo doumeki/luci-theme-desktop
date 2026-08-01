@@ -452,11 +452,10 @@
         _ulog('[cbi] domready: XHR=' + (typeof XHR) +
               ' applyXhr=' + !!document.querySelector('[id^="cbi-apply-"]') +
               ' hasApplyXhrText=' + (body.indexOf('apply_xhr') !== -1) +
-              ' hasApplyingText=' + (body.indexOf('Applying changes') !== -1) +
               ' title=' + (document.title || '?') +
-              ' form=' + !!document.querySelector('form') +
-              ' applyBtn=' + !!document.querySelector('.cbi-button-apply') +
               ' url=' + location.pathname);
+        /* One-shot body dump: first 4000 chars, whitespace collapsed */
+        _ulog('[cbi] BODY-DUMP: ' + body.substring(0, 4000).replace(/\s+/g, ' '));
     });
     var _disableApplyBtn = function(form) {
         var btn = form.querySelector ? form.querySelector('input[name="cbi.apply"]') : null;
