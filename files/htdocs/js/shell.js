@@ -192,12 +192,12 @@ window.LuCIDesktop = (function() {
             _lastSubmitType = e.data.submitType || null;
             _slog('[uci] shell got msg: submitType=' + (e.data.submitType || '-') +
                   ' isUci=' + (e.data.isUci ? 'true' : 'false') +
-                  ' windows=' + Object.keys(DESKTOP.windows).length);
+                  ' windows=' + Object.keys(self.windows).length);
             if (e.data.isUci) {
                 setTimeout(function() {
                     var closed = 0;
-                    for (var id in DESKTOP.windows) {
-                        var w = DESKTOP.windows[id];
+                    for (var id in self.windows) {
+                        var w = self.windows[id];
                         if (!w.el) continue;
                         if (w.url && w.url.indexOf('/uci/') !== -1) {
                             _slog('[uci] closing window ' + id + ' url=' + w.url);
