@@ -483,6 +483,8 @@
             if (/reset/.test(btnCls)) msg.submitType = 'revert';
             else if (/save/.test(btnCls)) msg.submitType = 'save';
             else if (/apply/.test(btnCls)) msg.submitType = 'apply';
+            // uci apply/revert pages: shell should close this window after submit
+            if (location.pathname.indexOf('/uci/') !== -1) msg.isUci = true;
             window.parent.postMessage(msg, '*');
         } catch(err) {}
         // Fill empty redir fields so LuCI redirects back here after

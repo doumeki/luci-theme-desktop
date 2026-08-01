@@ -165,10 +165,25 @@ window.LuCIDesktop = (function() {
         setInterval(check, 10000);
 
         // An app window submitted a form — check immediately (short delay
-        // lets the server finish) instead of waiting for the poll
+        // lets the server finish) instead of waiting for the poll. For
+        // uci apply/revert pages, close the submitting window too.
         window.addEventListener('message', function(e) {
             if (!e.data || e.data.type !== 'desktop-app-save') return;
             _lastSubmitType = e.data.submitType || null;
+            if (e.data.isUci && e.source && window.WM) {
+                setTimeout(function() {
+                    for (var id in DESKTOP.windows) {
+                        var w = DESKTOP.windows[id];
+                        if (w.el) {
+                            var fr = w.el.querySelector('iframe');
+                            if (fr && fr.contentWindow === e.source) {
+                                WM.close(id);
+                                break;
+                            }
+                        }
+                    }
+                }, 1500);
+            }
             setTimeout(check, 1500);
         });
     };
