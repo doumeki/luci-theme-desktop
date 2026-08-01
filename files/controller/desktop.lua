@@ -42,6 +42,33 @@ function index()
     local log_api = entry({"admin", "desktop", "log"}, call("action_log"))
     log_api.leaf = true
     log_api.sysauth = false
+
+    local uci_changes_api = entry({"admin", "desktop", "uci_changes"}, call("action_uci_changes"))
+    uci_changes_api.leaf = true
+    uci_changes_api.sysauth = false
+end
+
+-- Status for the desktop tray: uncommitted UCI changes count + root password state
+function action_uci_changes()
+    local count = 0
+    local uci = require("luci.model.uci").cursor()
+    for i, j in pairs(uci:changes()) do
+        for k, l in pairs(j) do
+            for m, n in pairs(l) do count = count + 1 end
+        end
+    end
+
+    local no_password = false
+    pcall(function()
+        local sys = require "luci.sys"
+        if sys.process.info("uid") == 0 and sys.user.getuser("root")
+           and not sys.user.getpasswd("root") then
+            no_password = true
+        end
+    end)
+
+    luci.http.prepare_content("application/json")
+    luci.http.write('{"count":' .. count .. ',"no_password":' .. (no_password and "true" or "false") .. '}')
 end
 
 function action_save()
