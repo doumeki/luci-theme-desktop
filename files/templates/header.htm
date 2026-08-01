@@ -457,7 +457,10 @@
         hidden.name = 'cbi.apply';
         hidden.value = (btn && btn.value) || 'Save & Apply';
         form.appendChild(hidden);
+        _ulog('[cbi] submitWithApply: hidden=' + hidden.name + '=' + hidden.value +
+              ' action=' + form.action);
         form.submit();
+        _ulog('[cbi] form.submit() called');
     };
     /* Popup overlay while the app page applies changes (Lua LuCI gives
        no feedback natively). Removed automatically when the page
