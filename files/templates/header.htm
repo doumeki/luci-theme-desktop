@@ -496,7 +496,7 @@
             else if (/apply/.test(btnCls)) msg.submitType = 'apply';
             // uci apply/revert pages: shell should close this window after submit
             if (location.pathname.indexOf('/uci/') !== -1) msg.isUci = true;
-            window.parent.postMessage(msg, '*');
+            window.parent.postMessage(msg, location.origin);
         } catch(err) {}
         // Fill empty redir fields so LuCI redirects back here after
         // apply/revert instead of navigating to a blank URL
