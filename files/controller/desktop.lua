@@ -39,10 +39,6 @@ function index()
     wp_confirm.leaf = true
     wp_confirm.sysauth = false
 
-    local log_api = entry({"admin", "desktop", "log"}, call("action_log"))
-    log_api.leaf = true
-    log_api.sysauth = false
-
     local uci_changes_api = entry({"admin", "desktop", "uci_changes"}, call("action_uci_changes"))
     uci_changes_api.leaf = true
     uci_changes_api.sysauth = false
@@ -106,7 +102,7 @@ function action_save()
     luci.http.write('{"ok":true}')
 end
 
--- Write timestamped line to UI log file (same file as frontend ui-logger.js)
+-- Write timestamped line to UI log file
 local function server_log(msg)
     pcall(function()
         local fp = io.open("/var/log/desktop-ui.log", "a")
@@ -118,8 +114,12 @@ local function server_log(msg)
 end
 
 function action_random_wallpaper()
-    local mode  = luci.http.formvalue("mode") or "builtin"
-    local force = luci.http.formvalue("force") or ""
+    local mode    = luci.http.formvalue("mode") or "builtin"
+    local force   = luci.http.formvalue("force") or ""
+    -- preview=1: download to cache only, do NOT touch the confirmed
+    -- desktop baseline (_desktop.jpg) — the settings panel preview
+    -- must not change the desktop until the user applies it.
+    local preview = luci.http.formvalue("preview") or ""
     local fs    = require "nixio.fs"
     local CACHE_DIR  = "/www/luci-static/desktop/cache/"
     local CACHE_TTL  = 0      -- no cache, always fetch fresh
@@ -187,8 +187,12 @@ function action_random_wallpaper()
             if ret == 0 then
                 os.execute("/bin/mv " .. tmp .. " " .. dst .. " 2>/dev/null")
                 -- Keep _desktop.jpg in sync so the settings preview and F5
-                -- show the wallpaper currently on the desktop (same as confirm_wallpaper)
-                os.execute("/bin/cp " .. dst .. " " .. CACHE_DIR .. "wallpaper_" .. mode .. "_desktop.jpg 2>/dev/null")
+                -- show the wallpaper currently on the desktop (same as confirm_wallpaper).
+                -- preview=1 skips this: the confirmed desktop baseline must
+                -- only change when the user applies (confirm_wallpaper).
+                if preview ~= "1" then
+                    os.execute("/bin/cp " .. dst .. " " .. CACHE_DIR .. "wallpaper_" .. mode .. "_desktop.jpg 2>/dev/null")
+                end
                 local cache_url = "/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg?v=" .. os.time()
                 log[#log + 1] = "download=ok"
                 log[#log + 1] = "url=" .. cache_url
@@ -344,45 +348,6 @@ function action_delete_wallpaper()
             os.remove(fp)
         end
     end
-    luci.http.prepare_content("application/json")
-    luci.http.write('{"ok":true}')
-end
-
-function action_log()
-    local lines = luci.http.formvalue("lines") or ""
-    local clear = luci.http.formvalue("clear") or ""
-    local max_size = 524288  -- 512 KB rolling
-    local logfile = "/var/log/desktop-ui.log"
-
-    if clear == "1" then
-        local fp = io.open(logfile, "w")
-        if fp then fp:close() end
-    end
-    if lines ~= "" then
-        local fp = io.open(logfile, "a")
-        if fp then
-            fp:write(lines)
-            fp:close()
-        end
-    end
-    -- Rolling: if file exceeds max_size, keep only the tail half
-    pcall(function()
-        local st = require("nixio.fs").stat(logfile)
-        if st and st.size > max_size then
-            local fp = io.open(logfile, "r")
-            if fp then
-                fp:seek("set", st.size - math.floor(max_size / 2))
-                local tail = fp:read("*a")
-                fp:close()
-                local fp2 = io.open(logfile, "w")
-                if fp2 then
-                    fp2:write("-- [log rotated, " .. os.date("%Y-%m-%d %H:%M:%S") .. "] --\n")
-                    fp2:write(tail)
-                    fp2:close()
-                end
-            end
-        end
-    end)
     luci.http.prepare_content("application/json")
     luci.http.write('{"ok":true}')
 end

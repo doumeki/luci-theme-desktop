@@ -178,6 +178,15 @@ msgstr "Picsum 不可达，显示缓存图片"
 msgid "Network error, check connection"
 msgstr "网络错误，请检查连接"
 
+msgid "Downloading preview…"
+msgstr "正在下载预览…"
+
+msgid "Preview ready"
+msgstr "预览已就绪"
+
+msgid "Preview download failed"
+msgstr "预览下载失败"
+
 msgid "Saved: "
 msgstr "已保存: "
 

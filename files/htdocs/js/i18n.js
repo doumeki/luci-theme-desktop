@@ -10,6 +10,15 @@
 (function() {
     'use strict';
 
+    // Click events sometimes target a text node (Firefox) — Text has no
+    // closest(), which breaks every e.target.closest() handler. Delegate
+    // to the parent element instead.
+    if (window.Text && !Text.prototype.closest) {
+        Text.prototype.closest = function(sel) {
+            return this.parentElement ? this.parentElement.closest(sel) : null;
+        };
+    }
+
     window.__I18N = {
         'zh_cn': {
             // ===== theme-config.js =====
@@ -74,6 +83,9 @@
             'Refresh failed (server error)': '刷新失败（服务器错误）',
             'Picsum unreachable, showing cached image': 'Picsum 不可达，显示缓存图片',
             'Network error, check connection': '网络错误，请检查连接',
+            'Downloading preview…': '正在下载预览…',
+            'Preview ready': '预览已就绪',
+            'Preview download failed': '预览下载失败',
             'Saved: ': '已保存: ',
             'Error': '错误',
             'Already in Built-in: ': '已在内置中: ',

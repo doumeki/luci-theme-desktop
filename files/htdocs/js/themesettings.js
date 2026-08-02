@@ -189,6 +189,53 @@
                 }
             }
 
+            // Auto-download a first-time preview when switching to bing/picsum
+            // (not yet applied). The preview file (wallpaper_<mode>.jpg) is
+            // downloaded once and reused on later panel opens — no download
+            // unless it is missing or the user hits the manual Refresh button.
+            function _ensurePreviewDownload(mode) {
+                if (mode !== 'bing' && mode !== 'picsum') return;
+                var previewUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg';
+                var probe = new Image();
+                probe.onload = function() {
+                    // Downloaded before — show it directly, no re-download
+                    console.log('[preview] cache hit, no download: ' + probe.src);
+                    _previewWallpaper(mode, previewUrl + '?v=' + Date.now());
+                    // Preview changed → re-check whether it is already
+                    // saved to Built-in (switch away and back must not
+                    // make the Save button think it's a new image)
+                    checkSavedState();
+                };
+                probe.onerror = function() {
+                    console.log('[preview] no cached preview, downloading ' + mode + '...');
+                    if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Downloading preview…'), type: 'info', duration: 4000});
+                    var preview = document.getElementById('wp-preview-img');
+                    if (preview) preview.classList.add('wp-loading');
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode) + '&preview=1', true);
+                    xhr.onload = function() {
+                        if (preview) preview.classList.remove('wp-loading');
+                        try {
+                            if (xhr.status !== 200) {
+                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Preview download failed'), type: 'warn', duration: 4000});
+                                return;
+                            }
+                            var r = JSON.parse(xhr.responseText);
+                            if (!r.url) return;
+                            _previewWallpaper(mode, r.url);
+                            if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Preview ready'), type: 'info', duration: 4000});
+                            checkSavedState();
+                        } catch(e) { console.log('[preview] download error:', e.message); }
+                    };
+                    xhr.onerror = function() {
+                        if (preview) preview.classList.remove('wp-loading');
+                        if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Network error, check connection'), type: 'error', duration: 4000});
+                    };
+                    xhr.send();
+                };
+                probe.src = previewUrl + '?v=' + Date.now();
+            }
+
             // Build tab bar
             var tabBarHtml = '<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--theme-panel-border);padding-bottom:8px;">';
             TABS.forEach(function(tab, i) {
@@ -282,6 +329,9 @@
             // Initial wallpaper preview based on current mode
             var initialMode = cfg.desktop_wallpaper || 'gradient';
             _previewWallpaper(initialMode);
+            // Panel opened with bing/picsum already selected: ensure a
+            // first-time preview download happens if nothing is cached
+            if (initialMode === 'bing' || initialMode === 'picsum') _ensurePreviewDownload(initialMode);
 
             // Check if current PREVIEW image is already saved to builtin
             function checkSavedState() {
@@ -290,7 +340,8 @@
                 var mode = (document.getElementById('ts-desktop_wallpaper') || {}).value || '';
                 if (mode !== 'bing' && mode !== 'picsum') return;
                 // Check the actual preview image (not cache file behind the scenes)
-                var previewFile = (window.__wp_preview_url || '').split('/').pop();
+                // Strip any ?v= cache-buster — the check endpoint takes a filename.
+                var previewFile = (window.__wp_preview_url || '').split('/').pop().split('?')[0];
                 if (!previewFile) return;
                 var xhr = new XMLHttpRequest();
                 xhr.open('GET', '/cgi-bin/luci/admin/desktop/check_saved?mode=' + encodeURIComponent(mode) +
@@ -366,6 +417,9 @@
                     }
                     // Preview only — desktop unchanged until Apply
                     _previewWallpaper(mode);
+                    // First-time switch to bing/picsum: download a preview
+                    // in the background (only if no cached preview exists)
+                    _ensurePreviewDownload(mode);
                 });
             });
             p.querySelectorAll('.ts-wp-manage').forEach(function(btn) {
@@ -392,7 +446,9 @@
                     var preview = document.getElementById('wp-preview-img');
                     if (preview) preview.classList.add('wp-loading');
                     var xhr = new XMLHttpRequest();
-                    xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode) + '&force=1', true);
+                                        // preview=1: download to cache only — Refresh must not
+                    // touch the confirmed desktop baseline until Apply/OK
+                    xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode) + '&force=1&preview=1', true);
                     xhr.onload = function() {
                         btn.textContent = _('Refresh');
                         btn.disabled = false;

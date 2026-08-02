@@ -178,6 +178,15 @@ msgstr ""
 msgid "Network error, check connection"
 msgstr ""
 
+msgid "Downloading preview…"
+msgstr ""
+
+msgid "Preview ready"
+msgstr ""
+
+msgid "Preview download failed"
+msgstr ""
+
 msgid "Saved: "
 msgstr ""
 

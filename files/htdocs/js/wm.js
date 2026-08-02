@@ -105,7 +105,7 @@
             loading.className = 'window-loading';
             loading.innerHTML =
                 '<div class="window-loading-spinner"></div>' +
-                '<div class="window-loading-text">' + _('Applying…') + '</div>';
+                '<div class="window-loading-text">' + _('Loading...') + '</div>';
             body.appendChild(loading);
 
             var iframe = document.createElement('iframe');

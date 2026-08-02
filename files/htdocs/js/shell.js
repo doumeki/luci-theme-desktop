@@ -66,6 +66,17 @@ window.LuCIDesktop = (function() {
         self._handleAppParam();
         // Tray indicators: unsaved UCI changes + root password warning
         self._initUciIndicator();
+
+        // Toast events from any subsystem → Win10-style notifications.
+        // duration 0 (default) = stays until dismissed; pass a positive
+        // value for transient feedback (download progress etc).
+        self.on('toast', function(d) {
+            if (!d || !d.msg || !window.TrayManager) return;
+            TrayManager.notify(d.msg, {
+                type: d.type || 'info',
+                duration: (typeof d.duration === 'number') ? d.duration : 0
+            });
+        });
     };
 
     // Poll server for uncommitted UCI changes and root password state.
