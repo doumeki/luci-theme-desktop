@@ -67,22 +67,58 @@
             };
 
             doc.addEventListener('click', function(e) {
-                var a = e.target.closest('a[href]');
-                if (!a) return;
+                var t = e.target;
+                if (!t || typeof t.closest !== 'function') return;
+                var a = t.closest('a[href]');
+                if (a) {
+                    var href = a.getAttribute('href');
+                    if (!href) return;
 
-                var href = a.getAttribute('href');
-                if (!href) return;
+                    // Skip non-LuCI links
+                    if (!IframeBridge.isLuCIUrl(href)) return;
 
-                // Skip non-LuCI links
-                if (!IframeBridge.isLuCIUrl(href)) return;
+                    // Block new-window/tab navigation, keep everything in-frame
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var embedUrl = IframeBridge.getEmbedUrl(href);
+                    var targetIframe = findIframeForDoc(doc);
+                    if (targetIframe) {
+                        targetIframe.src = embedUrl;
+                    } else if (doc.defaultView) {
+                        // Fallback: navigate within the iframe document itself.
+                        // Never swallow a LuCI tab link (li > a) just because the
+                        // iframe lookup failed — that made tabs appear unclickable.
+                        doc.defaultView.location.href = embedUrl;
+                    }
+                    return;
+                }
 
-                // Block new-window/tab navigation, keep everything in-frame
+                // Tab menus: clicking the li body (outside the anchor
+                // text) should switch tabs too — natively only the anchor
+                // text is clickable. Matches both the desktop theme's own
+                // sibling tabs (ul.tabs > li.tabmenu-item-*) and LuCI's
+                // cbi tab menu (ul.cbi-tabmenu > li).
+                var li = t.closest('ul.cbi-tabmenu > li') ||
+                         t.closest('ul.tabs > li[class^="tabmenu-item-"]');
+                if (!li) return;
+                var tabA = li.querySelector('a');
+                if (!tabA) return;
                 e.preventDefault();
-                e.stopPropagation();
-                var embedUrl = IframeBridge.getEmbedUrl(href);
-                var targetIframe = findIframeForDoc(doc);
-                if (targetIframe) {
-                    targetIframe.src = embedUrl;
+                if (typeof tabA.onclick === 'function') {
+                    var r = tabA.onclick.call(tabA, e);
+                    // cbi_t_switch handles the tab body; only navigate
+                    // when the handler did not take over
+                    if (r !== false && tabA.href && IframeBridge.isLuCIUrl(tabA.getAttribute('href') || '')) {
+                        var embedUrl2 = IframeBridge.getEmbedUrl(tabA.getAttribute('href'));
+                        var targetIframe2 = findIframeForDoc(doc);
+                        if (targetIframe2) targetIframe2.src = embedUrl2;
+                        else if (doc.defaultView) doc.defaultView.location.href = embedUrl2;
+                    }
+                } else if (tabA.href) {
+                    var embedUrl3 = IframeBridge.getEmbedUrl(tabA.getAttribute('href'));
+                    var targetIframe3 = findIframeForDoc(doc);
+                    if (targetIframe3) targetIframe3.src = embedUrl3;
+                    else if (doc.defaultView) doc.defaultView.location.href = embedUrl3;
                 }
             }, true);
         },
