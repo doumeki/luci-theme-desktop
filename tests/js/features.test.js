@@ -59,12 +59,10 @@ describe('Feature: URL App param', function() {
             return 'test-win';
         };
 
-        // Simulate ?app=admin/status/routes
-        var oldSearch = window.location.search;
-        Object.defineProperty(window.location, 'search', {
-            value: '?app=admin/status/routes',
-            configurable: true
-        });
+        // Simulate ?app=admin/status/routes (location.search is not
+        // redefinable in modern Firefox — use history.pushState instead)
+        var oldUrl = window.location.href;
+        history.pushState({}, '', '?app=admin/status/routes');
 
         // Note: location.search might not be writable in all browsers.
         // We test the matching logic directly instead.
