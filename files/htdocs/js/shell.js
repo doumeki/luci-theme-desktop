@@ -502,6 +502,16 @@ window.LuCIDesktop = (function() {
                 var wp = document.getElementById('desktop-wallpaper');
                 var xhr = new XMLHttpRequest();
                 xhr.open('GET', '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode), true);
+                // The wallpaper mode may have changed while the download was
+                // in flight (user switched bing→picsum and applied). Never
+                // clobber the user's newer choice with a stale download.
+                var currentMode = function() {
+                    try {
+                        var cur = JSON.parse(el.textContent);
+                        return (cur.theme && cur.theme.desktop_wallpaper) ||
+                               (cur.wallpaper && cur.wallpaper.mode);
+                    } catch(e) { return mode; }
+                };
                 xhr.onload = function() {
                     if (xhr.status !== 200) { console.log('[wp:bg-refresh] XHR failed: ' + xhr.status); return; }
                     var r;
@@ -510,10 +520,18 @@ window.LuCIDesktop = (function() {
                     if (r.cached) { console.log('[wp:bg-refresh] skip: server cache hit, no new download'); return; }
                     console.log('[wp:bg-refresh] got url=' + (r.url || '').substring(0, 60) + ' current=' + (c.wallpaper.url || '').substring(0, 60));
                     if (!r.url) { console.log('[wp:bg-refresh] skip: no url'); return; }
+                    if (currentMode() !== mode) {
+                        console.log('[wp:bg-refresh] skip: mode changed to ' + currentMode() + ' during download');
+                        return;
+                    }
 
                     // Preload before applying — don't flash broken images
                     var img = new Image();
                     img.onload = function() {
+                        if (currentMode() !== mode) {
+                            console.log('[wp:bg-refresh] skip (img): mode changed during download');
+                            return;
+                        }
                         console.log('[wp:bg-refresh] applying new wallpaper');
                         if (wp) {
                             wp.style.backgroundImage = 'url("' + r.url + '")';
