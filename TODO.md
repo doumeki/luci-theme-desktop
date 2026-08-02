@@ -39,6 +39,17 @@
 
 </details>
 <details>
+<summary>2026-08-02 会话 — 保存&应用 / 壁纸预览 / iframe 修复</summary>
+
+17. ~~KMS 保存&应用不生效~~ — 表单 POST 注入 embed=1（否则桌面外壳 bounce 掐死 apply_xhr）；按钮值先捕获再改文字（"应用: not found"）；XHR 包装器补拷静态成员
+18. ~~vlmcsd Config File 页空白~~ — ini 路径 `/etc/vlmcsd/vlmcsd.ini` → `/etc/vlmcsd.ini`（补丁 `patches/vlmcsd/002-luci-vlmcsd-config-path.patch`）
+19. ~~首次切 bing/picsum 下载预览 + toast 提示~~ — `random_wallpaper?preview=1`（只写缓存不动桌面基线）；toast 事件链修复（emit → TrayManager.notify 从未注册）
+20. ~~已保存图片切走再切回按钮复活~~ — checkSavedState 去 `?v=` + 缓存命中后重新检查
+21. ~~页面 li tab 点不上~~ — tabmenu li 委托（`ul.tabs > li[class^=tabmenu-item-]` + `ul.cbi-tabmenu > li`）；`Text.closest` polyfill；链接拦截 fallback
+22. ~~测试体系全绿~~ — test-runner 缺 i18n.js 导致 128 失败 → 修复后 286/286
+
+</details>
+<details>
 <summary>架构修复</summary>
 
 - ~~拖拽遮罩统一~~ — shell.js showDragOverlay/hideDragOverlay
