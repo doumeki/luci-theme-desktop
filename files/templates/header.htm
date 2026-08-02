@@ -341,7 +341,6 @@
 
     <!-- JS modules (load order matters) -->
     <script src="<%=media%>/js/i18n.js"></script>
-    <script src="<%=media%>/js/ui-logger.js"></script>
     <script src="<%=media%>/js/shell.js"></script>
     <script src="<%=media%>/js/wm.js"></script>
     <script src="<%=media%>/js/iframe-bridge.js"></script>
@@ -428,6 +427,8 @@
     });
     /* Save & Apply feedback (Lua LuCI submits natively with no visual cue):
        disable the button and show 'Applying…' while the server applies.
+       The native cbi apply_xhr fieldset ('Applying changes') renders in
+       the POST response — no custom overlay needed.
        Only the real Save & Apply button (name="cbi.apply") is intercepted —
        cbi Button options (cert download, diagnostics…) share the same
        cbi-button-apply class but must submit natively. */
@@ -441,51 +442,38 @@
         btn.value = _('Applying…');
     };
     /* form.submit() drops the triggering button's name/value, so the
-       server would not see cbi.apply. Replay it as a hidden input. */
-    var _submitWithApply = function(form, btn) {
+       server would not see cbi.apply. Replay it as a hidden input.
+       `applyValue` is the ORIGINAL button value captured before the
+       button label was changed to 'Applying…' — replaying the mutated
+       label would send garbage to the server. Also force embed=1 into
+       the action so the POST response renders in embedded mode (not the
+       desktop shell, whose bounce script would abort the apply XHR). */
+    var _submitWithApply = function(form, btn, applyValue) {
         var hidden = document.createElement('input');
         hidden.type = 'hidden';
         hidden.name = 'cbi.apply';
-        hidden.value = (btn && btn.value) || 'Save & Apply';
+        hidden.value = applyValue || (btn && btn.value) || 'Save & Apply';
         form.appendChild(hidden);
+        var action = form.getAttribute('action') || '';
+        if (action.indexOf('embed=') === -1) {
+            form.action = action + (action.indexOf('?') === -1 ? '?' : '&') + 'embed=1';
+        }
         form.submit();
-    };
-    /* Popup overlay while the app page applies changes (Lua LuCI gives
-       no feedback natively). Removed automatically when the page
-       navigates after submit. */
-    var _showApplyOverlay = function() {
-        if (document.getElementById('desktop-apply-overlay')) return;
-        var st = document.createElement('style');
-        st.textContent = '@keyframes desktop-apply-spin { to { transform: rotate(360deg); } }';
-        document.head.appendChild(st);
-        var ov = document.createElement('div');
-        ov.id = 'desktop-apply-overlay';
-        ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.45);' +
-            'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
-            'gap:12px;color:#fff;font-size:14px;font-family:sans-serif;';
-        var sp = document.createElement('div');
-        sp.style.cssText = 'width:28px;height:28px;border:3px solid rgba(255,255,255,0.3);' +
-            'border-top-color:#fff;border-radius:50%;' +
-            'animation:desktop-apply-spin 0.8s linear infinite;';
-        var tx = document.createElement('div');
-        tx.textContent = _('Applying…');
-        ov.appendChild(sp);
-        ov.appendChild(tx);
-        document.body.appendChild(ov);
     };
     document.addEventListener('click', function(e) {
         var btn = e.target.closest ? e.target.closest('.cbi-button-apply') : null;
         if (!btn || btn.disabled || !_isApplyBtn(btn)) return;
         e.preventDefault();
+        var applyValue = btn.value; /* capture BEFORE _disableApplyBtn mutates it */
         _disableApplyBtn(btn.form);
-        _showApplyOverlay();
         setTimeout(function() {
-            if (btn.form) _submitWithApply(btn.form, btn);
+            if (btn.form) _submitWithApply(btn.form, btn, applyValue);
         }, 120);
     }, true);
     document.addEventListener('submit', function(e) {
         var form = e.target;
         if (e.defaultPrevented || !form || form.tagName !== 'FORM') return;
+        var sub = e.submitter;
         // Notify the desktop shell immediately so it re-checks status
         // (save/apply feedback without waiting for the poll)
         try {
@@ -502,17 +490,40 @@
         // apply/revert instead of navigating to a blank URL
         var redir = form.querySelector('input[name="redir"]');
         if (redir && !redir.value) redir.value = window.location.href;
-        var sub = e.submitter;
+        // Force embed=1 into the action for ANY submit from an embedded
+        // page (native submits like cbi 'Save' or uci 'Save & Apply').
+        // Without it the POST response renders the desktop shell, whose
+        // bounce script aborts the apply_xhr flow (KMS never restarts).
+        var action = form.getAttribute('action') || '';
+        if (action.indexOf('embed=') === -1) {
+            form.action = action + (action.indexOf('?') === -1 ? '?' : '&') + 'embed=1';
+        }
         if (!sub || !_isApplyBtn(sub)) return;
         e.preventDefault();
+        var applyValue = sub.value; /* capture BEFORE _disableApplyBtn mutates it */
         _disableApplyBtn(form);
-        _showApplyOverlay();
         setTimeout(function() {
-            _submitWithApply(form, sub);
+            _submitWithApply(form, sub, applyValue);
         }, 120);
     }, true);
     </script>
     <script src="<%=resource%>/xhr.js"></script>
+    <script>
+    /* LuCI compatibility: when luci-lua-runtime misses XHR statics
+       (XHR.poll/run/halt), the wrapper keeps them intact. */
+    (function() {
+        var _Orig = window.XHR;
+        if (!_Orig) return;
+        var W = function() { return new _Orig(); };
+        W.prototype = _Orig.prototype;
+        for (var k in _Orig) {
+            if (k !== 'prototype' && typeof W[k] === 'undefined') {
+                W[k] = _Orig[k];
+            }
+        }
+        window.XHR = W;
+    })();
+    </script>
     <script>
     /* Auto-refresh control: wrap XHR.run so parent can block/resume.
        Default unblocked — page initializes normally. Parent sends command after load. */
@@ -523,11 +534,11 @@
         var _blocked = false;
         XHR.run = function() {
             if (_blocked) return;
-            _origRun.call(XHR);
+            if (typeof _origRun === 'function') _origRun.call(XHR);
         };
         XHR.halt = function() {
             _blocked = true;
-            _origHalt.call(XHR);
+            if (typeof _origHalt === 'function') _origHalt.call(XHR);
         };
         window.addEventListener('message', function(e) {
             if (!e.data || e.data.type !== 'set-auto-refresh') return;
