@@ -20,19 +20,23 @@ metadata:
 
 ## 预览
 
-打开设置面板时，预览显示的是**上次确认的桌面图**。不是临时下载的图。
+打开设置面板时，Bing / Picsum 预览显示的是**最近一次下载的预览图**（缓存文件 `wallpaper_<mode>.jpg`）：
+- 有缓存 → 直接显示，**不**下载（不打扰）。
+- 无缓存（首次切换）→ **自动后台下载**（`random_wallpaper?mode=X&preview=1`）：
+  - toast 提示「正在下载预览…」（4s 自动消失）→ 预览窗 loading 动画 → 完成显示 + toast「预览已就绪」。
+  - 失败 → toast「预览下载失败 / 网络错误」。
+- 预览下载**只写缓存文件**，不碰确认文件（`_desktop.jpg`）→ 桌面始终不受影响，直到用户 Apply。
 
 切到 Gradient → 预览窗显示渐变效果（可拖动圆点调参）。
 切到 Built-in → 从本地图库随机选一张。
-切到 Bing / Picsum → 显示已确认的桌面文件。若从未确认过，从现有缓存文件创建基准。
 
 ## Refresh 按钮
 
-Refresh 的目的是**在确认前先看下喜欢不喜欢**。仅在 Bing 和 Picsum 可见。
+Refresh 的目的是**在确认前先看下喜欢不喜欢**。仅在 Bing 和 Picsum 可见。它是**唯一强制重新下载**的途径（`force=1`）。
 
 点击 Refresh → 从互联网下载一张新图 → 仅在**预览窗**显示 → 桌面不受影响。用户可以反复点 Refresh 看不同的图。
 
-Refresh 下载的图在预览窗中可见，但若关闭面板时不点 Apply/OK，它就被丢弃——下次打开面板仍显示上次确认的桌面图。
+Refresh 下载的图写入缓存文件，**会留存** —— 下次打开面板预览仍显示这张图（除非再 Refresh 或 Apply 确认了别的图）。桌面（确认文件）仍只由 Apply/OK 更新。
 
 ## Apply（应用）
 
@@ -62,16 +66,23 @@ Save 的目的是**把当前预览看到的图永久收藏到 Built-in 本地图
 
 ## 桌面后台刷新
 
-登录后 5 秒执行。仅对 Bing 和 Picsum 生效。
+登录后（延迟 5 秒）执行一次。仅对 Bing 和 Picsum 生效。调用 `random_wallpaper`（不带 preview）→ 下载新图 → 静默更新桌面（缓存 + 确认文件都更新）。
 
-检查上次从互联网下载的时间。若超过 24 小时（Bing）/ 即时（Picsum）→ 下载新图 → 静默更新桌面。若未过期，不做任何操作。
+- **Bing**：无 TTL，登录后即刷新一次（服务端 CACHE_TTL=0，总是重新下载）。
+- **Picsum**：仅当 `picsum_auto_refresh=1` 时刷新。
 
-用户主动点击 Refresh 不会重置 TTL 计时——TTL 是「从互联网下载」的间隔，不是「预览」间隔。
+服务端缓存：`CACHE_TTL=0` → 所有下载请求都从互联网重新获取（缓存文件只用于离线兜底回退）。
+
+用户主动点击 Refresh 是独立行为（preview=1 只写缓存），与后台刷新的桌面更新互不影响。
 
 ## 文件关系总结
 
 - **Gradient**：无文件。CSS 变量参数存在 UCI。
 - **Built-in**：图库在 `/background/`，启用/禁用列表在 UCI。
 - **Bing / Picsum**：两份文件 ——
-  - 缓存文件（Refresh 更新）
-  - 确认文件（Apply/OK 更新，F5 读取）
+  - 缓存文件 `wallpaper_<mode>.jpg`（首次自动预览下载 / Refresh / 后台刷新更新；面板预览读取它）
+  - 确认文件 `wallpaper_<mode>_desktop.jpg`（**仅 Apply/OK 的 confirm 复制更新**，F5 读取）
+- 下载路径区分（`random_wallpaper` 端点）：
+  - `preview=1`（面板首次自动下载、手动 Refresh）→ 只写缓存文件，**不动确认文件** —— 未 Apply 前桌面始终不变
+  - 无 `preview`（桌面后台刷新）→ 写缓存文件 + 同步确认文件（静默换桌面）
+  - `force=1` 仅影响"是否绕过缓存 TTL 强制下载"，与 preview 正交
