@@ -358,4 +358,56 @@ describe('Feature: Sticky Note widget', function() {
     });
 });
 
+// ===== Background refresh must not clobber a newer mode choice =====
+describe('Background refresh mode guard', function() {
+    it('does not apply a stale download when mode changed mid-flight', function() {
+        var cfg = document.getElementById('desktop-config');
+        cfg.textContent = JSON.stringify({
+            widgets: {}, pins: [], hidden_icons: [],
+            theme: { desktop_wallpaper: 'bing', picsum_auto_refresh: '1' },
+            wallpaper: { mode: 'bing', url: '/cache/wallpaper_bing.jpg' }
+        });
+        var wp = document.getElementById('desktop-wallpaper');
+        if (!wp) { wp = document.createElement('div'); wp.id = 'desktop-wallpaper'; document.body.appendChild(wp); }
+        wp.style.backgroundImage = '';
+
+        var origSetTimeout = window.setTimeout;
+        var origXHR = window.XMLHttpRequest;
+        var origImage = window.Image;
+        var xhrs = [], imgObj = null;
+        window.setTimeout = function(fn) { fn(); return 1; };
+        window.XMLHttpRequest = function() {
+            var x = this;
+            x.open = function(m, u) { x.method = m; x.url = u; };
+            x.setRequestHeader = function() {};
+            x.send = function() { xhrs.push(x); };
+        };
+        window.Image = function() { imgObj = this; this.onload = null; this.onerror = null; this.src = ''; };
+
+        try {
+            LuCIDesktop._backgroundRefresh();
+            assert.ok(xhrs.length === 1, 'bg-refresh XHR fired');
+            assert.contains(xhrs[0].url, 'mode=bing', 'bg-refresh requested bing');
+
+            // User switches to picsum and applies while download is in flight
+            var c = JSON.parse(cfg.textContent);
+            c.theme.desktop_wallpaper = 'picsum';
+            c.wallpaper.mode = 'picsum';
+            cfg.textContent = JSON.stringify(c);
+
+            xhrs[0].status = 200;
+            xhrs[0].responseText = '{"url":"/luci-static/desktop/cache/wallpaper_bing.jpg?v=1","debug":"download=ok"}';
+            xhrs[0].onload();
+            if (imgObj && imgObj.onload) imgObj.onload();
+
+            assert.equal(wp.style.backgroundImage, '',
+                'desktop NOT clobbered by stale bing download');
+        } finally {
+            window.setTimeout = origSetTimeout;
+            window.XMLHttpRequest = origXHR;
+            window.Image = origImage;
+        }
+    });
+});
+
 })();
