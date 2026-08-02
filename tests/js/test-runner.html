@@ -118,15 +118,26 @@ var testRunner = {
         this.resultsEl.appendChild(summary);
 
         // Headless/CI: write results to page title
-        var failedNames = [];
+        var failedNames = [], failedDetails = [];
         document.querySelectorAll('.test.fail').forEach(function(t) {
             failedNames.push(t.textContent.split(' — ')[0].substring(0, 60));
+            // msg = error message + first stack line (skip the assertion
+            // helper frames that repeat for every failure)
+            var msg = t.textContent.indexOf(' — ') !== -1 ? t.textContent.split(' — ').slice(1).join(' — ') : '';
+            var pre = t.querySelector('pre');
+            if (pre) {
+                var lines = pre.textContent.split('\n').filter(function(l) {
+                    return l.indexOf('test-runner.html') === -1;
+                });
+                msg += ' | ' + lines.slice(0, 2).join(' | ');
+            }
+            failedDetails.push({name: failedNames[failedNames.length - 1], msg: msg.substring(0, 250)});
         });
         document.title = this.passed + '/' + (this.passed + this.failed) + ' passed' +
             (failedNames.length > 0 ? ' | FAIL: ' + failedNames.join(', ') : '');
 
         // Headless/CI: expose results via global variable + DOM for run-headless.js
-        window.__TEST_RESULTS__ = { passed: this.passed, total: this.passed + this.failed, failed: this.failed, failures: failedNames };
+        window.__TEST_RESULTS__ = { passed: this.passed, total: this.passed + this.failed, failed: this.failed, failures: failedNames, details: failedDetails };
         document.body.setAttribute('data-test-passed', this.passed);
         document.body.setAttribute('data-test-failed', this.failed);
         document.body.setAttribute('data-test-total', this.passed + this.failed);
@@ -136,7 +147,7 @@ var testRunner = {
             var x = new XMLHttpRequest();
             x.open('POST', '/__test_result__', false);
             x.setRequestHeader('Content-Type', 'application/json');
-            x.send(JSON.stringify({passed: this.passed, failed: this.failed, total: this.passed + this.failed, failures: failedNames}));
+            x.send(JSON.stringify({passed: this.passed, failed: this.failed, total: this.passed + this.failed, failures: failedNames, details: failedDetails}));
         } catch(e) {}
     }
 };
@@ -218,6 +229,8 @@ document.addEventListener('click', function(e) {
 }, true);
 </script>
 
+<!-- i18n first (defines _) — all modules depend on it -->
+<script src="../../files/htdocs/js/i18n.js"></script>
 <!-- Load shell.js namespace first -->
 <script src="../../files/htdocs/js/shell.js"></script>
 <!-- Load modules (WM will be overridden below for test safety) -->
@@ -263,6 +276,7 @@ document.addEventListener('click', function(e) {
 <script src="shell.test.js"></script>
 <script src="tray.test.js"></script>
 <script src="theme-settings.test.js"></script>
+<script src="wallpaper-preview.test.js"></script>
 <script src="features.test.js"></script>
 
 <!-- Run tests after all scripts loaded -->

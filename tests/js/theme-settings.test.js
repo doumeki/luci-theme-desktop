@@ -1049,7 +1049,7 @@ describe('Wallpaper end-to-end: preview → Apply → desktop', function() {
 
     // ===== Preview URL survives special characters =====
     it('preview URL with parentheses survives in _getPreviewUrl', function() {
-        setupFull('builtin', null, ['/bg/bz (5).jpg', '/bg/other.jpg']);
+        setupFull('builtin', null, ['/bg/bz (5).jpg']);
         openPanel();
         var sel = document.getElementById('ts-desktop_wallpaper');
         sel.value = 'builtin';
@@ -1063,11 +1063,9 @@ describe('Wallpaper end-to-end: preview → Apply → desktop', function() {
 
     it('_getPreviewUrl returns variable, not regex-parsed', function() {
         // Set a URL with ) and verify _getPreviewUrl returns it intact
+        // (setupFull first — ThemeSettings.open() removes any existing
+        //  panel without rebuilding, so a leftover panel breaks this case)
         window.__wp_preview_url = '/luci-static/desktop/background/bz (5).jpg';
-        openPanel();
-        // _getPreviewUrl is internal, test via Apply button's actual call
-        // Simulate: select builtin, dispatch change, click apply
-        document.getElementById('theme-settings-panel').remove();
         setupFull('builtin', null, ['/luci-static/desktop/background/bz (5).jpg']);
         openPanel();
         var sel = document.getElementById('ts-desktop_wallpaper');
@@ -1081,8 +1079,35 @@ describe('Wallpaper end-to-end: preview → Apply → desktop', function() {
         assert.contains(desktopBg(), 'bz (5).jpg', 'desktop bg uses full filename with parens');
     });
 
-    // ===== Complete flow: switch → preview updates → Apply → desktop matches =====
+    
+// Stub XHR + Image for cases with async confirm_wallpaper (Apply/OK on
+// bing/picsum). XHRs are recorded and fired manually; Image probes never
+// auto-fire so no stray downloads happen in the test page.
+function stubAsync() {
+    window.__stubXHRs = [];
+    window.XMLHttpRequest = function() {
+        var x = this;
+        x.open = function(m, u) { x.method = m; x.url = u; };
+        x.setRequestHeader = function() {};
+        x.send = function() { window.__stubXHRs.push(x); };
+    };
+    window.Image = function() { var i = this; i.onload = null; i.onerror = null; i.src = ''; window.__stubImage = i; };
+}
+function restoreAsync() {
+    window.XMLHttpRequest = window.__origAsyncXHR;
+    window.Image = window.__origAsyncImage;
+}
+function fireLastXHR(status, body) {
+    var x = window.__stubXHRs[window.__stubXHRs.length - 1];
+    x.status = status; x.responseText = body;
+    x.onload();
+    return x;
+}
+
+// ===== Complete flow: switch → preview updates → Apply → desktop matches =====
     it('bing → picsum Apply: desktop changes to picsum', function() {
+        if (!window.__origAsyncXHR) { window.__origAsyncXHR = window.XMLHttpRequest; window.__origAsyncImage = window.Image; }
+        stubAsync();
         setupFull('bing', '/cache/wallpaper_bing.jpg');
 
         openPanel();
@@ -1093,8 +1118,12 @@ describe('Wallpaper end-to-end: preview → Apply → desktop', function() {
             'preview updated to picsum');
 
         document.getElementById('ts-apply').click();
+        // Apply on bing/picsum is async (confirm_wallpaper XHR → apply)
+        var cx = fireLastXHR(200, '{"ok":true}');
+        assert.contains(cx.url, 'confirm_wallpaper', 'confirm XHR fired');
         assert.contains(desktopBg(), 'wallpaper_picsum', 'desktop is picsum');
         assert.notContains(desktopBg(), 'wallpaper_bing', 'desktop not bing anymore');
+        restoreAsync();
     });
 
     it('picsum → builtin Apply: desktop changes to builtin', function() {
@@ -1156,6 +1185,8 @@ describe('Wallpaper end-to-end: preview → Apply → desktop', function() {
 
     // ===== Apply → Apply: desktop follows each Apply =====
     it('Apply bing → Apply picsum → Close: desktop stays at picsum', function() {
+        if (!window.__origAsyncXHR) { window.__origAsyncXHR = window.XMLHttpRequest; window.__origAsyncImage = window.Image; }
+        stubAsync();
         setupFull('builtin', null);
         wpEl.style.backgroundImage = 'url("/bg/original.jpg")';
 
@@ -1164,18 +1195,23 @@ describe('Wallpaper end-to-end: preview → Apply → desktop', function() {
 
         sel.value = 'bing'; sel.dispatchEvent(new Event('change', {bubbles: true}));
         document.getElementById('ts-apply').click();
+        fireLastXHR(200, '{"ok":true}');
         assert.contains(desktopBg(), 'wallpaper_bing', 'desktop is bing after first Apply');
 
         sel.value = 'picsum'; sel.dispatchEvent(new Event('change', {bubbles: true}));
         document.getElementById('ts-apply').click();
+        fireLastXHR(200, '{"ok":true}');
         assert.contains(desktopBg(), 'wallpaper_picsum', 'desktop is picsum after second Apply');
 
         document.getElementById('ts-close').click();
         assert.contains(desktopBg(), 'wallpaper_picsum', 'desktop stays picsum after Close');
+        restoreAsync();
     });
 
     // ===== OK commits and closes =====
     it('OK commits mode change and closes panel', function() {
+        if (!window.__origAsyncXHR) { window.__origAsyncXHR = window.XMLHttpRequest; window.__origAsyncImage = window.Image; }
+        stubAsync();
         setupFull('bing', '/cache/wallpaper_bing.jpg');
 
         openPanel();
@@ -1184,8 +1220,10 @@ describe('Wallpaper end-to-end: preview → Apply → desktop', function() {
         sel.dispatchEvent(new Event('change', {bubbles: true}));
 
         document.getElementById('ts-ok').click();
+        fireLastXHR(200, '{"ok":true}');
         assert.equal(document.getElementById('theme-settings-panel'), null, 'panel removed');
         assert.contains(desktopBg(), 'wallpaper_picsum', 'desktop synced to picsum');
+        restoreAsync();
     });
 
     // ===== Background refresh must not corrupt preview =====

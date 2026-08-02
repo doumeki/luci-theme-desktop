@@ -47,6 +47,13 @@ server.listen(PORT, '127.0.0.1', () => {
             } else {
                 console.log('❌ Tests: ' + testResult.passed + '/' + testResult.total + ' — ' +
                     (testResult.failures || []).join(', '));
+                if (testResult.details && testResult.details.length > 0) {
+                    console.log('\n--- Failure details ---');
+                    testResult.details.forEach(function(d) {
+                        console.log('• ' + d.name);
+                        if (d.msg) console.log('    ' + d.msg.replace(/\n/g, '\n    '));
+                    });
+                }
             }
         } else {
             console.log('⚠ No test result received (fetch may have failed)');

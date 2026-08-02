@@ -42,7 +42,7 @@
         {id:'icon_font_size', label:_('Desktop Font Size'), type:'range', min:'9', max:'24', step:'1', def:'11', css:'--icon-font-size', unit:'px'},
         {id:'icon_font_color', label:_('Desktop Font Color'), type:'color', def:'#ffffff', css:'--icon-font-color'},
         {id:'icon_font_bold', label:_('Bold'), type:'checkbox', def:true, css:'--icon-font-weight', transform: function(v) { return (v === '1' || v === true) ? '700' : '400'; }},
-        {id:'icon_font_shadow', label:_('Label Glow'), type:'range', min:'0', max:'1', step:'0.05', def:'0.7', css:'--icon-font-shadow', transform: function(v) { var a=parseFloat(v); if(a<=0)return'none'; return '0 0 '+(a*2).toFixed(1)+'px rgba(0,0,0,'+(a*0.8).toFixed(1)+'), 0 1px '+(a*3).toFixed(1)+'px rgba(0,0,0,'+(a*0.5).toFixed(1)+')'; }},
+        {id:'icon_font_shadow', label:_('Label Glow'), type:'range', min:'0', max:'1', step:'0.05', def:'0.7', css:'--icon-font-shadow', transform: function(v) { var a=parseFloat(v); if(isNaN(a)||a<=0)return'none'; return '0 0 '+(a*2).toFixed(1)+'px rgba(0,0,0,'+(a*0.8).toFixed(1)+'), 0 1px '+(a*3).toFixed(1)+'px rgba(0,0,0,'+(a*0.5).toFixed(1)+')'; }},
         {id:'icon_opacity', label:_('Icon Opacity'), type:'range', min:'0.5', max:'1', step:'0.05', def:'1', css:'--icon-opacity'},
         {id:'icon_bg', label:_('Icon Background'), type:'checkbox', def:false, css:'--icon-bg', transform: function(v) { return (v === '1' || v === true) ? 'rgba(255,255,255,0.9)' : 'transparent'; }},
         {id:'menu_font_size', label:_('Menu Font Size'), type:'range', min:'10', max:'24', step:'1', def:'13', css:'--menu-font-size', unit:'px'},

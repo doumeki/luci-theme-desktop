@@ -26,6 +26,14 @@ function createProxyDoc() {
         '  <div class="main-right" style="margin-left:200px">' +
         '    <div id="maincontent">' +
         '      <div class="container">' +
+        '        <ul class="tabs">' +
+        '          <li class="tabmenu-item-rules active"><a href="/cgi-bin/luci/admin/network/firewall/rules">Rules</a></li>' +
+        '          <li class="tabmenu-item-custom"><a href="/cgi-bin/luci/admin/network/firewall/custom">Custom</a></li>' +
+        '        </ul>' +
+        '        <ul class="cbi-tabmenu">' +
+        '          <li class="cbi-tab" id="tab.firewall.rule.traffic"><a onclick="this.blur(); return cbi_t_switch(\'firewall.rule\', \'traffic\')" href="/cgi-bin/luci/admin/network/firewall/rules?tab.firewall.rule=traffic">Traffic Rules</a></li>' +
+        '          <li class="cbi-tab-disabled" id="tab.firewall.rule.forwards"><a href="/cgi-bin/luci/admin/network/firewall/rules?tab.firewall.rule=forwards">Port Forwards</a></li>' +
+        '        </ul>' +
         '        <a href="/cgi-bin/luci/admin/status/overview">Status</a>' +
         '        <a href="/cgi-bin/luci/admin/network/firewall">Firewall</a>' +
         '        <a href="https://example.com/external">External Link</a>' +
@@ -153,6 +161,40 @@ describe('IframeBridge link interception', function() {
         link.dispatchEvent(evt);
 
         assert.ok(!evt.defaultPrevented, 'javascript links NOT prevented');
+    });
+
+    it('should trigger tab switch when clicking the li body (not the anchor)', function() {
+        var proxy = createProxyDoc();
+        var switched = [];
+        window.cbi_t_switch = function(config, tab) { switched.push(config + '/' + tab); return true; };
+
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
+        var li = proxy.querySelector('ul.cbi-tabmenu li.cbi-tab');
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        li.dispatchEvent(evt); // target = li itself, outside the anchor
+
+        assert.ok(switched.length === 1, 'cbi_t_switch called from li click, got: ' + switched.length);
+        assert.equal(switched[0], 'firewall.rule/traffic', 'switches the correct tab');
+        assert.ok(evt.defaultPrevented, 'li click handled (prevented)');
+        delete window.cbi_t_switch;
+    });
+
+    it('should switch via href when li anchor has no onclick', function() {
+        var proxy = createProxyDoc();
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
+        var li = proxy.querySelector('ul.cbi-tabmenu li.cbi-tab-disabled');
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        li.dispatchEvent(evt);
+        assert.ok(evt.defaultPrevented, 'li click handled (prevented)');
+    });
+
+    it('should handle the theme sibling tabs (ul.tabs > li.tabmenu-item-*)', function() {
+        var proxy = createProxyDoc();
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
+        var li = proxy.querySelector('ul.tabs li.tabmenu-item-rules');
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        li.dispatchEvent(evt); // click the li body, not the anchor
+        assert.ok(evt.defaultPrevented, 'sibling-tab li click handled (prevented)');
     });
 });
 

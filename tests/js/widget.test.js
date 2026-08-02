@@ -14,8 +14,14 @@ function setupWidgetDOM() {
 
     // Reset manager state (re-init)
     if (WidgetManager) {
-        WidgetManager.registry = {};
+        // Capture the real registry (sticky-note, clock...) once, then
+        // restore it each time — test widgets must not leak between
+        // suites, and real widgets must survive for features.test.js
+        if (!window.__BASE_WIDGET_REGISTRY__) window.__BASE_WIDGET_REGISTRY__ = Object.assign({}, WidgetManager.registry);
+        WidgetManager.registry = Object.assign({}, window.__BASE_WIDGET_REGISTRY__);
         WidgetManager.instances = {};
+        WidgetManager._nextNum = {};
+        WidgetManager._preservedConfigs = {};
     }
 }
 
@@ -65,7 +71,7 @@ describe('WidgetManager.enable(id)', function() {
 
     it('should create a widget instance in the layer', function() {
         WidgetManager.enable('en-test');
-        var inst = WidgetManager.instances['en-test'];
+        var inst = WidgetManager.instances['en-test-1'];
         assert.ok(inst, 'instance exists');
         assert.ok(inst.el, 'has DOM element');
         assert.equal(inst.el.textContent, 'enabled', 'render was called');
@@ -73,20 +79,20 @@ describe('WidgetManager.enable(id)', function() {
 
     it('should position widget at default coordinates', function() {
         WidgetManager.enable('en-test');
-        var el = WidgetManager.instances['en-test'].el;
+        var el = WidgetManager.instances['en-test-1'].el;
         assert.equal(el.style.left, '10px', 'left from defaults');
         assert.equal(el.style.top, '20px', 'top from defaults');
     });
 
     it('should apply default opacity', function() {
         WidgetManager.enable('en-test');
-        var el = WidgetManager.instances['en-test'].el;
+        var el = WidgetManager.instances['en-test-1'].el;
         assert.equal(el.style.opacity, '0.5', 'opacity set');
     });
 
     it('should apply click-through when enabled', function() {
         WidgetManager.enable('en-test');
-        var el = WidgetManager.instances['en-test'].el;
+        var el = WidgetManager.instances['en-test-1'].el;
         assert.equal(el.style.pointerEvents, 'none', 'pointer-events: none');
     });
 
@@ -96,11 +102,10 @@ describe('WidgetManager.enable(id)', function() {
         assert.ok(threw, 'should throw for unknown widget');
     });
 
-    it('should throw if already enabled', function() {
+    it('should ignore double enable (single-instance)', function() {
         WidgetManager.enable('en-test');
-        var threw = false;
-        try { WidgetManager.enable('en-test'); } catch(e) { threw = true; }
-        assert.ok(threw, 'should throw on double enable');
+        WidgetManager.enable('en-test'); // silently returns
+        assert.ok(WidgetManager._instancesOf('en-test').length === 1, 'still one instance');
     });
 });
 
@@ -117,20 +122,20 @@ describe('WidgetManager.disable(id)', function() {
     });
 
     it('should remove widget from DOM', function() {
-        var el = WidgetManager.instances['dis-test'].el;
+        var el = WidgetManager.instances['dis-test-1'].el;
         assert.ok(el.parentNode, 'in DOM before disable');
-        WidgetManager.disable('dis-test');
+        WidgetManager.disable('dis-test-1');
         assert.isNull(el.parentNode, 'removed from DOM');
     });
 
     it('should remove from instances', function() {
-        WidgetManager.disable('dis-test');
-        assert.ok(!WidgetManager.instances['dis-test'], 'removed from instances');
+        WidgetManager.disable('dis-test-1');
+        assert.ok(!WidgetManager.instances['dis-test-1'], 'removed from instances');
     });
 
     it('should call destroy hook if defined', function() {
         var def = WidgetManager.registry['dis-test'];
-        WidgetManager.disable('dis-test');
+        WidgetManager.disable('dis-test-1');
         assert.ok(def._destroyed, 'destroy was called');
     });
 
@@ -153,15 +158,15 @@ describe('WidgetManager.setOpacity(id, value)', function() {
     });
 
     it('should clamp to 0.1-1.0 range', function() {
-        WidgetManager.setOpacity('op-test', -5);
-        assert.equal(WidgetManager.instances['op-test'].opacity, 0.1, 'clamped to 0.1');
-        WidgetManager.setOpacity('op-test', 999);
-        assert.equal(WidgetManager.instances['op-test'].opacity, 1.0, 'clamped to 1.0');
+        WidgetManager.setOpacity('op-test-1', -5);
+        assert.equal(WidgetManager.instances['op-test-1'].opacity, 0.1, 'clamped to 0.1');
+        WidgetManager.setOpacity('op-test-1', 999);
+        assert.equal(WidgetManager.instances['op-test-1'].opacity, 1.0, 'clamped to 1.0');
     });
 
     it('should update element style', function() {
-        WidgetManager.setOpacity('op-test', 0.3);
-        var el = WidgetManager.instances['op-test'].el;
+        WidgetManager.setOpacity('op-test-1', 0.3);
+        var el = WidgetManager.instances['op-test-1'].el;
         assert.equal(el.style.opacity, '0.3', 'opacity updated');
     });
 });
@@ -174,15 +179,15 @@ describe('WidgetManager.setClickThrough(id, bool)', function() {
     });
 
     it('should set pointer-events:none when true', function() {
-        WidgetManager.setClickThrough('ct-test', true);
-        assert.equal(WidgetManager.instances['ct-test'].clickThrough, true);
-        assert.equal(WidgetManager.instances['ct-test'].el.style.pointerEvents, 'none');
+        WidgetManager.setClickThrough('ct-test-1', true);
+        assert.equal(WidgetManager.instances['ct-test-1'].clickThrough, true);
+        assert.equal(WidgetManager.instances['ct-test-1'].el.style.pointerEvents, 'none');
     });
 
     it('should set pointer-events:auto when false', function() {
-        WidgetManager.setClickThrough('ct-test', false);
-        assert.equal(WidgetManager.instances['ct-test'].clickThrough, false);
-        assert.equal(WidgetManager.instances['ct-test'].el.style.pointerEvents, 'auto');
+        WidgetManager.setClickThrough('ct-test-1', false);
+        assert.equal(WidgetManager.instances['ct-test-1'].clickThrough, false);
+        assert.equal(WidgetManager.instances['ct-test-1'].el.style.pointerEvents, 'auto');
     });
 });
 
@@ -206,12 +211,12 @@ describe('Widget config persistence', function() {
         var cfg = JSON.parse(cfgEl.textContent);
         assert.ok(cfg.widgets, 'widgets config exists');
         assert.equal(cfg.widgets.instances.length, 1, 'one instance saved');
-        assert.equal(cfg.widgets.instances[0].id, 'persist-test');
+        assert.equal(cfg.widgets.instances[0].id, 'persist-test-1');
     });
 
     it('should restore config from desktop-config on reload', function() {
         WidgetManager.enable('persist-test');
-        WidgetManager.setOpacity('persist-test', 0.3);
+        WidgetManager.setOpacity('persist-test-1', 0.3);
         WidgetManager.saveConfig();
 
         // Reset and reload (simulating page refresh)
@@ -219,8 +224,8 @@ describe('Widget config persistence', function() {
         document.getElementById('widget-layer').innerHTML = '';
         WidgetManager.loadConfig();
 
-        assert.ok(WidgetManager.instances['persist-test'], 'instance restored');
-        assert.equal(WidgetManager.instances['persist-test'].opacity, 0.3, 'opacity restored');
+        assert.ok(WidgetManager.instances['persist-test-1'], 'instance restored');
+        assert.equal(WidgetManager.instances['persist-test-1'].opacity, 0.3, 'opacity restored');
     });
 });
 
@@ -236,8 +241,8 @@ describe('Widget drag to reposition', function() {
     });
 
     it('should update position when moved', function() {
-        WidgetManager.setPosition('drag-test', 200, 300);
-        var el = WidgetManager.instances['drag-test'].el;
+        WidgetManager.setPosition('drag-test-1', 200, 300);
+        var el = WidgetManager.instances['drag-test-1'].el;
         assert.equal(el.style.left, '200px', 'left updated');
         assert.equal(el.style.top, '300px', 'top updated');
     });
