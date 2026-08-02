@@ -434,29 +434,6 @@
     var _isApplyBtn = function(btn) {
         return btn && btn.name === 'cbi.apply';
     };
-    var _ulog = function(msg) {
-        try {
-            var x = new XMLHttpRequest();
-            x.open('POST', '/cgi-bin/luci/admin/desktop/log', false);
-            x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-            x.send('lines=' + encodeURIComponent('[iframe] ' + msg + '\n'));
-        } catch(e) {}
-    };
-    _ulog('[cbi] hook active path=' + location.pathname);
-    /* Capture page JS errors + apply-xhr presence at DOM ready */
-    window.addEventListener('error', function(e) {
-        _ulog('[cbi] page error: ' + (e.message || '?') + ' @ ' + (e.filename || '?') + ':' + (e.lineno || '?'));
-    });
-    document.addEventListener('DOMContentLoaded', function() {
-        var body = document.body ? document.body.innerHTML : '';
-        _ulog('[cbi] domready: XHR=' + (typeof XHR) +
-              ' applyXhr=' + !!document.querySelector('[id^="cbi-apply-"]') +
-              ' hasApplyXhrText=' + (body.indexOf('apply_xhr') !== -1) +
-              ' title=' + (document.title || '?') +
-              ' url=' + location.pathname);
-        /* One-shot body dump: first 4000 chars, whitespace collapsed */
-        _ulog('[cbi] BODY-DUMP: ' + body.substring(0, 4000).replace(/\s+/g, ' '));
-    });
     var _disableApplyBtn = function(form) {
         var btn = form.querySelector ? form.querySelector('input[name="cbi.apply"]') : null;
         if (!btn || btn.disabled) return;
@@ -471,10 +448,7 @@
         hidden.name = 'cbi.apply';
         hidden.value = (btn && btn.value) || 'Save & Apply';
         form.appendChild(hidden);
-        _ulog('[cbi] submitWithApply: hidden=' + hidden.name + '=' + hidden.value +
-              ' action=' + form.action);
         form.submit();
-        _ulog('[cbi] form.submit() called');
     };
     /* Popup overlay while the app page applies changes (Lua LuCI gives
        no feedback natively). Removed automatically when the page
@@ -502,8 +476,6 @@
     document.addEventListener('click', function(e) {
         var btn = e.target.closest ? e.target.closest('.cbi-button-apply') : null;
         if (!btn || btn.disabled || !_isApplyBtn(btn)) return;
-        _ulog('[cbi] click intercept: name=' + btn.name + ' value=' + btn.value +
-              ' formAction=' + (btn.form ? btn.form.action : '?'));
         e.preventDefault();
         _disableApplyBtn(btn.form);
         _showApplyOverlay();
@@ -514,9 +486,6 @@
     document.addEventListener('submit', function(e) {
         var form = e.target;
         if (e.defaultPrevented || !form || form.tagName !== 'FORM') return;
-        _ulog('[cbi] submit event: path=' + location.pathname +
-              ' submitter=' + (e.submitter ? e.submitter.className : 'none') +
-              ' hasApplyBtn=' + !!form.querySelector('input[name="cbi.apply"]'));
         // Notify the desktop shell immediately so it re-checks status
         // (save/apply feedback without waiting for the poll)
         try {
