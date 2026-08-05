@@ -410,4 +410,44 @@ describe('Background refresh mode guard', function() {
     });
 });
 
+// ===== Picsum auto-refresh off must suppress login force-refresh =====
+describe('Picsum auto-refresh guard', function() {
+    function setupCfg(hasUrl) {
+        var cfg = document.getElementById('desktop-config');
+        cfg.textContent = JSON.stringify({
+            widgets: {}, pins: [], hidden_icons: [],
+            theme: { desktop_wallpaper: 'picsum', picsum_auto_refresh: '0' },
+            wallpaper: { mode: 'picsum', url: hasUrl ? '/cache/wallpaper_picsum.jpg' : null }
+        });
+    }
+    function stubXHR() {
+        window.__xhrs = [];
+        window.XMLHttpRequest = function() {
+            var x = this;
+            x.open = function(m, u) { x.url = u; };
+            x.setRequestHeader = function() {};
+            x.send = function() { window.__xhrs.push(x); };
+        };
+    }
+    it('login force-refresh is skipped when picsum auto-refresh is off (cached image exists)', function() {
+        setupCfg(true);
+        var origXHR = window.XMLHttpRequest;
+        stubXHR();
+        try {
+            LuCIDesktop._applyWallpaper({ forceRefresh: true });
+            assert.ok(window.__xhrs.length === 0, 'no download XHR fired');
+        } finally { window.XMLHttpRequest = origXHR; }
+    });
+    it('still downloads on login when NO cached image exists', function() {
+        setupCfg(false);
+        var origXHR = window.XMLHttpRequest;
+        stubXHR();
+        try {
+            LuCIDesktop._applyWallpaper({ forceRefresh: true });
+            assert.ok(window.__xhrs.length === 1, 'download XHR fired (no cached image)');
+            assert.contains(window.__xhrs[0].url, 'mode=picsum', 'requests picsum');
+        } finally { window.XMLHttpRequest = origXHR; }
+    });
+});
+
 })();

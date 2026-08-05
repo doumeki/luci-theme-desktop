@@ -334,6 +334,16 @@ window.LuCIDesktop = (function() {
 
             // XHR only for explicit refresh or no cached URL (fast path on boot/Apply)
             if (opts.forceRefresh || !(c.wallpaper && c.wallpaper.url)) {
+                // Picsum auto-refresh off: a login force-refresh must NOT
+                // re-download when a cached image already exists (manual
+                // Refresh / Apply are unaffected — they don't pass through here)
+                if (opts.forceRefresh && mode === 'picsum' &&
+                    (c.theme && c.theme.picsum_auto_refresh) !== '1' &&
+                    c.wallpaper && c.wallpaper.url) {
+                    console.log('[wp:apply] skip login refresh: picsum auto refresh disabled');
+                    if (opts.callback) opts.callback();
+                    return;
+                }
                 var url = '/cgi-bin/luci/admin/desktop/random_wallpaper?mode=' + encodeURIComponent(mode);
                 if (opts.forceRefresh) url += '&force=1';
                 var xhr = new XMLHttpRequest();
