@@ -18,25 +18,25 @@ metadata:
 | **Bing** | Bing Daily API | 每日自动更新（24h TTL）。 |
 | **Picsum** | Picsum Photos API | 每次 Refresh 即兴换一张。 |
 
-## 预览
+## 预览（状态机）
 
-打开设置面板时，Bing / Picsum 预览显示的是**最近一次下载的预览图**（缓存文件 `wallpaper_<mode>.jpg`）：
-- 有缓存 → 直接显示，**不**下载（不打扰）。
-- 无缓存（首次切换）→ **自动后台下载**（`random_wallpaper?mode=X&preview=1`）：
-  - toast 提示「正在下载预览…」（4s 自动消失）→ 预览窗 loading 动画 → 完成显示 + toast「预览已就绪」。
-  - 失败 → toast「预览下载失败 / 网络错误」。
-- 预览下载**只写缓存文件**，不碰确认文件（`_desktop.jpg`）→ 桌面始终不受影响，直到用户 Apply。
+Bing / Picsum 预览遵循三态状态机（`_ensurePreviewDownload`），核心原则：**预览永远 = "当前应显示的桌面图"**。
+
+1. **已确认过**（`wallpaper_<mode>_desktop.jpg` 存在）→ 预览**弹回当前桌面图**，不下载、不打扰。之前 Refresh 留下的新图**不显示**（Refresh 是可撤回的"看看"）。
+2. **未确认 + 有首次候选记忆**（localStorage `__desktop_wp_candidate_<mode>`）→ **保持候选**，不重新下载（首次下载没有可撤回的旧桌面，所以保持）。
+3. **都没有** → 自动下载首次候选（`random_wallpaper?mode=X&preview=1`，只写缓存不动 `_desktop.jpg`）→ 显示 + **写入 localStorage 记忆**。
+   - 下载过程：toast「正在下载预览…」→ loading → 完成 + 「预览已就绪」；失败 → 「预览下载失败 / 网络错误」。
 
 切到 Gradient → 预览窗显示渐变效果（可拖动圆点调参）。
 切到 Built-in → 从本地图库随机选一张。
 
 ## Refresh 按钮
 
-Refresh 的目的是**在确认前先看下喜欢不喜欢**。仅在 Bing 和 Picsum 可见。它是**唯一强制重新下载**的途径（`force=1`）。
+Refresh 的目的是**在确认前先看下喜欢不喜欢**。仅在 Bing 和 Picsum 可见。它是**唯一强制重新下载**的途径（`force=1&preview=1`）。
 
 点击 Refresh → 从互联网下载一张新图 → 仅在**预览窗**显示 → 桌面不受影响。用户可以反复点 Refresh 看不同的图。
 
-Refresh 下载的图写入缓存文件，**会留存** —— 下次打开面板预览仍显示这张图（除非再 Refresh 或 Apply 确认了别的图）。桌面（确认文件）仍只由 Apply/OK 更新。
+**撤回语义**：Refresh 的图**不写入 localStorage 记忆**。若未 Apply 就关闭面板，下次打开预览**弹回当前桌面图**（或首次候选）—— Refresh 的图被撤回，除非 Apply 确认它。
 
 ## Apply（应用）
 
@@ -44,7 +44,9 @@ Apply 的意思是「把预览当前显示的图**确认**为桌面」。分模�
 
 - **Gradient**：保存颜色参数，清除桌面背景图。
 - **Built-in**：把当前预览的那张本地图设为桌面。
-- **Bing / Picsum**：持有预览的图，保存为确认的桌面文件。后续 F5 或重新登录始终显示这张确认图，不受 Refresh 影响。
+- **Bing / Picsum（关键闸门）**：
+  - 预览 = 确认桌面图（未 Refresh）→ **跳过 confirm**，只应用 `_desktop.jpg` → **桌面不变** —— 调字体/颜色等其它参数时，绝不会在用户不知情下换掉壁纸。
+  - 预览 = 候选图（Refresh 后或首次候选）→ confirm（缓存 → `_desktop.jpg`）→ 桌面更新为新图。
 
 Apply 不关闭面板，方便继续微调。
 
@@ -79,9 +81,10 @@ Save 的目的是**把当前预览看到的图永久收藏到 Built-in 本地图
 
 - **Gradient**：无文件。CSS 变量参数存在 UCI。
 - **Built-in**：图库在 `/background/`，启用/禁用列表在 UCI。
-- **Bing / Picsum**：两份文件 ——
-  - 缓存文件 `wallpaper_<mode>.jpg`（首次自动预览下载 / Refresh / 后台刷新更新；面板预览读取它）
-  - 确认文件 `wallpaper_<mode>_desktop.jpg`（**仅 Apply/OK 的 confirm 复制更新**，F5 读取）
+- **Bing / Picsum**：两份文件 + 一份记忆 ——
+  - 缓存文件 `wallpaper_<mode>.jpg`（首次候选下载 / Refresh / 后台刷新更新）
+  - 确认文件 `wallpaper_<mode>_desktop.jpg`（**仅 Apply/OK 的 confirm 复制更新**，F5 读取；面板预览弹回它）
+  - localStorage `__desktop_wp_candidate_<mode>`（首次候选记忆 —— 未确认时保持候选不重下；Apply 确认后自然失效）
 - 下载路径区分（`random_wallpaper` 端点）：
   - `preview=1`（面板首次自动下载、手动 Refresh）→ 只写缓存文件，**不动确认文件** —— 未 Apply 前桌面始终不变
   - 无 `preview`（桌面后台刷新）→ 写缓存文件 + 同步确认文件（静默换桌面）
