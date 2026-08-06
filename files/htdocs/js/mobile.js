@@ -163,12 +163,17 @@
         }, 170);
     }
 
-    // ===== Taskbar button =====
+    // ===== Taskbar button + app-dot area open the switcher =====
+    function toggleSwitcher() {
+        if (switcher && switcher.style.display !== 'none') closeSwitcher();
+        else openSwitcher();
+    }
     if (btn) {
-        btn.addEventListener('click', function() {
-            if (switcher && switcher.style.display !== 'none') closeSwitcher();
-            else openSwitcher();
-        });
+        btn.addEventListener('click', toggleSwitcher);
+    }
+    var winArea = document.getElementById('taskbar-windows');
+    if (winArea) {
+        winArea.addEventListener('click', toggleSwitcher);
     }
 
     // Parallax on scroll (registered after buildSwitcher creates scrollEl)

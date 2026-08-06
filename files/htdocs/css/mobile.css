@@ -16,9 +16,9 @@
 
     html.touch { touch-action: manipulation; }
 
-    /* ===== Windows: fullscreen, no chrome ===== */
+    /* ===== Windows: fullscreen (viewport minus taskbar), no chrome ===== */
     .window {
-        inset: 0 !important;
+        inset: 0 0 48px 0 !important;
         width: auto !important;
         height: auto !important;
         min-width: 0 !important;
@@ -26,6 +26,7 @@
         border-radius: 0 !important;
         box-shadow: none !important;
     }
+    .window-body { overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
     .window-titlebar {
         cursor: default !important;
         height: 44px;
@@ -40,7 +41,34 @@
     #btn-auto-refresh,
     #btn-show-desktop { display: none !important; }
     #btn-switcher { display: block !important; }
-    .taskbar-window-btn { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; }
+    /* App indicators: compact dots on the RIGHT side, next to the clock
+       (mobile convention). Tapping opens the app switcher. */
+    #taskbar-windows {
+        display: flex !important;
+        position: absolute;
+        right: 96px;
+        left: 48px;
+        bottom: 0;
+        height: 100%;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 4px;
+        overflow: hidden;
+        padding: 0 4px;
+    }
+    .taskbar-window-btn {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        padding: 0;
+        font-size: 0;
+        line-height: 0;
+        min-width: 8px;
+        background: var(--taskbar-fg);
+        opacity: 0.45;
+    }
+    .taskbar-window-btn.active { opacity: 1; }
 
     /* ===== App switcher (iOS-style horizontal card carousel) ===== */
     #app-switcher {
@@ -197,6 +225,9 @@
 
     /* ===== Desktop icons hidden (P0; grid comes in P1) ===== */
     #desktop-icons { display: none !important; }
+
+    /* ===== Widgets hidden on mobile (P0) ===== */
+    #widget-layer { display: none !important; }
 
     /* ===== Toasts: bottom, near-full width ===== */
     .desktop-toast {

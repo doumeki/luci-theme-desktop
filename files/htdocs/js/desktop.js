@@ -165,6 +165,7 @@
             var self = this;
 
             container.addEventListener('dblclick', function(e) {
+                if (LuCIDesktop.isMobile()) return;   // mobile: icons hidden
                 var icon = e.target.closest('.desktop-icon');
                 if (!icon) return;
                 WM.open(icon.getAttribute('data-url'), icon.getAttribute('title') || '');
@@ -271,7 +272,14 @@
                 if (!act) return;
                 var a = act.getAttribute('data-act');
                 if (a === 'theme') window.ThemeSettings ? ThemeSettings.open() : alert(_('Theme settings loading...'));
-                else if (a === 'widgets') WidgetManager.openSettings();
+                else if (a === 'widgets') {
+                    if (LuCIDesktop.isMobile()) {
+                        // Widgets are hidden on mobile (spec P0) — say so
+                        if (LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Desktop widgets are disabled on mobile'), type: 'warn', duration: 3000});
+                    } else {
+                        WidgetManager.openSettings();
+                    }
+                }
                 else if (a === 'refresh') {
                     Object.keys(DESKTOP.windows).forEach(function(id) {
                         var w = DESKTOP.windows[id];

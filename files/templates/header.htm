@@ -95,7 +95,7 @@
 <head>
     <meta charset="utf-8">
     <title><%=striptags(node and node.title and translate(node.title) or boardinfo.hostname or "OpenWrt")%></title>
-    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <meta name="format-detection" content="telephone=no, email=no"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -119,6 +119,7 @@
     <link rel="stylesheet" href="<%=media%>/css/taskbar.css">
     <link rel="stylesheet" href="<%=media%>/css/startmenu.css">
     <link rel="stylesheet" href="<%=media%>/css/widget.css">
+    <link rel="stylesheet" href="<%=media%>/css/mobile.css">
     <link rel="shortcut icon" href="<%=media%>/favicon.ico">
 
     <%# Apply argon-config settings as CSS variables %>
@@ -332,6 +333,7 @@
         </div>
         <div id="taskbar-windows"></div>
         <div id="taskbar-tray">
+            <button id="btn-switcher" title="Recent Apps" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.7;font-size:14px;cursor:pointer;padding:0 8px;line-height:1;">▣</button>
             <button id="btn-notifications" title="Notifications" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.5;font-size:12px;cursor:pointer;padding:0 6px;line-height:1;">▲</button>
             <span id="taskbar-clock"></span>
             <button id="btn-auto-refresh" class="toggle-switch on" title="Auto Refresh"></button>
@@ -351,6 +353,7 @@
     <script src="<%=media%>/js/widgets/clock.js"></script>
     <script src="<%=media%>/js/widgets/stickynote.js"></script>
     <script src="<%=media%>/js/tray.js"></script>
+    <script src="<%=media%>/js/mobile.js"></script>
     <script src="<%=media%>/js/theme-config.js"></script>
     <script src="<%=media%>/js/panel-helper.js"></script>
     <script src="<%=media%>/js/themesettings.js"></script>

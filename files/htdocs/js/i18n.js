@@ -84,6 +84,7 @@
             'Picsum unreachable, showing cached image': 'Picsum 不可达，显示缓存图片',
             'Network error, check connection': '网络错误，请检查连接',
             'Downloading preview…': '正在下载预览…',
+            'Desktop widgets are disabled on mobile': '移动端不支持桌面组件',
             'Preview ready': '预览已就绪',
             'Preview download failed': '预览下载失败',
             'Saved: ': '已保存: ',

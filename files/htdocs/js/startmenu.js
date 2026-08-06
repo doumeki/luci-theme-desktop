@@ -135,6 +135,8 @@
                 var title = item.getAttribute('data-title') || '';
                 if (!href) return;
                 e.preventDefault();
+                // Mobile: no desktop icons, so pinning is meaningless
+                if (window.LuCIDesktop && LuCIDesktop.isMobile()) return;
                 self.showPinMenu(e.clientX, e.clientY, href, title);
             });
 
@@ -185,8 +187,10 @@
             menuEl.style.display = '';
             visible = true;
 
-            // Focus search input
+            // Focus search input (desktop only — on mobile the autofocus
+            // pops the soft keyboard, which covers the menu)
             setTimeout(function() {
+                if (window.LuCIDesktop && LuCIDesktop.isMobile()) return;
                 var input = document.getElementById('menu-search-input');
                 if (input) input.focus();
             }, 50);

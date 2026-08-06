@@ -87,7 +87,7 @@
             titlebar.addEventListener('mousedown', function(e) {
                 if (e.target.closest('button')) return; // ignore control buttons
                 var now = Date.now();
-                if (now - lastClickTime < 400) {
+                if (!DESKTOP.isMobile() && now - lastClickTime < 400) {
                     // Double-click detected
                     WM.toggleMaximize(id);
                     lastClickTime = 0;
@@ -279,6 +279,7 @@
 
     // ===== Drag Implementation =====
     function startDrag(winId, clientX, clientY) {
+        if (DESKTOP.isMobile()) return;   // mobile: fullscreen windows, no drag
         var w = DESKTOP.windows[winId];
         if (!w || w.el.classList.contains('maximized')) return;
 
@@ -327,6 +328,7 @@
 
     // ===== Resize Implementation =====
     function startResize(winId, direction, clientX, clientY) {
+        if (DESKTOP.isMobile()) return;   // mobile: fullscreen windows, no resize
         var w = DESKTOP.windows[winId];
         if (!w || w.el.classList.contains('maximized')) return;
 

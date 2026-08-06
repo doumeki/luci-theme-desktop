@@ -18,6 +18,14 @@ window.LuCIDesktop = (function() {
         resizing: null
     };
 
+    // Mobile detection: coarse pointer or narrow viewport
+    self.isMobile = function() {
+        return window.__IS_MOBILE__ === true ||
+            (window.matchMedia &&
+             (window.matchMedia('(max-width: 768px)').matches ||
+              window.matchMedia('(pointer: coarse)').matches));
+    };
+
     // Simple event emitter
     self.on = function(event, fn) {
         if (!listeners[event]) listeners[event] = [];

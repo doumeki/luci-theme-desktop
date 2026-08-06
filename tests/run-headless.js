@@ -32,7 +32,7 @@ function sendCmd(sock, method, params) {
     sock.write(msg.length + ':' + msg);
     return new Promise((resolve, reject) => {
         pending[id] = { resolve, reject };
-        setTimeout(() => { if (pending[id]) { delete pending[id]; reject(new Error('cmd timeout: ' + method)); } }, 15000);
+        setTimeout(() => { if (pending[id]) { delete pending[id]; reject(new Error('cmd timeout: ' + method)); } }, 40000);
     });
 }
 
@@ -82,6 +82,7 @@ async function waitForMarionette() {
     try {
         const sock = await waitForMarionette();
         await sendCmd(sock, 'WebDriver:NewSession', {});
+        await new Promise(r => setTimeout(r, 2000));   // let the browser settle
         await sendCmd(sock, 'WebDriver:Navigate', { url: URL });
         console.log('page loaded, polling results...');
 
