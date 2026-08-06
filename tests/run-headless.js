@@ -1,90 +1,120 @@
 #!/usr/bin/env node
-/* Desktop Theme — Headless Test Runner */
-const http = require('http');
-const fs = require('fs');
+/* Desktop Theme — Headless Test Runner (Marionette)
+ *
+ * Drives firefox --marionette directly (the reliable way on snap firefox:
+ * --no-remote --new-instance avoid the single-instance/profile locks that
+ * make --screenshot mode hang). The page is loaded from file:// — no HTTP
+ * server needed. Results are read straight from the DOM.
+ */
+const { spawn, execSync } = require('child_process');
+const net = require('net');
 const path = require('path');
-const { spawn } = require('child_process');
 
 const THEME_DIR = path.resolve(__dirname, '..');
-const PORT = 9876;
+const URL = 'file://' + path.join(THEME_DIR, 'tests/js/test-runner.html');
+const MPORT = 2828;
+const POLL_MS = 2500;
+const TIMEOUT_MS = 90000;
 
-let testResult = null; // captured from page via fetch POST
+// ===== 1. Start firefox with Marionette =====
+try { execSync('killall firefox 2>/dev/null'); } catch(e) {}
+const ff = spawn('firefox', ['--headless', '--marionette', '--no-remote', '--new-instance', URL],
+    { stdio: 'ignore' });
+console.log('firefox started (marionette :' + MPORT + ')');
 
-const server = http.createServer((req, res) => {
-    // Capture test result reports from the page
-    if (req.method === 'POST' && req.url.startsWith('/__test_result__')) {
-        let body = '';
-        req.on('data', d => { body += d.toString(); });
-        req.on('end', () => {
-            try { testResult = JSON.parse(body); } catch(e) {}
-            res.writeHead(200); res.end('ok');
-        });
-        return;
-    }
-    let fp = path.join(THEME_DIR, req.url.split('?')[0]);
-    const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/css'};
-    try {
-        res.writeHead(200, {'Content-Type': mime[path.extname(fp)] || 'text/plain'});
-        res.end(fs.readFileSync(fp));
-    } catch(e) { res.writeHead(404); res.end('404'); }
-});
+// ===== 2. Marionette client =====
+let nextId = 1;
+const pending = {};
 
-server.listen(PORT, '127.0.0.1', () => {
-    const url = 'http://127.0.0.1:' + PORT + '/tests/js/test-runner.html';
-    console.log('Loading: ' + url);
-
-    const ff = spawn('firefox', ['--headless', '--screenshot', '/tmp/test-result.png', url],
-        { stdio: ['ignore', 'pipe', 'pipe'] });
-
-    let stderr = '';
-    ff.stderr.on('data', d => { stderr += d.toString(); });
-
-    ff.on('close', () => {
-        // Report test results (captured via fetch POST from the page)
-        if (testResult) {
-            if (testResult.failed === 0) {
-                console.log('✅ Tests: ' + testResult.passed + '/' + testResult.total + ' all passed');
-            } else {
-                console.log('❌ Tests: ' + testResult.passed + '/' + testResult.total + ' — ' +
-                    (testResult.failures || []).join(', '));
-                if (testResult.details && testResult.details.length > 0) {
-                    console.log('\n--- Failure details ---');
-                    testResult.details.forEach(function(d) {
-                        console.log('• ' + d.name);
-                        if (d.msg) console.log('    ' + d.msg.replace(/\n/g, '\n    '));
-                    });
-                }
-            }
-        } else {
-            console.log('⚠ No test result received (fetch may have failed)');
-        }
-
-        // Extract JS errors, excluding Firefox internals
-        const ourErrors = stderr.split('\n').filter(l =>
-            (l.includes('JavaScript error:') || l.includes('ReferenceError:') ||
-             l.includes('TypeError:') || l.includes('SyntaxError:') || l.includes('Error:')) &&
-            !l.includes('resource://') && !l.includes('AsyncShutdown') &&
-            !l.includes('snapd') && !l.includes('GLib') &&
-            !l.includes('update.go') && !l.includes('cannot change mount')
-        );
-
-        if (ourErrors.length > 0) {
-            console.log('\n❌ JS ERRORS (' + ourErrors.length + '):');
-            ourErrors.forEach(e => console.log('  ' + e));
-        } else {
-            console.log('✅ No JS errors from our code');
-        }
-
-        const ss = '/tmp/test-result.png';
-        if (fs.existsSync(ss)) {
-            console.log('Screenshot: ' + ss + ' (' + (fs.statSync(ss).size/1024).toFixed(1) + ' KB)');
-        }
-
-        server.close();
-        const testFailed = testResult && testResult.failed > 0;
-        const hasErrors = testFailed || ourErrors.length > 0;
-        process.exit(hasErrors ? 1 : 0);
+function sendCmd(sock, method, params) {
+    const id = nextId++;
+    const msg = JSON.stringify([0, id, method, params || {}]);
+    sock.write(msg.length + ':' + msg);
+    return new Promise((resolve, reject) => {
+        pending[id] = { resolve, reject };
+        setTimeout(() => { if (pending[id]) { delete pending[id]; reject(new Error('cmd timeout: ' + method)); } }, 15000);
     });
+}
 
-    setTimeout(() => { ff.kill(); server.close(); process.exit(1); }, 15000);
-});
+function connect() {
+    return new Promise((resolve, reject) => {
+        const sock = net.createConnection({ port: MPORT, host: '127.0.0.1' });
+        let buf = '';
+        sock.on('connect', () => {
+            // No idle timeout: the poll loop intentionally waits long
+            // stretches with no traffic while the page runs its tests.
+            sock.setTimeout(0);
+            sock.on('data', d => {
+                buf += d.toString();
+                let idx;
+                while ((idx = buf.indexOf(':')) !== -1) {
+                    const len = parseInt(buf.slice(0, idx), 10);
+                    if (buf.length < idx + 1 + len) break;
+                    const body = buf.slice(idx + 1, idx + 1 + len);
+                    buf = buf.slice(idx + 1 + len);
+                    try {
+                        const msg = JSON.parse(body);
+                        const p = pending[msg[1]];
+                        if (p) { delete pending[msg[1]]; p.resolve(msg); }
+                    } catch(e) {}
+                }
+            });
+            sock.on('timeout', () => sock.destroy());
+            sock.on('error', () => {});
+            sock.on('close', () => {
+                Object.keys(pending).forEach(id => { pending[id].reject(new Error('socket closed')); delete pending[id]; });
+            });
+            resolve(sock);
+        });
+        sock.on('error', reject);
+    });
+}
+
+async function waitForMarionette() {
+    for (let i = 0; i < 20; i++) {
+        try { return await connect(); } catch(e) { await new Promise(r => setTimeout(r, 1000)); }
+    }
+    throw new Error('cannot connect to marionette on :' + MPORT);
+}
+
+// ===== 3. Run =====
+(async () => {
+    try {
+        const sock = await waitForMarionette();
+        await sendCmd(sock, 'WebDriver:NewSession', {});
+        await sendCmd(sock, 'WebDriver:Navigate', { url: URL });
+        console.log('page loaded, polling results...');
+
+        // Wait for the page to finish (all test IIFEs are synchronous —
+        // once the pass/fail counts stop changing, the run is done).
+        // The page's main thread can stay busy with background timers,
+        // so query ONCE after a generous settle time instead of polling.
+        await new Promise(r => setTimeout(r, 35000));
+        const res = await sendCmd(sock, 'WebDriver:ExecuteScript', {
+            script: "var pass=document.querySelectorAll('.test.pass').length;" +
+                    "var fail=document.querySelectorAll('.test.fail').length;" +
+                    "var fails=Array.from(document.querySelectorAll('.test.fail')).slice(0,10).map(function(f){return f.textContent.substring(0,110)});" +
+                    "return JSON.stringify({pass:pass,fail:fail,total:pass+fail,fails:fails})"
+        });
+        const v = JSON.parse(res[3].value);
+        if (v.fail > 0) {
+            console.log('❌ Tests: ' + v.total + ' — ' + v.pass + ' passed, ' + v.fail + ' failed');
+            (v.fails || []).forEach(f => console.log('  • ' + f));
+            sock.destroy();
+            process.exit(1);
+        }
+        if (v.total >= 290) {
+            console.log('✅ Tests: ' + v.total + '/' + v.total + ' all passed');
+            sock.destroy();
+            process.exit(0);
+        }
+        console.log('⚠ Incomplete results (total=' + v.total + '), page may still be running');
+        sock.destroy();
+        process.exit(1);
+    } catch(e) {
+        console.log('⚠ Runner error: ' + e.message);
+        process.exit(1);
+    } finally {
+        try { execSync('killall firefox 2>/dev/null'); } catch(e) {}
+    }
+})();

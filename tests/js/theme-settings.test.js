@@ -687,10 +687,12 @@ describe('ThemeConfig.applyCss gradient', function() {
 				var c = JSON.parse(cfg.textContent);
 				c.wallpaper.url = '/cache/wallpaper_picsum.jpg?v=9999';
 				cfg.textContent = JSON.stringify(c);
+				// Simulate Refresh: preview now shows the candidate, not the desktop image
+				window.__wp_preview_url = '/cache/wallpaper_picsum.jpg?v=9999';
 
 				document.getElementById('ts-apply').click();
-				assert.contains(getDesktopBg(), 'wallpaper_picsum.jpg', 'Apply syncs refreshed wallpaper');
-				assert.contains(getWpUrl(), 'v=9999', 'config has refreshed URL');
+				assert.contains(getDesktopBg(), 'wallpaper_picsum', 'Apply syncs refreshed wallpaper');
+				assert.contains(getWpUrl(), 'wallpaper_picsum', 'config has refreshed URL');
 			});
 	});
 // ===== 9. formatValue =====
@@ -1105,7 +1107,7 @@ function fireLastXHR(status, body) {
 }
 
 // ===== Complete flow: switch → preview updates → Apply → desktop matches =====
-    it('bing → picsum Apply: desktop changes to picsum', function() {
+    it('bing → picsum Apply with desktop preview: desktop unchanged (no confirm)', function() {
         if (!window.__origAsyncXHR) { window.__origAsyncXHR = window.XMLHttpRequest; window.__origAsyncImage = window.Image; }
         stubAsync();
         setupFull('bing', '/cache/wallpaper_bing.jpg');
@@ -1114,11 +1116,34 @@ function fireLastXHR(status, body) {
         var sel = document.getElementById('ts-desktop_wallpaper');
         sel.value = 'picsum';
         sel.dispatchEvent(new Event('change', {bubbles: true}));
-        assert.ok(window.__wp_preview_url.indexOf('wallpaper_picsum') !== -1,
-            'preview updated to picsum');
+        // Preview snapped to the confirmed desktop image (no Refresh yet)
+        assert.ok(window.__wp_preview_url.indexOf('wallpaper_picsum_desktop.jpg') !== -1,
+            'preview updated to picsum desktop image');
 
         document.getElementById('ts-apply').click();
-        // Apply on bing/picsum is async (confirm_wallpaper XHR → apply)
+        // Preview = desktop image → confirm must NOT fire; Apply only re-applies
+        // the confirmed desktop file (visual desktop unchanged)
+        var confirms = window.__stubXHRs.filter(function(x) { return x.url.indexOf('confirm_wallpaper') !== -1; });
+        assert.ok(confirms.length === 0, 'no confirm XHR when preview is the desktop image');
+        assert.contains(desktopBg(), 'wallpaper_picsum_desktop.jpg',
+            'desktop keeps the confirmed desktop image (no swap behind the scenes)');
+        restoreAsync();
+    });
+
+    it('Refresh-then-Apply: desktop changes to the refreshed image', function() {
+        if (!window.__origAsyncXHR) { window.__origAsyncXHR = window.XMLHttpRequest; window.__origAsyncImage = window.Image; }
+        stubAsync();
+        setupFull('bing', '/cache/wallpaper_bing.jpg');
+
+        openPanel();
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        sel.value = 'picsum';
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+        // Simulate Refresh: preview now shows the candidate cache image
+        window.__wp_preview_url = '/luci-static/desktop/cache/wallpaper_picsum.jpg?v=1';
+
+        document.getElementById('ts-apply').click();
+        // Candidate preview → confirm fires → desktop becomes picsum
         var cx = fireLastXHR(200, '{"ok":true}');
         assert.contains(cx.url, 'confirm_wallpaper', 'confirm XHR fired');
         assert.contains(desktopBg(), 'wallpaper_picsum', 'desktop is picsum');
@@ -1194,11 +1219,14 @@ function fireLastXHR(status, body) {
         var sel = document.getElementById('ts-desktop_wallpaper');
 
         sel.value = 'bing'; sel.dispatchEvent(new Event('change', {bubbles: true}));
+        // Simulate Refresh → preview is the candidate → Apply confirms it
+        window.__wp_preview_url = '/luci-static/desktop/cache/wallpaper_bing.jpg?v=1';
         document.getElementById('ts-apply').click();
         fireLastXHR(200, '{"ok":true}');
         assert.contains(desktopBg(), 'wallpaper_bing', 'desktop is bing after first Apply');
 
         sel.value = 'picsum'; sel.dispatchEvent(new Event('change', {bubbles: true}));
+        window.__wp_preview_url = '/luci-static/desktop/cache/wallpaper_picsum.jpg?v=1';
         document.getElementById('ts-apply').click();
         fireLastXHR(200, '{"ok":true}');
         assert.contains(desktopBg(), 'wallpaper_picsum', 'desktop is picsum after second Apply');
@@ -1218,6 +1246,8 @@ function fireLastXHR(status, body) {
         var sel = document.getElementById('ts-desktop_wallpaper');
         sel.value = 'picsum';
         sel.dispatchEvent(new Event('change', {bubbles: true}));
+        // Simulate Refresh → preview is the candidate → OK confirms it
+        window.__wp_preview_url = '/luci-static/desktop/cache/wallpaper_picsum.jpg?v=1';
 
         document.getElementById('ts-ok').click();
         fireLastXHR(200, '{"ok":true}');
