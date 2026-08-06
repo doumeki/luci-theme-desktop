@@ -189,25 +189,53 @@
                 }
             }
 
-            // Auto-download a first-time preview when switching to bing/picsum
-            // (not yet applied). The preview file (wallpaper_<mode>.jpg) is
-            // downloaded once and reused on later panel opens — no download
-            // unless it is missing or the user hits the manual Refresh button.
+            // Preview state machine (bing/picsum):
+            //  1. _desktop.jpg exists (confirmed desktop) → preview snaps
+            //     back to the desktop image — a previous Refresh is
+            //     REVOKED (Refresh is only "take a look", apply decides).
+            //  2. No _desktop, but a remembered first-time candidate exists
+            //     (localStorage) → keep showing it, no re-download.
+            //  3. Neither → download the first-time candidate and remember it.
+            // Refresh (manual button) always shows the fresh image but does
+            // NOT remember it — without Apply it is revoked on next open.
             function _ensurePreviewDownload(mode) {
                 if (mode !== 'bing' && mode !== 'picsum') return;
-                var previewUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg';
-                var probe = new Image();
-                probe.onload = function() {
-                    // Downloaded before — show it directly, no re-download
-                    console.log('[preview] cache hit, no download: ' + probe.src);
-                    _previewWallpaper(mode, previewUrl + '?v=' + Date.now());
-                    // Preview changed → re-check whether it is already
-                    // saved to Built-in (switch away and back must not
-                    // make the Save button think it's a new image)
+                var cacheUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '.jpg';
+                var desktopUrl = '/luci-static/desktop/cache/wallpaper_' + mode + '_desktop.jpg';
+                var memKey = '__desktop_wp_candidate_' + mode;
+
+                // 1. Confirmed desktop image exists → snap preview back to it
+                var dProbe = new Image();
+                dProbe.onload = function() {
+                    console.log('[preview] confirmed desktop exists, snap back');
+                    _previewWallpaper(mode, desktopUrl + '?v=' + Date.now());
                     checkSavedState();
                 };
-                probe.onerror = function() {
-                    console.log('[preview] no cached preview, downloading ' + mode + '...');
+                dProbe.onerror = function() {
+                    // 2. Remembered first-time candidate?
+                    var remembered = false;
+                    try { remembered = !!localStorage.getItem(memKey); } catch(e) {}
+                    if (remembered) {
+                        var cProbe = new Image();
+                        cProbe.onload = function() {
+                            console.log('[preview] first-time candidate kept');
+                            _previewWallpaper(mode, cacheUrl + '?v=' + Date.now());
+                            checkSavedState();
+                        };
+                        cProbe.onerror = function() {
+                            try { localStorage.removeItem(memKey); } catch(e) {}
+                            downloadFirstCandidate();
+                        };
+                        cProbe.src = cacheUrl + '?v=' + Date.now();
+                        return;
+                    }
+                    // 3. No candidate at all → download and remember
+                    downloadFirstCandidate();
+                };
+                dProbe.src = desktopUrl + '?v=' + Date.now();
+
+                function downloadFirstCandidate() {
+                    console.log('[preview] no candidate, downloading first-time ' + mode + '...');
                     if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Downloading preview…'), type: 'info', duration: 4000});
                     var preview = document.getElementById('wp-preview-img');
                     if (preview) preview.classList.add('wp-loading');
@@ -223,6 +251,7 @@
                             var r = JSON.parse(xhr.responseText);
                             if (!r.url) return;
                             _previewWallpaper(mode, r.url);
+                            try { localStorage.setItem(memKey, '1'); } catch(e) {}
                             if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Preview ready'), type: 'info', duration: 4000});
                             checkSavedState();
                         } catch(e) { console.log('[preview] download error:', e.message); }
@@ -233,7 +262,6 @@
                     };
                     xhr.send();
                 };
-                probe.src = previewUrl + '?v=' + Date.now();
             }
 
             // Build tab bar
@@ -682,17 +710,29 @@
                 console.log('[apply] AFTER: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                             ' --win-titlebar-bg=' + r.getPropertyValue('--win-titlebar-bg').trim() +
                             ' select_mode=' + m + ' preview_url=' + u);
-                // picsum: confirm (cache→_desktop) first, then apply _desktop to desktop
+                // bing/picsum: only confirm (cache→_desktop) when the preview
+                // is NOT the confirmed desktop image (i.e. the user hit
+                // Refresh and is choosing a new one). If the preview snapped
+                // back to the desktop image, applying must leave the desktop
+                // untouched — changing other params (fonts etc.) must never
+                // swap the wallpaper behind the user's back.
                 if (m === 'bing' || m === 'picsum') {
-                    var cx = new XMLHttpRequest();
-                    cx.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
-                    cx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-                    cx.onload = function() {
-                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_' + m + '_desktop.jpg?v=' + Date.now();
-                        LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
+                    if (u.indexOf('_desktop.jpg') !== -1) {
+                        // Preview = confirmed desktop → nothing to confirm
+                        console.log('[apply] preview is desktop image, desktop unchanged');
+                        LuCIDesktop._applyWallpaper({mode: m, url: u});
                         markClean();
-                    };
-                    cx.send('mode=' + m);
+                    } else {
+                        var cx = new XMLHttpRequest();
+                        cx.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
+                        cx.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                        cx.onload = function() {
+                            var desktopUrl = '/luci-static/desktop/cache/wallpaper_' + m + '_desktop.jpg?v=' + Date.now();
+                            LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
+                            markClean();
+                        };
+                        cx.send('mode=' + m);
+                    }
                 } else {
                     LuCIDesktop._applyWallpaper({mode: m, url: u});
                     markClean();
@@ -711,15 +751,22 @@
                 console.log('[ok] --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                             ' select_mode=' + m + ' preview_url=' + u);
                 if (m === 'bing' || m === 'picsum') {
-                    var cx2 = new XMLHttpRequest();
-                    cx2.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
-                    cx2.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-                    cx2.onload = function() {
-                        var desktopUrl = '/luci-static/desktop/cache/wallpaper_' + m + '_desktop.jpg?v=' + Date.now();
-                        LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
+                    if (u.indexOf('_desktop.jpg') !== -1) {
+                        // Preview = confirmed desktop → desktop unchanged
+                        console.log('[ok] preview is desktop image, desktop unchanged');
+                        LuCIDesktop._applyWallpaper({mode: m, url: u});
                         p.remove();
-                    };
-                    cx2.send('mode=' + m);
+                    } else {
+                        var cx2 = new XMLHttpRequest();
+                        cx2.open('POST', '/cgi-bin/luci/admin/desktop/confirm_wallpaper', true);
+                        cx2.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                        cx2.onload = function() {
+                            var desktopUrl = '/luci-static/desktop/cache/wallpaper_' + m + '_desktop.jpg?v=' + Date.now();
+                            LuCIDesktop._applyWallpaper({mode: m, url: desktopUrl});
+                            p.remove();
+                        };
+                        cx2.send('mode=' + m);
+                    }
                 } else {
                     LuCIDesktop._applyWallpaper({mode: m, url: u});
                     p.remove();
