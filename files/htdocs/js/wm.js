@@ -189,9 +189,10 @@
             var w = DESKTOP.windows[id];
             if (!w || w._closing) return;
             w._closing = true;
-            // Animate out, then remove from DOM
-            w.el.classList.add('anim-close');
-            w.el.addEventListener('animationend', function() {
+            var done = false;
+            var finish = function() {
+                if (done) return;
+                done = true;
                 if (w.el && w.el.parentNode) {
                     w.el.parentNode.removeChild(w.el);
                 }
@@ -200,7 +201,17 @@
                 }
                 delete DESKTOP.windows[id];
                 if (DESKTOP.emit) DESKTOP.emit('window-closed', {id: id});
-            }, {once: true});
+            };
+            // Mobile (or already-hidden windows): close instantly — the
+            // anim-close animation never runs on display:none elements, so
+            // relying on animationend alone would leave the window behind.
+            if (DESKTOP.isMobile() || w.el.style.display === 'none') {
+                finish();
+                return;
+            }
+            // Desktop: animate out, then remove
+            w.el.classList.add('anim-close');
+            w.el.addEventListener('animationend', finish, {once: true});
         },
 
         focus: function(id) {
@@ -223,6 +234,15 @@
         minimize: function(id) {
             var w = DESKTOP.windows[id];
             if (!w || w._minimizing) return;
+            if (DESKTOP.isMobile()) {
+                // Mobile: hide instantly (no taskbar to shrink to — the
+                // app switcher restores the window)
+                w.el.style.display = 'none';
+                w.minimized = true;
+                if (DESKTOP.activeWindowId === id) DESKTOP.activeWindowId = null;
+                DESKTOP.emit('window-minimized', {id: id});
+                return;
+            }
             w._minimizing = true;
             w.el.classList.add('anim-minimize');
             w.el.addEventListener('animationend', function() {

@@ -10,6 +10,19 @@ const { spawn, execSync } = require('child_process');
 const net = require('net');
 const path = require('path');
 
+// Hard-kill any stale firefox so the fresh instance can claim :2828.
+// (SIGTERM lets a dying firefox hold the port — new instance then
+// binds nowhere and connect() hits the zombie → "socket closed".)
+// Wait until the process is really gone (pkill -0 finds nothing).
+function killFirefox() {
+    try { execSync('pkill -9 -x firefox 2>/dev/null; true'); } catch(e) {}
+    const deadline = Date.now() + 3000;
+    while (Date.now() < deadline) {
+        try { execSync('pkill -0 -x firefox 2>/dev/null'); } catch(e) { return; }
+        execSync('sleep 0.2');
+    }
+}
+
 const THEME_DIR = path.resolve(__dirname, '..');
 const URL = 'file://' + path.join(THEME_DIR, 'tests/js/test-runner.html');
 const MPORT = 2828;
@@ -17,7 +30,7 @@ const POLL_MS = 2500;
 const TIMEOUT_MS = 90000;
 
 // ===== 1. Start firefox with Marionette =====
-try { execSync('killall firefox 2>/dev/null'); } catch(e) {}
+killFirefox();
 const ff = spawn('firefox', ['--headless', '--marionette', '--no-remote', '--new-instance', URL],
     { stdio: 'ignore' });
 console.log('firefox started (marionette :' + MPORT + ')');
@@ -116,6 +129,6 @@ async function waitForMarionette() {
         console.log('⚠ Runner error: ' + e.message);
         process.exit(1);
     } finally {
-        try { execSync('killall firefox 2>/dev/null'); } catch(e) {}
+        killFirefox();
     }
 })();

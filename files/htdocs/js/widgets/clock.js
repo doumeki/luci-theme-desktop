@@ -20,6 +20,7 @@
             analog: 'Analog',
             digital: 'Digital'
         },
+        clearable: false,   // no user content — hide "Clear data" in settings
         render: function(el, data) {
             if (!data.mode) data.mode = 'analog';
             el.setAttribute('data-mode', data.mode);

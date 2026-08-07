@@ -10,28 +10,38 @@
     var hiddenIcons = [];
 
     // ===== Config (all UCI-based, no localStorage) =====
+    // Mobile and desktop keep SEPARATE pin/widget configs (mobile_pins etc.)
+    function configSection(base) {
+        return LuCIDesktop.isMobile() ? 'mobile_' + base : base;
+    }
     function loadConfig() {
         var cfgEl = document.getElementById('desktop-config');
         if (!cfgEl) return;
         try {
             var c = JSON.parse(cfgEl.textContent);
-            if (c.pins) pinnedItems = c.pins;
-            if (c.hidden_icons) hiddenIcons = c.hidden_icons;
+            if (LuCIDesktop.isMobile()) {
+                if (c.mobile_pins) pinnedItems = c.mobile_pins;
+                if (c.mobile_hidden) hiddenIcons = c.mobile_hidden;
+            } else {
+                if (c.pins) pinnedItems = c.pins;
+                if (c.hidden_icons) hiddenIcons = c.hidden_icons;
+            }
         } catch(e) {}
     }
 
     function savePins() {
-        LuCIDesktop.saveDesktopSection('pins', pinnedItems);
+        LuCIDesktop.saveDesktopSection(configSection('pins'), pinnedItems);
     }
 
     function saveHidden() {
-        LuCIDesktop.saveDesktopSection('hidden', hiddenIcons);
+        LuCIDesktop.saveDesktopSection(configSection('hidden'), hiddenIcons);
         // Also update in-page config immediately
         var el = document.getElementById('desktop-config');
         if (el) {
             try {
                 var c = JSON.parse(el.textContent);
-                c.hidden_icons = hiddenIcons;
+                if (LuCIDesktop.isMobile()) c.mobile_hidden = hiddenIcons;
+                else c.hidden_icons = hiddenIcons;
                 el.textContent = JSON.stringify(c);
             } catch(e) {}
         }
@@ -165,7 +175,15 @@
             var self = this;
 
             container.addEventListener('dblclick', function(e) {
-                if (LuCIDesktop.isMobile()) return;   // mobile: icons hidden
+                if (LuCIDesktop.isMobile()) return;   // mobile: single tap opens
+                var icon = e.target.closest('.desktop-icon');
+                if (!icon) return;
+                WM.open(icon.getAttribute('data-url'), icon.getAttribute('title') || '');
+            });
+
+            // Mobile: single tap opens (desktop keeps double-click)
+            container.addEventListener('click', function(e) {
+                if (!LuCIDesktop.isMobile()) return;
                 var icon = e.target.closest('.desktop-icon');
                 if (!icon) return;
                 WM.open(icon.getAttribute('data-url'), icon.getAttribute('title') || '');
@@ -272,14 +290,7 @@
                 if (!act) return;
                 var a = act.getAttribute('data-act');
                 if (a === 'theme') window.ThemeSettings ? ThemeSettings.open() : alert(_('Theme settings loading...'));
-                else if (a === 'widgets') {
-                    if (LuCIDesktop.isMobile()) {
-                        // Widgets are hidden on mobile (spec P0) — say so
-                        if (LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Desktop widgets are disabled on mobile'), type: 'warn', duration: 3000});
-                    } else {
-                        WidgetManager.openSettings();
-                    }
-                }
+                else if (a === 'widgets') WidgetManager.openSettings();
                 else if (a === 'refresh') {
                     Object.keys(DESKTOP.windows).forEach(function(id) {
                         var w = DESKTOP.windows[id];
@@ -298,6 +309,15 @@
         menu.className = 'context-menu';
         menu.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;';
         document.body.appendChild(menu);
+        // Clamp inside the viewport — long-press near the right/bottom
+        // edge must not push the menu off-screen
+        var r = menu.getBoundingClientRect();
+        if (r.right > window.innerWidth) {
+            menu.style.left = Math.max(4, window.innerWidth - r.width - 4) + 'px';
+        }
+        if (r.bottom > window.innerHeight) {
+            menu.style.top = Math.max(4, window.innerHeight - r.height - 4) + 'px';
+        }
         return menu;
     }
 

@@ -39,6 +39,10 @@ function index()
     wp_confirm.leaf = true
     wp_confirm.sysauth = false
 
+    local log_api = entry({"admin", "desktop", "log"}, call("action_log"))
+    log_api.leaf = true
+    log_api.sysauth = false
+
     local uci_changes_api = entry({"admin", "desktop", "uci_changes"}, call("action_uci_changes"))
     uci_changes_api.leaf = true
     uci_changes_api.sysauth = false
@@ -95,6 +99,21 @@ function action_save()
             uci:set("desktop", "hidden", "hidden")
         end
         uci:set("desktop", "hidden", "items", data)
+    elseif section == "mobile_widgets" then
+        if not uci:get("desktop", "mobile_widgets") then
+            uci:set("desktop", "mobile_widgets", "mobile_widgets")
+        end
+        uci:set("desktop", "mobile_widgets", "config", data)
+    elseif section == "mobile_pins" then
+        if not uci:get("desktop", "mobile_pins") then
+            uci:set("desktop", "mobile_pins", "mobile_pins")
+        end
+        uci:set("desktop", "mobile_pins", "items", data)
+    elseif section == "mobile_hidden" then
+        if not uci:get("desktop", "mobile_hidden") then
+            uci:set("desktop", "mobile_hidden", "mobile_hidden")
+        end
+        uci:set("desktop", "mobile_hidden", "items", data)
     end
 
     uci:commit("desktop")
@@ -346,6 +365,20 @@ function action_delete_wallpaper()
         local fp = "/www/luci-static/desktop/background/" .. name
         if fs.access(fp) then
             os.remove(fp)
+        end
+    end
+    luci.http.prepare_content("application/json")
+    luci.http.write('{"ok":true}')
+end
+
+function action_log()
+    local lines = luci.http.formvalue("lines") or ""
+    local logfile = "/var/log/desktop-ui.log"
+    if lines ~= "" then
+        local fp = io.open(logfile, "a")
+        if fp then
+            fp:write(lines)
+            fp:close()
         end
     end
     luci.http.prepare_content("application/json")

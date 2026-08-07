@@ -81,8 +81,18 @@
             });
             html += '</div></div>'; // close menu-panels
 
-            // About / version footer + logout
-            var ver = menuEl.getAttribute('data-version') || '?.?.?';
+            // About / version footer + logout. The version is fetched from
+            // a static file (no template involvement) when not yet known.
+            if (!window.__DESKTOP_THEME_VERSION__) {
+                try {
+                    fetch('/luci-static/desktop/version.txt?v=' + Date.now()).then(function(r) { return r.text(); }).then(function(t) {
+                        window.__DESKTOP_THEME_VERSION__ = (t || '').trim() || '?.?.?';
+                        var f = menuEl.querySelector('.menu-footer-ver');
+                        if (f) f.textContent = _('Desktop Theme v') + window.__DESKTOP_THEME_VERSION__;
+                    }).catch(function() {});
+                } catch(e) {}
+            }
+            var ver = window.__DESKTOP_THEME_VERSION__ || '?.?.?';
             html += '<div class="menu-footer">' +
                 '<span class="menu-footer-ver">' + _('Desktop Theme v') + ver + '</span>' +
                 '<button class="menu-logout-btn" title="' + _('Logout') + '">' + _('Exit') + '</button>' +
@@ -135,8 +145,6 @@
                 var title = item.getAttribute('data-title') || '';
                 if (!href) return;
                 e.preventDefault();
-                // Mobile: no desktop icons, so pinning is meaningless
-                if (window.LuCIDesktop && LuCIDesktop.isMobile()) return;
                 self.showPinMenu(e.clientX, e.clientY, href, title);
             });
 
@@ -186,6 +194,11 @@
             if (!menuEl) return;
             menuEl.style.display = '';
             visible = true;
+            // Version footer (data-version on #start-menu) refreshes on open
+            var verEl = menuEl.querySelector('.menu-footer-ver');
+            if (verEl && window.__DESKTOP_THEME_VERSION__) {
+                verEl.textContent = _('Desktop Theme v') + window.__DESKTOP_THEME_VERSION__;
+            }
 
             // Focus search input (desktop only — on mobile the autofocus
             // pops the soft keyboard, which covers the menu)
@@ -215,6 +228,14 @@
             menu.innerHTML =
                 '<div class="context-item" data-action="pin">' + _('Pin to Desktop') + '</div>';
             document.body.appendChild(menu);
+            // Clamp inside the viewport (long-press near the edge)
+            var r = menu.getBoundingClientRect();
+            if (r.right > window.innerWidth) {
+                menu.style.left = Math.max(4, window.innerWidth - r.width - 4) + 'px';
+            }
+            if (r.bottom > window.innerHeight) {
+                menu.style.top = Math.max(4, window.innerHeight - r.height - 4) + 'px';
+            }
 
             var self = this;
             menu.addEventListener('click', function(e) {

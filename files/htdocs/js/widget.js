@@ -32,7 +32,8 @@
                 update: def.update || null,
                 destroy: def.destroy || null,
                 data: def.data || null,
-                modes: def.modes || null
+                modes: def.modes || null,
+                clearable: def.clearable !== false   // hide "Clear data" for content-less widgets
             };
         },
 
@@ -256,7 +257,12 @@
             var data = null;
             var cfgEl = document.getElementById('desktop-config');
             if (cfgEl) {
-                try { var cfg = JSON.parse(cfgEl.textContent); if (cfg.widgets) data = cfg.widgets; } catch(e) {}
+                try {
+                    var cfg = JSON.parse(cfgEl.textContent);
+                    // Mobile and desktop keep SEPARATE widget configs
+                    var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
+                    if (cfg[key]) data = cfg[key];
+                } catch(e) {}
             }
             if (!data || !data.instances) return;
 
@@ -316,7 +322,8 @@
             if (cfgEl) {
                 try {
                     var cfg = JSON.parse(cfgEl.textContent);
-                    cfg.widgets = data;
+                    var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
+                    cfg[key] = data;
                     cfgEl.textContent = JSON.stringify(cfg);
                 } catch(e) {}
             }
@@ -324,7 +331,8 @@
             console.log('[widget] _saveToUCI: ' + data.instances.length + ' total (active=' +
                         Object.keys(this.instances).length + ' preserved=' + Object.keys(this._preservedConfigs).length + ')');
 
-            LuCIDesktop.saveDesktopSection('widgets', data);
+            LuCIDesktop.saveDesktopSection(
+                (LuCIDesktop.isMobile() ? 'mobile_widgets' : 'widgets'), data);
         },
 
         // ===== Settings panel =====
@@ -452,8 +460,9 @@
                         html += '</div>';
                     }
 
-                    // Clear data if preserved
-                    if (hasPreserved) {
+                    // Clear data if preserved — skipped for widgets with no
+                    // user content (declare clearable:false, e.g. clock)
+                    if (hasPreserved && def.clearable !== false) {
                         html += '<div style="margin-top:4px;margin-left:26px;">' +
                             '<button class="wps-clear-data" data-instance="' + preservedIds[0] +
                             '" style="font-size:10px;padding:2px 8px;background:#e74c3c;color:#fff;' +
@@ -609,7 +618,42 @@
         },
 
         // ===== Dragging =====
-        _makeDraggable: function(el, id) { el.style.cursor = 'grab'; },
+        _makeDraggable: function(el, id) {
+            el.style.cursor = 'grab';
+            if (!DESKTOP || !DESKTOP.isMobile()) return;
+            // Mobile: long-press (500ms) enters drag mode; short taps keep
+            // normal interaction (editing a sticky note etc.)
+            var longTimer = null, dragging = false, sx = 0, sy = 0, inst = null;
+            el.addEventListener('touchstart', function(e) {
+                if (e.touches.length !== 1) return;
+                inst = WidgetManager.instances[id];
+                if (!inst) return;
+                sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+                longTimer = setTimeout(function() {
+                    dragging = true;
+                    el.classList.add('widget-dragging');
+                    el.style.pointerEvents = 'auto';
+                }, 500);
+            }, {passive: true});
+            el.addEventListener('touchmove', function(e) {
+                if (!dragging || !inst) return;
+                e.preventDefault();
+                var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+                WidgetManager.setPosition(id, inst.x + dx, inst.y + dy);
+                sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+            }, {passive: false});
+            var endDrag = function() {
+                if (longTimer) { clearTimeout(longTimer); longTimer = null; }
+                if (dragging) {
+                    dragging = false;
+                    el.classList.remove('widget-dragging');
+                    WidgetManager.saveConfig();
+                    inst = null;
+                }
+            };
+            el.addEventListener('touchend', endDrag);
+            el.addEventListener('touchcancel', endDrag);
+        },
 
         _getLayer: function() {
             var layer = document.getElementById('widget-layer');

@@ -177,6 +177,9 @@
         local widget_json = '{}'
         local pins_json = '[]'
         local hidden_json = '[]'
+        local mobile_widget_json = '{}'
+        local mobile_pins_json = '[]'
+        local mobile_hidden_json = '[]'
         local wallpaper_json = 'null'
 
         -- Read all individual UCI keys at once
@@ -201,6 +204,12 @@
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then pins_json = v end end
             f = io.popen("uci get desktop.hidden.items 2>/dev/null")
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then hidden_json = v end end
+            f = io.popen("uci get desktop.mobile_widgets.config 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="{}" then mobile_widget_json = v end end
+            f = io.popen("uci get desktop.mobile_pins.items 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then mobile_pins_json = v end end
+            f = io.popen("uci get desktop.mobile_hidden.items 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then mobile_hidden_json = v end end
         end)
 
         -- Build theme JSON from individual keys
@@ -304,7 +313,8 @@
         end
 
         local wallpaper_json = '{"mode":"' .. wp_mode .. '","url":' .. wp_url .. ',"builtin":' .. wp_builtin .. ',"builtin_disabled":' .. builtin_disabled_json .. '}'
-        write('{"widgets":' .. widget_json .. ',"pins":' .. pins_json .. ',"hidden_icons":' .. hidden_json .. ',"theme":')
+        write('{"widgets":' .. widget_json .. ',"pins":' .. pins_json .. ',"hidden_icons":' .. hidden_json ..
+              ',"mobile_widgets":' .. mobile_widget_json .. ',"mobile_pins":' .. mobile_pins_json .. ',"mobile_hidden":' .. mobile_hidden_json .. ',"theme":')
         theme_json()
         write(',"wallpaper":' .. wallpaper_json .. '}')
     %>
@@ -324,7 +334,7 @@
     <div id="window-container"></div>
 
     <!-- Start menu (hidden by default) -->
-    <div id="start-menu" style="display:none;" data-version="0.1.0"></div>
+    <div id="start-menu" style="display:none;"></div>
 
     <!-- Taskbar -->
     <div id="taskbar">
@@ -332,6 +342,7 @@
             <button id="btn-start" title="<%:Start%>">●</button>
         </div>
         <div id="taskbar-windows"></div>
+        <button id="btn-home" title="Home" style="display:none;background:none;border:none;color:var(--taskbar-fg);font-size:15px;cursor:pointer;padding:0 10px;line-height:1;">&#8962;</button>
         <div id="taskbar-tray">
             <button id="btn-switcher" title="Recent Apps" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.7;font-size:14px;cursor:pointer;padding:0 8px;line-height:1;">▣</button>
             <button id="btn-notifications" title="Notifications" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.5;font-size:12px;cursor:pointer;padding:0 6px;line-height:1;">▲</button>
