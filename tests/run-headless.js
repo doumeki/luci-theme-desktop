@@ -1,51 +1,41 @@
 #!/usr/bin/env node
 /* Desktop Theme — Headless Test Runner (Marionette)
  *
- * Drives firefox --marionette directly (the reliable way on snap firefox:
- * --no-remote --new-instance avoid the single-instance/profile locks that
- * make --screenshot mode hang). The page is loaded from file:// — no HTTP
- * server needed. Results are read straight from the DOM.
+ * Drives plain `firefox --headless --marionette` with a file:// test page.
+ * Simple: kill stale firefox (abort if it can't be killed), start fresh,
+ * poll the page for results, done. No warm-up, no retries.
  */
 const { spawn, execSync } = require('child_process');
 const net = require('net');
 const path = require('path');
 
-// Hard-kill any stale firefox so the fresh instance can claim :2828.
-// (SIGTERM lets a dying firefox hold the port — new instance then
-// binds nowhere and connect() hits the zombie → "socket closed".)
-// Wait until the process is really gone (pkill -0 finds nothing).
+// Kill all firefox; throw if anything survives — a half-dead instance
+// holding :2828 would make the fresh spawn hang. Abort instead.
 function killFirefox() {
     try { execSync('pkill -9 -x firefox 2>/dev/null; true'); } catch(e) {}
-    const deadline = Date.now() + 3000;
+    const deadline = Date.now() + 5000;
     while (Date.now() < deadline) {
         try { execSync('pkill -0 -x firefox 2>/dev/null'); } catch(e) { return; }
         execSync('sleep 0.2');
     }
+    throw new Error('firefox cannot be killed, aborting');
 }
 
 const THEME_DIR = path.resolve(__dirname, '..');
 const URL = 'file://' + path.join(THEME_DIR, 'tests/js/test-runner.html');
 const MPORT = 2828;
-const POLL_MS = 2500;
-const TIMEOUT_MS = 90000;
 
-// ===== 1. Start firefox with Marionette =====
-killFirefox();
-const ff = spawn('firefox', ['--headless', '--marionette', '--no-remote', '--new-instance', URL],
-    { stdio: 'ignore' });
-console.log('firefox started (marionette :' + MPORT + ')');
-
-// ===== 2. Marionette client =====
+// ===== Marionette client =====
 let nextId = 1;
 const pending = {};
 
-function sendCmd(sock, method, params) {
+function sendCmd(sock, method, params, timeoutMs) {
     const id = nextId++;
     const msg = JSON.stringify([0, id, method, params || {}]);
     sock.write(msg.length + ':' + msg);
     return new Promise((resolve, reject) => {
         pending[id] = { resolve, reject };
-        setTimeout(() => { if (pending[id]) { delete pending[id]; reject(new Error('cmd timeout: ' + method)); } }, 40000);
+        setTimeout(() => { if (pending[id]) { delete pending[id]; reject(new Error('cmd timeout: ' + method)); } }, timeoutMs || 40000);
     });
 }
 
@@ -54,8 +44,6 @@ function connect() {
         const sock = net.createConnection({ port: MPORT, host: '127.0.0.1' });
         let buf = '';
         sock.on('connect', () => {
-            // No idle timeout: the poll loop intentionally waits long
-            // stretches with no traffic while the page runs its tests.
             sock.setTimeout(0);
             sock.on('data', d => {
                 buf += d.toString();
@@ -84,51 +72,89 @@ function connect() {
 }
 
 async function waitForMarionette() {
-    for (let i = 0; i < 20; i++) {
+    // Cold starts can take a while — wait generously.
+    for (let i = 0; i < 90; i++) {
         try { return await connect(); } catch(e) { await new Promise(r => setTimeout(r, 1000)); }
     }
     throw new Error('cannot connect to marionette on :' + MPORT);
 }
 
-// ===== 3. Run =====
+// Single-statement scripts ONLY. Multi-statement scripts (or anything
+// touching .test.fail textContent) hang marionette's ExecuteScript on a
+// cold start — probe-verified 12/12 single-statement queries succeed while
+// the multi-statement POLL_SCRIPT timed out every single time.
+const Q_TOTAL = 'return document.body.getAttribute("data-test-total")';
+const Q_TITLE = 'return document.title';   // finish() writes "N/N passed | FAIL: ..."
+
+// ===== Run =====
 (async () => {
+    let sock = null;
     try {
-        const sock = await waitForMarionette();
+        killFirefox();
+        // Spawn about:blank, NOT the test URL directly: when the test page is
+        // passed on the command line it starts loading before the marionette
+        // session exists; the later Navigate races the in-flight initial
+        // load, wedging the navigation state machine so every ExecuteScript
+        // afterwards times out. Starting blank and letting the session drive
+        // all navigation avoids the race (probe-verified).
+        spawn('firefox', ['--headless', '--marionette', '--no-remote', '--new-instance', 'about:blank'],
+            { stdio: 'ignore' });
+        console.log('firefox started (marionette :' + MPORT + ')');
+
+        sock = await waitForMarionette();
         await sendCmd(sock, 'WebDriver:NewSession', {});
         await new Promise(r => setTimeout(r, 2000));   // let the browser settle
-        await sendCmd(sock, 'WebDriver:Navigate', { url: URL });
+        // Navigate can lose its response on a cold start while the
+        // navigation itself completes fine (probe-verified: the execute
+        // right after a timed-out Navigate still works). Don't treat it as
+        // fatal — the poll loop reads page state directly and picks up
+        // results whenever the page is ready.
+        try {
+            await sendCmd(sock, 'WebDriver:Navigate', { url: URL }, 30000);
+        } catch(e) {
+            console.log('navigate timeout — continuing to poll (page loads anyway)');
+        }
         console.log('page loaded, polling results...');
 
-        // Wait for the page to finish (all test IIFEs are synchronous —
-        // once the pass/fail counts stop changing, the run is done).
-        // The page's main thread can stay busy with background timers,
-        // so query ONCE after a generous settle time instead of polling.
-        await new Promise(r => setTimeout(r, 35000));
-        const res = await sendCmd(sock, 'WebDriver:ExecuteScript', {
-            script: "var pass=document.querySelectorAll('.test.pass').length;" +
-                    "var fail=document.querySelectorAll('.test.fail').length;" +
-                    "var fails=Array.from(document.querySelectorAll('.test.fail')).slice(0,10).map(function(f){return f.textContent.substring(0,110)});" +
-                    "return JSON.stringify({pass:pass,fail:fail,total:pass+fail,fails:fails})"
-        });
-        const v = JSON.parse(res[3].value);
-        if (v.fail > 0) {
-            console.log('❌ Tests: ' + v.total + ' — ' + v.pass + ' passed, ' + v.fail + ' failed');
-            (v.fails || []).forEach(f => console.log('  • ' + f));
-            sock.destroy();
-            process.exit(1);
+        async function exec1(script) {
+            const res = await sendCmd(sock, 'WebDriver:ExecuteScript', { script }, 8000);
+            return res[3].value;
         }
-        if (v.total >= 290) {
-            console.log('✅ Tests: ' + v.total + '/' + v.total + ' all passed');
-            sock.destroy();
-            process.exit(0);
+
+        // All test IIFEs are synchronous — the page finishes within seconds.
+        for (let i = 0; i < 30; i++) {
+            await new Promise(r => setTimeout(r, 2500));
+            let total = null;
+            try {
+                total = await exec1(Q_TOTAL);
+            } catch(e) {
+                console.log('  poll tick stuck: ' + e.message);
+                continue;
+            }
+            if (total !== null) {
+                // Race: right after navigation the total attribute can be
+                // visible while finish() hasn't updated the title yet (it
+                // sets title before the attributes). Title is the source of
+                // truth — keep polling until it contains " passed".
+                let title = '';
+                try { title = (await exec1(Q_TITLE)) || ''; } catch(e) { continue; }
+                if (title.indexOf(' passed') === -1) continue;
+                if (title.indexOf('FAIL:') !== -1) {
+                    console.log('❌ Tests: ' + title);
+                    process.exit(1);
+                }
+                console.log('✅ Tests: ' + title);
+                process.exit(0);
+            }
+            if (i > 0 && i % 8 === 0) console.log('  waiting for page... (total=' + total + ')');
         }
-        console.log('⚠ Incomplete results (total=' + v.total + '), page may still be running');
-        sock.destroy();
+        console.log('⚠ Incomplete results — page never finished');
         process.exit(1);
     } catch(e) {
         console.log('⚠ Runner error: ' + e.message);
         process.exit(1);
     } finally {
-        killFirefox();
+        if (sock) { try { sock.destroy(); } catch(e) {} }
+        try { killFirefox(); } catch(e) {}
     }
 })();

@@ -142,13 +142,10 @@ var testRunner = {
         document.body.setAttribute('data-test-failed', this.failed);
         document.body.setAttribute('data-test-total', this.passed + this.failed);
 
-        // Headless/CI: report results synchronously so browser doesn't exit too early
-        try {
-            var x = new XMLHttpRequest();
-            x.open('POST', '/__test_result__', false);
-            x.setRequestHeader('Content-Type', 'application/json');
-            x.send(JSON.stringify({passed: this.passed, failed: this.failed, total: this.passed + this.failed, failures: failedNames, details: failedDetails}));
-        } catch(e) {}
+        // (Removed) sync XHR result report: under file:// it could hang the
+        // main thread indefinitely, wedging every later ExecuteScript call.
+        // The headless runner reads results from the DOM directly — no
+        // transport needed.
     }
 };
 
@@ -267,6 +264,7 @@ document.addEventListener('click', function(e) {
 </script>
 
 <!-- Test files -->
+<script src="i18n.test.js"></script>
 <script src="wm.test.js"></script>
 <script src="iframe-bridge.test.js"></script>
 <script src="taskbar.test.js"></script>

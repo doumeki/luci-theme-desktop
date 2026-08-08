@@ -443,7 +443,7 @@ msgstr "数字"
 
 # widgets/system-info.js
 msgid "CPU"
-msgstr "CPU"
+msgstr "处理器"
 
 msgid "Mem"
 msgstr "内存"

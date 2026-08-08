@@ -188,7 +188,7 @@
 
             // ===== widgets/system-info.js =====
             'System Info': '系统信息',
-            'CPU': 'CPU',
+            'CPU': '处理器',
             'Mem': '内存',
             'Up': '运行',
             'd ': '天 ',
