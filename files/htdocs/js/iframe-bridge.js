@@ -61,34 +61,58 @@
         },
 
         // Inject click interceptor into iframe document
+        //
+        // General rules, not per-app heuristics: the embedded page must
+        // behave exactly like vanilla LuCI, with only two deltas —
+        //   1. nothing may open a new browser tab (redirect in-frame)
+        //   2. embed=1 must survive navigation (href is repaired before
+        //      the browser's default action runs)
+        // Listening at the bubble phase lets the page's own handlers run
+        // first; if one returns false (e.g. an inline onclick like
+        // cbi_t_switch), defaultPrevented is set and we do nothing.
+        // JS-driven navigations (location.href = …) never produce a click
+        // event — those are covered by the header.htm bounce-back instead.
         injectLinkInterceptor: function(doc, winId, postMessageFn) {
             var sendMsg = postMessageFn || function(msg) {
                 window.postMessage(msg, '*');
             };
 
             doc.addEventListener('click', function(e) {
+                if (e.defaultPrevented) return;   // the page already decided
                 var t = e.target;
                 if (!t || typeof t.closest !== 'function') return;
+
                 var a = t.closest('a[href]');
                 if (a) {
                     var href = a.getAttribute('href');
                     if (!href) return;
+                    var target = (a.getAttribute('target') || '').toLowerCase();
+                    var escapes = target === '_blank' || target === '_new' || target === '_top' ||
+                                  (target !== '' && target !== '_self' && target !== '_parent');
 
-                    // Skip non-LuCI links
-                    if (!IframeBridge.isLuCIUrl(href)) return;
+                    if (escapes) {
+                        // Would open a new browser tab — keep it in the app
+                        // frame instead. External links keep native behavior
+                        // (a real browser tab).
+                        if (!IframeBridge.isLuCIUrl(href)) return;
+                        e.preventDefault();
+                        var embedUrl = IframeBridge.getEmbedUrl(href);
+                        var targetIframe = findIframeForDoc(doc);
+                        if (targetIframe) {
+                            targetIframe.src = embedUrl;
+                        } else if (doc.defaultView) {
+                            doc.defaultView.location.href = embedUrl;
+                        }
+                        return;
+                    }
 
-                    // Block new-window/tab navigation, keep everything in-frame
-                    e.preventDefault();
-                    e.stopPropagation();
-                    var embedUrl = IframeBridge.getEmbedUrl(href);
-                    var targetIframe = findIframeForDoc(doc);
-                    if (targetIframe) {
-                        targetIframe.src = embedUrl;
-                    } else if (doc.defaultView) {
-                        // Fallback: navigate within the iframe document itself.
-                        // Never swallow a LuCI tab link (li > a) just because the
-                        // iframe lookup failed — that made tabs appear unclickable.
-                        doc.defaultView.location.href = embedUrl;
+                    // Plain link: let the browser navigate the iframe
+                    // natively, but repair the href so the target page
+                    // renders embedded (single round-trip, no reload).
+                    if (href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
+                    if (IframeBridge.isLuCIUrl(href) || href.charAt(0) === '/') {
+                        var fixed = IframeBridge.getEmbedUrl(href);
+                        if (fixed !== href) a.setAttribute('href', fixed);
                     }
                     return;
                 }
@@ -97,30 +121,14 @@
                 // text) should switch tabs too — natively only the anchor
                 // text is clickable. Matches both the desktop theme's own
                 // sibling tabs (ul.tabs > li.tabmenu-item-*) and LuCI's
-                // cbi tab menu (ul.cbi-tabmenu > li).
+                // cbi tab menu (ul.cbi-tabmenu > li). Simulating a click
+                // runs the page's own handler (e.g. cbi_t_switch) natively.
                 var li = t.closest('ul.cbi-tabmenu > li') ||
                          t.closest('ul.tabs > li[class^="tabmenu-item-"]');
                 if (!li) return;
-                var tabA = li.querySelector('a');
-                if (!tabA) return;
-                e.preventDefault();
-                if (typeof tabA.onclick === 'function') {
-                    var r = tabA.onclick.call(tabA, e);
-                    // cbi_t_switch handles the tab body; only navigate
-                    // when the handler did not take over
-                    if (r !== false && tabA.href && IframeBridge.isLuCIUrl(tabA.getAttribute('href') || '')) {
-                        var embedUrl2 = IframeBridge.getEmbedUrl(tabA.getAttribute('href'));
-                        var targetIframe2 = findIframeForDoc(doc);
-                        if (targetIframe2) targetIframe2.src = embedUrl2;
-                        else if (doc.defaultView) doc.defaultView.location.href = embedUrl2;
-                    }
-                } else if (tabA.href) {
-                    var embedUrl3 = IframeBridge.getEmbedUrl(tabA.getAttribute('href'));
-                    var targetIframe3 = findIframeForDoc(doc);
-                    if (targetIframe3) targetIframe3.src = embedUrl3;
-                    else if (doc.defaultView) doc.defaultView.location.href = embedUrl3;
-                }
-            }, true);
+                var tabA = li.querySelector('a[href]');
+                if (tabA) tabA.click();
+            }, false);
         },
 
         // Inject form submit interceptor
@@ -288,13 +296,32 @@
             return url.indexOf('/cgi-bin/luci/') === 0 || url.indexOf('/admin/') === 0;
         },
 
-        // Get embed URL
+        // Get embed URL — rebuild the query properly so embed=1 is always
+        // a clean parameter. Substring checks fail on URLs whose query was
+        // built from a REQUEST_URI that already carried '?embed=1'
+        // (double-question-mark mangling, e.g. '?embed=1?tab.x=y' from app
+        // templates) — those must be repaired, not passed through.
         getEmbedUrl: function(url) {
-            var result = url;
-            if (result.indexOf('embed=1') === -1) {
-                result += (result.indexOf('?') === -1 ? '?' : '&') + 'embed=1';
+            if (!url) return url;
+            // Only LuCI/relative paths get the embed param
+            if (url.charAt(0) !== '/' && url.indexOf('http') !== 0) return url;
+            var qi = url.indexOf('?');
+            var path = qi === -1 ? url : url.substring(0, qi);
+            var q = qi === -1 ? '' : url.substring(qi + 1);
+            var kept = [];
+            if (q) {
+                var parts = q.split('&');
+                for (var i = 0; i < parts.length; i++) {
+                    var p = parts[i];
+                    if (!p) continue;
+                    var eq = p.indexOf('=');
+                    var key = eq === -1 ? p : p.substring(0, eq);
+                    if (key === 'embed') continue;       // drop existing embed
+                    if (p.indexOf('?') !== -1) continue; // drop mangled leftovers
+                    kept.push(p);
+                }
             }
-            return result;
+            return path + (kept.length ? '?' + kept.join('&') + '&embed=1' : '?embed=1');
         }
     };
 

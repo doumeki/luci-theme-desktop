@@ -106,12 +106,30 @@
     <script>
     /* LuCI redirects after form submit can lose embed=1, so this shell
        page may be loaded inside an app iframe. Bounce back to embed mode
-       immediately — before the shell gets a chance to render. */
+       immediately — before the shell gets a chance to render.
+       The check parses the query: substring tests miss malformed URLs like
+       '?embed=1?tab.x=y' where 'embed' is present but not a clean param —
+       those pages must bounce too. */
     (function() {
-        if (window.top !== window && location.href.indexOf('embed=1') === -1) {
-            var u = location.href + (location.href.indexOf('?') === -1 ? '?' : '&') + 'embed=1';
-            location.replace(u);
+        if (window.top === window) return;
+        var q = location.search;
+        var params = q.length > 1 ? q.substring(1).split('&') : [];
+        var kept = [];
+        var embedIsOne = false;
+        for (var i = 0; i < params.length; i++) {
+            var p = params[i];
+            if (!p) continue;
+            var eq = p.indexOf('=');
+            var key = eq === -1 ? p : p.substring(0, eq);
+            var val = eq === -1 ? '' : p.substring(eq + 1);
+            if (key === 'embed') { if (val === '1') embedIsOne = true; continue; }
+            if (p.indexOf('?') !== -1) continue; /* mangled leftover — drop */
+            kept.push(p);
         }
+        if (embedIsOne) return;
+        location.replace(location.pathname +
+            (kept.length ? '?' + kept.join('&') + '&embed=1' : '?embed=1') +
+            location.hash);
     })();
     </script>
     <link rel="stylesheet" href="<%=media%>/css/shell.css">
