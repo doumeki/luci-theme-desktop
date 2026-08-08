@@ -155,6 +155,9 @@
             // ===== taskbar.js =====
             'Auto Refresh: ON': '自动刷新：开',
             'Auto Refresh: OFF': '自动刷新：关',
+            'Home': '主页',
+            'Recent Apps': '最近应用',
+            'Notifications': '通知',
             'Window': '窗口',
 
             // ===== uci indicator =====

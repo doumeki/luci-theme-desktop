@@ -450,3 +450,13 @@ msgstr ""
 
 msgid "Up"
 msgstr ""
+
+# taskbar.js
+msgid "Home"
+msgstr ""
+
+msgid "Recent Apps"
+msgstr ""
+
+msgid "Notifications"
+msgstr ""

@@ -21,6 +21,7 @@
         init: function() {
             if (this._initialized) return;
             this._initialized = true;
+            this.localizeChrome();
             this.setupStartButton();
             this.setupWindowList();
             this.setupShowDesktop();
@@ -50,7 +51,17 @@
 
         _setToggleState: function(btn, on) {
             btn.classList.toggle('on', on);
-            btn.title = on ? 'Auto Refresh: ON' : 'Auto Refresh: OFF';
+            btn.title = on ? _('Auto Refresh: ON') : _('Auto Refresh: OFF');
+        },
+
+        // Localize static taskbar tooltips (header.htm title attributes
+        // are server-rendered; the theme's i18n is client-side).
+        localizeChrome: function() {
+            var ids = { 'btn-home': 'Home', 'btn-switcher': 'Recent Apps', 'btn-notifications': 'Notifications' };
+            for (var id in ids) {
+                var el = document.getElementById(id);
+                if (el) el.title = _(ids[id]);
+            }
         },
 
         _readAutoRefresh: function() {

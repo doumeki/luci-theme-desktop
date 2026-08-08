@@ -450,3 +450,13 @@ msgstr "内存"
 
 msgid "Up"
 msgstr "运行"
+
+# taskbar.js
+msgid "Home"
+msgstr "主页"
+
+msgid "Recent Apps"
+msgstr "最近应用"
+
+msgid "Notifications"
+msgstr "通知"

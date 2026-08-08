@@ -59,6 +59,15 @@
 - ~~主题镜像代码残留清理~~
 
 </details>
+<details>
+<summary>2026-08-08 会话 — iframe 重构 / passwall2 修复 / i18n 完成</summary>
+
+23. ~~passwall2 节点列表切订阅消失~~ — 标签页 `return cbi_t_switch(...)` 的 return false 被 capture 阶段拦截器杀死；重构为 bubble phase + `e.defaultPrevented` 先判（页面先决策，拦截器只兜底）
+24. ~~iframe-bridge 拦截器重构~~ — href 原地重写、_blank 重定向进 frame、tabmenu li 委托、`?embed=1` 损坏修复（query 解析拆分 &、丢弃损坏段）
+25. ~~DDNS 编辑嵌套桌面风险验证~~ — tblsection extedit 是 input 按钮 + JS 导航（不经过点击拦截器，bounce 兜底）→ 重构无影响
+26. ~~i18n 多语言支持~~ — i18n.js `_()` + `__I18N.zh_cn`（160 键）；po/template.pot + po/zh_Hans 同步（149 msgid）；taskbar 标题/clock 模式名收尾
+
+</details>
 
 ---
 
@@ -66,22 +75,11 @@
 
 ### 简单
 
-1. **URL 自带 App 地址处理**
-   - `?app=status/overview` 参数 → 直接打开对应窗口
-   - 桌面启动时或直接访问 embed URL 时触发
-   - 改动：shell.js boot() 里解析 URL，调用 WM.open
+1. ~~**URL 自带 App 地址处理**~~ — shell.js boot() 解析 `?app=` 并调用 WM.open（shell.js:210）
 
-2. **不存在 App 的清理**
-   - UCI pins/hidden 里可能有已卸载 app 的配置
-   - 启动时比对可用菜单，删除无效项
-   - 避免"幽灵图标"或点击无反应
-   - 改动：desktop.js init 里加一次校验
+2. ~~**不存在 App 的清理**~~ — desktop.js init 幽灵图标清理（desktop.js:60）
 
-3. **桌面便签**
-   - 可拖动的便签贴纸，纯文本
-   - 多种颜色选择
-   - 内容持久化到 UCI
-   - 改动：新 widget 文件
+3. ~~**桌面便签**~~ — widgets/stickynote.js（8 色 + UCI 持久化）
 
 ### 中等
 
@@ -92,7 +90,7 @@
    - 改动：新 icon-registry.js，各模块引用
 
 5. **更多 Widget**
-   - system-info widget：CPU / 内存 / 温度
+   - ~~system-info widget：CPU / 内存 / 温度~~ — widgets/system-info.js
    - 网络流量 widget：接口实时速率
    - 改动：新 widget 文件 + `/proc` 读取
 
@@ -121,10 +119,7 @@
    - 三块只负责触发，管理器负责执行和通知订阅者
    - 改动：几乎所有模块
 
-10. **移动端适配**
-    - 小屏幕回退到标准 LuCI 布局
-    - 或简化桌面交互
-    - 改动：CSS 响应式 + JS 检测
+10. ~~**移动端适配**~~ — mobile.js（小屏幕提示 + 组件禁用）
 
 ---
 

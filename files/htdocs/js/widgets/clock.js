@@ -7,7 +7,7 @@
 
     WidgetManager.register({
         id: 'desktop-clock',
-        name: 'Desktop Clock',
+        name: _('Desktop Clock'),
         defaults: {
             enabled: true,
             x: -210, y: 60,
@@ -17,8 +17,8 @@
             mode: 'analog'
         },
         modes: {
-            analog: 'Analog',
-            digital: 'Digital'
+            analog: _('Analog'),
+            digital: _('Digital')
         },
         clearable: false,   // no user content — hide "Clear data" in settings
         render: function(el, data) {
