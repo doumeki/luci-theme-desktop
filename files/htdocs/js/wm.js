@@ -286,12 +286,27 @@
         },
 
         getEmbedUrl: function(url) {
+            // Same rules as IframeBridge.getEmbedUrl: rebuild the query so
+            // embed=1 is a clean parameter, never duplicated or mangled.
             if (!url) return url;
-            // Never duplicate the embed param (multi-param query confuses
-            // luci-lua-runtime's formvalue parsing)
-            if (url.indexOf('embed=') !== -1) return url;
-            var sep = url.indexOf('?') === -1 ? '?' : '&';
-            return url + sep + 'embed=1';
+            if (url.charAt(0) !== '/' && url.indexOf('http') !== 0) return url;
+            var qi = url.indexOf('?');
+            var path = qi === -1 ? url : url.substring(0, qi);
+            var q = qi === -1 ? '' : url.substring(qi + 1);
+            var kept = [];
+            if (q) {
+                var parts = q.split('&');
+                for (var i = 0; i < parts.length; i++) {
+                    var p = parts[i];
+                    if (!p) continue;
+                    var eq = p.indexOf('=');
+                    var key = eq === -1 ? p : p.substring(0, eq);
+                    if (key === 'embed') continue;
+                    if (p.indexOf('?') !== -1) continue;
+                    kept.push(p);
+                }
+            }
+            return path + (kept.length ? '?' + kept.join('&') + '&embed=1' : '?embed=1');
         }
     };
 

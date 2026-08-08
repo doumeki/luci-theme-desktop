@@ -108,93 +108,143 @@ describe('IframeBridge link interception', function() {
     beforeEach(setupContainer);
     afterEach(cleanupContainer);
 
-    it('should intercept LuCI internal links', function() {
-        var proxy = createProxyDoc();
-        var intercepted = [];
-        var postMsg = function(msg) { intercepted.push(msg); };
+    // Test-only guard: plain LuCI links are now navigated natively (with a
+    // repaired href) — in the test page that default would navigate away.
+    // Block at bubble phase, AFTER IframeBridge's own handler ran, so the
+    // href repairs still apply.
+    var guard;
+    function addNavGuard() {
+        if (guard) return;
+        guard = function(e) {
+            var a = e.target.closest && e.target.closest('#__test-container a[href]');
+            if (!a) return;
+            var href = a.getAttribute('href') || '';
+            if (href.indexOf('#') === 0 || href.indexOf('javascript:') === 0) return;
+            e.preventDefault();
+        };
+        document.addEventListener('click', guard, false);
+    }
+    function removeNavGuard() {
+        if (!guard) return;
+        document.removeEventListener('click', guard, false);
+        guard = null;
+    }
 
-        IframeBridge.injectLinkInterceptor(proxy, 'win-1', postMsg);
+    it('should repair plain LuCI links with embed=1 (in-place href rewrite)', function() {
+        addNavGuard();
+        var proxy = createProxyDoc();
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
         var link = proxy.querySelector('a[href*="/cgi-bin/luci/admin/status/overview"]');
         var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
         link.dispatchEvent(evt);
-
-        assert.ok(intercepted.length > 0 || evt.defaultPrevented, 'luci link intercepted');
+        assert.contains(link.getAttribute('href'), 'embed=1', 'href repaired');
     });
 
-    it('should NOT intercept external links', function() {
+    it('should NOT touch external links', function() {
         var proxy = createProxyDoc();
-        var intercepted = [];
-        var postMsg = function(msg) { intercepted.push(msg); };
-
-        IframeBridge.injectLinkInterceptor(proxy, 'win-1', postMsg);
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
         var link = proxy.querySelector('a[href*="example.com"]');
+        var orig = link.getAttribute('href');
         var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
         link.dispatchEvent(evt);
-
-        // IframeBridge should NOT fire postMessage for external links
-        // (the test-runner safety net may preventDefault, but that's not IframeBridge)
-        assert.equal(intercepted.length, 0, 'IframeBridge did NOT intercept external link');
+        assert.equal(link.getAttribute('href'), orig, 'external href untouched');
     });
 
-    it('should NOT intercept hash links', function() {
+    it('should NOT touch hash links', function() {
         var proxy = createProxyDoc();
-        var intercepted = [];
-        var postMsg = function(msg) { intercepted.push(msg); };
-
-        IframeBridge.injectLinkInterceptor(proxy, 'win-1', postMsg);
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
         var link = proxy.querySelector('a[href="#section"]');
+        var orig = link.getAttribute('href');
         var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
         link.dispatchEvent(evt);
-
-        assert.ok(!evt.defaultPrevented, 'hash links NOT prevented');
-        assert.equal(intercepted.length, 0, 'no postMessage for hash links');
+        assert.equal(link.getAttribute('href'), orig, 'hash href untouched');
     });
 
-    it('should NOT intercept javascript: links', function() {
+    it('should NOT touch javascript: links', function() {
         var proxy = createProxyDoc();
-        var intercepted = [];
-        var postMsg = function(msg) { intercepted.push(msg); };
-
-        IframeBridge.injectLinkInterceptor(proxy, 'win-1', postMsg);
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
         var link = proxy.querySelector('a[href*="javascript:void"]');
+        var orig = link.getAttribute('href');
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        link.dispatchEvent(evt);
+        assert.equal(link.getAttribute('href'), orig, 'javascript href untouched');
+    });
+
+    it('should let tab anchors with return-false onclick switch in place (passwall2 case)', function() {
+        var proxy = createProxyDoc();
+        var switched = [];
+        window.cbi_t_switch = function(config, tab) { switched.push(config + '/' + tab); return false; };
+
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
+        var link = proxy.querySelector('ul.cbi-tabmenu li.cbi-tab a');
+        var hrefBefore = link.getAttribute('href');
         var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
         link.dispatchEvent(evt);
 
-        assert.ok(!evt.defaultPrevented, 'javascript links NOT prevented');
+        assert.equal(switched.length, 1, 'page onclick ran natively');
+        assert.ok(evt.defaultPrevented, 'return false prevented navigation');
+        assert.equal(link.getAttribute('href'), hrefBefore, 'href untouched');
+        delete window.cbi_t_switch;
+    });
+
+    it('should rewrite the href when the tab onclick does not take over', function() {
+        addNavGuard();
+        var proxy = createProxyDoc();
+        window.cbi_t_switch = function() { return true; };
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
+        var link = proxy.querySelector('ul.cbi-tabmenu li.cbi-tab a');
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        link.dispatchEvent(evt);
+        assert.contains(link.getAttribute('href'), 'embed=1', 'href repaired');
+        delete window.cbi_t_switch;
     });
 
     it('should trigger tab switch when clicking the li body (not the anchor)', function() {
+        addNavGuard();
         var proxy = createProxyDoc();
         var switched = [];
-        window.cbi_t_switch = function(config, tab) { switched.push(config + '/' + tab); return true; };
+        window.cbi_t_switch = function(config, tab) { switched.push(config + '/' + tab); return false; };
 
         IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
         var li = proxy.querySelector('ul.cbi-tabmenu li.cbi-tab');
         var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
         li.dispatchEvent(evt); // target = li itself, outside the anchor
 
-        assert.ok(switched.length === 1, 'cbi_t_switch called from li click, got: ' + switched.length);
+        assert.equal(switched.length, 1, 'cbi_t_switch called via simulated anchor click');
         assert.equal(switched[0], 'firewall.rule/traffic', 'switches the correct tab');
-        assert.ok(evt.defaultPrevented, 'li click handled (prevented)');
         delete window.cbi_t_switch;
     });
 
-    it('should switch via href when li anchor has no onclick', function() {
+    it('should repair the tab href when the li anchor has no onclick', function() {
+        addNavGuard();
         var proxy = createProxyDoc();
         IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
         var li = proxy.querySelector('ul.cbi-tabmenu li.cbi-tab-disabled');
         var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
         li.dispatchEvent(evt);
-        assert.ok(evt.defaultPrevented, 'li click handled (prevented)');
+        assert.contains(li.querySelector('a[href]').getAttribute('href'), 'embed=1', 'href repaired');
     });
 
     it('should handle the theme sibling tabs (ul.tabs > li.tabmenu-item-*)', function() {
+        addNavGuard();
         var proxy = createProxyDoc();
         IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
         var li = proxy.querySelector('ul.tabs li.tabmenu-item-rules');
         var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
         li.dispatchEvent(evt); // click the li body, not the anchor
-        assert.ok(evt.defaultPrevented, 'sibling-tab li click handled (prevented)');
+        assert.contains(li.querySelector('a[href]').getAttribute('href'), 'embed=1', 'sibling tab href repaired');
+    });
+
+    it('should redirect target=_blank LuCI links into the frame', function() {
+        var proxy = createProxyDoc();
+        var blank = document.createElement('a');
+        blank.href = '/cgi-bin/luci/admin/status/overview';
+        blank.target = '_blank';
+        proxy.querySelector('.container').appendChild(blank);
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        blank.dispatchEvent(evt);
+        assert.ok(evt.defaultPrevented, 'new-tab link prevented');
     });
 });
 
@@ -323,6 +373,19 @@ describe('IframeBridge URL helpers', function() {
 
     it('getEmbedUrl: should not double-append', function() {
         assert.equal(IframeBridge.getEmbedUrl('/test?embed=1'), '/test?embed=1');
+    });
+
+    it('getEmbedUrl: should repair double-question-mark mangled URLs', function() {
+        assert.equal(IframeBridge.getEmbedUrl('/test?embed=1?tab.x=y'), '/test?embed=1');
+        assert.equal(IframeBridge.getEmbedUrl('/test?embed=1?page=2'), '/test?embed=1');
+        assert.equal(IframeBridge.getEmbedUrl('/test?a=1&embed=1?tab.x=y'), '/test?a=1&embed=1');
+    });
+
+    it('getEmbedUrl: should keep non-LuCI URLs untouched', function() {
+        assert.equal(IframeBridge.getEmbedUrl('about:blank'), 'about:blank');
+        assert.equal(IframeBridge.getEmbedUrl('javascript:void(0)'), 'javascript:void(0)');
+        assert.equal(IframeBridge.getEmbedUrl('#section'), '#section');
+        assert.equal(IframeBridge.getEmbedUrl(''), '');
     });
 
     it('isLuCIUrl: should detect /cgi-bin/luci/ URLs', function() {
