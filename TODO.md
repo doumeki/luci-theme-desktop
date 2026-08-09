@@ -92,6 +92,8 @@
 
 36. ~~**强调色应该针对 widget 里的字体而不是只有少数**~~ — 之前 accent 只内联在 system-info 标题，数值不动。重构：WM._applyOptionStyles 统一把 accent option 导出为 widget 根上的 `--widget-accent` CSS 变量；widget.css 让 `.widget-sysinfo-title`/`.widget-card-title`/行 `.value`/`.widget-clock` 全部消费该变量（未设回退默认前景）；net-traffic/clock 新增 `accent` color option（设置面板选色即存即渲染）；system-info 删标题内联色改走统一机制；headless 测试注入 widget.css accent 规则做端到端 var() 链断言（runner 不加载 CSS）；357/357 全绿；提交 857e404
 
+37. ~~**net-traffic 接口选择下次打开面板回退第一个**~~ — 根因链：真实接口（br-lan/pppoe-wan）从不在静态 `{wan,lan}` 占位里 → select 渲染时无选中项 → 浏览器显示第一个 → loadOptions 异步填充读到的 cur 已是错值 → 用户的选择每次开面板都丢。修复：(a) `_buildOptionsHTML` 当前值不在静态列表时**追加选中 option**（面板永远反映已存值）；(b) loadOptions 填充同款兜底（ppp 掉线接口暂缺时保留）；(c) `pickRealIface` 只在 iface 仍是 `wan` 占位符时自动适配——用户显式选择不再被静默替换 + saveConfig。新增 3 回归测试（渲染兜底/填充保持选中/用户选择不被替换）；360/360 全绿；提交 e766cf0
+
 </details>
 <details>
 <summary>2026-08-09 会话 — Widget API 正式化</summary>
