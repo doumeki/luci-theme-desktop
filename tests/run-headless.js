@@ -8,6 +8,7 @@
 const { spawn, execSync } = require('child_process');
 const net = require('net');
 const path = require('path');
+const fs = require('fs');
 
 // Kill all firefox; throw if anything survives — a half-dead instance
 // holding :2828 would make the fresh spawn hang. Abort instead.
@@ -86,10 +87,68 @@ async function waitForMarionette() {
 const Q_TOTAL = 'return document.body.getAttribute("data-test-total")';
 const Q_TITLE = 'return document.title';   // finish() writes "N/N passed | FAIL: ..."
 
+// ===== i18n consistency check (dict ↔ template.pot ↔ zh_Hans.po) =====
+// Every user-visible msgid must be registered in all three files: the
+// runtime zh dict (i18n.js), the translation template and the zh po file.
+// A missing registration silently shows English on the desktop — this
+// check fails the run instead of deploying untranslated strings.
+
+function readFile(rel) {
+    return fs.readFileSync(path.join(THEME_DIR, rel), 'utf8');
+}
+
+// Extract `'key': 'value',` pairs from the zh_cn block of i18n.js only
+// (the file has other single-quoted strings outside the dict).
+function parseDictKeys(src) {
+    const start = src.indexOf("'zh_cn': {");
+    const end = src.indexOf('};', start);
+    const block = src.slice(start, end);
+    const keys = new Set();
+    const re = /'((?:[^'\\]|\\.)*)':\s*'/g;
+    let m;
+    while ((m = re.exec(block)) !== null) keys.add(m[1]);
+    return keys;
+}
+
+function parseMsgids(src) {
+    const ids = new Set();
+    const re = /^msgid "((?:[^"\\]|\\.)*)"$/gm;
+    let m;
+    while ((m = re.exec(src)) !== null) {
+        // Unescape \" and skip the gettext header entry (msgid "")
+        const v = m[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+        if (v) ids.add(v);
+    }
+    return ids;
+}
+
+function i18nConsistencyCheck() {
+    const dict = parseDictKeys(readFile('files/htdocs/js/i18n.js'));
+    const pot = parseMsgids(readFile('po/template.pot'));
+    const po = parseMsgids(readFile('po/zh_Hans/luci-theme-desktop.po'));
+
+    const diff = (a, b) => [...a].filter(k => !b.has(k)).sort();
+    const problems = [];
+    const report = (bad, what, rel) => {
+        if (bad.length) problems.push(what + ':\n  ' + bad.join('\n  ') + '\n  → ' + rel);
+    };
+    report(diff(dict, pot), 'in i18n.js dict but missing from template.pot', 'po/template.pot');
+    report(diff(pot, dict), 'in template.pot but missing from i18n.js dict', 'files/htdocs/js/i18n.js');
+    report(diff(po, pot), 'in zh_Hans.po but missing from template.pot', 'po/template.pot');
+    report(diff(pot, po), 'in template.pot but missing from zh_Hans.po', 'po/zh_Hans/luci-theme-desktop.po');
+
+    if (problems.length) {
+        console.log('❌ i18n consistency failed:\n\n' + problems.join('\n\n'));
+        process.exit(1);
+    }
+    console.log('✅ i18n consistency: dict=' + dict.size + ' pot=' + pot.size + ' po=' + po.size + ' aligned');
+}
+
 // ===== Run =====
 (async () => {
     let sock = null;
     try {
+        i18nConsistencyCheck();
         killFirefox();
         // Spawn about:blank, NOT the test URL directly: when the test page is
         // passed on the command line it starts loading before the marionette

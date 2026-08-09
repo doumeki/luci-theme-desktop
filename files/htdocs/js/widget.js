@@ -174,7 +174,7 @@
                 // top-level declaration, then 5000ms default
                 var interval = (cfg.updateInterval != null) ? cfg.updateInterval :
                     (def.updateInterval || 5000);
-                inst._timer = setInterval(function() {
+                var tick = function() {
                     // Async updates (update returning a Promise) must not
                     // overlap — skip ticks while one is in flight
                     if (inst._updating) return;
@@ -183,7 +183,9 @@
                         inst._updating = true;
                         p.catch(function() {}).then(function() { inst._updating = false; });
                     }
-                }, interval);
+                };
+                tick();   // first data immediately — don't wait one interval
+                inst._timer = setInterval(tick, interval);
             }
 
             this._makeDraggable(el, instanceId);

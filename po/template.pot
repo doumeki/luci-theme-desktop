@@ -110,6 +110,9 @@ msgstr ""
 msgid "Auto Refresh"
 msgstr ""
 
+msgid "Picsum Auto Refresh"
+msgstr ""
+
 # theme-config.js — layout section labels
 msgid "Titlebar"
 msgstr ""
@@ -334,6 +337,9 @@ msgstr ""
 msgid "Widgets"
 msgstr ""
 
+msgid "Desktop widgets are disabled on mobile"
+msgstr ""
+
 msgid "Theme settings loading..."
 msgstr ""
 
@@ -413,6 +419,9 @@ msgstr ""
 msgid "Yellow"
 msgstr ""
 
+msgid "Sticky Note"
+msgstr ""
+
 msgid "Coral"
 msgstr ""
 
@@ -438,11 +447,17 @@ msgstr ""
 msgid "Analog"
 msgstr ""
 
+msgid "Desktop Clock"
+msgstr ""
+
 msgid "Digital"
 msgstr ""
 
 # widgets/system-info.js
 msgid "CPU"
+msgstr ""
+
+msgid "System Info"
 msgstr ""
 
 msgid "Mem"
@@ -461,6 +476,12 @@ msgid "Refresh interval (s)"
 msgstr ""
 
 msgid "Up"
+msgstr ""
+
+msgid "d "
+msgstr ""
+
+msgid "h"
 msgstr ""
 
 # widgets/net-traffic.js
@@ -482,3 +503,10 @@ msgstr ""
 
 msgid "Notifications"
 msgstr ""
+
+msgid "Tray item \""
+msgstr ""
+
+msgid "Tray item requires an id"
+msgstr ""
+
