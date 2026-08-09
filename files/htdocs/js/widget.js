@@ -245,6 +245,13 @@
         _render: function(def, el, data, api) {
             def.render.call(def, el, data, api);
             this._applyOptionStyles(def, el, data);
+            // render() replaces innerHTML, which wipes the resize handle
+            // (a direct child of the instance element). Re-attach it —
+            // otherwise the first re-render (option change) silently
+            // removes the user's ability to resize.
+            if (def.resizable && !el.querySelector('.widget-resize-handle')) {
+                this._makeResizable(el, el.getAttribute('data-widget-id'), def);
+            }
         },
 
         // Options with a `style` mapping are applied to the widget element
@@ -995,11 +1002,17 @@
                 var card = el.querySelector('.widget-card, .widget-sysinfo');
                 minW = 140; minH = 120;
                 if (card) {
-                    var oldW = card.style.width, oldH = card.style.height;
+                    var oldD = card.style.display, oldW = card.style.width, oldH = card.style.height;
+                    // inline-block: width:auto is shrink-to-fit content —
+                    // as a block it fills the (already resized) parent, so
+                    // the floor would lock to the CURRENT width and the
+                    // card could never shrink again after widening.
+                    card.style.display = 'inline-block';
                     card.style.width = 'auto';
                     card.style.height = 'auto';
                     if (card.offsetWidth > 0) minW = card.offsetWidth;
                     if (card.offsetHeight > 0) minH = card.offsetHeight;
+                    card.style.display = oldD;
                     card.style.width = oldW;
                     card.style.height = oldH;
                 }
