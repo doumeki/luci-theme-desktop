@@ -472,6 +472,9 @@ msgstr ""
 msgid "Accent color"
 msgstr ""
 
+msgid "Card background"
+msgstr ""
+
 msgid "Refresh interval (s)"
 msgstr ""
 

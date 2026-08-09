@@ -271,4 +271,75 @@ describe('Widget API: async update', function() {
     });
 });
 
+describe('Widget API: clearable is opt-in + bg option styles', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+    });
+
+    it('clearable defaults to false — no Clear button unless declared', function() {
+        // Regression: WM used to default clearable=true and every content-less
+        // widget had to remember `clearable:false`; system-info shipped the
+        // meaningless "Clear data" button because of it. Default is now off.
+        registerOptWidget();   // no clearable declared
+        assert.equal(WidgetManager.registry['opt-test'].clearable, false,
+            'clearable defaults to false');
+        // enable must not surface any Clear button in the settings panel
+        WidgetManager.enable('opt-test');
+        WidgetManager.openSettings();
+        assert.ok(!document.querySelector('.wps-clear-data'),
+            'no Clear data button for content-less widget');
+        WidgetManager.closeSettings();
+    });
+
+    it('clearable:true widgets keep the Clear data button', function() {
+        registerOptWidget({ clearable: true });
+        assert.equal(WidgetManager.registry['opt-test'].clearable, true,
+            'explicit clearable:true preserved');
+    });
+
+    it('bg option applies to the card shell after render', function() {
+        registerOptWidget({
+            options: { bg: { type: 'color', label: 'BG', default: '' } },
+            render: function(el) {
+                el.innerHTML = '<div class="widget-card">card</div>';
+            }
+        });
+        WidgetManager.enable('opt-test', { data: { bg: '#123456' } });
+        var card = WidgetManager.instances['opt-test-1'].el.querySelector('.widget-card');
+        // Browsers normalize #123456 → rgb(18, 52, 86) on the style property
+        assert.equal(card.style.background, 'rgb(18, 52, 86)', 'bg applied to card shell');
+    });
+
+    it('empty bg option leaves the CSS default untouched', function() {
+        registerOptWidget({
+            options: { bg: { type: 'color', label: 'BG', default: '' } },
+            render: function(el) {
+                el.innerHTML = '<div class="widget-card">card</div>';
+            }
+        });
+        WidgetManager.enable('opt-test');   // default '' — no custom color
+        var card = WidgetManager.instances['opt-test-1'].el.querySelector('.widget-card');
+        assert.equal(card.style.background, '', 'no inline background override');
+    });
+
+    it('bg re-applies after re-render (options change path)', function() {
+        registerOptWidget({
+            options: { bg: { type: 'color', label: 'BG', default: '' } },
+            render: function(el, data) {
+                el.innerHTML = '<div class="widget-card">' + (data.bg || 'none') + '</div>';
+            }
+        });
+        WidgetManager.enable('opt-test', { data: { bg: '#abcdef' } });
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-test"]');
+        var inp = optionInput(group, 'bg');
+        inp.value = '#abcdef';
+        inp.dispatchEvent(new Event('input'));   // default apply: re-render
+        var card = WidgetManager.instances['opt-test-1'].el.querySelector('.widget-card');
+        assert.equal(card.style.background, 'rgb(171, 205, 239)', 'bg survives re-render');
+        assert.contains(card.textContent, '#abcdef', 'render saw the bg value');
+        WidgetManager.closeSettings();
+    });
+});
+
 })();

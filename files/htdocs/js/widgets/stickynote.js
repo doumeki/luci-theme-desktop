@@ -15,6 +15,9 @@
         name: _('Sticky Note'),
         multi: true,
         maxInstances: 3,
+        // Holds user content — the only widget that keeps a "Clear data"
+        // button (WM's default is clearable:false, opt-in here)
+        clearable: true,
         defaults: {
             x: 60, y: 120,
             opacity: 0.88,

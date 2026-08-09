@@ -43,7 +43,13 @@
                 destroy: def.destroy || null,
                 data: def.data || null,
                 modes: def.modes || null,
-                clearable: def.clearable !== false,   // hide "Clear data" for content-less widgets
+                // "Clear data" only for widgets that hold user content
+                // (stickynote). Opt-in, NOT opt-out: with the old
+                // `!== false` default every new widget silently showed a
+                // meaningless Clear button and had to remember to opt out
+                // (system-info shipped that bug). Widgets with user
+                // content declare `clearable: true` explicitly.
+                clearable: def.clearable === true,
                 updateInterval: def.updateInterval || (def.defaults && def.defaults.updateInterval) || null,  // top-level, legacy defaults compatible; stored cfg wins
                 options: def.options || null              // config schema → settings panel controls
             };
@@ -167,7 +173,7 @@
             var layer = this._getLayer();
             layer.appendChild(el);
             inst._api = this._makeApi(inst);
-            def.render.call(def, el, inst.data, inst._api);
+            this._render(def, el, inst.data, inst._api);
 
             if (def.update) {
                 // updateInterval: stored per-instance config wins, then the
@@ -223,6 +229,31 @@
 
         // Per-instance API context passed as 3rd arg to render/update/destroy.
         // One object per instance, created at enable time (inst._api).
+        // Uniform render entry: def.render + post-render hooks shared by
+        // every widget (currently: applying the `bg` card-background option).
+        // Widgets must never call def.render directly — going through here
+        // guarantees option-driven presentation stays consistent.
+        _render: function(def, el, data, api) {
+            def.render.call(def, el, data, api);
+            this._applyOptionStyles(def, el, data);
+        },
+
+        // Options with a `style` mapping are applied to the widget element
+        // after every render (and cleared when the option is unset).
+        // Currently only `bg` (card background): widgets declare
+        //   bg: { type: 'color', label: ..., default: '' }
+        // and the card class selector below is matched on the widget root.
+        // Widgets that don't declare `bg` (stickynote has its own color
+        // system) are never touched.
+        _applyOptionStyles: function(def, el, data) {
+            if (!def.options || !def.options.bg) return;
+            // The card shell is nested inside the widget root
+            // (.widget-card / .widget-sysinfo / .widget-clock); fall back
+            // to the root itself for widgets without a card class.
+            var card = el.querySelector('.widget-card, .widget-sysinfo, .widget-clock') || el;
+            card.style.background = data.bg || '';
+        },
+
         _makeApi: function(inst) {
             var self = this;
             var def = this.registry[inst.typeId];
@@ -232,7 +263,7 @@
                 data: inst.data,
                 // Official re-render entry point (widgets must NOT look up
                 // WidgetManager.registry[typeId].render themselves)
-                rerender: function() { def.render.call(def, inst.el, inst.data, inst._api); },
+                rerender: function() { self._render(def, inst.el, inst.data, inst._api); },
                 saveConfig: function() { self.saveConfig(); },
                 disable: function() { self.disable(inst.id); }
             };
@@ -280,7 +311,7 @@
             var def = this.registry[inst.typeId];
             if (!inst || !def) return;
             inst.data.mode = mode;
-            def.render.call(def, inst.el, inst.data, inst._api);
+            this._render(def, inst.el, inst.data, inst._api);
             this.saveConfig();
         },
         setScale: function(instanceId, value) {
@@ -696,7 +727,7 @@
                     if (!(def.options[key].apply === false)) {
                         self._instancesOf(typeId).forEach(function(iid) {
                             var inst = self.instances[iid];
-                            if (inst) def.render.call(def, inst.el, inst.data, inst._api);
+                            if (inst) self._render(def, inst.el, inst.data, inst._api);
                         });
                     }
                 });

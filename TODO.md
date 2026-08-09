@@ -69,6 +69,25 @@
 
 </details>
 <details>
+<summary>2026-08-09 会话 — 老 LuCI app 兼容（xhr_poll_status）</summary>
+
+32. ~~**nlbw/usage（wrtbwmon 老 app）在 desktop 主题下卡「正在收集数据...」**~~ — 根因：模板 JS `$('xhr_poll_status').onclick`（wrtbwmon.htm:430）在元素缺失时抛 TypeError → registerTableEventHandlers 崩溃 → updateData 永不执行。官方四主题 header 都提供该轮询指示器，desktop 主题没有。修复：header.htm embedded 分支补上（含 on/off 标签 + 点击切换）；顺带修 auto-refresh 包装的 halt 死锁（页面自身 halt 不应 latch _blocked，阻塞只归父窗口的 set-auto-refresh 消息管）；embedded.css 给指示器加样式（不能 !important——xhr.js 靠清 style.display 显示它）；新增 wrtbwmon-compat.test.js 回归测试（忠实复刻 app 初始化代码）+ run-headless 失败详情输出；350/350 全绿；提交 5539907
+
+</details>
+<details>
+<summary>2026-08-09 会话 — widget 卡片视觉统一 + clearable 反默认</summary>
+
+34. ~~**system-info 出现无意义「Clear data」按钮**~~ — WM 默认 `clearable: def.clearable !== false`（**默认开**），每个无内容 widget 靠记得写 `clearable:false` 关；system-info 漏写 → 按钮出现（clock 之前同样翻过车）。修复：反默认 `clearable: def.clearable === true`（**默认关**，有内容的 widget 显式声明）；stickynote 显式 `clearable:true`；clock/net-traffic 删冗余声明；新增 5 个回归测试（默认 off、显式 true、面板无按钮）；355/355 全绿
+35. ~~**widget 卡片视觉统一 + hover 悬浮 + 自定义背景色**~~ — shell.css widget 变量升级（底色 `rgba(10,14,20,.55)` 冷色调 + 边框 + 双层阴影）；`.widget-card`/`.widget-sysinfo`/`.widget-clock` 统一 hover 悬浮（translateY(-2px) + 阴影加深 + 边框提亮 + 过渡）；**WM 新增 `_render` 统一入口**（def.render + `_applyOptionStyles` 后处理）——任何 widget 声明 `bg` color option 即自动应用卡片背景（'' 回退主题默认），widget 自己不用写应用代码；clock/system-info/net-traffic 各加 `bg` option（设置面板内选色，即选即存即渲染）；i18n 三文件同步 'Card background'='卡片背景'
+
+</details>
+<details>
+<summary>2026-08-09 会话 — net-traffic 数据链路修复</summary>
+
+33. ~~**网络流量 widget 永远 `--`（bandwidth_status 收不到 iface）**~~ — `action_bandwidth(iface)` 是 LuCI `call()` 处理器：参数只从 **URL 路径**来（官方带宽页 `build_url("admin/nlbw/realtime/bandwidth_status", dev)`），query string 永远到不了函数参数。widget 用 `?iface=X` 请求 → iface=nil → `luci-bwc -i nil` → `[]` → `--`。实测确认：`?iface=br-lan` 返回 `[]`、`/bandwidth_status/br-lan` 返回实时数据。修复：net-traffic.js 两处 fetch 改路径参数（首取 + pickRealIface 重试），widget-async.test.js 补 URL 形状断言防回归；350/350 全绿；提交 102252d
+
+</details>
+<details>
 <summary>2026-08-09 会话 — Widget API 正式化</summary>
 
 27. ~~**Widget API 正式化**~~ — widget.js 增量正式化（options schema 5 类型 → 设置面板自动控件；api 第三参 {instanceId, typeId, data, rerender, saveConfig, disable}；async update 防重叠 + rejection 吞掉）；三个 widget 迁移示范（clock 顶层 updateInterval / stickynote api 用法 / system-info 完整范本并**生产启用**）；docs/WIDGET-API.md；335/335 全绿 ×3；提交 1e28ccc（12 文件 +724/-47）

@@ -86,7 +86,7 @@
         id: 'net-traffic',
         name: _('Network Traffic'),
         updateInterval: 1000,
-        clearable: false,   // no user content — no "Clear data" button
+        // clearable defaults to false (no user content) — nothing to declare
         defaults: {
             x: -240,
             y: 120,
@@ -97,6 +97,7 @@
         // Interface picker: static options render immediately; loadOptions
         // replaces them with the live net.devices list once the panel opens.
         options: {
+            bg: { type: 'color', label: _('Card background'), default: '' },
             iface: {
                 type: 'select',
                 label: _('Interface'),

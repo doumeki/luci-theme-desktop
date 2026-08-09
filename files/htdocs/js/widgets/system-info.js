@@ -24,9 +24,11 @@
             clickThrough: true
         },
         // Config schema → settings panel controls. Values live in data[key].
+        // clearable defaults to false (no user content) — nothing to declare
         options: {
             showTemp: { type: 'checkbox', label: _('Show temperature'), default: true },
             accent:   { type: 'color', label: _('Accent color'), default: '#4a90d9' },
+            bg:       { type: 'color', label: _('Card background'), default: '' },
             refresh:  { type: 'number', label: _('Refresh interval (s)'), min: 1, max: 60, step: 1, default: 3, apply: false }
         },
         render: function(el, data) {
