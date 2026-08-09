@@ -200,6 +200,36 @@ describe('Widget API: options schema', function() {
         assert.equal(inst.el.getAttribute('data-opacity'), '0.55', 'data-opacity reflects 0.55');
     });
 
+    it('clock hide-bg option is disabled in analog mode, enabled in digital', function() {
+        WidgetManager.register(Object.assign({
+            id: 'desktop-clock',
+            name: 'Clock',
+            defaults: { x: 10, y: 10, mode: 'analog' },
+            modes: { analog: 'Analog', digital: 'Digital' },
+            options: {
+                hideBgAtZero: {
+                    type: 'checkbox', label: 'HideBG', default: false,
+                    disabled: function(data) { return !data.mode || data.mode === 'analog'; }
+                }
+            },
+            render: function(el, data) {
+                if (data.hideBgAtZero) el.setAttribute('data-hide-bg', '1');
+                else el.removeAttribute('data-hide-bg');
+            }
+        }));
+        WidgetManager.enable('desktop-clock');   // default mode: analog
+        WidgetManager.openSettings();
+        var cb = optionInput(document.querySelector('.widget-options[data-type="desktop-clock"]'), 'hideBgAtZero');
+        assert.ok(cb.disabled, 'analog mode: option greyed out');
+
+        // Switch to digital while the panel is open — setMode refreshes the
+        // settings body so the disabled state re-evaluates.
+        WidgetManager.setMode('desktop-clock-1', 'digital');
+        var cb2 = optionInput(document.querySelector('.widget-options[data-type="desktop-clock"]'), 'hideBgAtZero');
+        assert.ok(!cb2.disabled, 'digital mode: option enabled');
+        WidgetManager.closeSettings();
+    });
+
     it('option change re-renders by default', function() {
         WidgetManager.enable('opt-test');
         WidgetManager.openSettings();

@@ -374,6 +374,9 @@
             inst.data.mode = mode;
             this._render(def, inst.el, inst.data, inst._api);
             this.saveConfig();
+            // Rebuild the settings body so option disabled states that
+            // depend on the mode re-evaluate (clock's hideBgAtZero).
+            this.refreshSettings();
         },
         setScale: function(instanceId, value) {
             var inst = this.instances[instanceId];
@@ -728,8 +731,15 @@
                             ' style="width:70px;"></label>';
                         break;
                     case 'checkbox':
-                        html += '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;">' +
-                            '<input type="checkbox" data-option-key="' + key + '"' + (val ? ' checked' : '') + '>' + label + '</label>';
+                        // opt.disabled: static boolean or a function of the
+                        // instance data (e.g. clock's hideBgAtZero only
+                        // applies in digital mode).
+                        var disabled = typeof opt.disabled === 'function'
+                            ? opt.disabled(inst.data) : !!opt.disabled;
+                        html += '<label style="display:flex;align-items:center;gap:6px;' +
+                            (disabled ? 'opacity:0.5;cursor:not-allowed;' : 'cursor:pointer;') + '">' +
+                            '<input type="checkbox" data-option-key="' + key + '"' + (val ? ' checked' : '') +
+                            (disabled ? ' disabled' : '') + '>' + label + '</label>';
                         break;
                     case 'select':
                         html += '<label style="display:flex;align-items:center;gap:6px;"><span style="flex:1;">' + label + '</span>' +
