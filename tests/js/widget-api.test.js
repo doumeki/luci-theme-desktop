@@ -456,6 +456,69 @@ describe('Widget API: clearable is opt-in + bg option styles', function() {
         assert.equal(def.options.fg.type, 'color', 'fg is a color option');
         assert.equal(def.options.bg.type, 'color', 'bg is a color option');
     });
+
+    it('mobile rule overrides click-through pointer-events — drag chain reachable', function() {
+        // Regression: click-through widgets get inline pointer-events:none
+        // (widget.js enable), which swallows TOUCH events too — the mobile
+        // long-press drag chain never starts. mobile.css forces auto with
+        // !important, so touch events reach the widget even with
+        // clickThrough:true. The rule is injected here the way the headless
+        // runner loads no CSS (same pattern as the accent tests).
+        registerOptWidget({
+            defaults: { x: 10, y: 10, clickThrough: true },
+            render: function(el) { el.innerHTML = '<div class="widget-card">card</div>'; }
+        });
+        WidgetManager.enable('opt-test');
+        var el = WidgetManager.instances['opt-test-1'].el;
+        assert.equal(getComputedStyle(el).pointerEvents, 'none',
+            'click-through widget is pointer-events:none by default');
+
+        var st = document.createElement('style');
+        st.id = 'test-mobile-widget-rule';
+        st.textContent = '#widget-layer .widget-instance { pointer-events: auto !important; }';
+        document.head.appendChild(st);
+        try {
+            assert.equal(getComputedStyle(el).pointerEvents, 'auto',
+                'mobile rule beats the inline none — touch reaches the widget');
+        } finally {
+            document.head.removeChild(st);
+        }
+    });
+
+    it('card background resolves without color-mix (older mobile browsers)', function() {
+        // Regression: the bg option exports --widget-bg-color, consumed by a
+        // color-mix chain. Browsers without color-mix (older WebViews) drop
+        // that declaration entirely — the old first line referenced the
+        // never-defined var(--widget-bg), so the card went transparent and
+        // setting a background color visibly did nothing. The fallback line
+        // must be a plain color: custom color when set, theme rgb otherwise.
+        var st = document.createElement('style');
+        st.id = 'test-nocolormix-rule';
+        // Only the fallback declaration — what a no-color-mix browser keeps.
+        st.textContent = '.widget-card { background: var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20))); }';
+        document.head.appendChild(st);
+        registerOptWidget({
+            options: { bg: { type: 'color', label: 'BG', default: '' } },
+            render: function(el) { el.innerHTML = '<div class="widget-card">card</div>'; }
+        });
+        WidgetManager.enable('opt-test', { data: { bg: '#123456' } });
+        var card = WidgetManager.instances['opt-test-1'].el.querySelector('.widget-card');
+        try {
+            assert.equal(getComputedStyle(card).backgroundColor, 'rgb(18, 52, 86)',
+                'custom bg color applies without color-mix');
+
+            // Unset bg → theme default rgb(10, 14, 20). _render rebuilds
+            // innerHTML, so re-query the (new) card node.
+            var inst = WidgetManager.instances['opt-test-1'];
+            inst.data.bg = '';
+            WidgetManager._render(WidgetManager.registry['opt-test'], inst.el, inst.data, inst._api);
+            card = inst.el.querySelector('.widget-card');
+            assert.equal(getComputedStyle(card).backgroundColor, 'rgb(10, 14, 20)',
+                'theme default background applies without color-mix');
+        } finally {
+            document.head.removeChild(st);
+        }
+    });
 });
 
 describe('Widget settings panel tabs', function() {
