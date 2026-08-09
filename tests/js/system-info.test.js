@@ -101,20 +101,25 @@ describe('system-info widget', function() {
         assert.equal(opts.bg.type, 'color', 'bg option (card color)');
     });
 
-    it('mem row shows used/total computed from MemAvailable (page-cache skew)', function() {
+    it('mem row shows used/physical (SMBIOS total, not MemFree)', function() {
         // Regression: the widget used json.memory.free (bare MemFree),
         // which Linux's page cache drives near zero under normal load —
         // a router with 6G genuinely usable showed "0.3G/8.0G" and looked
-        // like it was out of memory. used = total − MemAvailable (cache is
-        // reclaimable, not counted as used) — matches LuCI's status page.
+        // like it was out of memory. The total is the PHYSICAL memory the
+        // controller reads from SMBIOS (stickered size — MemTotal here is
+        // 8G minus kernel/firmware reserved); used = physical − available
+        // (cache is reclaimable, not counted as used; kernel reserves
+        // count as used so used + available == displayed total).
         var origFetch = window.fetch;
         window.fetch = function() {
             return Promise.resolve({ ok: true, json: function() {
                 return Promise.resolve({
                     cpuusage: '10%',
                     loadavg: [0.1, 0.2, 0.3],
-                    // 8G total, MemFree gutted by page cache, 6G available
+                    // 16G stickered; MemTotal 8G (kernel-managed), MemFree
+                    // gutted by page cache, 6G available
                     memory: {
+                        physical: 16 * 1073741824,
                         total: 8 * 1073741824,
                         free: 300 * 1048576,
                         available: 6 * 1073741824
@@ -132,8 +137,42 @@ describe('system-info widget', function() {
         inst.data.refresh = 0;
         var d = sysinfoDef();
         return d.update.call(d, inst.el, inst.data, inst._api).then(function() {
+            assert.equal(inst.el.querySelector('#si-mem').textContent, '10.0G/16.0G',
+                'used = physical − available (10G), total is the SMBIOS 16G');
+        }).then(function() {
+            window.fetch = origFetch;
+        }, function(e) {
+            window.fetch = origFetch;
+            throw e;
+        });
+    });
+
+    it('mem row falls back to MemTotal when physical is absent', function() {
+        // Older controller (no SMBIOS field): used/total from MemTotal —
+        // never display '--/--' for memory.
+        var origFetch = window.fetch;
+        window.fetch = function() {
+            return Promise.resolve({ ok: true, json: function() {
+                return Promise.resolve({
+                    cpuusage: '10%',
+                    loadavg: [0.1, 0.2, 0.3],
+                    memory: {
+                        total: 8 * 1073741824,
+                        free: 300 * 1048576,
+                        available: 6 * 1073741824
+                    },
+                    uptime: 3600,
+                    thermal: [{ temp: '45.0°C' }]
+                });
+            } });
+        };
+        WidgetManager.enable('system-info');
+        var inst = WidgetManager.instances['system-info-1'];
+        inst.data.refresh = 0;
+        var d = sysinfoDef();
+        return d.update.call(d, inst.el, inst.data, inst._api).then(function() {
             assert.equal(inst.el.querySelector('#si-mem').textContent, '2.0G/8.0G',
-                'used = total − available (2G), not the misleading 300M free');
+                'falls back to MemTotal-based used/total');
         }).then(function() {
             window.fetch = origFetch;
         }, function(e) {
