@@ -120,7 +120,12 @@
         },
         render: function(el, data) {
             el.setAttribute('data-mode', 'traffic');
-            el.style.cssText = el.style.cssText + 'width:190px;';
+            // Fixed 190px default for the non-resizable case only. A
+            // resizable instance gets its px size from the user's drag
+            // (config width, restored by enable) — appending width here
+            // would override it on every re-render (option change, iface
+            // switch) and undo the resize.
+            if (!this.resizable) el.style.cssText = el.style.cssText + 'width:190px;';
             el.innerHTML =
                 '<div class="widget-card">' +
                     '<div class="widget-card-title">' + _('Network Traffic') +

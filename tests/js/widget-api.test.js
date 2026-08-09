@@ -617,6 +617,18 @@ describe('Widget API: resizable (opt-in px width/height)', function() {
         document.dispatchEvent(new MouseEvent('mouseup'));
     }
 
+    // Natural content size of the widget's card — the drag floor _makeResizable
+    // measures at drag start (fill-height rule off, restored). Mirrors the
+    // implementation so the assertions track content, not magic numbers.
+    function naturalCardSize(inst) {
+        var card = inst.el.querySelector('.widget-card, .widget-sysinfo');
+        var oldW = card.style.width, oldH = card.style.height;
+        card.style.width = 'auto'; card.style.height = 'auto';
+        var w = card.offsetWidth, h = card.offsetHeight;
+        card.style.width = oldW; card.style.height = oldH;
+        return { w: w, h: h };
+    }
+
     it('defaults to no handle without resizable:true', function() {
         registerResizable({ resizable: false });
         WidgetManager.enable('resize-test');
@@ -647,10 +659,37 @@ describe('Widget API: resizable (opt-in px width/height)', function() {
         assert.equal(inst.el.style.width, '160px', 'style width applied');
         assert.equal(inst.el.style.height, '140px', 'style height applied');
 
-        // Shrink beyond MIN_W/MIN_H → clamped, never smaller than the card
+        // Shrink beyond the content floor → clamped at the card's NATURAL
+        // size (was a fixed 140×120 — the content-aware floor is the fix
+        // for net-traffic dead space / system-info row clipping)
+        var natural = naturalCardSize(inst);
         dragHandle(inst, -1000, -1000);
-        assert.equal(inst.width, 140, 'width clamped to MIN_W');
-        assert.equal(inst.height, 120, 'height clamped to MIN_H');
+        assert.equal(inst.width, natural.w, 'width clamped at content width');
+        assert.equal(inst.height, natural.h, 'height clamped at content height');
+    });
+
+    it('net-traffic min height is its content — not a fixed 120px floor', function() {
+        // Regression: net-traffic renders only 2 rows (~90px natural), but
+        // the shared 120px floor stopped the drag early, leaving a card
+        // with ~30px of empty space below the rows.
+        WidgetManager.enable('net-traffic');
+        var inst = WidgetManager.instances['net-traffic-1'];
+        dragHandle(inst, 0, -1000);
+        assert.ok(inst.height < 120, 'shrinks below the old fixed 120px floor');
+        assert.equal(inst.height, naturalCardSize(inst).h,
+            'clamped at the card content height');
+    });
+
+    it('system-info min height clamps at its content (no row clipping)', function() {
+        // system-info has 4 rows — its content is the floor, so dragging
+        // down never cuts the rows (a shared floor below content height
+        // used to clip them).
+        WidgetManager.enable('system-info');
+        var inst = WidgetManager.instances['system-info-1'];
+        dragHandle(inst, 0, -1000);
+        assert.equal(inst.height, naturalCardSize(inst).h,
+            'height clamped at the card content height');
+        assert.ok(inst.el.querySelector('#si-uptime'), 'last row still rendered');
     });
 
     it('resized size persists to #desktop-config', function() {
@@ -672,6 +711,22 @@ describe('Widget API: resizable (opt-in px width/height)', function() {
         assert.equal(inst.width, 240, 'instance width from config');
         assert.equal(inst.el.style.width, '240px', 'style width restored');
         assert.equal(inst.el.style.height, '180px', 'style height restored');
+    });
+
+    it('net-traffic resize survives re-render (no forced width reset)', function() {
+        // Regression: net-traffic's render appended width:190px inline,
+        // which re-won over the dragged width on every re-render (option
+        // change, iface switch) — the resize silently undid itself.
+        WidgetManager.enable('net-traffic');
+        var inst = WidgetManager.instances['net-traffic-1'];
+        inst.width = 100; inst.height = 100;
+        dragHandle(inst, 200, 0);   // → 300px wide
+        assert.equal(inst.el.style.width, '300px', 'dragged width applied');
+        inst._api.rerender();
+        assert.equal(inst.el.style.width, '300px', 'width survives re-render');
+        assert.equal(inst.el.style.height, '100px', 'height survives re-render');
+        assert.equal(inst.el.querySelector('.nt-rx').textContent, '--',
+            'card rebuilt after re-render');
     });
 });
 

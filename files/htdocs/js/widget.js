@@ -953,6 +953,13 @@
         // starting too. Sizes persist via _buildConfig width/height.
         // clickThrough widgets are pointer-events:none, but the handle
         // forces pointer-events:auto (CSS), so it stays grabbable.
+        //
+        // Drag floors are the card's NATURAL content size, measured at drag
+        // start (fill-height rule temporarily off, restored before paint).
+        // A fixed floor breaks the cards: system-info is ~4 rows (~130px,
+        // a 120px floor clips its rows) while net-traffic is 2 rows (~90px,
+        // a 120px floor dead-ends in empty card). Falls back to 140×120
+        // for resizable widgets without a .widget-card/.widget-sysinfo.
         _makeResizable: function(el, id, def) {
             if (!def.resizable) return;
             el.setAttribute('data-resizable', '1');
@@ -962,11 +969,11 @@
             el.appendChild(handle);
 
             var inst = null, active = false, startW = 0, startH = 0, sx = 0, sy = 0;
-            var MIN_W = 140, MIN_H = 120;
+            var minW = 140, minH = 120;
             var applySize = function(cx, cy) {
                 if (!inst) return;
-                var w = Math.max(MIN_W, Math.round(startW + (cx - sx)));
-                var h = Math.max(MIN_H, Math.round(startH + (cy - sy)));
+                var w = Math.max(minW, Math.round(startW + (cx - sx)));
+                var h = Math.max(minH, Math.round(startH + (cy - sy)));
                 inst.width = w; inst.height = h;
                 inst.el.style.width = w + 'px';
                 inst.el.style.height = h + 'px';
@@ -982,26 +989,37 @@
                 document.removeEventListener('mouseup', onUp);
                 end();
             };
-            handle.addEventListener('mousedown', function(e) {
-                if (e.button !== 0) return;
-                e.stopPropagation(); e.preventDefault();
+            var begin = function(cx, cy) {
                 inst = WidgetManager.instances[id];
                 if (!inst) return;
+                var card = el.querySelector('.widget-card, .widget-sysinfo');
+                minW = 140; minH = 120;
+                if (card) {
+                    var oldW = card.style.width, oldH = card.style.height;
+                    card.style.width = 'auto';
+                    card.style.height = 'auto';
+                    if (card.offsetWidth > 0) minW = card.offsetWidth;
+                    if (card.offsetHeight > 0) minH = card.offsetHeight;
+                    card.style.width = oldW;
+                    card.style.height = oldH;
+                }
                 active = true;
                 startW = inst.width || inst.el.offsetWidth || 200;
                 startH = inst.height || inst.el.offsetHeight || 150;
-                sx = e.clientX; sy = e.clientY;
+                sx = cx; sy = cy;
+            };
+            handle.addEventListener('mousedown', function(e) {
+                if (e.button !== 0) return;
+                e.stopPropagation(); e.preventDefault();
+                begin(e.clientX, e.clientY);
+                if (!active) return;
                 document.addEventListener('mousemove', onMove);
                 document.addEventListener('mouseup', onUp);
             });
             handle.addEventListener('touchstart', function(e) {
                 e.stopPropagation(); e.preventDefault();
-                inst = WidgetManager.instances[id];
-                if (!inst || e.touches.length !== 1) return;
-                active = true;
-                startW = inst.width || inst.el.offsetWidth || 200;
-                startH = inst.height || inst.el.offsetHeight || 150;
-                sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+                if (e.touches.length !== 1) return;
+                begin(e.touches[0].clientX, e.touches[0].clientY);
             }, {passive: false});
             handle.addEventListener('touchmove', function(e) {
                 if (!active) return;
