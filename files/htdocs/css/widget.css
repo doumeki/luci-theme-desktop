@@ -27,6 +27,12 @@
     color: var(--widget-fg);
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
     line-height: 1.1;
+    transition: transform 0.15s ease, text-shadow 0.15s ease;
+}
+/* Same hover lift as the info cards — unified widget hover language */
+.widget-clock:hover {
+    transform: translateY(-2px);
+    text-shadow: 0 3px 14px rgba(0, 0, 0, 0.75);
 }
 .widget-clock-time {
     font-size: 52px;
@@ -42,7 +48,8 @@
 /* ===== Widget card (shared by System Info / Network Traffic) =====
  * Both widgets render the same card shell (.widget-card) so their
  * on-desktop look is identical; System Info keeps the historical
- * .widget-sysinfo alias. */
+ * .widget-sysinfo alias. Custom card backgrounds (the `bg` widget
+ * option) are applied by WM inline and override the CSS default. */
 .widget-sysinfo,
 .widget-card {
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;
@@ -50,11 +57,20 @@
     color: var(--widget-fg);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     background: var(--widget-bg);
-    border-radius: 8px;
+    border: 1px solid var(--widget-border);
+    border-radius: 10px;
     padding: 10px 14px;
     min-width: 140px;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    box-shadow: var(--widget-shadow);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.widget-sysinfo:hover,
+.widget-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--widget-shadow-hover);
+    border-color: rgba(128, 160, 255, 0.35);
 }
 .widget-sysinfo-title,
 .widget-card-title {

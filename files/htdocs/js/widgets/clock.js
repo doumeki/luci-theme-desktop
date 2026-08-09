@@ -20,7 +20,12 @@
             analog: _('Analog'),
             digital: _('Digital')
         },
-        clearable: false,   // no user content — hide "Clear data" in settings
+        // clearable defaults to false (no user content) — nothing to declare
+        options: {
+            // Card background — applied by WM._applyOptionStyles after
+            // every render; '' (default) means theme's --widget-bg.
+            bg: { type: 'color', label: _('Card background'), default: '' }
+        },
         render: function(el, data) {
             if (!data.mode) data.mode = 'analog';
             el.setAttribute('data-mode', data.mode);

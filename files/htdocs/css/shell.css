@@ -57,8 +57,10 @@
 
     /* Widget content */
     --widget-fg: rgba(255, 255, 255, 0.9);
-    --widget-bg: rgba(0, 0, 0, 0.25);
-    --widget-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    --widget-bg: rgba(10, 14, 20, 0.55);
+    --widget-border: rgba(255, 255, 255, 0.08);
+    --widget-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    --widget-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
 /* ===== Light mode overrides ===== */
@@ -92,8 +94,10 @@ html:not([data-theme="dark"]) {
 
     /* Widget content */
     --widget-fg: rgba(0, 0, 0, 0.8);
-    --widget-bg: rgba(255, 255, 255, 0.3);
-    --widget-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    --widget-bg: rgba(255, 255, 255, 0.55);
+    --widget-border: rgba(0, 0, 0, 0.08);
+    --widget-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    --widget-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 
 /* ===== Reset ===== */
