@@ -402,8 +402,10 @@
             if (cfgEl) {
                 try {
                     var cfg = JSON.parse(cfgEl.textContent);
-                    // 0% opacity policy (global, both mobile and desktop)
-                    document.body.classList.toggle('widget-hide-at-zero', !!cfg.hideAtZero);
+                    // 0% opacity policy (global, both mobile and desktop):
+                    // 0% = no background (blur off). The optional
+                    // frosted-glass effect at 0% is opt-in (blurAtZero).
+                    document.body.classList.toggle('widget-blur-at-zero', !!cfg.blurAtZero);
                     // Mobile and desktop keep SEPARATE widget configs
                     var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
                     if (cfg[key]) data = cfg[key];
@@ -469,7 +471,7 @@
                     var cfg = JSON.parse(cfgEl.textContent);
                     var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
                     cfg[key] = data;
-                    cfg.hideAtZero = document.body.classList.contains('widget-hide-at-zero');
+                    cfg.blurAtZero = document.body.classList.contains('widget-blur-at-zero');
                     cfgEl.textContent = JSON.stringify(cfg);
                 } catch(e) {}
             }
@@ -539,15 +541,16 @@
             });
             html += '</div><div class="widget-settings-body">';
 
-            // Global 0% opacity policy: by default a fully transparent
-            // widget keeps its frosted-glass shell (backdrop blur with an
-            // invisible background); tick this to vanish entirely.
-            var hideAtZero = document.body.classList.contains('widget-hide-at-zero');
-            html += '<div class="widget-hidezero-row" style="display:flex;align-items:center;gap:6px;padding:7px 12px;' +
+            // Global 0% opacity policy: opacity 0 means the card
+            // background is gone — by default the frosted-glass blur
+            // vanishes with it (text only). Tick this to keep the
+            // blurred-glass chip at 0%.
+            var blurAtZero = document.body.classList.contains('widget-blur-at-zero');
+            html += '<div class="widget-blurzero-row" style="display:flex;align-items:center;gap:6px;padding:7px 12px;' +
                 'font-size:11px;color:var(--theme-panel-muted);border-bottom:1px solid var(--theme-panel-border);">' +
-                '<input type="checkbox" id="widget-hidezero-cb"' + (hideAtZero ? ' checked' : '') + '>' +
-                '<label for="widget-hidezero-cb" style="cursor:pointer;">' +
-                _('Hide widgets completely at 0% opacity') + '</label></div>';
+                '<input type="checkbox" id="widget-blurzero-cb"' + (blurAtZero ? ' checked' : '') + '>' +
+                '<label for="widget-blurzero-cb" style="cursor:pointer;">' +
+                _('Keep frosted-glass background at 0% opacity') + '</label></div>';
 
             if (regIds.length === 0) {
                 html += '<p class="widget-settings-empty">No widgets registered.</p>';
@@ -782,11 +785,11 @@
             var self = this;
             panel.querySelector('.btn-close-settings').addEventListener('click', function() { self.closeSettings(); });
 
-            // Global 0% opacity policy toggle
-            var hideZeroCb = panel.querySelector('#widget-hidezero-cb');
-            if (hideZeroCb) {
-                hideZeroCb.addEventListener('change', function() {
-                    document.body.classList.toggle('widget-hide-at-zero', hideZeroCb.checked);
+            // Global 0% opacity policy toggle (keep frosted-glass at 0%)
+            var blurZeroCb = panel.querySelector('#widget-blurzero-cb');
+            if (blurZeroCb) {
+                blurZeroCb.addEventListener('change', function() {
+                    document.body.classList.toggle('widget-blur-at-zero', blurZeroCb.checked);
                     self.saveConfig();
                 });
             }
