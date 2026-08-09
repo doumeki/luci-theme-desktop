@@ -116,6 +116,47 @@ function action_system_status()
         elseif k == "MemAvailable" then memavail = v * 1024 end
     end
 
+    -- Physical memory: SMBIOS (dmidecode -t 17) reports the firmware's
+    -- declared DIMM sizes — the only source that reads the stickered
+    -- total (16G here, where MemTotal is ~15.3G: kernel image, page
+    -- tables, BIOS/firmware reserved ranges never appear in meminfo).
+    -- dmidecode is not a base package → fall back to the /proc/iomem
+    -- System RAM sum (what the kernel actually maps as RAM), then
+    -- MemTotal. Cached in /tmp — this handler runs on a 3s poll.
+    local physmem = 0
+    local function load_physical_memory()
+        local f = io.open("/tmp/desktop_phys_mem", "r")
+        if f then
+            local v = f:read("*n"); f:close()
+            if v and v > 0 then return v end
+        end
+        local p = io.popen("dmidecode -t 17 2>/dev/null")
+        if p then
+            for line in p:lines() do
+                -- NOTE: Lua patterns have no alternation — [MG]B, not (MB|GB)
+                local sz, unit = line:match("^%s*Size:%s*(%d+)%s*([MG]B)")
+                if sz then
+                    if unit == "GB" then sz = sz * 1024 end
+                    physmem = physmem + sz * 1024 * 1024
+                end
+            end
+            p:close()
+        end
+        if physmem <= 0 then
+            for line in io.lines("/proc/iomem") do
+                local lo, hi = line:match("^%s*(%x+)-(%x+).*System RAM")
+                if lo then
+                    physmem = physmem + tonumber("0x" .. hi) - tonumber("0x" .. lo) + 1
+                end
+            end
+        end
+        if physmem <= 0 then physmem = memtotal end
+        local w = io.open("/tmp/desktop_phys_mem", "w")
+        if w then w:write(physmem); w:close() end
+        return physmem
+    end
+    physmem = load_physical_memory()
+
     -- Temperature: first readable thermal zone (x86 often only has one)
     local thermal = {}
     for i = 0, 9 do
@@ -134,7 +175,7 @@ function action_system_status()
     luci.http.write_json({
         cpuusage = cpu_usage,
         loadavg  = loadavg,
-        memory   = { total = memtotal, free = memfree, available = memavail },
+        memory   = { total = memtotal, free = memfree, available = memavail, physical = physmem },
         thermal  = thermal,
         uptime   = sys.uptime() or 0
     })

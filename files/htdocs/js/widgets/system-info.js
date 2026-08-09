@@ -79,16 +79,24 @@
         // cpuusage arrives as a ready string ("37%") from the controller
         var cpu = json.cpuusage ? json.cpuusage : '--';
         var memTotal = json.memory && json.memory.total ? fmtBytes(json.memory.total) : '--';
-        // used = total − MemAvailable, matching LuCI's native status page:
-        // page cache is reclaimable on demand, so it does NOT count as
-        // used (using MemFree instead would count cache as used and read
-        // as "almost out of memory" on any box that has run a while).
-        var memUsed = (json.memory && json.memory.total && json.memory.available)
-            ? fmtBytes(json.memory.total - json.memory.available) : '--';
+        // Total shown is PHYSICAL memory (controller: SMBIOS dmidecode —
+        // the stickered 16G; MemTotal ~15.3G is what the kernel manages
+        // after reserved ranges). Falls back to MemTotal when the
+        // controller predates the physical field.
+        var memPhys = json.memory && json.memory.physical
+            ? fmtBytes(json.memory.physical) : memTotal;
+        // used = displayedTotal − MemAvailable: reclaimable page cache
+        // stays inside available (never counted as used — LuCI
+        // semantics), and kernel/reserved memory counts as used, so
+        // used + available always adds up to the displayed total.
+        // (physical falls back to MemTotal when the controller predates
+        // the SMBIOS field.)
+        var memUsed = (json.memory && json.memory.available && (json.memory.physical || json.memory.total))
+            ? fmtBytes((json.memory.physical || json.memory.total) - json.memory.available) : '--';
         var uptime = json.uptime ? fmtUptime(json.uptime) : '--';
 
         setVal(el, 'si-cpu', cpu);
-        setVal(el, 'si-mem', memUsed + '/' + memTotal);
+        setVal(el, 'si-mem', memUsed + '/' + memPhys);
         setVal(el, 'si-uptime', uptime);
         if (json.thermal && json.thermal[0]) {
             setVal(el, 'si-temp', json.thermal[0].temp);
