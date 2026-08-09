@@ -117,8 +117,17 @@ msgstr "登录刷新"
 msgid "Titlebar"
 msgstr "标题栏"
 
-msgid "Desktop Icons"
-msgstr "桌面图标"
+msgid "App"
+msgstr "色系"
+
+msgid "Colors"
+msgstr "颜色"
+
+msgid "Icons"
+msgstr "图标"
+
+msgid "Login"
+msgstr "登录"
 
 msgid "Desktop"
 msgstr "桌面"
@@ -141,9 +150,6 @@ msgstr "管理"
 
 msgid "Refresh"
 msgstr "刷新"
-
-msgid "Main"
-msgstr "主要"
 
 msgid "Fonts"
 msgstr "字体"
@@ -211,6 +217,9 @@ msgstr "没有注册的组件。"
 
 msgid "Click-through"
 msgstr "点击穿透"
+
+msgid "Hide background at 0% opacity"
+msgstr "透明度 0% 时隐藏背景"
 
 msgid "Close"
 msgstr "关闭"
@@ -414,6 +423,19 @@ msgstr "配置"
 
 msgid "Reverted"
 msgstr "已放弃"
+
+# platform compatibility probe (shell.js)
+msgid "Platform compatibility"
+msgstr "平台兼容性提示"
+
+msgid "Physical RAM shown as estimate (dmidecode missing)"
+msgstr "物理内存显示为估算值（缺少 dmidecode）"
+
+msgid "Online wallpaper unavailable (curl missing)"
+msgstr "在线壁纸不可用（缺少 curl）"
+
+msgid "CPU usage may be inaccurate on this build"
+msgstr "此固件上 CPU 占用率可能不准"
 
 # widgets/stickynote.js
 msgid "Yellow"

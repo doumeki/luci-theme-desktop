@@ -117,7 +117,16 @@ msgstr ""
 msgid "Titlebar"
 msgstr ""
 
-msgid "Desktop Icons"
+msgid "App"
+msgstr ""
+
+msgid "Colors"
+msgstr ""
+
+msgid "Icons"
+msgstr ""
+
+msgid "Login"
 msgstr ""
 
 msgid "Desktop"
@@ -140,9 +149,6 @@ msgid "Manage"
 msgstr ""
 
 msgid "Refresh"
-msgstr ""
-
-msgid "Main"
 msgstr ""
 
 msgid "Fonts"
@@ -210,6 +216,9 @@ msgid "No widgets registered."
 msgstr ""
 
 msgid "Click-through"
+msgstr ""
+
+msgid "Hide background at 0% opacity"
 msgstr ""
 
 msgid "Close"
@@ -413,6 +422,19 @@ msgid "Configuration"
 msgstr ""
 
 msgid "Reverted"
+msgstr ""
+
+# platform compatibility probe (shell.js)
+msgid "Platform compatibility"
+msgstr ""
+
+msgid "Physical RAM shown as estimate (dmidecode missing)"
+msgstr ""
+
+msgid "Online wallpaper unavailable (curl missing)"
+msgstr ""
+
+msgid "CPU usage may be inaccurate on this build"
 msgstr ""
 
 # widgets/stickynote.js
