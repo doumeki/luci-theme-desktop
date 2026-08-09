@@ -21,10 +21,12 @@
 }
 
 /* ===== Desktop Clock widget ===== */
+/* Background decoration, not an info card: digits follow the theme's
+ * default foreground (no per-widget accent/color options). */
 .widget-clock {
     font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
     text-align: center;
-    color: var(--widget-accent, var(--widget-fg));
+    color: var(--widget-fg);
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
     line-height: 1.1;
     transition: transform 0.15s ease, text-shadow 0.15s ease;
