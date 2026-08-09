@@ -80,6 +80,8 @@
 
 30. ~~**i18n 一致性自动校验**~~ — run-headless.js 启动即查 dict ↔ template.pot ↔ zh_Hans.po 四向差集（FAIL exit 1，不启动浏览器）；首跑抓出 pot 历史漏登 9 个 msgid（Desktop Clock/Sticky Note/System Info/d /h/Tray item "/Tray item requires an id/Picsum Auto Refresh/移动端提示）已补 + 转义引号对齐（`Tray item \"`）；msgfmt 校验通过；346/346 全绿 ×3
 
+31. ~~**widget 数据源适配新版 LuCI（git-26.x）**~~ — 实测发现：luci.rpc/jsonrpc 机制整个移除；overview JSON 无 `load`/`thermal` 字段（CPU% 是 `cpuusage`）；bandwidth_status 移到 `admin/nlbw/realtime/`。修复：desktop.lua 新增版本无关端点 `system_status`（/proc + top 直读，CPU% 算法同官方 overview 页）+ `interfaces`（/proc/net/dev）；system-info/net-traffic 改走新端点；net-traffic 内联样式统一为 `.widget-card` 共享卡片（与 system-info 同款视觉）；346/346 全绿；路由器 0.1.0-53 实测 CPU%/温度/带宽数据正常
+
 </details>
 
 ---

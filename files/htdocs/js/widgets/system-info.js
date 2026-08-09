@@ -53,7 +53,10 @@
             if (lastFetch && now - lastFetch < minGap) return Promise.resolve();
             lastFetch = now;
 
-            return fetch('/cgi-bin/luci/admin/status/overview?status=1')
+            // Version-agnostic data source: the theme's own controller
+            // (desktop.lua action_system_status) reads /proc directly —
+            // works on any LuCI release.
+            return fetch('/cgi-bin/luci/admin/desktop/system_status')
                 .then(function(r) {
                     if (!r.ok) throw new Error('not on router');
                     return r.json();
@@ -67,12 +70,13 @@
     });
 
     function updateFromJSON(el, json) {
-        var cpu = json.load ? json.load[0] : '--';
-        var memTotal = json.memory ? fmtBytes(json.memory.total) : '--';
-        var memFree = json.memory ? fmtBytes(json.memory.free) : '--';
+        // cpuusage arrives as a ready string ("37%") from the controller
+        var cpu = json.cpuusage ? json.cpuusage : '--';
+        var memTotal = json.memory && json.memory.total ? fmtBytes(json.memory.total) : '--';
+        var memFree = json.memory && json.memory.free ? fmtBytes(json.memory.free) : '--';
         var uptime = json.uptime ? fmtUptime(json.uptime) : '--';
 
-        setVal(el, 'si-cpu', cpu + '%');
+        setVal(el, 'si-cpu', cpu);
         setVal(el, 'si-mem', memFree + '/' + memTotal);
         setVal(el, 'si-uptime', uptime);
         if (json.thermal && json.thermal[0]) {

@@ -39,8 +39,12 @@
     margin-top: 2px;
 }
 
-/* ===== System Info widget ===== */
-.widget-sysinfo {
+/* ===== Widget card (shared by System Info / Network Traffic) =====
+ * Both widgets render the same card shell (.widget-card) so their
+ * on-desktop look is identical; System Info keeps the historical
+ * .widget-sysinfo alias. */
+.widget-sysinfo,
+.widget-card {
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 13px;
     color: var(--widget-fg);
@@ -52,25 +56,38 @@
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
 }
-.widget-sysinfo-title {
+.widget-sysinfo-title,
+.widget-card-title {
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 1px;
     opacity: 0.6;
     margin-bottom: 6px;
 }
-.widget-sysinfo-row {
+.widget-sysinfo-row,
+.widget-card-row {
     display: flex;
     justify-content: space-between;
     padding: 2px 0;
     gap: 12px;
 }
-.widget-sysinfo-row .label {
+.widget-sysinfo-row .label,
+.widget-card-row .label {
     opacity: 0.6;
 }
-.widget-sysinfo-row .value {
+.widget-sysinfo-row .value,
+.widget-card-row .value {
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+}
+/* Network Traffic: tinted rx/tx labels, dim iface tag in the title */
+.nt-rx-label { color: #6eb5f7; opacity: 0.9; }
+.nt-tx-label { color: #7ec8a0; opacity: 0.9; }
+.nt-iface {
+    opacity: 0.55;
+    font-size: 10px;
+    text-transform: none;
+    letter-spacing: 0;
 }
 
 /* ===== Settings panel ===== */
