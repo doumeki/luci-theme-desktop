@@ -71,12 +71,13 @@
         ],
         theme: [
             {label:_('App'),  fields:['app_dark_mode','app_primary_color','app_primary_color_dark']},
-            {label:_('Icons'), fields:['icon_font_size','icon_font_color','icon_font_bold','icon_font_shadow','icon_opacity','icon_bg']},
+            {label:_('Icons'), fields:['icon_opacity','icon_bg']},
             {label:_('Menu'), fields:['menu_hover_mode']},
             {label:_('Login'), fields:['login_wallpaper']}
         ],
         fonts: [
-            {label:_('Menu'), fields:['menu_font_size','menu_font_color','content_zoom']}
+            {label:_('Desktop'), fields:['icon_font_size','icon_font_color','icon_font_bold','icon_font_shadow']},
+            {label:_('Menu'),    fields:['menu_font_size','menu_font_color','content_zoom']}
         ],
         bg: ['desktop_wallpaper','desktop_color1','desktop_color2']
     };
