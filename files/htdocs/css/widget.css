@@ -27,7 +27,8 @@
  * no backdrop-filter and are unaffected. data-opacity is mirrored by
  * WM.setOpacity alongside --widget-bg-alpha. */
 .widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-sysinfo,
-.widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-card {
+.widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-card,
+.widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-clock-face {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
@@ -106,6 +107,11 @@
     background: color-mix(in srgb,
         var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)))
         calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
+    /* Frosted-glass like the info cards: survives a 0% background unless
+       the widget's hideBgAtZero option is set (rule below). Digital mode
+       only — analog draws a canvas with its own palette. */
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid var(--widget-border);
     border-color: color-mix(in srgb, var(--widget-border)
         calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);

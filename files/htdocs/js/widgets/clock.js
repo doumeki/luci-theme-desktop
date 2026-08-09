@@ -31,11 +31,24 @@
         // options only affect digital mode.
         options: {
             fg: { type: 'color', label: _('Font color'), default: '#ffffff' },
-            bg: { type: 'color', label: _('Card background'), default: '#0a0e14' }
+            bg: { type: 'color', label: _('Card background'), default: '#0a0e14' },
+            // Same 0% policy as the card widgets, but only the digital
+            // face has a background — disabled (greyed) in analog mode.
+            hideBgAtZero: {
+                type: 'checkbox',
+                label: _('Hide background at 0% opacity'),
+                default: false,
+                disabled: function(data) { return !data.mode || data.mode === 'analog'; }
+            }
         },
         render: function(el, data) {
             if (!data.mode) data.mode = 'analog';
             el.setAttribute('data-mode', data.mode);
+            // Mirrors data.hideBgAtZero onto the instance element; widget.css
+            // drops the face's backdrop blur for [data-opacity="0"][data-hide-bg="1"].
+            // Harmless in analog mode (no face), but the option is disabled there.
+            if (data.hideBgAtZero) el.setAttribute('data-hide-bg', '1');
+            else el.removeAttribute('data-hide-bg');
             if (data.mode === 'analog') {
                 el.innerHTML = '<canvas width="160" height="160" class="analog-clock-canvas"></canvas>';
             } else {
