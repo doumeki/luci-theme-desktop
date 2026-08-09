@@ -20,14 +20,11 @@
             analog: _('Analog'),
             digital: _('Digital')
         },
-        // clearable defaults to false (no user content) — nothing to declare
-        options: {
-            // Card background + font accent — applied by
-            // WM._applyOptionStyles after every render; '' background
-            // means theme's --widget-bg, accent colors the digits.
-            bg:     { type: 'color', label: _('Card background'), default: '' },
-            accent: { type: 'color', label: _('Accent color'), default: '#4a90d9' }
-        },
+        // clearable defaults to false (no user content) — nothing to declare.
+        // No options at all: the clock is a background decoration — digits
+        // follow the theme's default foreground, no per-widget color
+        // pickers in its settings panel.
+        options: {},
         render: function(el, data) {
             if (!data.mode) data.mode = 'analog';
             el.setAttribute('data-mode', data.mode);
