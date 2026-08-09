@@ -151,29 +151,44 @@ describe('Widget API: options schema', function() {
         WidgetManager.closeSettings();
     });
 
-    it('loadConfig applies the global hide-bg-at-0% preference to body', function() {
-        document.body.classList.remove('widget-hide-bg-at-zero');
-        var cfgEl = document.getElementById('desktop-config');
-        if (!cfgEl) {
-            cfgEl = document.createElement('script');
-            cfgEl.id = 'desktop-config';
-            cfgEl.type = 'application/json';
-            document.body.appendChild(cfgEl);
-        }
-        cfgEl.textContent = JSON.stringify({ hideBgAtZero: true, widgets: { instances: [] } });
-        WidgetManager.loadConfig();
-        assert.equal(document.body.classList.contains('widget-hide-bg-at-zero'), true,
-            'body class applied when config sets hideBgAtZero');
-        cfgEl.textContent = JSON.stringify({ hideBgAtZero: false, widgets: { instances: [] } });
-        WidgetManager.loadConfig();
-        assert.equal(document.body.classList.contains('widget-hide-bg-at-zero'), false,
-            'body class removed when preference is off');
-        // Legacy blurAtZero:true meant "keep the blur" — now the default,
-        // so it must NOT map to hide.
-        cfgEl.textContent = JSON.stringify({ blurAtZero: true, widgets: { instances: [] } });
-        WidgetManager.loadConfig();
-        assert.equal(document.body.classList.contains('widget-hide-bg-at-zero'), false,
-            'legacy blurAtZero:true does not enable hide');
+    it('hide-bg-at-0% is per-widget: render mirrors data onto the element', function() {
+        WidgetManager.register(Object.assign({
+            id: 'system-info',
+            name: 'System Info',
+            defaults: { x: 10, y: 10 },
+            options: { hideBgAtZero: { type: 'checkbox', label: 'HideBG', default: false } },
+            render: function(el, data) {
+                if (data.hideBgAtZero) el.setAttribute('data-hide-bg', '1');
+                else el.removeAttribute('data-hide-bg');
+            }
+        }));
+        WidgetManager.enable('system-info');
+        var inst = WidgetManager.instances['system-info-1'];
+        assert.equal(inst.el.getAttribute('data-hide-bg'), null, 'default: no hide attribute');
+
+        // Two instances of DIFFERENT widgets must not influence each other
+        WidgetManager.register(Object.assign({
+            id: 'net-traffic',
+            name: 'Network Traffic',
+            defaults: { x: 10, y: 10 },
+            options: { hideBgAtZero: { type: 'checkbox', label: 'HideBG', default: false } },
+            render: function(el, data) {
+                if (data.hideBgAtZero) el.setAttribute('data-hide-bg', '1');
+                else el.removeAttribute('data-hide-bg');
+            }
+        }));
+        WidgetManager.enable('net-traffic');
+        var nt = WidgetManager.instances['net-traffic-1'];
+        WidgetManager.openSettings();
+        var siGroup = document.querySelector('.widget-options[data-type="system-info"]');
+        var inp = optionInput(siGroup, 'hideBgAtZero');
+        inp.checked = true;
+        inp.dispatchEvent(new Event('change'));
+        assert.equal(inst.el.getAttribute('data-hide-bg'), '1',
+            'system-info own toggle affects system-info');
+        assert.equal(nt.el.getAttribute('data-hide-bg'), null,
+            'net-traffic unaffected by system-info toggle');
+        WidgetManager.closeSettings();
     });
 
     it('setOpacity mirrors the value onto the data-opacity attribute', function() {
@@ -183,49 +198,6 @@ describe('Widget API: options schema', function() {
         assert.equal(inst.el.getAttribute('data-opacity'), '0', 'data-opacity reflects 0');
         WidgetManager.setOpacity('opt-test-1', 0.55);
         assert.equal(inst.el.getAttribute('data-opacity'), '0.55', 'data-opacity reflects 0.55');
-    });
-
-    it('hide-bg-at-0% checkbox renders only in glass-widget panes', function() {
-        // opt-test is NOT a glass widget — no toggle in its pane
-        WidgetManager.enable('opt-test');
-        WidgetManager.openSettings();
-        assert.equal(document.getElementById('widget-hidebg-cb'), null,
-            'no toggle in non-glass widget pane');
-        WidgetManager.closeSettings();
-
-        // Register a glass widget (system-info) — its pane gets the toggle
-        WidgetManager.register(Object.assign({
-            id: 'system-info',
-            name: 'System Info',
-            defaults: { x: 10, y: 10 },
-            render: function(el) { el.textContent = 'x'; }
-        }));
-        WidgetManager.openSettings();
-        var cb = document.getElementById('widget-hidebg-cb');
-        assert.ok(cb, 'toggle rendered in glass-widget pane');
-        WidgetManager.closeSettings();
-    });
-
-    it('hide-bg-at-0% checkbox toggles the body class and persists', function() {
-        document.body.classList.remove('widget-hide-bg-at-zero');
-        WidgetManager.register(Object.assign({
-            id: 'system-info',
-            name: 'System Info',
-            defaults: { x: 10, y: 10 },
-            render: function(el) { el.textContent = 'x'; }
-        }));
-        WidgetManager.enable('system-info');
-        WidgetManager.openSettings();
-        var cb = document.getElementById('widget-hidebg-cb');
-        assert.ok(cb, 'checkbox rendered in system-info pane');
-        cb.checked = true;
-        cb.dispatchEvent(new Event('change'));
-        assert.equal(document.body.classList.contains('widget-hide-bg-at-zero'), true,
-            'body class on when checked');
-        var saved = JSON.parse(document.getElementById('desktop-config').textContent);
-        assert.equal(saved.hideBgAtZero, true, 'persisted to config top level');
-        assert.equal(saved.blurAtZero, undefined, 'legacy blurAtZero removed on save');
-        WidgetManager.closeSettings();
     });
 
     it('option change re-renders by default', function() {
