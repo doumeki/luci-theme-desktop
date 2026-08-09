@@ -69,6 +69,18 @@
 
 </details>
 <details>
+<summary>2026-08-09 会话 — 老 LuCI app 兼容（xhr_poll_status）</summary>
+
+32. ~~**nlbw/usage（wrtbwmon 老 app）在 desktop 主题下卡「正在收集数据...」**~~ — 根因：模板 JS `$('xhr_poll_status').onclick`（wrtbwmon.htm:430）在元素缺失时抛 TypeError → registerTableEventHandlers 崩溃 → updateData 永不执行。官方四主题 header 都提供该轮询指示器，desktop 主题没有。修复：header.htm embedded 分支补上（含 on/off 标签 + 点击切换）；顺带修 auto-refresh 包装的 halt 死锁（页面自身 halt 不应 latch _blocked，阻塞只归父窗口的 set-auto-refresh 消息管）；embedded.css 给指示器加样式（不能 !important——xhr.js 靠清 style.display 显示它）；新增 wrtbwmon-compat.test.js 回归测试（忠实复刻 app 初始化代码）+ run-headless 失败详情输出；350/350 全绿；提交 5539907
+
+</details>
+<details>
+<summary>2026-08-09 会话 — net-traffic 数据链路修复</summary>
+
+33. ~~**网络流量 widget 永远 `--`（bandwidth_status 收不到 iface）**~~ — `action_bandwidth(iface)` 是 LuCI `call()` 处理器：参数只从 **URL 路径**来（官方带宽页 `build_url("admin/nlbw/realtime/bandwidth_status", dev)`），query string 永远到不了函数参数。widget 用 `?iface=X` 请求 → iface=nil → `luci-bwc -i nil` → `[]` → `--`。实测确认：`?iface=br-lan` 返回 `[]`、`/bandwidth_status/br-lan` 返回实时数据。修复：net-traffic.js 两处 fetch 改路径参数（首取 + pickRealIface 重试），widget-async.test.js 补 URL 形状断言防回归；350/350 全绿；提交 102252d
+
+</details>
+<details>
 <summary>2026-08-09 会话 — Widget API 正式化</summary>
 
 27. ~~**Widget API 正式化**~~ — widget.js 增量正式化（options schema 5 类型 → 设置面板自动控件；api 第三参 {instanceId, typeId, data, rerender, saveConfig, disable}；async update 防重叠 + rejection 吞掉）；三个 widget 迁移示范（clock 顶层 updateInterval / stickynote api 用法 / system-info 完整范本并**生产启用**）；docs/WIDGET-API.md；335/335 全绿 ×3；提交 1e28ccc（12 文件 +724/-47）
