@@ -67,6 +67,14 @@
     --widget-border: rgba(255, 255, 255, 0.08);
     --widget-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
     --widget-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.55);
+    /* Shadows split into position + color: widget.css re-composes them
+       with color-mix so the border/shadow fade together with the card
+       background (--widget-bg-alpha) — at alpha 0 nothing of the card
+       shell remains, only the text. */
+    --widget-shadow-pos: 0 2px 10px;
+    --widget-shadow-color: rgba(0, 0, 0, 0.45);
+    --widget-shadow-hover-pos: 0 8px 24px;
+    --widget-shadow-hover-color: rgba(0, 0, 0, 0.55);
 }
 
 /* ===== Light mode overrides ===== */
@@ -106,6 +114,10 @@ html:not([data-theme="dark"]) {
     --widget-border: rgba(0, 0, 0, 0.08);
     --widget-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
     --widget-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.22);
+    --widget-shadow-pos: 0 2px 8px;
+    --widget-shadow-color: rgba(0, 0, 0, 0.12);
+    --widget-shadow-hover-pos: 0 8px 24px;
+    --widget-shadow-hover-color: rgba(0, 0, 0, 0.22);
 }
 
 /* ===== Reset ===== */

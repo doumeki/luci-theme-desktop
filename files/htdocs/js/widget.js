@@ -310,7 +310,7 @@
         setOpacity: function(instanceId, value) {
             var inst = this.instances[instanceId];
             if (!inst) return;
-            inst.opacity = Math.max(0.1, Math.min(1.0, parseFloat(value) || 0.7));
+            inst.opacity = Math.max(0, Math.min(1.0, parseFloat(value) || 0.7));
             // Background alpha only — the widget's TEXT stays fully
             // opaque (see widget.css background: color-mix chain).
             inst.el.style.setProperty('--widget-bg-alpha', inst.opacity);
@@ -522,7 +522,7 @@
                     if (activeIds.length > 0) {
                         html += '<div class="widget-shared-controls" data-type="' + typeId +
                             '" style="display:flex;align-items:center;gap:8px;padding:4px 8px 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
-                            '<input type="range" class="widget-opacity-all" min="0.1" max="1" step="0.05" ' +
+                            '<input type="range" class="widget-opacity-all" min="0" max="1" step="0.05" ' +
                             'value="' + sharedOpacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
                             '<input type="checkbox" class="widget-ct-all"' + (sharedCT ? ' checked' : '') + '>' + _('Click-through') + '</label>' +
@@ -550,7 +550,7 @@
 
                     if (enabled) {
                         html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
-                            '<input type="range" class="widget-opacity" min="0.1" max="1" step="0.05" value="' + opacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
+                            '<input type="range" class="widget-opacity" min="0" max="1" step="0.05" value="' + opacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
                             '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>' + _('Click-through') + '</label>';
                         if (def.modes) {

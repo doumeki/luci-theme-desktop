@@ -32,6 +32,8 @@
         var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)))
         calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
     border: 1px solid var(--widget-border);
+    border-color: color-mix(in srgb, var(--widget-border)
+        calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
     border-radius: 14px;
     padding: 6px 16px;
     transition: transform 0.15s ease, text-shadow 0.15s ease;
@@ -73,11 +75,18 @@
     background: color-mix(in srgb,
         var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)))
         calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
+    /* Border + shadow fade with the background alpha too — at 0 the
+       whole card shell vanishes, leaving only the text. */
     border: 1px solid var(--widget-border);
+    border-color: color-mix(in srgb, var(--widget-border)
+        calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
     border-radius: 10px;
     padding: 10px 14px;
     min-width: 140px;
     box-shadow: var(--widget-shadow);
+    box-shadow: var(--widget-shadow-pos) color-mix(in srgb,
+        var(--widget-shadow-color) calc(var(--widget-bg-alpha, 0.55) * 100%),
+        transparent);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
@@ -86,7 +95,11 @@
 .widget-card:hover {
     transform: translateY(-2px);
     box-shadow: var(--widget-shadow-hover);
-    border-color: rgba(128, 160, 255, 0.35);
+    box-shadow: var(--widget-shadow-hover-pos) color-mix(in srgb,
+        var(--widget-shadow-hover-color) calc(var(--widget-bg-alpha, 0.55) * 100%),
+        transparent);
+    border-color: color-mix(in srgb, rgba(128, 160, 255, 0.35)
+        calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
 }
 /* Accentable text — title and values follow the --widget-accent CSS
  * variable (set by WM._applyOptionStyles from the `accent` widget

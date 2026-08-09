@@ -161,9 +161,12 @@ describe('WidgetManager.setOpacity(id, value)', function() {
         WidgetManager.enable('op-test');
     });
 
-    it('should clamp to 0.1-1.0 range', function() {
+    it('should clamp to 0-1.0 range (0 = fully transparent shell)', function() {
+        // 0 is a real value now: the slider can fade the card shell away
+        // completely (text stays opaque) — clamping at 0.1 left a visible
+        // ghost of the card the user could not remove.
         WidgetManager.setOpacity('op-test-1', -5);
-        assert.equal(WidgetManager.instances['op-test-1'].opacity, 0.1, 'clamped to 0.1');
+        assert.equal(WidgetManager.instances['op-test-1'].opacity, 0, 'clamped to 0');
         WidgetManager.setOpacity('op-test-1', 999);
         assert.equal(WidgetManager.instances['op-test-1'].opacity, 1.0, 'clamped to 1.0');
     });
