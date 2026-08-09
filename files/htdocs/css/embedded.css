@@ -16,25 +16,17 @@ body { padding: 8px 12px; }
 
 .main > .loading { display: none !important; }
 
-/* Poll status indicator — old LuCI apps (wrtbwmon…) bind to it and
-   xhr.js reveals it while polling. No !important here: the element's
-   inline display:none is cleared by xhr.js's style.display = ''. */
+/* Poll status indicator — old LuCI apps (wrtbwmon…) bind to it
+   ($('xhr_poll_status').onclick) and xhr.js flips its inline
+   display while polling, so the element MUST exist. The visual
+   on/off switch is redundant though: auto-refresh is driven by the
+   taskbar toggle (btn-auto-refresh → set-auto-refresh broadcast),
+   so keep the element but hide it permanently. !important is
+   required — xhr.js clears the inline display:none, which would
+   otherwise reveal the switch again. */
 #xhr_poll_status {
-    float: right;
-    margin: -6px 0 8px 12px;
-    font-size: 11px;
-    z-index: 10;
-    cursor: pointer;
-    user-select: none;
+    display: none !important;
 }
-#xhr_poll_status .label {
-    padding: 1px 8px;
-    border-radius: 8px;
-    background: rgba(128,128,128,.25);
-    color: inherit;
-}
-#xhr_poll_status .label.success { background: rgba(76,175,80,.85); }
-#xhr_poll_status .mobile-hide { display: inline; }
 
 /* Force horizontal tabs + fallback styling when mirror theme lacks tab CSS */
 ul.tabs {

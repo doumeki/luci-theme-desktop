@@ -631,10 +631,13 @@
 <body class="lang_<%=luci.i18n.context.lang%> embedded <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
     <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
     <!-- Poll status indicator. Old LuCI apps (wrtbwmon etc.) bind to
-         $('xhr_poll_status').onclick and xhr.js reveals/shows it while
+         $('xhr_poll_status').onclick and xhr.js reveals/flips it while
          polling; without the element their inline JS dies at
          `$('xhr_poll_status').onclick` (TypeError on null) and polling
-         never starts. All stock themes ship this — keep it in sync. -->
+         never starts. All stock themes ship this — keep it in sync.
+         The element stays for compat but is visually hidden by
+         embedded.css (#xhr_poll_status { display:none !important }):
+         the on/off switch here is redundant with the taskbar toggle. -->
     <span id="xhr_poll_status" style="display:none"
         onclick="XHR.running() ? XHR.halt() : XHR.run()">
         <span class="label success" id="xhr_poll_status_on"><span class="mobile-hide"><%:Auto Refresh%></span> <%:on%></span>
