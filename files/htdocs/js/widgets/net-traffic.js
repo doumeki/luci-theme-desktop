@@ -18,14 +18,42 @@
 
     var IGNORE_IFACES = { lo: 1 };   // loopback is noise for a traffic widget
 
-    // luci-bwc sample: [time, rxb, rxp, txb, txp] — cumulative bytes/pkts
+    // luci-bwc sample: [time, rxb, rxp, txb, txp] — cumulative bytes/pkts.
+    // time is a unix *seconds* timestamp (one sample per second).
     function diffRate(samples) {
         if (!samples || samples.length < 2) return null;
         var a = samples[samples.length - 2];
         var b = samples[samples.length - 1];
-        var dt = (b[0] - a[0]) / 1000;   // seconds
+        var dt = b[0] - a[0];   // seconds
         if (dt <= 0 || b[1] < a[1] || b[3] < a[3]) return null;   // no data / counter reset
         return { rx: (b[1] - a[1]) / dt, tx: (b[3] - a[3]) / dt };   // bytes/s
+    }
+
+    // luci-bwc emits each row as "[ t, rx, rxp, tx, txp ]," — the action
+    // wraps them in brackets, producing an array with a trailing comma,
+    // which strict JSON.parse rejects. Trim the trailing comma first.
+    function parseSamples(txt) {
+        if (!txt) return null;
+        var clean = txt.trim().replace(/,\s*\]\s*$/, ']');
+        try {
+            var a = JSON.parse(clean);
+            return Array.isArray(a) ? a : null;
+        } catch(e) { return null; }
+    }
+
+    // The default iface ('wan') may not exist on the device (real names
+    // like pppoe-wan / br-lan). When the current iface yields no samples,
+    // pick the first real interface from the theme endpoint once and retry.
+    function pickRealIface(data) {
+        return fetch('/cgi-bin/luci/admin/desktop/interfaces')
+            .then(function(r) { return r.json(); })
+            .then(function(list) {
+                var real = (list || []).filter(function(n) { return n && !IGNORE_IFACES[n]; });
+                if (!real.length || real.indexOf(data.iface) !== -1) return false;
+                data.iface = real[0];
+                return true;
+            })
+            .catch(function() { return false; });
     }
 
     function fmtRate(bytesPerSec) {
@@ -34,6 +62,13 @@
         if (v >= 1e6) return (v / 1e6).toFixed(1) + ' Mb/s';
         if (v >= 1e3) return (v / 1e3).toFixed(0) + ' kb/s';
         return v.toFixed(0) + ' b/s';
+    }
+
+    function renderRate(el, rate) {
+        var rxEl = el.querySelector('.nt-rx');
+        var txEl = el.querySelector('.nt-tx');
+        if (rxEl) rxEl.textContent = fmtRate(rate ? rate.rx : null);
+        if (txEl) txEl.textContent = fmtRate(rate ? rate.tx : null);
     }
 
     function loadIfaceList() {
@@ -84,25 +119,31 @@
         },
         // Async update: return the fetch Promise. WM prevents overlapping
         // ticks and swallows rejections — the catch is the offline fallback.
-        update: function(el, data) {
+        update: function(el, data, api) {
             if (!data.iface) return Promise.resolve();
             // Modern LuCI (git-26.x+) moved bandwidth_status under
             // admin/nlbw/realtime/ — luci-bwc output shape is unchanged.
             return fetch('/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status?iface=' +
                     encodeURIComponent(data.iface))
-                .then(function(r) { return r.json(); })
-                .then(function(samples) {
-                    var rate = diffRate(samples);
-                    var rxEl = el.querySelector('.nt-rx');
-                    var txEl = el.querySelector('.nt-tx');
-                    if (rxEl) rxEl.textContent = fmtRate(rate ? rate.rx : null);
-                    if (txEl) txEl.textContent = fmtRate(rate ? rate.tx : null);
+                .then(function(r) { return r.text(); })
+                .then(function(txt) {
+                    var samples = parseSamples(txt);
+                    // Bad/unknown iface (default 'wan' often doesn't exist
+                    // on the device): adopt the first real interface once.
+                    if (!samples || samples.length < 2) {
+                        return pickRealIface(data).then(function(switched) {
+                            if (!switched) { renderRate(el, null); return; }
+                            if (api && api.saveConfig) api.saveConfig();
+                            return fetch('/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status?iface=' +
+                                    encodeURIComponent(data.iface))
+                                .then(function(r) { return r.text(); })
+                                .then(function(txt2) { renderRate(el, diffRate(parseSamples(txt2))); });
+                        });
+                    }
+                    renderRate(el, diffRate(samples));
                 })
                 .catch(function() {
-                    var rxEl = el.querySelector('.nt-rx');
-                    var txEl = el.querySelector('.nt-tx');
-                    if (rxEl) rxEl.textContent = '--';
-                    if (txEl) txEl.textContent = '--';
+                    renderRate(el, null);
                 });
         }
     });

@@ -100,9 +100,10 @@ describe('Widget API: async update runtime', function() {
     it('net-traffic update renders rates from luci-bwc samples', function() {
         var origFetch = window.fetch;
         window.fetch = function() {
-            // [[t, rxb, rxp, txb, txp], ...] — 2 samples 1s apart
-            return Promise.resolve({ json: function() {
-                return Promise.resolve([[1000, 100000, 10, 50000, 5], [2000, 101000, 11, 50200, 6]]);
+            // Real luci-bwc output: unix-seconds timestamps (1s apart) and a
+            // trailing comma per row — the widget must strip it before parse.
+            return Promise.resolve({ text: function() {
+                return Promise.resolve('[ [1000, 100000, 10, 50000, 5], [1001, 101000, 11, 50200, 6], ]');
             } });
         };
         WidgetManager.enable('net-traffic', { data: { iface: 'eth0' } });
@@ -123,7 +124,7 @@ describe('Widget API: async update runtime', function() {
     it('net-traffic update shows -- on empty samples', function() {
         var origFetch = window.fetch;
         window.fetch = function() {
-            return Promise.resolve({ json: function() { return Promise.resolve([]); } });
+            return Promise.resolve({ text: function() { return Promise.resolve('[ ]'); } });
         };
         WidgetManager.enable('net-traffic', { data: { iface: 'eth0' } });
         var inst = WidgetManager.instances['net-traffic-1'];
@@ -131,6 +132,32 @@ describe('Widget API: async update runtime', function() {
         return d.update.call(d, inst.el, inst.data, inst._api).then(function() {
             assert.equal(inst.el.querySelector('.nt-rx').textContent, '--');
             assert.equal(inst.el.querySelector('.nt-tx').textContent, '--');
+        }).then(function() {
+            window.fetch = origFetch;
+        }, function(e) {
+            window.fetch = origFetch;
+            throw e;
+        });
+    });
+
+    it('net-traffic adopts a real iface when the default does not exist', function() {
+        var origFetch = window.fetch;
+        var bwCalls = 0;
+        window.fetch = function(url) {
+            if (url.indexOf('/desktop/interfaces') !== -1) {
+                return Promise.resolve({ json: function() { return Promise.resolve(['pppoe-wan', 'br-lan']); } });
+            }
+            bwCalls++;
+            return Promise.resolve({ text: function() { return Promise.resolve('[ ]'); } });
+        };
+        WidgetManager.enable('net-traffic', { data: { iface: 'wan' } });   // default, not on device
+        var inst = WidgetManager.instances['net-traffic-1'];
+        var d = WidgetManager.registry['net-traffic'];
+        return d.update.call(d, inst.el, inst.data, inst._api).then(function() {
+            assert.equal(inst.data.iface, 'pppoe-wan', 'switched to first real iface');
+            assert.ok(bwCalls >= 2, 'bandwidth refetched after switch');
+            var saved = JSON.parse(document.getElementById('desktop-config').textContent);
+            assert.equal(saved.widgets.instances[0].data.iface, 'pppoe-wan', 'iface persisted');
         }).then(function() {
             window.fetch = origFetch;
         }, function(e) {
