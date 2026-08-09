@@ -199,7 +199,15 @@ body.widget-blur-at-zero .widget-instance[data-opacity="0"] .widget-card {
 .widget-card-row .label {
     opacity: 0.6;
 }
-.widget-sysinfo-row .value,
+/* System Info VALUES are fixed light blue — CPU / Mem / Up / Temp must
+ * stay readable regardless of the accent the user picks (the accent
+ * then only colors the title). Network Traffic values keep following
+ * the accent (its default is white). */
+.widget-sysinfo-row .value {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: #8ab4ff;
+}
 .widget-card-row .value {
     font-weight: 500;
     font-variant-numeric: tabular-nums;

@@ -26,10 +26,12 @@
         },
         // Config schema → settings panel controls. Values live in data[key].
         // clearable defaults to false (no user content) — nothing to declare.
-        // accent colors the text (title + values via --widget-accent); bg
-        // colors the card (--widget-bg-color, alpha from the opacity
-        // slider). Both ride WM._applyOptionStyles — widgets never write
-        // the application code themselves.
+        // accent colors the title only (--widget-accent); the CPU / Mem /
+        // Up / Temp VALUES are fixed light blue in widget.css so they stay
+        // readable whatever accent is picked. bg colors the card
+        // (--widget-bg-color, alpha from the opacity slider). Both ride
+        // WM._applyOptionStyles — widgets never write the application code
+        // themselves.
         options: {
             showTemp: { type: 'checkbox', label: _('Show temperature'), default: true },
             accent:   { type: 'color', label: _('Accent color'), default: '#ffffff' },
