@@ -310,7 +310,11 @@
         setOpacity: function(instanceId, value) {
             var inst = this.instances[instanceId];
             if (!inst) return;
-            inst.opacity = Math.max(0, Math.min(1.0, parseFloat(value) || 0.7));
+            // `|| 0.7` would turn a real 0 into the default (0 is falsy) —
+            // the slider could never reach "fully transparent". Only
+            // NaN gets the default.
+            var v = parseFloat(value);
+            inst.opacity = Math.max(0, Math.min(1.0, isNaN(v) ? 0.7 : v));
             // Background alpha only — the widget's TEXT stays fully
             // opaque (see widget.css background: color-mix chain).
             inst.el.style.setProperty('--widget-bg-alpha', inst.opacity);
