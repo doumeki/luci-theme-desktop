@@ -652,9 +652,20 @@
                     case 'select':
                         html += '<label style="display:flex;align-items:center;gap:6px;"><span style="flex:1;">' + label + '</span>' +
                             '<select data-option-key="' + key + '"' + (opt.loadOptions ? ' data-load-options="1"' : '') + '>';
+                        var listed = false;
                         Object.keys(opt.options || {}).forEach(function(v) {
+                            if (String(val) === v) listed = true;
                             html += '<option value="' + v + '"' + (String(val) === v ? ' selected' : '') + '>' + _(opt.options[v]) + '</option>';
                         });
+                        // The persisted value may not be in the static list
+                        // (dynamic ifaces like pppoe-wan vs the {wan,lan}
+                        // placeholder). Without this fallback the select
+                        // silently shows the FIRST option — and the async
+                        // fill later reads that wrong value as "current",
+                        // so the user's choice is lost on every panel open.
+                        if (val !== undefined && val !== null && val !== '' && !listed) {
+                            html += '<option value="' + String(val) + '" selected>' + String(val) + '</option>';
+                        }
                         html += '</select></label>';
                         break;
                     case 'color':
@@ -784,11 +795,19 @@
                     if (!list || typeof list !== 'object') return;
                     var cur = sel.value;
                     var html = '';
+                    var listed = false;
                     Object.keys(list).forEach(function(v) {
+                        if (String(cur) === v) listed = true;
                         html += '<option value="' + v + '"' + (String(cur) === v ? ' selected' : '') + '>' + list[v] + '</option>';
                     });
+                    // Current value absent from the live list (ppp iface
+                    // down, interface momentarily missing): keep it as a
+                    // selected entry instead of falling back to the first.
+                    if (cur && !listed) {
+                        html += '<option value="' + String(cur) + '" selected>' + String(cur) + '</option>';
+                    }
                     sel.innerHTML = html;
-                    if (cur && list[cur] !== undefined) sel.value = cur;
+                    if (cur && listed) sel.value = cur;
                 }).catch(function() { /* keep static options on failure */ });
             });
 

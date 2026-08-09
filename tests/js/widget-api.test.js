@@ -166,6 +166,30 @@ describe('Widget API: options schema', function() {
         assert.equal(sel.querySelectorAll('option').length, 2, 'static fallback options render immediately');
         WidgetManager.closeSettings();
     });
+
+    it('select outside the static list shows the persisted value, not the first option', function() {
+        // Regression: net-traffic's real ifaces (br-lan, pppoe-wan) are not
+        // in the static {wan,lan} placeholder — the select fell back to the
+        // first option, and the async fill later read THAT as "current", so
+        // the user's choice was lost every panel open.
+        WidgetManager.register(Object.assign({
+            id: 'opt-outside',
+            name: 'Outside',
+            updateInterval: 50,
+            defaults: { x: 10, y: 10 },
+            options: { unit: { type: 'select', label: 'Unit', options: { auto: 'Auto' }, default: 'auto' } },
+            render: function(el) { el.textContent = 'x'; }
+        }));
+        WidgetManager.enable('opt-outside', { data: { unit: 'pppoe-wan' } });
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-outside"]');
+        var sel = optionInput(group, 'unit');
+        assert.equal(sel.value, 'pppoe-wan', 'select shows the persisted value');
+        var opts = sel.querySelectorAll('option');
+        assert.equal(opts[opts.length - 1].value, 'pppoe-wan', 'value appended as its own option');
+        assert.equal(opts[opts.length - 1].selected, true, 'appended value is the selection');
+        WidgetManager.closeSettings();
+    });
 });
 
 describe('Widget API: api context', function() {
