@@ -794,6 +794,27 @@
                 bgState.c1 = d.desktop_color1;
                 bgState.c2 = d.desktop_color2;
                 redrawPreview();
+                // Sync wallpaper preview + button visibility with the reset
+                // select values (change events don't fire on writeToDOM):
+                // defaults are gradient, so the preview must snap back to
+                // the gradient view and refresh/manage/save buttons hide.
+                var dMode = d.desktop_wallpaper || 'gradient';
+                _previewWallpaper(dMode);
+                p.querySelectorAll('.ts-wp-manage').forEach(function(btn) {
+                    var w = btn.parentNode;
+                    var sel = w ? w.querySelector('select') : null;
+                    if (sel) btn.style.display = (sel.value === 'builtin') ? '' : 'none';
+                });
+                p.querySelectorAll('.ts-wp-refresh').forEach(function(btn) {
+                    var w = btn.parentNode;
+                    var sel = w ? w.querySelector('select') : null;
+                    if (sel) btn.style.display = (sel.value === 'picsum' || sel.value === 'bing') ? '' : 'none';
+                });
+                var paDiv = document.querySelector('.ts-picsum-auto');
+                if (paDiv) paDiv.style.display = (dMode === 'picsum') ? '' : 'none';
+                var saveBtn = document.getElementById('wp-save-btn');
+                if (saveBtn) saveBtn.style.display = (dMode === 'bing' || dMode === 'picsum') ? '' : 'none';
+                if (dMode === 'bing' || dMode === 'picsum') checkSavedState();
             });
         }
     };
