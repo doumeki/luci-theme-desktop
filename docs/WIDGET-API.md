@@ -167,6 +167,6 @@ update: function(el, data) {
 
 ## 测试
 
-- 单测：`tests/js/widget-api.test.js`（options/面板/api/异步契约）、`tests/js/system-info.test.js`
+- 单测：`tests/js/widget-api.test.js`（options/面板/api）、`tests/js/widget-async.test.js`（异步 update 真实行为：防重叠、rejection 吞掉、pending 时 disable）、`tests/js/system-info.test.js`
 - 跑法：`node tests/run-headless.js`（firefox headless + Marionette）
-- 同步框架限制：异步 update 的真实行为（防重叠、rejection 吞掉）在浏览器里人工验证
+- 框架支持异步测试：`it()` 返回 Promise 则框架 await（10s 看门狗防挂起）后再跑下一个测试
