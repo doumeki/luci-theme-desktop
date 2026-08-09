@@ -99,9 +99,11 @@ describe('Widget API: async update runtime', function() {
 
     it('net-traffic update renders rates from luci-bwc samples', function() {
         var origFetch = window.fetch;
-        window.fetch = function() {
+        var lastUrl = null;
+        window.fetch = function(url) {
             // Real luci-bwc output: unix-seconds timestamps (1s apart) and a
             // trailing comma per row — the widget must strip it before parse.
+            lastUrl = url;
             return Promise.resolve({ text: function() {
                 return Promise.resolve('[ [1000, 100000, 10, 50000, 5], [1001, 101000, 11, 50200, 6], ]');
             } });
@@ -110,6 +112,12 @@ describe('Widget API: async update runtime', function() {
         var inst = WidgetManager.instances['net-traffic-1'];
         var d = WidgetManager.registry['net-traffic'];
         return d.update.call(d, inst.el, inst.data, inst._api).then(function() {
+            // bandwidth_status is a LuCI call() handler — iface must ride in
+            // the URL path, not a query string (query never reaches the
+            // function arg, luci-bwc gets nil and returns "[]").
+            assert.equal(lastUrl,
+                '/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/eth0',
+                'iface passed as path arg');
             // rx: 1000 B/s → 8000 b/s = '8 kb/s'; tx: 200 B/s → 1600 b/s = '2 kb/s'
             assert.equal(inst.el.querySelector('.nt-rx').textContent, '8 kb/s');
             assert.equal(inst.el.querySelector('.nt-tx').textContent, '2 kb/s');

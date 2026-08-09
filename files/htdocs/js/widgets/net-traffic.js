@@ -7,8 +7,9 @@
  *       → ["br-lan", "eth0", ...] (theme controller reads /proc/net/dev)
  *     loaded async into the settings panel via the options loadOptions
  *     contract (static {wan,lan} list is the offline fallback)
- *   - rate samples: GET /cgi-bin/luci/admin/nlbw/realtime/bandwidth_status?iface=X
- *       → [[time, rxb, rxp, txb, txp], ...] (luci-bwc history)
+ *   - rate samples: GET /cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/IFACE
+ *       → [[time, rxb, rxp, txb, txp], ...] (luci-bwc history; iface must be
+ *     a URL path arg — the call() handler never sees query strings)
  *     The last two samples are differenced for the current rate — the
  *     same math LuCI's own realtime graphs use. Missing/single samples
  *     (interface down, daemon just started) show "--".
@@ -121,9 +122,12 @@
         // ticks and swallows rejections — the catch is the offline fallback.
         update: function(el, data, api) {
             if (!data.iface) return Promise.resolve();
-            // Modern LuCI (git-26.x+) moved bandwidth_status under
-            // admin/nlbw/realtime/ — luci-bwc output shape is unchanged.
-            return fetch('/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status?iface=' +
+            // The endpoint is a LuCI `call()` handler: it receives the
+            // interface ONLY as a URL path arg (the stock bandwidth page
+            // polls build_url("admin/nlbw/realtime/bandwidth_status",
+            // dev)). A ?iface= query string never reaches action_bandwidth
+            // — iface stays nil and luci-bwc emits "[]" forever.
+            return fetch('/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/' +
                     encodeURIComponent(data.iface))
                 .then(function(r) { return r.text(); })
                 .then(function(txt) {
@@ -134,7 +138,7 @@
                         return pickRealIface(data).then(function(switched) {
                             if (!switched) { renderRate(el, null); return; }
                             if (api && api.saveConfig) api.saveConfig();
-                            return fetch('/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status?iface=' +
+                            return fetch('/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/' +
                                     encodeURIComponent(data.iface))
                                 .then(function(r) { return r.text(); })
                                 .then(function(txt2) { renderRate(el, diffRate(parseSamples(txt2))); });
