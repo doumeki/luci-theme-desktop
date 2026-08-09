@@ -265,6 +265,13 @@
        touch-action:none keeps the browser from turning the touch-drag
        into a page scroll, so the mousedown/mousemove drag chain fires. */
     #widget-layer .widget-instance { touch-action: none; }
+    /* Widgets with click-through set get inline pointer-events:none
+       (widget.js), which also swallows TOUCH events — the long-press
+       drag chain in _makeDraggable would never start. Click-through is
+       a desktop concept (passing clicks to whatever sits beneath); on
+       touch there is nothing hoverable below a widget, so the drag
+       gesture wins and the inline none is overridden. */
+    #widget-layer .widget-instance { pointer-events: auto !important; }
 
     /* ===== Gradient preview dots: touch-draggable =====
        They use the mousedown/mousemove drag chain, so the browser must

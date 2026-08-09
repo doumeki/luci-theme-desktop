@@ -41,7 +41,10 @@
 }
 .widget-clock-face {
     display: inline-block;
-    background: var(--widget-bg);
+    /* First line is the no-color-mix fallback for browsers that don't
+       support it (older mobile WebViews): solid custom/theme background,
+       no alpha fade — the color still applies. */
+    background: var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)));
     background: color-mix(in srgb,
         var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)))
         calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
@@ -71,15 +74,16 @@
  * removed when cleared) falls back to the theme's --widget-bg-rgb; the
  * opacity slider writes --widget-bg-alpha, so it fades the CARD
  * BACKGROUND only — text color (--widget-fg) is never affected. The
- * first `background: var(--widget-bg)` line is the no-color-mix
- * fallback. */
+ * first line is the no-color-mix fallback for browsers that don't
+ * support it (older mobile WebViews): solid custom/theme background,
+ * no alpha fade — the color still applies. */
 .widget-sysinfo,
 .widget-card {
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 13px;
     color: var(--widget-fg);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-    background: var(--widget-bg);
+    background: var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)));
     background: color-mix(in srgb,
         var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)))
         calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
