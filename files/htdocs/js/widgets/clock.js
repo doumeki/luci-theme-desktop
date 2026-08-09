@@ -30,8 +30,8 @@
         // Analog mode draws a canvas with its own fixed palette, so both
         // options only affect digital mode.
         options: {
-            fg: { type: 'color', label: _('Font color'), default: '' },
-            bg: { type: 'color', label: _('Card background'), default: '' }
+            fg: { type: 'color', label: _('Font color'), default: '#ffffff' },
+            bg: { type: 'color', label: _('Card background'), default: '#0a0e14' }
         },
         render: function(el, data) {
             if (!data.mode) data.mode = 'analog';

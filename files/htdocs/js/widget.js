@@ -269,28 +269,37 @@
         // never touched.
         _applyOptionStyles: function(def, el, data) {
             if (!def.options) return;
+            // Option defaults are the SINGLE source of truth shared with the
+            // settings panel swatch (val || opt.default || '#000000'). An
+            // empty data value must render the same color the swatch shows —
+            // previously it removed the variable, so e.g. an unset accent
+            // showed blue #4a90d9 in the panel but currentColor (white) on
+            // the card until the user re-picked it. Widgets with an empty
+            // default ('' = intentionally unset) still fall back to CSS.
             if (def.options.bg) {
                 // Background color as a CSS variable: widget.css consumes
                 // it in the color-mix chain alongside --widget-bg-alpha,
                 // so the opacity slider fades a custom background too.
-                // ''/undefined removes the override → theme default
-                // (--widget-bg-rgb at --widget-bg-alpha). Set on the root;
-                // nested card shells inherit and consume it.
+                // Set on the root; nested card shells inherit and consume it.
                 if (data.bg) el.style.setProperty('--widget-bg-color', data.bg);
+                else if (def.options.bg.default) el.style.setProperty('--widget-bg-color', def.options.bg.default);
                 else el.style.removeProperty('--widget-bg-color');
             }
             if (def.options.accent) {
-                // '' (or unset) removes the variable → CSS falls back to
-                // the default widget foreground. Set on the widget root so
-                // nested card text inherits it.
+                // Accent color: title and values follow --widget-accent
+                // (widget.css var(--widget-accent)). Empty data applies the
+                // declared default so panel swatch and card agree.
                 if (data.accent) el.style.setProperty('--widget-accent', data.accent);
+                else if (def.options.accent.default) el.style.setProperty('--widget-accent', def.options.accent.default);
                 else el.style.removeProperty('--widget-accent');
             }
             if (def.options.fg) {
                 // Font color: overrides --widget-fg (theme default) for this
                 // instance's subtree — any text using var(--widget-fg)
-                // follows it. ''/undefined restores the theme default.
+                // follows it. Empty data applies the declared default (same
+                // as the panel swatch), else restores the theme default.
                 if (data.fg) el.style.setProperty('--widget-fg', data.fg);
+                else if (def.options.fg.default) el.style.setProperty('--widget-fg', def.options.fg.default);
                 else el.style.removeProperty('--widget-fg');
             }
         },
