@@ -32,7 +32,7 @@
             'Start Menu Opacity': '开始菜单透明度',
             'Menu Selected': '菜单选中项',
             'Dark Mode': '深色模式',
-            'App Primary': '应用主色',
+            'App Primary': '主色调',
             'App Primary (dark)': '应用主色（暗色）',
             'Desktop Wallpaper': '桌面壁纸',
             'Gradient': '渐变',
