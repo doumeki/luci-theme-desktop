@@ -60,6 +60,7 @@
             'Picsum Auto Refresh': '登录刷新',
             // Layout section labels
             'Titlebar': '标题栏',
+            'Desktop': '桌面',
             'App': '色系',
             'Icons': '图标',
             'Menu': '菜单',
