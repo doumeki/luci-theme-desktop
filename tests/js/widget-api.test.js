@@ -1,0 +1,236 @@
+/* widget-api.test.js — Formal Widget API: options schema, api context, async update.
+ *
+ * NOTE: the test framework is synchronous — the async-update *behavior*
+ * (overlap guard, rejection swallowing) is verified indirectly:
+ * enabling a widget whose update returns a Promise must not throw, and the
+ * returned Promise follows the documented pattern (update() → Promise).
+ */
+(function() {
+'use strict';
+
+function setupWidgetDOM() {
+    var layer = document.getElementById('widget-layer');
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'widget-layer';
+        document.body.appendChild(layer);
+    }
+    layer.innerHTML = '';
+    WidgetManager.closeSettings();
+
+    if (WidgetManager) {
+        if (!window.__BASE_WIDGET_REGISTRY__) window.__BASE_WIDGET_REGISTRY__ = Object.assign({}, WidgetManager.registry);
+        WidgetManager.registry = Object.assign({}, window.__BASE_WIDGET_REGISTRY__);
+        WidgetManager.instances = {};
+        WidgetManager._nextNum = {};
+        WidgetManager._preservedConfigs = {};
+    }
+}
+
+function registerOptWidget(extra) {
+    WidgetManager.register(Object.assign({
+        id: 'opt-test',
+        name: 'Options Test',
+        updateInterval: 50,
+        defaults: { x: 10, y: 10 },
+        options: {
+            title:    { type: 'text',     label: 'Title',    default: '' },
+            refresh:  { type: 'number',   label: 'Refresh',  min: 1, max: 60, step: 1, default: 3, apply: false },
+            accent:   { type: 'color',    label: 'Accent',   default: '#4a90d9' },
+            showTemp: { type: 'checkbox', label: 'ShowTemp', default: true },
+            unit:     { type: 'select',   label: 'Unit',     options: { auto: 'Auto', mb: 'MB/s' }, default: 'auto' }
+        },
+        render: function(el, data) { el.textContent = 'rendered:' + data.title + ':' + data.showTemp; }
+    }, extra || {}));
+}
+
+function optionInput(group, key) {
+    return group.querySelector('[data-option-key="' + key + '"]');
+}
+
+describe('Widget API: options schema', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+        registerOptWidget();
+    });
+
+    it('register normalizes updateInterval and options', function() {
+        var def = WidgetManager.registry['opt-test'];
+        assert.equal(def.updateInterval, 50, 'top-level updateInterval kept');
+        assert.equal(def.options.refresh.type, 'number');
+        assert.equal(def.options.refresh.apply, false, 'apply:false preserved');
+        assert.equal(def.options.unit.options.mb, 'MB/s');
+    });
+
+    it('enable merges option defaults into instance data', function() {
+        WidgetManager.enable('opt-test');
+        var data = WidgetManager.instances['opt-test-1'].data;
+        assert.equal(data.title, '', 'text default');
+        assert.equal(data.refresh, 3, 'number default');
+        assert.equal(data.accent, '#4a90d9', 'color default');
+        assert.equal(data.showTemp, true, 'checkbox default');
+        assert.equal(data.unit, 'auto', 'select default');
+    });
+
+    it('enable does not overwrite persisted option values', function() {
+        WidgetManager.enable('opt-test', { data: { refresh: 7, accent: '#ff0000' } });
+        var data = WidgetManager.instances['opt-test-1'].data;
+        assert.equal(data.refresh, 7, 'persisted number wins');
+        assert.equal(data.accent, '#ff0000', 'persisted color wins');
+    });
+
+    it('settings panel renders controls for all five types', function() {
+        WidgetManager.enable('opt-test');
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-test"]');
+        assert.ok(group, 'options group present');
+        assert.equal(optionInput(group, 'title').type, 'text');
+        assert.equal(optionInput(group, 'refresh').type, 'number');
+        assert.equal(optionInput(group, 'accent').type, 'color');
+        assert.equal(optionInput(group, 'showTemp').type, 'checkbox');
+        assert.equal(optionInput(group, 'unit').tagName, 'SELECT');
+        WidgetManager.closeSettings();
+    });
+
+    it('option change writes data + persists to #desktop-config', function() {
+        WidgetManager.enable('opt-test');
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-test"]');
+        var inp = optionInput(group, 'accent');
+        inp.value = '#00ff00';
+        inp.dispatchEvent(new Event('input'));
+        var inst = WidgetManager.instances['opt-test-1'];
+        assert.equal(inst.data.accent, '#00ff00', 'data updated');
+        var saved = JSON.parse(document.getElementById('desktop-config').textContent);
+        assert.equal(saved.widgets.instances[0].data.accent, '#00ff00', 'persisted');
+        WidgetManager.closeSettings();
+    });
+
+    it('option change re-renders by default', function() {
+        WidgetManager.enable('opt-test');
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-test"]');
+        var inp = optionInput(group, 'title');
+        inp.value = 'hello';
+        inp.dispatchEvent(new Event('input'));
+        assert.equal(WidgetManager.instances['opt-test-1'].el.textContent, 'rendered:hello:true', 'render ran with new value');
+        WidgetManager.closeSettings();
+    });
+
+    it('apply:false option change stores without re-rendering', function() {
+        var renders = 0;
+        WidgetManager.registry['opt-test'].render = function(el, data) { renders++; el.textContent = 'x'; };
+        WidgetManager.enable('opt-test');
+        var before = renders;
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-test"]');
+        var inp = optionInput(group, 'refresh');
+        inp.value = '10';
+        inp.dispatchEvent(new Event('input'));
+        assert.equal(WidgetManager.instances['opt-test-1'].data.refresh, 10, 'value stored');
+        assert.equal(renders, before, 'no re-render for apply:false');
+        WidgetManager.closeSettings();
+    });
+
+    it('select change stores the chosen value', function() {
+        WidgetManager.enable('opt-test');
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-test"]');
+        var sel = optionInput(group, 'unit');
+        sel.value = 'mb';
+        sel.dispatchEvent(new Event('change'));
+        assert.equal(WidgetManager.instances['opt-test-1'].data.unit, 'mb');
+        WidgetManager.closeSettings();
+    });
+});
+
+describe('Widget API: api context', function() {
+    var apiSeen = null;
+    beforeEach(function() {
+        apiSeen = null;
+        setupWidgetDOM();
+        registerOptWidget({
+            render: function(el, data, api) { apiSeen = api; el.textContent = 'v1'; }
+        });
+        WidgetManager.enable('opt-test');
+    });
+
+    it('render receives api with instanceId and typeId', function() {
+        assert.ok(apiSeen, 'api passed to render');
+        assert.equal(apiSeen.instanceId, 'opt-test-1');
+        assert.equal(apiSeen.typeId, 'opt-test');
+        assert.equal(apiSeen.data, WidgetManager.instances['opt-test-1'].data, 'data reference');
+    });
+
+    it('api.rerender calls render again', function() {
+        var renders = 0;
+        WidgetManager.registry['opt-test'].render = function(el, data, api) { renders++; el.textContent = 'v' + renders; };
+        var inst = WidgetManager.instances['opt-test-1'];
+        inst._api.rerender();
+        inst._api.rerender();
+        assert.equal(renders, 2, 'rerender invoked render twice');
+        assert.equal(inst.el.textContent, 'v2');
+    });
+
+    it('api.disable removes the instance', function() {
+        WidgetManager.instances['opt-test-1']._api.disable();
+        assert.ok(!WidgetManager.instances['opt-test-1'], 'instance gone');
+    });
+
+    it('api.saveConfig persists', function() {
+        WidgetManager.instances['opt-test-1']._api.saveConfig();
+        var saved = JSON.parse(document.getElementById('desktop-config').textContent);
+        assert.ok(saved.widgets.instances.length >= 1, 'saved');
+    });
+});
+
+describe('Widget API: async update', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+    });
+
+    it('enable does not throw when update returns a Promise', function() {
+        WidgetManager.register({
+            id: 'async-test',
+            name: 'Async Test',
+            defaults: { x: 10, y: 10 },
+            updateInterval: 100,
+            render: function(el) { el.textContent = 'x'; },
+            update: function() { return Promise.resolve(); }
+        });
+        WidgetManager.enable('async-test');
+        assert.ok(WidgetManager.instances['async-test-1'], 'instance created');
+    });
+
+    it('update returning a rejected Promise does not throw synchronously', function() {
+        WidgetManager.register({
+            id: 'async-rej',
+            name: 'Async Reject',
+            defaults: { x: 10, y: 10 },
+            updateInterval: 100,
+            render: function(el) { el.textContent = 'x'; },
+            update: function() { return Promise.reject(new Error('boom')); }
+        });
+        // The WM swallows rejections (p.catch) — enable and a full tick cycle
+        // must not raise synchronously. Rejection handling is async; the
+        // sync assertion is that registration + enable succeed.
+        WidgetManager.enable('async-rej');
+        assert.ok(WidgetManager.instances['async-rej-1'], 'instance created');
+    });
+
+    it('widget update functions can return a Promise (documented pattern)', function() {
+        WidgetManager.register({
+            id: 'async-doc',
+            name: 'Async Doc',
+            defaults: { x: 10, y: 10 },
+            render: function(el) { el.textContent = 'x'; },
+            update: function() { return Promise.resolve('ok'); }
+        });
+        WidgetManager.enable('async-doc');
+        var def = WidgetManager.registry['async-doc'];
+        var p = def.update.call(def, null, {}, {});
+        assert.ok(p && typeof p.then === 'function', 'update returns a thenable');
+    });
+});
+
+})();

@@ -188,7 +188,11 @@
             'System Info': '系统信息',
             'CPU': 'CPU',
             'Mem': '内存',
+            'Temp': '温度',
             'Up': '运行',
+            'Show temperature': '显示温度',
+            'Accent color': '强调色',
+            'Refresh interval (s)': '刷新间隔（秒）',
             'd ': '天 ',
             'h': '时',
 
