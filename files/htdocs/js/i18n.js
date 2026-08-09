@@ -70,7 +70,7 @@
             'Opacity': '透明度',
             'Manage': '管理',
             'Refresh': '刷新',
-            'Main': '主要',
+            'Colors': '颜色',
             'Fonts': '字体',
             'Bg': '背景',
             'Theme': '主题',
