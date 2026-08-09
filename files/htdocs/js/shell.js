@@ -117,10 +117,12 @@ window.LuCIDesktop = (function() {
         self._isNewSession = !sessionStorage.getItem('_desktop_sid');
         if (self._isNewSession) sessionStorage.setItem('_desktop_sid', '1');
         console.log('[boot] ' + (self._isNewSession ? 'new session (login)' : 'page refresh (F5)'));
-        // Apply desktop wallpaper image (if set)
-        self._applyWallpaper({forceRefresh: self._isNewSession});
-        // Background wallpaper refresh (silent, no impact if network fails)
-        self._backgroundRefresh();
+        // Apply desktop wallpaper image (fast path: cached URL only, no XHR)
+        self._applyWallpaper({forceRefresh: false});
+        // 登录后静默检查新图（有新图才换，失败保持旧图）；F5 永不刷新——
+        // 设计规则：bing 登录用新图，F5 优先旧图（bg-refresh 的 XHR 随
+        // 页面卸载而中止，F5 后的页面只读 UCI 里最后确认的 URL）。
+        if (self._isNewSession) self._backgroundRefresh();
         // Register keyboard shortcuts
         self._initKeyboard();
         // Handle ?app= URL parameter
