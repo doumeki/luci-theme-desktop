@@ -463,6 +463,16 @@ msgstr ""
 msgid "Up"
 msgstr ""
 
+# widgets/net-traffic.js
+msgid "Network Traffic"
+msgstr ""
+
+msgid "Interface"
+msgstr ""
+
+msgid "Download"
+msgstr ""
+
 # taskbar.js
 msgid "Home"
 msgstr ""

@@ -96,6 +96,78 @@ describe('Widget API: async update runtime', function() {
             return sleep(50);
         });
     });
+
+    it('net-traffic update renders rates from luci-bwc samples', function() {
+        var origFetch = window.fetch;
+        window.fetch = function() {
+            // [[t, rxb, rxp, txb, txp], ...] — 2 samples 1s apart
+            return Promise.resolve({ json: function() {
+                return Promise.resolve([[1000, 100000, 10, 50000, 5], [2000, 101000, 11, 50200, 6]]);
+            } });
+        };
+        WidgetManager.enable('net-traffic', { data: { iface: 'eth0' } });
+        var inst = WidgetManager.instances['net-traffic-1'];
+        var d = WidgetManager.registry['net-traffic'];
+        return d.update.call(d, inst.el, inst.data, inst._api).then(function() {
+            // rx: 1000 B/s → 8000 b/s = '8 kb/s'; tx: 200 B/s → 1600 b/s = '2 kb/s'
+            assert.equal(inst.el.querySelector('.nt-rx').textContent, '8 kb/s');
+            assert.equal(inst.el.querySelector('.nt-tx').textContent, '2 kb/s');
+        }).then(function() {
+            window.fetch = origFetch;
+        }, function(e) {
+            window.fetch = origFetch;
+            throw e;
+        });
+    });
+
+    it('net-traffic update shows -- on empty samples', function() {
+        var origFetch = window.fetch;
+        window.fetch = function() {
+            return Promise.resolve({ json: function() { return Promise.resolve([]); } });
+        };
+        WidgetManager.enable('net-traffic', { data: { iface: 'eth0' } });
+        var inst = WidgetManager.instances['net-traffic-1'];
+        var d = WidgetManager.registry['net-traffic'];
+        return d.update.call(d, inst.el, inst.data, inst._api).then(function() {
+            assert.equal(inst.el.querySelector('.nt-rx').textContent, '--');
+            assert.equal(inst.el.querySelector('.nt-tx').textContent, '--');
+        }).then(function() {
+            window.fetch = origFetch;
+        }, function(e) {
+            window.fetch = origFetch;
+            throw e;
+        });
+    });
+
+    it('loadOptions fills the settings select after the panel opens', function() {
+        var origFetch = window.fetch;
+        window.fetch = function() {
+            // POST /cgi-bin/luci/rpc/sys → {result: [...]}
+            return Promise.resolve({ json: function() {
+                return Promise.resolve({ id: 1, result: ['br-lan', 'eth0', 'wlan0'] });
+            } });
+        };
+        WidgetManager.enable('net-traffic');
+        WidgetManager.openSettings();
+        var sel = document.querySelector('select[data-option-key="iface"]');
+        assert.ok(sel, 'iface select in panel');
+        assert.ok(sel.hasAttribute('data-load-options'), 'flagged for async fill');
+        assert.equal(sel.querySelectorAll('option').length, 2, 'static fallback renders first');
+        return sleep(50).then(function() {
+            var values = {};
+            sel.querySelectorAll('option').forEach(function(o) { values[o.value] = o.textContent; });
+            assert.equal(values['br-lan'], 'br-lan', 'dynamic iface loaded');
+            assert.equal(values['eth0'], 'eth0', 'dynamic iface loaded');
+            assert.equal(values['wlan0'], 'wlan0', 'dynamic iface loaded');
+            WidgetManager.closeSettings();
+        }).then(function() {
+            window.fetch = origFetch;
+        }, function(e) {
+            WidgetManager.closeSettings();
+            window.fetch = origFetch;
+            throw e;
+        });
+    });
 });
 
 })();

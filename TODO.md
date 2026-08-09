@@ -98,7 +98,7 @@
 
 5. **更多 Widget**
    - ~~system-info widget：CPU / 内存 / 温度~~ — widgets/system-info.js
-   - 网络流量 widget：接口实时速率
+   - ~~网络流量 widget：接口实时速率~~ — widgets/net-traffic.js（bandwidth_status 采样差分 + 动态接口枚举）
    - 改动：新 widget 文件 + `/proc` 读取
 
 6. **键盘快捷键优化**

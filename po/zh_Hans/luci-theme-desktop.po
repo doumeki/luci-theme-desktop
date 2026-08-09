@@ -463,6 +463,16 @@ msgstr "刷新间隔（秒）"
 msgid "Up"
 msgstr "运行"
 
+# widgets/net-traffic.js
+msgid "Network Traffic"
+msgstr "网络流量"
+
+msgid "Interface"
+msgstr "接口"
+
+msgid "Download"
+msgstr "下载"
+
 # taskbar.js
 msgid "Home"
 msgstr "主页"

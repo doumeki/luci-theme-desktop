@@ -606,7 +606,7 @@
                         break;
                     case 'select':
                         html += '<label style="display:flex;align-items:center;gap:6px;"><span style="flex:1;">' + label + '</span>' +
-                            '<select data-option-key="' + key + '">';
+                            '<select data-option-key="' + key + '"' + (opt.loadOptions ? ' data-load-options="1"' : '') + '>';
                         Object.keys(opt.options || {}).forEach(function(v) {
                             html += '<option value="' + v + '"' + (String(val) === v ? ' selected' : '') + '>' + _(opt.options[v]) + '</option>';
                         });
@@ -724,6 +724,27 @@
                     var iid = row.getAttribute('data-instance');
                     if (iid) self.setOpacity(iid, parseFloat(slider.value));
                 });
+            });
+
+            // Dynamic select options (loadOptions): fill asynchronously
+            // after the panel opens, keeping the current selection.
+            // A rejected/null load keeps the static options untouched.
+            panel.querySelectorAll('select[data-option-key][data-load-options]').forEach(function(sel) {
+                var group = sel.closest('.widget-options');
+                if (!group) return;
+                var def = self.registry[group.getAttribute('data-type')];
+                var opt = def && def.options && def.options[sel.getAttribute('data-option-key')];
+                if (!opt || typeof opt.loadOptions !== 'function') return;
+                Promise.resolve(opt.loadOptions()).then(function(list) {
+                    if (!list || typeof list !== 'object') return;
+                    var cur = sel.value;
+                    var html = '';
+                    Object.keys(list).forEach(function(v) {
+                        html += '<option value="' + v + '"' + (String(cur) === v ? ' selected' : '') + '>' + list[v] + '</option>';
+                    });
+                    sel.innerHTML = html;
+                    if (cur && list[cur] !== undefined) sel.value = cur;
+                }).catch(function() { /* keep static options on failure */ });
             });
 
             // Mode selector
