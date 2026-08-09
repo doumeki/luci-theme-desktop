@@ -74,6 +74,12 @@
 27. ~~**Widget API 正式化**~~ — widget.js 增量正式化（options schema 5 类型 → 设置面板自动控件；api 第三参 {instanceId, typeId, data, rerender, saveConfig, disable}；async update 防重叠 + rejection 吞掉）；三个 widget 迁移示范（clock 顶层 updateInterval / stickynote api 用法 / system-info 完整范本并**生产启用**）；docs/WIDGET-API.md；335/335 全绿 ×3；提交 1e28ccc（12 文件 +724/-47）
    - 修：features.test.js `defaults.updateInterval===3000` — register 补旧式 defaults.updateInterval 兼容读取；stickynote defaults 恢复 updateInterval:3000
 
+28. ~~**网络流量 widget（首个真实 API 消费者）**~~ — widgets/net-traffic.js：bandwidth_status 采样差分算速率（同 LuCI 实时图算法）+ luci.rpc/sys 运行时枚举接口（lo 过滤，wan/lan 静态兜底）+ 1s 轮询 + `--` fallback；暴露 API 缺口 → **select loadOptions 契约**（面板打开时异步填充、保留选中、失败静默）；345/345 全绿 ×3；提交 27b619c
+
+29. ~~**enable 立即首跑 update**~~ — widget.js enable 里 tick() 先跑一次再 setInterval（启用即出数，不干等一个周期）；同步测试断言首跑发生；async 防重叠测试兼容验证
+
+30. ~~**i18n 一致性自动校验**~~ — run-headless.js 启动即查 dict ↔ template.pot ↔ zh_Hans.po 四向差集（FAIL exit 1，不启动浏览器）；首跑抓出 pot 历史漏登 9 个 msgid（Desktop Clock/Sticky Note/System Info/d /h/Tray item "/Tray item requires an id/Picsum Auto Refresh/移动端提示）已补 + 转义引号对齐（`Tray item \"`）；msgfmt 校验通过；346/346 全绿 ×3
+
 </details>
 
 ---

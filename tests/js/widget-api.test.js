@@ -213,6 +213,20 @@ describe('Widget API: async update', function() {
         setupWidgetDOM();
     });
 
+    it('enable runs the first update immediately (no one-interval wait)', function() {
+        var calls = 0;
+        WidgetManager.register({
+            id: 'async-first',
+            name: 'Async First',
+            defaults: { x: 10, y: 10 },
+            updateInterval: 100000,   // never ticks again — proves first run
+            render: function(el) { el.textContent = 'x'; },
+            update: function() { calls++; return Promise.resolve(); }
+        });
+        WidgetManager.enable('async-first');
+        assert.equal(calls, 1, 'first update fired synchronously on enable');
+    });
+
     it('enable does not throw when update returns a Promise', function() {
         WidgetManager.register({
             id: 'async-test',

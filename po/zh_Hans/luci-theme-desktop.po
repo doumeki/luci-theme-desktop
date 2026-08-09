@@ -110,6 +110,9 @@ msgstr "菜单悬停切换"
 msgid "Auto Refresh"
 msgstr "自动刷新"
 
+msgid "Picsum Auto Refresh"
+msgstr "登录刷新"
+
 # theme-config.js — layout section labels
 msgid "Titlebar"
 msgstr "标题栏"
@@ -334,6 +337,9 @@ msgstr "新名称："
 msgid "Widgets"
 msgstr "组件"
 
+msgid "Desktop widgets are disabled on mobile"
+msgstr "移动端不支持桌面组件"
+
 msgid "Theme settings loading..."
 msgstr "主题设置加载中..."
 
@@ -413,6 +419,9 @@ msgstr "已放弃"
 msgid "Yellow"
 msgstr "黄色"
 
+msgid "Sticky Note"
+msgstr "便签"
+
 msgid "Coral"
 msgstr "珊瑚色"
 
@@ -438,12 +447,18 @@ msgstr "便签 "
 msgid "Analog"
 msgstr "指针"
 
+msgid "Desktop Clock"
+msgstr "桌面时钟"
+
 msgid "Digital"
 msgstr "数字"
 
 # widgets/system-info.js
 msgid "CPU"
 msgstr "处理器"
+
+msgid "System Info"
+msgstr "系统信息"
 
 msgid "Mem"
 msgstr "内存"
@@ -462,6 +477,12 @@ msgstr "刷新间隔（秒）"
 
 msgid "Up"
 msgstr "运行"
+
+msgid "d "
+msgstr "天 "
+
+msgid "h"
+msgstr "时"
 
 # widgets/net-traffic.js
 msgid "Network Traffic"
@@ -482,3 +503,10 @@ msgstr "最近应用"
 
 msgid "Notifications"
 msgstr "通知"
+
+msgid "Tray item \""
+msgstr "托盘项 \""
+
+msgid "Tray item requires an id"
+msgstr "托盘项需要 id"
+
