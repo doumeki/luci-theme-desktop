@@ -16,6 +16,16 @@
     cursor: grab;
 }
 
+/* 0% opacity policy (settings → "Hide widgets completely at 0%"):
+ * default keeps the frosted-glass shell — background/border/shadow fade
+ * with --widget-bg-alpha but the backdrop blur stays, leaving a soft
+ * blurred-glass chip. With the preference on, a 0%-opacity widget
+ * vanishes entirely: no blur, no hit area. data-opacity is mirrored by
+ * WM.setOpacity alongside --widget-bg-alpha. */
+body.widget-hide-at-zero .widget-instance[data-opacity="0"] {
+    visibility: hidden;
+}
+
 /* ===== Resize handle (opt-in: def.resizable) =====
  * Bottom-right grip that drags the instance's px width/height
  * (widget.js _makeResizable). pointer-events:auto so it stays grabbable

@@ -149,6 +149,7 @@
             var el = document.createElement('div');
             el.className = 'widget-instance widget-' + typeId;
             el.setAttribute('data-widget-id', instanceId);
+            el.setAttribute('data-opacity', cfg.opacity);
             el.style.cssText =
                 'position:absolute;left:' + x + 'px;top:' + y + 'px;' +
                 '--widget-bg-alpha:' + cfg.opacity + ';' +
@@ -354,6 +355,9 @@
             // Background alpha only — the widget's TEXT stays fully
             // opaque (see widget.css background: color-mix chain).
             inst.el.style.setProperty('--widget-bg-alpha', inst.opacity);
+            // Mirror onto data-opacity so CSS can hide a fully
+            // transparent widget when the "hide at 0%" preference is on.
+            inst.el.setAttribute('data-opacity', inst.opacity);
             this.saveConfig();
         },
         setClickThrough: function(instanceId, bool) {
@@ -398,6 +402,8 @@
             if (cfgEl) {
                 try {
                     var cfg = JSON.parse(cfgEl.textContent);
+                    // 0% opacity policy (global, both mobile and desktop)
+                    document.body.classList.toggle('widget-hide-at-zero', !!cfg.hideAtZero);
                     // Mobile and desktop keep SEPARATE widget configs
                     var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
                     if (cfg[key]) data = cfg[key];
@@ -463,6 +469,7 @@
                     var cfg = JSON.parse(cfgEl.textContent);
                     var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
                     cfg[key] = data;
+                    cfg.hideAtZero = document.body.classList.contains('widget-hide-at-zero');
                     cfgEl.textContent = JSON.stringify(cfg);
                 } catch(e) {}
             }
@@ -531,6 +538,16 @@
                     _(self.registry[typeId].name) + '</button>';
             });
             html += '</div><div class="widget-settings-body">';
+
+            // Global 0% opacity policy: by default a fully transparent
+            // widget keeps its frosted-glass shell (backdrop blur with an
+            // invisible background); tick this to vanish entirely.
+            var hideAtZero = document.body.classList.contains('widget-hide-at-zero');
+            html += '<div class="widget-hidezero-row" style="display:flex;align-items:center;gap:6px;padding:7px 12px;' +
+                'font-size:11px;color:var(--theme-panel-muted);border-bottom:1px solid var(--theme-panel-border);">' +
+                '<input type="checkbox" id="widget-hidezero-cb"' + (hideAtZero ? ' checked' : '') + '>' +
+                '<label for="widget-hidezero-cb" style="cursor:pointer;">' +
+                _('Hide widgets completely at 0% opacity') + '</label></div>';
 
             if (regIds.length === 0) {
                 html += '<p class="widget-settings-empty">No widgets registered.</p>';
@@ -764,6 +781,15 @@
         _bindSettingsEvents: function(panel) {
             var self = this;
             panel.querySelector('.btn-close-settings').addEventListener('click', function() { self.closeSettings(); });
+
+            // Global 0% opacity policy toggle
+            var hideZeroCb = panel.querySelector('#widget-hidezero-cb');
+            if (hideZeroCb) {
+                hideZeroCb.addEventListener('change', function() {
+                    document.body.classList.toggle('widget-hide-at-zero', hideZeroCb.checked);
+                    self.saveConfig();
+                });
+            }
 
             // Tab switching (one tab per registered widget type)
             panel.querySelectorAll('.widget-settings-tab').forEach(function(btn) {
