@@ -88,6 +88,14 @@
 
 </details>
 <details>
+<summary>2026-08-09 会话 — widget 视觉统一：透明度只控背景 + 颜色回归主题默认</summary>
+
+38. ~~**widget 透明度改为只控制背景色的透明度（不影响内部元素）**~~ — 之前 slider 设整卡 `opacity`（文字一起变淡）。重构：slider 改写 `--widget-bg-alpha`；widget.css 背景链 `color-mix(in srgb, var(--widget-bg-color, rgb(var(--widget-bg-rgb))) alpha%, transparent)`（无 color-mix 的浏览器回退 `--widget-bg` 固定背景）；shell.css `--widget-bg` 拆成 `--widget-bg-rgb`（10,14,20 / 255,255,255）+ `--widget-bg-alpha`（0.55）。`bg` option 改导出 `--widget-bg-color` 变量（不再设 inline background），自定义背景色同样受 slider 控制
+39. ~~**per-widget 颜色回归主题默认（system-info/net-traffic 不用强调色/卡片色）**~~ — 两 widget 删除 accent/bg options（文字用 `--widget-fg` 前景、卡片用主题背景）；WM accent 机制与 CSS 变量链保留（未来 widget 可单行 opt-in，当前无消费者）；i18n 'Accent color' 从 dict/pot/po 三处删除（164 对齐）
+40. ~~**桌面时钟加回卡片背景色**~~ — clock 恢复 `bg` color option（只有它，无 accent；数字恒用 `--widget-fg`）；`.widget-clock` 加背景（同一条 color-mix 链，圆角 + 内边距）；删掉失去意义的 `.widget-instance:hover` opacity 规则；360/360 全绿；提交 8156798
+
+</details>
+<details>
 <summary>2026-08-09 会话 — accent 范围扩大（强调色作用于 widget 字体）</summary>
 
 36. ~~**强调色应该针对 widget 里的字体而不是只有少数**~~ — 之前 accent 只内联在 system-info 标题，数值不动。重构：WM._applyOptionStyles 统一把 accent option 导出为 widget 根上的 `--widget-accent` CSS 变量；widget.css 让 `.widget-sysinfo-title`/`.widget-card-title`/行 `.value`/`.widget-clock` 全部消费该变量（未设回退默认前景）；net-traffic/clock 新增 `accent` color option（设置面板选色即存即渲染）；system-info 删标题内联色改走统一机制；headless 测试注入 widget.css accent 规则做端到端 var() 链断言（runner 不加载 CSS）；357/357 全绿；提交 857e404
