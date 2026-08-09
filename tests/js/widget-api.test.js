@@ -142,6 +142,30 @@ describe('Widget API: options schema', function() {
         assert.equal(WidgetManager.instances['opt-test-1'].data.unit, 'mb');
         WidgetManager.closeSettings();
     });
+
+    it('select with loadOptions is flagged and keeps static options', function() {
+        WidgetManager.register(Object.assign({
+            id: 'opt-dynamic',
+            name: 'Dynamic',
+            updateInterval: 50,
+            defaults: { x: 10, y: 10 },
+            options: {
+                iface: {
+                    type: 'select', label: 'Iface',
+                    options: { wan: 'WAN', lan: 'LAN' },
+                    loadOptions: function() { return Promise.resolve({}); }
+                }
+            },
+            render: function(el) { el.textContent = 'x'; }
+        }));
+        WidgetManager.enable('opt-dynamic');
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-dynamic"]');
+        var sel = optionInput(group, 'iface');
+        assert.ok(sel.hasAttribute('data-load-options'), 'flagged for async fill');
+        assert.equal(sel.querySelectorAll('option').length, 2, 'static fallback options render immediately');
+        WidgetManager.closeSettings();
+    });
 });
 
 describe('Widget API: api context', function() {

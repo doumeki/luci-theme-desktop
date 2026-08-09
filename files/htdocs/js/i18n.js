@@ -196,6 +196,11 @@
             'd ': '天 ',
             'h': '时',
 
+            // ===== widgets/net-traffic.js =====
+            'Network Traffic': '网络流量',
+            'Interface': '接口',
+            'Download': '下载',
+
             // ===== tray.js =====
             'Tray item requires an id': '托盘项需要 id',
             'Tray item "': '托盘项 "',

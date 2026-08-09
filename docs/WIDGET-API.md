@@ -111,9 +111,31 @@ register → enable → render → (update × N) → disable → destroy
 | `number` | `<input type="number">` | `min`/`max`/`step` |
 | `color` | `<input type="color">` | — |
 | `checkbox` | `<input type="checkbox">` | — |
-| `select` | `<select>` | `options: {value: label}`（label 是 msgid） |
+| `select` | `<select>` | `options: {value: label}`（label 是 msgid）、`loadOptions`（见下） |
 
 通用字段：`label`（msgid，包 `_()`）、`default`。
+
+**动态选项（loadOptions）**：select 的选项列表需要运行时获取（接口列表、卷挂载点等）时声明：
+
+```js
+options: {
+    iface: {
+        type: 'select',
+        label: _('Interface'),
+        options: { wan: 'WAN', lan: 'LAN' },   // 静态兜底：面板立刻可渲染
+        loadOptions: function() {              // 可选：面板打开时异步填充
+            return fetch('/cgi-bin/luci/rpc/sys', { method: 'POST', ... })
+                .then(...)                     // → {value: label} 或 null
+                .catch(function() { return null; });   // 失败保持静态选项
+        },
+        default: 'wan'
+    }
+}
+```
+
+- `loadOptions` 返回 Promise → `{value: label}`；label 直接作为显示文本（返回前自行 `_()` 或保持 msgid 原样）
+- 填充时**保留当前选中值**；失败/null 静默保持静态 `options`（离线可用）
+- 面板每次打开重新加载（刷新即时数据）
 
 语义：
 - 值存在 **每个实例的 `data[key]`**；`enable` 时缺失的 key 用 `default` 补齐（旧持久化数据自动获得默认）
@@ -164,9 +186,10 @@ update: function(el, data) {
 | `widgets/clock.js` | 最小声明、modes、`updateInterval` 顶层字段、`clearable:false` |
 | `widgets/stickynote.js` | 多实例、交互型 widget（DOM 事件接线）、`api.rerender`/`api.disable`/`api.saveConfig`、destroy 冲刷数据 |
 | `widgets/system-info.js` | options schema 三种语义（checkbox 重渲染、color 重渲染、number apply:false）、async update（Promise + 节流 + fallback） |
+| `widgets/net-traffic.js` | `loadOptions` 动态 select（LuCI RPC 枚举接口 + 静态兜底）、真实 LuCI 数据源（bandwidth_status 采样差分算速率）、`clearable:false` |
 
 ## 测试
 
-- 单测：`tests/js/widget-api.test.js`（options/面板/api/异步契约）、`tests/js/system-info.test.js`
+- 单测：`tests/js/widget-api.test.js`（options/面板/api/loadOptions 标记）、`tests/js/widget-async.test.js`（异步 update 真实行为：防重叠、rejection 吞掉、pending 时 disable、loadOptions 填充、net-traffic 差分速率）、`tests/js/system-info.test.js`、`tests/js/net-traffic.test.js`
 - 跑法：`node tests/run-headless.js`（firefox headless + Marionette）
-- 同步框架限制：异步 update 的真实行为（防重叠、rejection 吞掉）在浏览器里人工验证
+- 框架支持异步测试：`it()` 返回 Promise 则框架 await（10s 看门狗防挂起）后再跑下一个测试

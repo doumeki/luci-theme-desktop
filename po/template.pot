@@ -110,23 +110,11 @@ msgstr ""
 msgid "Auto Refresh"
 msgstr ""
 
-msgid "Picsum Auto Refresh"
-msgstr ""
-
 # theme-config.js — layout section labels
 msgid "Titlebar"
 msgstr ""
 
-msgid "App"
-msgstr ""
-
-msgid "Colors"
-msgstr ""
-
-msgid "Icons"
-msgstr ""
-
-msgid "Login"
+msgid "Desktop Icons"
 msgstr ""
 
 msgid "Desktop"
@@ -149,6 +137,9 @@ msgid "Manage"
 msgstr ""
 
 msgid "Refresh"
+msgstr ""
+
+msgid "Main"
 msgstr ""
 
 msgid "Fonts"
@@ -418,16 +409,7 @@ msgstr ""
 msgid "Reverted"
 msgstr ""
 
-msgid "Tray item requires an id"
-msgstr ""
-
-msgid "Tray item \""
-msgstr ""
-
 # widgets/stickynote.js
-msgid "Sticky Note"
-msgstr ""
-
 msgid "Yellow"
 msgstr ""
 
@@ -453,9 +435,6 @@ msgid "Sticky "
 msgstr ""
 
 # widgets/clock.js
-msgid "Desktop Clock"
-msgstr ""
-
 msgid "Analog"
 msgstr ""
 
@@ -463,9 +442,6 @@ msgid "Digital"
 msgstr ""
 
 # widgets/system-info.js
-msgid "System Info"
-msgstr ""
-
 msgid "CPU"
 msgstr ""
 
@@ -487,9 +463,22 @@ msgstr ""
 msgid "Up"
 msgstr ""
 
-msgid "d "
+# widgets/net-traffic.js
+msgid "Network Traffic"
 msgstr ""
 
-msgid "h"
+msgid "Interface"
 msgstr ""
 
+msgid "Download"
+msgstr ""
+
+# taskbar.js
+msgid "Home"
+msgstr ""
+
+msgid "Recent Apps"
+msgstr ""
+
+msgid "Notifications"
+msgstr ""
