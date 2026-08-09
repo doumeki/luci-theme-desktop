@@ -39,6 +39,10 @@ function index()
     wp_confirm.leaf = true
     wp_confirm.sysauth = false
 
+    local log_api = entry({"admin", "desktop", "log"}, call("action_log"))
+    log_api.leaf = true
+    log_api.sysauth = false
+
     local uci_changes_api = entry({"admin", "desktop", "uci_changes"}, call("action_uci_changes"))
     uci_changes_api.leaf = true
     uci_changes_api.sysauth = false
@@ -52,6 +56,10 @@ function index()
     local ifaces_api = entry({"admin", "desktop", "interfaces"}, call("action_interfaces"))
     ifaces_api.leaf = true
     ifaces_api.sysauth = false
+
+    local platform_api = entry({"admin", "desktop", "platform"}, call("action_platform"))
+    platform_api.leaf = true
+    platform_api.sysauth = false
 end
 
 -- Status for the desktop tray: uncommitted UCI changes count + root password state
@@ -573,4 +581,63 @@ function action_confirm_wallpaper()
     server_log("confirm_wallpaper mode=" .. mode .. " ok=" .. tostring(ret == 0))
     luci.http.prepare_content("application/json")
     luci.http.write('{"ok":' .. (ret == 0 and 'true' or 'false') .. '}')
+end
+
+-- Fire-and-forget UI log (boot diagnostics → /var/log/desktop-ui.log)
+function action_log()
+    local lines = luci.http.formvalue("lines") or ""
+    local logfile = "/var/log/desktop-ui.log"
+    if lines ~= "" then
+        local fp = io.open(logfile, "a")
+        if fp then
+            fp:write(lines)
+            fp:close()
+        end
+    end
+    luci.http.prepare_content("application/json")
+    luci.http.write('{"ok":true}')
+end
+
+-- Platform probe: binary availability + thermal zones + top format + version.
+-- The frontend alerts on degraded dependencies and logs the picture once per
+-- session (COMPATIBILITY.md Part A).
+function action_platform()
+    luci.http.prepare_content("application/json")
+    local sys = require "luci.sys"
+    local info = {}
+
+    info.arch = (sys.exec("uname -m") or "unknown"):gsub("%s+", "")
+
+    -- Binary availability: curl for online wallpapers, dmidecode for the
+    -- sticker RAM total. Both optional (fallbacks exist) — reported so the
+    -- frontend can tell the user what degraded.
+    local function has_bin(name)
+        local p = io.popen("command -v " .. name .. " >/dev/null 2>&1 && echo yes || echo no")
+        local ok = p and (p:read("*l") or "") == "yes"
+        if p then p:close() end
+        return ok
+    end
+    info.dmidecode = has_bin("dmidecode")
+    info.curl = has_bin("curl")
+
+    -- Thermal zones (0 = no readable temp; common on x86 desktops)
+    local zones = 0
+    for i = 0, 9 do
+        local fp = io.open("/sys/class/thermal/thermal_zone" .. i .. "/temp")
+        if fp then zones = zones + 1; fp:close() end
+    end
+    info.thermal_zones = zones
+
+    -- CPU% pipeline (action_system_status) depends on busybox top emitting
+    -- a '^CPU:' line containing a number — verify the format survived this
+    -- build's busybox config (it varies per target).
+    local top_line = sys.exec("top -n 1 2>/dev/null | grep -E '^CPU:' | head -1") or ""
+    info.top_cpu_ok = top_line:find("%d") ~= nil
+
+    -- Installed version (postinst writes version.txt)
+    local vf = io.open("/www/luci-static/desktop/version.txt", "r")
+    info.version = vf and vf:read("*l") or "unknown"
+    if vf then vf:close() end
+
+    luci.http.write_json(info)
 end

@@ -171,4 +171,90 @@ describe('LuCIDesktop drag overlay', function() {
     });
 });
 
+// ===== isMobile() =====
+// Rule (COMPATIBILITY.md B2): server UA verdict (__IS_MOBILE__) wins;
+// fallback = narrow viewport OR touch-only (coarse pointer without fine).
+describe('LuCIDesktop.isMobile', function() {
+
+    var savedVerdict = window.__IS_MOBILE__;
+    var savedMatchMedia = window.matchMedia;
+
+    function setMedia(width, coarse, fine) {
+        window.matchMedia = function(q) {
+            var m = false;
+            if (q === '(max-width: 768px)') m = width;
+            else if (q === '(pointer: coarse)') m = coarse;
+            else if (q === '(pointer: fine)') m = fine;
+            return { matches: m, media: q };
+        };
+    }
+    function restore() {
+        window.__IS_MOBILE__ = savedVerdict;
+        window.matchMedia = savedMatchMedia;
+    }
+
+    afterEach(restore);
+
+    it('server verdict true → mobile even on wide fine-pointer screen', function() {
+        window.__IS_MOBILE__ = true;
+        setMedia(false, false, true);
+        assert.ok(DESKTOP.isMobile(), 'server UA verdict wins over all media queries');
+    });
+
+    it('server verdict false + wide + mouse → desktop', function() {
+        window.__IS_MOBILE__ = false;
+        setMedia(false, false, true);
+        assert.ok(!DESKTOP.isMobile(), 'desktop UA, desktop hardware');
+    });
+
+    it('server verdict false + narrow viewport → mobile (windowed browser)', function() {
+        window.__IS_MOBILE__ = false;
+        setMedia(true, false, true);
+        assert.ok(DESKTOP.isMobile(), 'narrow window wins regardless of UA verdict');
+    });
+
+    it('touch-only wide device (no fine pointer) → mobile fallback', function() {
+        window.__IS_MOBILE__ = false;
+        setMedia(false, true, false);
+        assert.ok(DESKTOP.isMobile(), 'tablet/phone without server verdict');
+    });
+
+    it('touchscreen WITH mouse (touch laptop / AIO) → desktop', function() {
+        window.__IS_MOBILE__ = false;
+        setMedia(false, true, true);
+        assert.ok(!DESKTOP.isMobile(), 'coarse+fine = desktop hardware, not a phone');
+    });
+
+    it('no verdict, no matchMedia → desktop (defensive)', function() {
+        window.__IS_MOBILE__ = undefined;
+        window.matchMedia = null;
+        assert.ok(!DESKTOP.isMobile(), 'undefined media APIs must not throw or flip mobile');
+    });
+
+    it('no verdict + narrow + touch-only → mobile', function() {
+        window.__IS_MOBILE__ = undefined;
+        setMedia(true, true, false);
+        assert.ok(DESKTOP.isMobile(), 'no server verdict, phone-like environment');
+    });
+});
+
+// ===== self.log =====
+describe('LuCIDesktop.log', function() {
+
+    it('fire-and-forget GET to the desktop log endpoint', function() {
+        var sent = null;
+        var realOpen = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function(method, url) { sent = url; };
+        try {
+            DESKTOP.log('test line');
+            assert.ok(sent && sent.indexOf('/cgi-bin/luci/admin/desktop/log?lines=') === 0,
+                'log hits the desktop log endpoint');
+            assert.ok(sent.indexOf(encodeURIComponent('[theme] test line')) !== -1,
+                'message is URL-encoded into lines= param');
+        } finally {
+            XMLHttpRequest.prototype.open = realOpen;
+        }
+    });
+});
+
 })();
