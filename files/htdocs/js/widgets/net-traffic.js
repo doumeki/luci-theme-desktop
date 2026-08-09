@@ -45,12 +45,18 @@
     // The default iface ('wan') may not exist on the device (real names
     // like pppoe-wan / br-lan). When the current iface yields no samples,
     // pick the first real interface from the theme endpoint once and retry.
+    // Only auto-adopt while the iface is still the 'wan' placeholder: an
+    // explicitly chosen iface is the user's intent — respect it even when
+    // it's momentarily silent (ppp down, no samples) instead of silently
+    // swapping the selection out from under them.
     function pickRealIface(data) {
         return fetch('/cgi-bin/luci/admin/desktop/interfaces')
             .then(function(r) { return r.json(); })
             .then(function(list) {
                 var real = (list || []).filter(function(n) { return n && !IGNORE_IFACES[n]; });
-                if (!real.length || real.indexOf(data.iface) !== -1) return false;
+                if (!real.length) return false;
+                if (real.indexOf(data.iface) !== -1) return false;   // chosen iface exists — fine
+                if (data.iface !== 'wan') return false;              // user picked something else — respect it
                 data.iface = real[0];
                 return true;
             })

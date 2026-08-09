@@ -203,6 +203,75 @@ describe('Widget API: async update runtime', function() {
             throw e;
         });
     });
+
+    it('loadOptions keeps the persisted iface selected after filling', function() {
+        // Regression: with data.iface='br-lan' (not in the static {wan,lan}
+        // placeholder) the select used to show 'wan' — and the fill read
+        // that wrong value as current, so br-lan was never restored.
+        var origFetch = window.fetch;
+        window.fetch = function() {
+            return Promise.resolve({ json: function() {
+                return Promise.resolve(['br-lan', 'eth0', 'wlan0']);
+            } });
+        };
+        WidgetManager.enable('net-traffic', { data: { iface: 'br-lan' } });
+        WidgetManager.openSettings();
+        var sel = document.querySelector('select[data-option-key="iface"]');
+        assert.equal(sel.value, 'br-lan', 'persisted value shown BEFORE async fill');
+        return sleep(50).then(function() {
+            assert.equal(sel.value, 'br-lan', 'still selected after dynamic fill');
+            WidgetManager.closeSettings();
+        }).then(function() {
+            window.fetch = origFetch;
+        }, function(e) {
+            WidgetManager.closeSettings();
+            window.fetch = origFetch;
+            throw e;
+        });
+    });
+
+    it('net-traffic keeps a user-chosen iface even when it has no samples', function() {
+        // User explicitly picked eth5 (not on device, not the 'wan'
+        // placeholder) — the widget must respect it: no auto-switch, no
+        // silent persistence of a different iface. Shows '--' instead.
+        // enable() fires the first update immediately, so wait for it to
+        // drain before counting the manual update's fetches.
+        var origFetch = window.fetch;
+        var calls = [];
+        window.fetch = function(url) {
+            calls.push(url);
+            if (url.indexOf('/desktop/interfaces') !== -1) {
+                return Promise.resolve({ json: function() { return Promise.resolve(['pppoe-wan', 'br-lan']); } });
+            }
+            return Promise.resolve({ text: function() { return Promise.resolve('[ ]'); } });
+        };
+        WidgetManager.enable('net-traffic', { data: { iface: 'eth5' } });
+        var inst = WidgetManager.instances['net-traffic-1'];
+        var d = WidgetManager.registry['net-traffic'];
+        return sleep(50).then(function() {
+            calls.length = 0;   // drop the enable-time first update
+            return d.update.call(d, inst.el, inst.data, inst._api);
+        }).then(function() {
+            // After the interfaces probe rejected the adoption, there must
+            // be no second bandwidth_status fetch (the old code refetched
+            // and persisted the replacement iface).
+            var seenInterfaces = false, bwAfter = 0;
+            calls.forEach(function(u) {
+                if (u.indexOf('/desktop/interfaces') !== -1) seenInterfaces = true;
+                else if (seenInterfaces) bwAfter++;
+            });
+            assert.equal(bwAfter, 0, 'no bandwidth refetch after rejecting adoption');
+            assert.equal(inst.data.iface, 'eth5', 'user choice respected');
+            assert.equal(inst.el.querySelector('.nt-rx').textContent, '--', 'shows -- (respects silence)');
+            var saved = JSON.parse(document.getElementById('desktop-config').textContent);
+            assert.equal(saved.widgets.instances[0].data.iface, 'eth5', 'not persisted away');
+        }).then(function() {
+            window.fetch = origFetch;
+        }, function(e) {
+            window.fetch = origFetch;
+            throw e;
+        });
+    });
 });
 
 })();
