@@ -20,13 +20,27 @@
  * Digits follow the theme's default foreground (--widget-fg); the
  * optional `bg` widget option supplies a card background via the same
  * color-mix chain as .widget-card (--widget-bg-color), so the opacity
- * slider fades the clock's background too — never the digits. */
+ * slider fades the clock's background too — never the digits. The
+ * background covers ONLY the digit rows (each row is its own chip,
+ * inline-block so the chip is exactly as wide as the digits); the
+ * widget box itself stays transparent. Analog mode renders a canvas
+ * with no time/date rows, so `bg` only affects digital mode. */
 .widget-clock {
     font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
     text-align: center;
     color: var(--widget-fg);
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
     line-height: 1.1;
+    transition: transform 0.15s ease, text-shadow 0.15s ease;
+}
+/* Same hover lift as the info cards — unified widget hover language */
+.widget-clock:hover {
+    transform: translateY(-2px);
+    text-shadow: 0 3px 14px rgba(0, 0, 0, 0.75);
+}
+.widget-clock-time,
+.widget-clock-date {
+    display: inline-block;
     background: var(--widget-bg);
     background: color-mix(in srgb,
         var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)))
@@ -34,14 +48,8 @@
     border: 1px solid var(--widget-border);
     border-color: color-mix(in srgb, var(--widget-border)
         calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
-    border-radius: 14px;
-    padding: 6px 16px;
-    transition: transform 0.15s ease, text-shadow 0.15s ease;
-}
-/* Same hover lift as the info cards — unified widget hover language */
-.widget-clock:hover {
-    transform: translateY(-2px);
-    text-shadow: 0 3px 14px rgba(0, 0, 0, 0.75);
+    border-radius: 12px;
+    padding: 4px 14px;
 }
 .widget-clock-time {
     font-size: 52px;
@@ -51,7 +59,8 @@
 .widget-clock-date {
     font-size: 16px;
     opacity: 0.7;
-    margin-top: 2px;
+    margin-top: 4px;
+    padding: 2px 10px;
 }
 
 /* ===== Widget card (shared by System Info / Network Traffic) =====
@@ -188,6 +197,37 @@
     display: flex; align-items: center; justify-content: center;
 }
 .btn-close-settings:hover { background: var(--theme-panel-border); }
+
+/* Tab bar: one tab per REGISTERED widget type (generated from the
+   registry, so new widgets get a tab automatically). Colors reuse the
+   theme panel tab vars from shell.css. */
+.widget-settings-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 6px 10px 0;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--theme-panel-border);
+    overflow-x: auto;
+}
+.widget-settings-tab {
+    padding: 5px 12px;
+    border: none;
+    background: transparent;
+    color: var(--theme-panel-tab-inactive-fg, var(--theme-panel-muted));
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    border-radius: 6px 6px 0 0;
+    border-bottom: 2px solid transparent;
+}
+.widget-settings-tab:hover {
+    color: var(--theme-panel-fg);
+}
+.widget-settings-tab.active {
+    background: var(--theme-panel-tab-active-bg, rgba(74, 144, 217, 0.25));
+    color: var(--theme-panel-tab-active-fg, #fff);
+    border-bottom-color: var(--accent-color, #4a90d9);
+}
 
 .widget-settings-body {
     flex: 1;

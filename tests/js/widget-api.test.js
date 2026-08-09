@@ -406,4 +406,76 @@ describe('Widget API: clearable is opt-in + bg option styles', function() {
     });
 });
 
+describe('Widget settings panel tabs', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+        registerOptWidget();
+    });
+
+    it('generates one tab + pane per registered widget', function() {
+        WidgetManager.openSettings();
+        var regIds = Object.keys(WidgetManager.registry);
+        var tabs = document.querySelectorAll('.widget-settings-tab');
+        assert.equal(tabs.length, regIds.length, 'tab per registered widget');
+        regIds.forEach(function(id) {
+            assert.ok(document.querySelector('.widget-settings-tab[data-tab="' + id + '"]'),
+                'tab for ' + id);
+            assert.ok(document.querySelector('.widget-tab-pane[data-pane-type="' + id + '"]'),
+                'pane for ' + id);
+        });
+        WidgetManager.closeSettings();
+    });
+
+    it('defaults to the first registered widget', function() {
+        WidgetManager.openSettings();
+        var first = Object.keys(WidgetManager.registry)[0];
+        var second = Object.keys(WidgetManager.registry)[1];
+        assert.ok(document.querySelector('.widget-settings-tab[data-tab="' + first + '"]')
+            .classList.contains('active'), 'first tab active');
+        assert.equal(document.querySelector('.widget-tab-pane[data-pane-type="' + first + '"]')
+            .style.display, '', 'first pane visible');
+        assert.equal(document.querySelector('.widget-tab-pane[data-pane-type="' + second + '"]')
+            .style.display, 'none', 'other panes hidden');
+        WidgetManager.closeSettings();
+    });
+
+    it('clicking a tab switches the visible pane', function() {
+        WidgetManager.openSettings();
+        var first = Object.keys(WidgetManager.registry)[0];
+        var tab = document.querySelector('.widget-settings-tab[data-tab="opt-test"]');
+        tab.dispatchEvent(new Event('click'));
+        assert.ok(tab.classList.contains('active'), 'clicked tab active');
+        assert.equal(document.querySelector('.widget-tab-pane[data-pane-type="opt-test"]')
+            .style.display, '', 'its pane visible');
+        assert.equal(document.querySelector('.widget-tab-pane[data-pane-type="' + first + '"]')
+            .style.display, 'none', 'previous pane hidden');
+        WidgetManager.closeSettings();
+    });
+
+    it('keeps the active tab across refreshSettings rebuilds', function() {
+        // Toggle changes (enable/disable, iface fill) call refreshSettings,
+        // which rebuilds the body and rebinds — the active tab must survive.
+        WidgetManager.openSettings();
+        document.querySelector('.widget-settings-tab[data-tab="opt-test"]')
+            .dispatchEvent(new Event('click'));
+        WidgetManager.refreshSettings();
+        assert.ok(document.querySelector('.widget-settings-tab[data-tab="opt-test"]')
+            .classList.contains('active'), 'tab still active after refresh');
+        assert.equal(document.querySelector('.widget-tab-pane[data-pane-type="opt-test"]')
+            .style.display, '', 'pane still visible after refresh');
+        WidgetManager.closeSettings();
+    });
+
+    it('options controls inside hidden panes stay queryable', function() {
+        // The options-schema tests find controls by selector — hiding a
+        // pane must not remove its controls from the DOM.
+        WidgetManager.enable('opt-test');
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-test"]');
+        assert.ok(group, 'options group in DOM');
+        assert.ok(group.querySelector('[data-option-key="title"]'), 'control in DOM');
+        WidgetManager.closeSettings();
+    });
+});
+
 })();
