@@ -99,7 +99,7 @@
     // ===== Tab definitions =====
     var TABS = [
         { id: 'theme',  label: _('Theme'),  fields: C.layout.theme },
-        { id: 'colors', label: _('Colors'), fields: C.layout.main.concat(['menu_hover_mode']) },
+        { id: 'colors', label: _('Colors'), fields: C.layout.main },
         { id: 'fonts',  label: _('Fonts'),  fields: C.layout.fonts },
         { id: 'bg',     label: _('Bg'),     fields: C.layout.bg }
     ];
