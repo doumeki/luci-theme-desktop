@@ -17,14 +17,15 @@
 }
 
 /* ===== Desktop Clock widget =====
- * Digits follow the theme's default foreground (--widget-fg); the
- * optional `bg` widget option supplies a card background via the same
+ * Digits follow the theme's default foreground (--widget-fg; the `fg`
+ * option overrides it per-instance). The optional `bg` widget option
+ * supplies ONE card background for the whole digital face — time and
+ * date rows share the same chip (.widget-clock-face) — via the same
  * color-mix chain as .widget-card (--widget-bg-color), so the opacity
- * slider fades the clock's background too — never the digits. The
- * background covers ONLY the digit rows (each row is its own chip,
- * inline-block so the chip is exactly as wide as the digits); the
- * widget box itself stays transparent. Analog mode renders a canvas
- * with no time/date rows, so `bg` only affects digital mode. */
+ * slider fades it too, never the digits. The face is inline-block so
+ * the chip is exactly as wide as the digits; the widget box itself
+ * stays transparent. Analog mode renders a canvas with no face, so
+ * bg/fg only affect digital mode. */
 .widget-clock {
     font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
     text-align: center;
@@ -38,8 +39,7 @@
     transform: translateY(-2px);
     text-shadow: 0 3px 14px rgba(0, 0, 0, 0.75);
 }
-.widget-clock-time,
-.widget-clock-date {
+.widget-clock-face {
     display: inline-block;
     background: var(--widget-bg);
     background: color-mix(in srgb,
@@ -48,8 +48,8 @@
     border: 1px solid var(--widget-border);
     border-color: color-mix(in srgb, var(--widget-border)
         calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
-    border-radius: 12px;
-    padding: 4px 14px;
+    border-radius: 14px;
+    padding: 6px 16px;
 }
 .widget-clock-time {
     font-size: 52px;
@@ -59,8 +59,7 @@
 .widget-clock-date {
     font-size: 16px;
     opacity: 0.7;
-    margin-top: 4px;
-    padding: 2px 10px;
+    margin-top: 2px;
 }
 
 /* ===== Widget card (shared by System Info / Network Traffic) =====

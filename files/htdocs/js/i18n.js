@@ -192,6 +192,7 @@
             'Up': '运行',
             'Show temperature': '显示温度',
             'Accent color': '强调色',
+            'Font color': '字体颜色',
             'Card background': '卡片背景',
             'Refresh interval (s)': '刷新间隔（秒）',
             'd ': '天 ',

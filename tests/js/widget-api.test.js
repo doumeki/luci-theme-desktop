@@ -404,6 +404,58 @@ describe('Widget API: clearable is opt-in + bg option styles', function() {
         assert.equal(el.style.getPropertyValue('--widget-accent'), '',
             'empty accent removes the variable');
     });
+
+    it('fg option exports --widget-fg (font color override)', function() {
+        // Clock-style font color: declared as fg, applied as a per-instance
+        // --widget-fg override on the widget root; '' restores the theme
+        // default foreground.
+        registerOptWidget({
+            options: { fg: { type: 'color', label: 'FG', default: '' } },
+            render: function(el) { el.innerHTML = '<div class="widget-clock">digits</div>'; }
+        });
+        WidgetManager.enable('opt-test', { data: { fg: '#00ff00' } });
+        var el = WidgetManager.instances['opt-test-1'].el;
+        assert.equal(el.style.getPropertyValue('--widget-fg'), '#00ff00',
+            'fg exported as --widget-fg');
+        // ''/unset removes the override — theme default applies (enable is
+        // a no-op for existing instances, so drive the options-change path:
+        // data write + re-render, as the panel's input handler does)
+        var inst = WidgetManager.instances['opt-test-1'];
+        inst.data.fg = '';
+        WidgetManager._render(WidgetManager.registry['opt-test'], inst.el, inst.data, inst._api);
+        assert.equal(inst.el.style.getPropertyValue('--widget-fg'), '',
+            'empty fg removes the variable');
+    });
+
+    it('digital clock renders a shared face container for time + date', function() {
+        // Regression: the clock's bg card must cover BOTH digit rows as one
+        // chip (.widget-clock-face) — a per-row background broke this into
+        // two chips, and inline-block on the rows put them side by side.
+        var def = WidgetManager.registry['desktop-clock'];
+        var el = document.createElement('div');
+        document.body.appendChild(el);   // getComputedStyle needs DOM attachment
+        try {
+            def.render.call(def, el, { mode: 'digital' });
+            var face = el.querySelector('.widget-clock-face');
+            assert.ok(face, 'face container present');
+            assert.ok(face.querySelector('.widget-clock-time'), 'time inside face');
+            assert.ok(face.querySelector('.widget-clock-date'), 'date inside face');
+            // Both rows are block-level children of the face — stacked, not
+            // side by side (inline-block on the rows was the layout bug).
+            assert.equal(getComputedStyle(face.querySelector('.widget-clock-time')).display,
+                'block', 'time is a block row');
+            assert.equal(getComputedStyle(face.querySelector('.widget-clock-date')).display,
+                'block', 'date is a block row');
+        } finally {
+            document.body.removeChild(el);
+        }
+    });
+
+    it('clock declares fg + bg options (font color, card background)', function() {
+        var def = WidgetManager.registry['desktop-clock'];
+        assert.equal(def.options.fg.type, 'color', 'fg is a color option');
+        assert.equal(def.options.bg.type, 'color', 'bg is a color option');
+    });
 });
 
 describe('Widget settings panel tabs', function() {

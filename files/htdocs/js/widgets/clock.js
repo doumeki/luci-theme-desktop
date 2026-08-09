@@ -21,11 +21,16 @@
             digital: _('Digital')
         },
         // clearable defaults to false (no user content) — nothing to declare.
-        // Only a background color: digits always follow the theme's default
-        // foreground (--widget-fg), no accent option. The bg color rides the
-        // same color-mix chain as .widget-card, so the opacity slider fades
-        // it too; '' means the theme's default background.
+        // Two color options, both riding WM._applyOptionStyles (declared in
+        // the options schema, applied after every render — never hand-rolled
+        // in the widget code): fg overrides the digits' font color
+        // (--widget-fg; '' = theme default foreground), bg supplies ONE card
+        // background for the whole digital face via the same color-mix chain
+        // as .widget-card (opacity slider fades it; '' = theme default).
+        // Analog mode draws a canvas with its own fixed palette, so both
+        // options only affect digital mode.
         options: {
+            fg: { type: 'color', label: _('Font color'), default: '' },
             bg: { type: 'color', label: _('Card background'), default: '' }
         },
         render: function(el, data) {
@@ -35,10 +40,15 @@
                 el.innerHTML = '<canvas width="160" height="160" class="analog-clock-canvas"></canvas>';
             } else {
                 var now = new Date();
+                // Time + date share one face container (.widget-clock-face):
+                // the bg card background covers the two digit rows as a
+                // single chip instead of a background per row.
                 el.innerHTML =
                     '<div class="widget-clock">' +
-                    '<div class="widget-clock-time">' + fmtTime(now) + '</div>' +
-                    '<div class="widget-clock-date">' + fmtDate(now) + '</div>' +
+                        '<div class="widget-clock-face">' +
+                            '<div class="widget-clock-time">' + fmtTime(now) + '</div>' +
+                            '<div class="widget-clock-date">' + fmtDate(now) + '</div>' +
+                        '</div>' +
                     '</div>';
             }
             drawClock(el, data);

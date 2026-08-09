@@ -245,9 +245,12 @@
         //   accent — card font accent, exposed as the --widget-accent CSS
         //            variable (title, values and other accentable text all
         //            follow it; see widget.css var(--widget-accent))
-        // Widgets declare the options (bg: {...}, accent: {...}) and never
-        // write the application code themselves. Widgets that don't declare
-        // them (stickynote has its own color system) are never touched.
+        //   fg — font color override, exposed as --widget-fg (replaces the
+        //        theme default foreground for this instance's subtree)
+        // Widgets declare the options (bg: {...}, accent: {...}, fg: {...})
+        // and never write the application code themselves. Widgets that
+        // don't declare them (stickynote has its own color system) are
+        // never touched.
         _applyOptionStyles: function(def, el, data) {
             if (!def.options) return;
             if (def.options.bg) {
@@ -266,6 +269,13 @@
                 // nested card text inherits it.
                 if (data.accent) el.style.setProperty('--widget-accent', data.accent);
                 else el.style.removeProperty('--widget-accent');
+            }
+            if (def.options.fg) {
+                // Font color: overrides --widget-fg (theme default) for this
+                // instance's subtree — any text using var(--widget-fg)
+                // follows it. ''/undefined restores the theme default.
+                if (data.fg) el.style.setProperty('--widget-fg', data.fg);
+                else el.style.removeProperty('--widget-fg');
             }
         },
 

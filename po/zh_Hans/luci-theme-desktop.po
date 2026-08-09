@@ -472,6 +472,9 @@ msgstr "显示温度"
 msgid "Accent color"
 msgstr "强调色"
 
+msgid "Font color"
+msgstr "字体颜色"
+
 msgid "Card background"
 msgstr "卡片背景"
 
