@@ -108,8 +108,8 @@
         // slider). Both ride WM._applyOptionStyles. Order matches
         // system-info (accent before bg).
         options: {
-            accent: { type: 'color', label: _('Accent color'), default: '#4a90d9' },
-            bg:     { type: 'color', label: _('Card background'), default: '' },
+            accent: { type: 'color', label: _('Accent color'), default: '#ffffff' },
+            bg:     { type: 'color', label: _('Card background'), default: '#0a0e14' },
             iface: {
                 type: 'select',
                 label: _('Interface'),

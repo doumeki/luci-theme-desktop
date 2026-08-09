@@ -92,6 +92,51 @@ describe('Widget API: options schema', function() {
         WidgetManager.closeSettings();
     });
 
+    it('empty accent value renders the declared default (panel swatch parity)', function() {
+        // Regression: an unset accent removed the variable → currentColor
+        // (white) on the card while the settings swatch showed #4a90d9.
+        // The user had to re-pick the color for it to take effect.
+        WidgetManager.enable('opt-test', { data: { accent: '' } });
+        var el = WidgetManager.instances['opt-test-1'].el;
+        assert.equal(el.style.getPropertyValue('--widget-accent'), '#4a90d9',
+            'empty accent applies options.default');
+        // Swatch in the settings panel must show the same value
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-test"]');
+        assert.equal(optionInput(group, 'accent').value, '#4a90d9',
+            'panel swatch matches the rendered default');
+        WidgetManager.closeSettings();
+    });
+
+    it('empty bg value applies declared default; swatch matches', function() {
+        WidgetManager.register({
+            id: 'opt-bg-test', name: 'BG Test', defaults: {},
+            options: { bg: { type: 'color', label: 'BG', default: '#0a0e14' } },
+            render: function(el) { el.textContent = 'x'; }
+        });
+        WidgetManager.enable('opt-bg-test', { data: { bg: '' } });
+        var el = WidgetManager.instances['opt-bg-test-1'].el;
+        assert.equal(el.style.getPropertyValue('--widget-bg-color'), '#0a0e14',
+            'empty bg renders the declared default');
+        WidgetManager.openSettings();
+        var group = document.querySelector('.widget-options[data-type="opt-bg-test"]');
+        assert.equal(optionInput(group, 'bg').value, '#0a0e14',
+            'panel swatch matches the rendered default');
+        WidgetManager.closeSettings();
+    });
+
+    it('empty value with empty default removes the override (CSS fallback)', function() {
+        WidgetManager.register({
+            id: 'opt-nodef', name: 'NoDef', defaults: {},
+            options: { fg: { type: 'color', label: 'FG', default: '' } },
+            render: function(el) { el.textContent = 'x'; }
+        });
+        WidgetManager.enable('opt-nodef', { data: { fg: '' } });
+        var el = WidgetManager.instances['opt-nodef-1'].el;
+        assert.equal(el.style.getPropertyValue('--widget-fg'), '',
+            'no default → variable removed, CSS fallback takes over');
+    });
+
     it('option change writes data + persists to #desktop-config', function() {
         WidgetManager.enable('opt-test');
         WidgetManager.openSettings();
