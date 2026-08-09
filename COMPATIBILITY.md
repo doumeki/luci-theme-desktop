@@ -56,17 +56,18 @@
 
 漂移的实质：`pointer: coarse` 一票即可决定行为端为移动，但样式只看宽度。
 
-### B3. 风险清单
+### B3. 风险清单（现状）
 
-1. **横屏/平板/触屏一体机交互降级**（B2 后两行）：宽屏渲染 + 移动交互，widget 全禁、窗口不能拖拽。P2 目标（MOBILE-SPEC 第 3 条"平板横屏体验"）未达成前即为现状。
-2. **`__IS_MOBILE__` 服务端注入口空置**：设计意图应该是让 Lua 用 UA 做权威判定（可区分真手机 vs 触屏一体机），目前无人写。
+1. ~~横屏/平板/触屏一体机交互降级~~ **已修复（0.1.0-62）**：footer.htm Lua UA 检测注入 `__IS_MOBILE__`（服务端权威），JS 判定 = UA 移动 → mobile；否则窄视口(≤768px) 或 纯触摸(coarse 且无 fine) 才 mobile。触屏一体机（有鼠标 → fine 存在）→ desktop ✓。
+2. ~~`__IS_MOBILE__` 服务端注入口空置~~ **已启用（0.1.0-62）**：footer.htm 用 HTTP_USER_AGENT 检测（android/iphone/ipod/ipad/mobile/windows phone/opera mini）。已知局限：iPadOS 13+ UA 伪装 Mac → 需靠前端纯触摸兜底判定（仍正确判为移动）。
 3. **配置分离是设计特性，不是缺陷**：mobile_widgets/mobile_pins/mobile_hidden 独立于桌面配置（widget.js:393/455/465、desktop.js:13-43）。手机布局不显示桌面 widget，反之亦然——若产品目标是"手机看同一桌面"，此机制达不到。
-4. **移动端无自动化测试**：现有 383 个测试全在桌面视口（无触屏事件、无窄视口），isMobile 分支行为无回归保护。
+4. **移动端无端到端测试**：isMobile 判定逻辑已有 8 个单元测试（shell.test.js，matchMedia/__IS_MOBILE__ 全组合），但移动端行为（窗口全屏、widget 禁用）无浏览器级测试（无触屏事件仿真）。
 
-### B4. 建议（未实施）
+### B4. 平台探测与日志（0.1.0-62 起）
 
-- 若要修漂移：最小改动是模板注入 `__IS_MOBILE__`（Lua UA 检测），让服务端判定优先——但 UA 也区分不了触屏一体机，根治需把行为端判定改为"宽度 + 触摸共存才移动"或提供设置项
-- 补 `pointer: fine` 触屏设备的白名单/设置开关（桌面模式强制关闭 mobile 行为）
+- 后端 `action_platform`（GET /cgi-bin/luci/admin/desktop/platform）：arch、dmidecode 有无、curl 有无、thermal_zone 数、top CPU% 格式、安装版本（version.txt）
+- 前端 boot 时探测一次（会话级）：降级项 → TrayManager.notify 警告通知（dmidecode/curl 缺失、top 格式异常）；全部信息写 `/var/log/desktop-ui.log`（`[platform] ver= arch= ua= mobile= dmidecode= curl= thermal= top_ok=`）——发布后远程 `cat /var/log/desktop-ui.log` 即可判断平台
+- 热区不提示：thermal_zones=0 不警告（x86 常态）
 
 ---
 
@@ -75,3 +76,4 @@
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | 0.1.0-61 | 2026-08-09 | 首次记录（平台依赖调研 + 移动端判定矩阵） |
+| 0.1.0-62 | 2026-08-09 | 平台探测+通知+日志（action_platform）；__IS_MOBILE__ 注入；isMobile 判定修订（UA 优先 + 纯触摸兜底）；8 个判定单测 |

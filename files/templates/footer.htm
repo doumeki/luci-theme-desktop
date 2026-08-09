@@ -10,6 +10,16 @@
     local ver = require "luci.version"
     local http = require "luci.http"
     local is_embedded = (http.formvalue("embed") or "") == "1"
+    -- Server-side mobile verdict (authoritative for isMobile(); the JS
+    -- side only falls back to viewport/touch heuristics when this is
+    -- absent, e.g. embed mode or dev). Matches phones/tablets — desktop
+    -- UA browsers with touch screens (touch laptops, all-in-ones) stay
+    -- desktop even though they match (pointer: coarse).
+    local _ua = (http.getenv("HTTP_USER_AGENT") or ""):lower()
+    local is_mobile_ua =
+        (_ua:find("android") or _ua:find("iphone") or _ua:find("ipod") or
+         _ua:find("ipad") or _ua:find("mobile") or _ua:find("windows phone") or
+         _ua:find("opera mini")) ~= nil
 %>
 
 <% if not is_embedded then %>
@@ -21,6 +31,7 @@
     <script>
         var luciLocation = <%= luci.http.write_json(luci.dispatcher.context.path) %>;
         window.__DESKTOP_THEME_VERSION__ = '0.1.0';
+        window.__IS_MOBILE__ = <%= is_mobile_ua and "true" or "false" %>;
         // Boot the desktop shell after DOM is ready
         if (window.LuCIDesktop && window.LuCIDesktop.boot) {
             LuCIDesktop.boot();

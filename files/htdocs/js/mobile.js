@@ -13,9 +13,12 @@
     var DESKTOP = window.LuCIDesktop;
     if (!DESKTOP) return;
 
+    // Same rule as LuCIDesktop.isMobile() (shell.js): server UA verdict
+    // wins; fallback = narrow viewport OR touch-only (coarse without fine).
     var IS_MOBILE = window.__IS_MOBILE__ === true ||
         (window.matchMedia && (window.matchMedia('(max-width: 768px)').matches ||
-                               window.matchMedia('(pointer: coarse)').matches));
+            (window.matchMedia('(pointer: coarse)').matches &&
+             !window.matchMedia('(pointer: fine)').matches)));
     if (!IS_MOBILE) return;
 
     var switcher = null;

@@ -18,12 +18,65 @@ window.LuCIDesktop = (function() {
         resizing: null
     };
 
-    // Mobile detection: coarse pointer or narrow viewport
+    // Mobile detection: the server's UA verdict (footer.htm) is
+    // authoritative; without it (embed mode, dev, tests) fall back to
+    // narrow viewport OR touch-only device. A touchscreen laptop / AIO
+    // reports (pointer: coarse) but ALSO (pointer: fine) when a mouse is
+    // present — that combination must stay desktop (COMPATIBILITY.md B2).
     self.isMobile = function() {
-        return window.__IS_MOBILE__ === true ||
-            (window.matchMedia &&
-             (window.matchMedia('(max-width: 768px)').matches ||
-              window.matchMedia('(pointer: coarse)').matches));
+        if (window.__IS_MOBILE__ === true) return true;
+        return window.matchMedia &&
+            (window.matchMedia('(max-width: 768px)').matches ||
+             (window.matchMedia('(pointer: coarse)').matches &&
+              !window.matchMedia('(pointer: fine)').matches));
+    };
+
+    // Fire-and-forget server log (controller action_log → /var/log/desktop-ui.log).
+    // Used for boot platform diagnostics — silent if no backend (file:// dev).
+    self.log = function(msg) {
+        try {
+            var x = new XMLHttpRequest();
+            x.open('GET', '/cgi-bin/luci/admin/desktop/log?lines=' +
+                   encodeURIComponent('[theme] ' + msg + '\n'), true);
+            x.send();
+        } catch(e) {}
+    };
+
+    // Boot probe: fetch platform capabilities once per session. Degraded
+    // dependencies (COMPATIBILITY.md Part A) get one toast notification;
+    // the full picture goes to the server log for post-release debugging.
+    self.probePlatform = function() {
+        try {
+            var x = new XMLHttpRequest();
+            x.open('GET', '/cgi-bin/luci/admin/desktop/platform', true);
+            x.onload = function() {
+                var p;
+                try { p = JSON.parse(x.responseText); } catch(e) { return; }
+                if (!p || typeof p !== 'object') return;
+                self._platform = p;
+                var warns = [];
+                if (p.dmidecode === false) warns.push(_('Physical RAM shown as estimate (dmidecode missing)'));
+                if (p.curl === false) warns.push(_('Online wallpaper unavailable (curl missing)'));
+                if (p.top_cpu_ok === false) warns.push(_('CPU usage may be inaccurate on this build'));
+                if (warns.length && window.TrayManager && TrayManager.notify) {
+                    TrayManager.notify(warns.join('；'), {
+                        type: 'warn',
+                        title: _('Platform compatibility'),
+                        icon: '⚠️',
+                        key: 'platform-compat'
+                    });
+                }
+                self.log('[platform] ver=' + (p.version || 'unknown') +
+                    ' arch=' + (p.arch || 'unknown') +
+                    ' ua=' + (navigator.userAgent || '').replace(/\s+/g, ' ').substring(0, 120) +
+                    ' mobile=' + (self.isMobile() ? 1 : 0) +
+                    ' dmidecode=' + (p.dmidecode ? 1 : 0) +
+                    ' curl=' + (p.curl ? 1 : 0) +
+                    ' thermal=' + (p.thermal_zones !== undefined ? p.thermal_zones : '?') +
+                    ' top_ok=' + (p.top_cpu_ok ? 1 : 0));
+            };
+            x.send();
+        } catch(e) {}
     };
 
     // Simple event emitter
@@ -74,6 +127,13 @@ window.LuCIDesktop = (function() {
         self._handleAppParam();
         // Tray indicators: unsaved UCI changes + root password warning
         self._initUciIndicator();
+
+        // Platform probe: alert on degraded capabilities, log for debugging
+        // (once per session — _platformProbed guards it)
+        if (!self._platformProbed) {
+            self._platformProbed = true;
+            setTimeout(self.probePlatform, 500);
+        }
 
         // Toast events from any subsystem → Win10-style notifications.
         // duration 0 (default) = stays until dismissed; pass a positive
