@@ -57,20 +57,30 @@ describe('system-info widget', function() {
         assert.ok(!inst.el.querySelector('#si-temp'), 'temp row hidden');
     });
 
-    it('no per-widget colors — accent/bg variables never exported', function() {
-        // The widget's text uses the theme foreground and the card the
-        // theme background: without accent/bg options declared, WM must
-        // NOT touch --widget-accent/--widget-bg-color (the card follows
-        // the theme defaults, and the opacity slider fades only the
-        // background via --widget-bg-alpha).
+    it('accent option colors title AND values via --widget-accent', function() {
+        // The headless runner loads no CSS files — inject the widget.css
+        // accent rules verbatim so the var() consumption chain is tested
+        // end-to-end (WM exports the variable, CSS resolves it).
+        var st = document.createElement('style');
+        st.id = 'test-accent-rules';
+        st.textContent = '.widget-sysinfo-title, .widget-sysinfo-row .value { color: var(--widget-accent, currentColor); }';
+        document.head.appendChild(st);
+
         WidgetManager.enable('system-info');
         var inst = WidgetManager.instances['system-info-1'];
-        assert.equal(inst.el.style.getPropertyValue('--widget-accent'), '',
-            'no accent variable');
-        assert.equal(inst.el.style.getPropertyValue('--widget-bg-color'), '',
-            'no bg-color variable');
-        assert.equal(inst.el.style.getPropertyValue('--widget-bg-alpha'), '0.6',
-            'default opacity exported as background alpha');
+        inst.data.accent = '#ff0000';
+        inst._api.rerender();
+        // WM._applyOptionStyles sets the CSS variable on the widget root
+        assert.equal(inst.el.style.getPropertyValue('--widget-accent'), '#ff0000',
+            'accent exported as --widget-accent');
+        // Title resolves the variable...
+        assert.equal(getComputedStyle(inst.el.querySelector('.widget-sysinfo-title')).color,
+            'rgb(255, 0, 0)', 'title follows accent');
+        // ...and so do the value cells
+        assert.equal(getComputedStyle(inst.el.querySelector('#si-cpu')).color,
+            'rgb(255, 0, 0)', 'value follows accent');
+
+        document.head.removeChild(st);
     });
 
     it('update returns a Promise (async update contract)', function() {
@@ -81,16 +91,14 @@ describe('system-info widget', function() {
         assert.ok(p && typeof p.then === 'function', 'update is thenable');
     });
 
-    it('options schema: refresh is apply:false, no color options', function() {
+    it('options schema: refresh is apply:false, accent + bg declared', function() {
         var opts = sysinfoDef().options;
         assert.equal(opts.refresh.type, 'number');
         assert.equal(opts.refresh.apply, false, 'no re-render on interval change');
         assert.equal(opts.refresh.default, 3);
         assert.equal(opts.showTemp.type, 'checkbox');
-        // Colors are theme-level now (foreground + background); per-widget
-        // accent/bg options were removed — nothing to declare here.
-        assert.ok(!('accent' in opts), 'no accent option');
-        assert.ok(!('bg' in opts), 'no bg option');
+        assert.equal(opts.accent.type, 'color', 'accent option (text color)');
+        assert.equal(opts.bg.type, 'color', 'bg option (card color)');
     });
 });
 

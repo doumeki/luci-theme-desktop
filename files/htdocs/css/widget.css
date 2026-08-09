@@ -88,11 +88,10 @@
     box-shadow: var(--widget-shadow-hover);
     border-color: rgba(128, 160, 255, 0.35);
 }
-/* Accentable text — title and values MAY follow the --widget-accent
- * CSS variable (set by WM._applyOptionStyles from an `accent` widget
- * option). No widget currently declares one: text uses the theme's
- * default foreground (--widget-fg / currentColor). The mechanism stays
- * so a future widget can opt in with a single option line. */
+/* Accentable text — title and values follow the --widget-accent CSS
+ * variable (set by WM._applyOptionStyles from the `accent` widget
+ * option; system-info and net-traffic declare it). Unset → the theme's
+ * default foreground (--widget-fg / currentColor). */
 .widget-sysinfo-title,
 .widget-card-title {
     font-size: 11px;

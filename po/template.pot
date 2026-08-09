@@ -469,6 +469,9 @@ msgstr ""
 msgid "Show temperature"
 msgstr ""
 
+msgid "Accent color"
+msgstr ""
+
 
 msgid "Card background"
 msgstr ""
