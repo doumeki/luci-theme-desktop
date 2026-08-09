@@ -448,6 +448,18 @@ msgstr ""
 msgid "Mem"
 msgstr ""
 
+msgid "Temp"
+msgstr ""
+
+msgid "Show temperature"
+msgstr ""
+
+msgid "Accent color"
+msgstr ""
+
+msgid "Refresh interval (s)"
+msgstr ""
+
 msgid "Up"
 msgstr ""
 

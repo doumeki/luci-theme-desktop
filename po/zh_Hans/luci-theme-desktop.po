@@ -448,6 +448,18 @@ msgstr "处理器"
 msgid "Mem"
 msgstr "内存"
 
+msgid "Temp"
+msgstr "温度"
+
+msgid "Show temperature"
+msgstr "显示温度"
+
+msgid "Accent color"
+msgstr "强调色"
+
+msgid "Refresh interval (s)"
+msgstr "刷新间隔（秒）"
+
 msgid "Up"
 msgstr "运行"
 

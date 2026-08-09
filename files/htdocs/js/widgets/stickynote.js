@@ -12,7 +12,7 @@
 
     WidgetManager.register({
         id: 'sticky-note',
-        name: 'Sticky Note',
+        name: _('Sticky Note'),
         multi: true,
         maxInstances: 3,
         defaults: {
@@ -20,7 +20,7 @@
             opacity: 0.88,
             clickThrough: false,
             scale: 1.0,
-            updateInterval: 3000
+            updateInterval: 3000   // legacy field (normalized to top-level by register)
         },
         data: {
             notes: {},
@@ -28,7 +28,7 @@
             w: 200,
             h: 160
         },
-        render: function(el, data) {
+        render: function(el, data, api) {
             if (!data.notes) data.notes = {};
             if (!data.activeColor) data.activeColor = '#f9e74a';
             if (!data.w) data.w = 200;
@@ -36,9 +36,8 @@
             var c = data.activeColor;
             var text = data.notes[c] || '';
 
-            // Instance label from ID (e.g. sticky-note-2 → "Sticky 2")
-            var iid = el.getAttribute('data-widget-id') || '';
-            var num = iid.replace('sticky-note-', '') || '1';
+            // Instance label from the api context (e.g. sticky-note-2 → "Sticky 2")
+            var num = (api.instanceId || '').replace('sticky-note-', '') || '1';
             var title = _('Sticky ') + num;
 
             el.setAttribute('data-mode', 'note');
@@ -70,7 +69,7 @@
             var body = el.querySelector('.sticky-body');
             var save = function() {
                 if (body) data.notes[data.activeColor] = body.textContent || '';
-                WidgetManager.saveConfig();
+                api.saveConfig();
             };
 
             if (body) {
@@ -89,7 +88,7 @@
             if (delBtn) {
                 delBtn.addEventListener('click', function(e) {
                     e.stopPropagation();
-                    WidgetManager.disable(iid);
+                    api.disable();
                 });
             }
 
@@ -101,9 +100,9 @@
                     e.stopPropagation();
                     if (body) data.notes[data.activeColor] = body.textContent || '';
                     data.activeColor = sel.value;
-                    var newText = data.notes[data.activeColor] || '';
-                    WidgetManager.registry['sticky-note'].render.call(
-                        WidgetManager.registry['sticky-note'], el, data);
+                    // Re-render through the official API — not a registry
+                    // self-lookup (widgets never hardcode their own typeId)
+                    api.rerender();
                 });
                 sel.addEventListener('mousedown', function(e) { e.stopPropagation(); });
             }
@@ -135,17 +134,17 @@
                 });
             }
         },
-        update: function(el, data) {
+        update: function(el, data, api) {
             var body = el.querySelector('.sticky-body');
             if (!body) return;
             var current = body.textContent || '';
             var saved = data.notes[data.activeColor] || '';
             if (current !== saved) {
                 data.notes[data.activeColor] = current;
-                WidgetManager.saveConfig();
+                api.saveConfig();
             }
         },
-        destroy: function(el, data) {
+        destroy: function(el, data, api) {
             var body = el.querySelector('.sticky-body');
             if (body) data.notes[data.activeColor] = body.textContent || '';
         }

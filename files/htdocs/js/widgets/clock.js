@@ -8,12 +8,12 @@
     WidgetManager.register({
         id: 'desktop-clock',
         name: _('Desktop Clock'),
+        updateInterval: 1000,   // top-level API field (was in defaults)
         defaults: {
             enabled: true,
             x: -210, y: 60,
             opacity: 0.7,
             clickThrough: true,
-            updateInterval: 1000,
             mode: 'analog'
         },
         modes: {

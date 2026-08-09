@@ -5,6 +5,16 @@
  *
  * Lifecycle: register → enable → render → (update*) → disable → destroy
  * Disable preserves config in _preservedConfigs so data survives close/toggle-off.
+ *
+ * Widget API (see docs/WIDGET-API.md):
+ *   register({ id, name, multi, maxInstances, updateInterval, clearable,
+ *              modes, data, defaults, options, render(el,data,api),
+ *              update(el,data,api), destroy(el,data,api) })
+ *   - options: config schema → settings panel controls (text/number/color/
+ *     checkbox/select); values stored in data[key]; opt.apply === false
+ *     stores without re-rendering
+ *   - api: { instanceId, typeId, data, rerender(), saveConfig(), disable() }
+ *   - update may return a Promise (async); ticks don't overlap
  */
 (function() {
     'use strict';
@@ -33,7 +43,9 @@
                 destroy: def.destroy || null,
                 data: def.data || null,
                 modes: def.modes || null,
-                clearable: def.clearable !== false   // hide "Clear data" for content-less widgets
+                clearable: def.clearable !== false,   // hide "Clear data" for content-less widgets
+                updateInterval: def.updateInterval || (def.defaults && def.defaults.updateInterval) || null,  // top-level, legacy defaults compatible; stored cfg wins
+                options: def.options || null              // config schema → settings panel controls
             };
         },
 
@@ -144,14 +156,34 @@
                 _timer: null
             };
 
+            // Merge option defaults for keys not present (first enable or old
+            // saved data without the option keys)
+            if (def.options) {
+                Object.keys(def.options).forEach(function(k) {
+                    if (inst.data[k] === undefined) inst.data[k] = def.options[k].default;
+                });
+            }
+
             var layer = this._getLayer();
             layer.appendChild(el);
-            def.render.call(def, el, inst.data);
+            inst._api = this._makeApi(inst);
+            def.render.call(def, el, inst.data, inst._api);
 
             if (def.update) {
+                // updateInterval: stored per-instance config wins, then the
+                // top-level declaration, then 5000ms default
+                var interval = (cfg.updateInterval != null) ? cfg.updateInterval :
+                    (def.updateInterval || 5000);
                 inst._timer = setInterval(function() {
-                    def.update.call(def, el, inst.data);
-                }, (cfg.updateInterval || 5000));
+                    // Async updates (update returning a Promise) must not
+                    // overlap — skip ticks while one is in flight
+                    if (inst._updating) return;
+                    var p = def.update.call(def, inst.el, inst.data, inst._api);
+                    if (p && typeof p.then === 'function') {
+                        inst._updating = true;
+                        p.catch(function() {}).then(function() { inst._updating = false; });
+                    }
+                }, interval);
             }
 
             this._makeDraggable(el, instanceId);
@@ -169,7 +201,7 @@
             var def = this.registry[inst.typeId];
 
             if (inst._timer) { clearInterval(inst._timer); inst._timer = null; }
-            if (def && def.destroy) { def.destroy.call(def, inst.el, inst.data); }
+            if (def && def.destroy) { def.destroy.call(def, inst.el, inst.data, inst._api); }
             if (inst.el && inst.el.parentNode) { inst.el.parentNode.removeChild(inst.el); }
 
             // Preserve config before removing instance (mark inactive)
@@ -185,6 +217,23 @@
         disableAll: function(typeId) {
             var self = this;
             this._instancesOf(typeId).forEach(function(iid) { self.disable(iid); });
+        },
+
+        // Per-instance API context passed as 3rd arg to render/update/destroy.
+        // One object per instance, created at enable time (inst._api).
+        _makeApi: function(inst) {
+            var self = this;
+            var def = this.registry[inst.typeId];
+            return {
+                instanceId: inst.id,
+                typeId: inst.typeId,
+                data: inst.data,
+                // Official re-render entry point (widgets must NOT look up
+                // WidgetManager.registry[typeId].render themselves)
+                rerender: function() { def.render.call(def, inst.el, inst.data, inst._api); },
+                saveConfig: function() { self.saveConfig(); },
+                disable: function() { self.disable(inst.id); }
+            };
         },
 
         _buildConfig: function(inst, active) {
@@ -229,7 +278,7 @@
             var def = this.registry[inst.typeId];
             if (!inst || !def) return;
             inst.data.mode = mode;
-            def.render.call(def, inst.el, inst.data);
+            def.render.call(def, inst.el, inst.data, inst._api);
             this.saveConfig();
         },
         setScale: function(instanceId, value) {
@@ -429,6 +478,10 @@
                             '<input type="checkbox" class="widget-ct-all"' + (sharedCT ? ' checked' : '') + '>' + _('Click-through') + '</label>' +
                             '</div>';
                     }
+                    // Options schema — type-level config, applies to all active instances
+                    if (def.options && activeIds.length > 0) {
+                        html += self._buildOptionsHTML(def, activeIds);
+                    }
                     html += '</div>';
                 } else {
                     // === Single-instance layout (no ×, no instance row) ===
@@ -467,6 +520,11 @@
                             '<button class="wps-clear-data" data-instance="' + preservedIds[0] +
                             '" style="font-size:10px;padding:2px 8px;background:#e74c3c;color:#fff;' +
                             'border:none;border-radius:3px;cursor:pointer;">' + _('Clear data') + '</button></div>';
+                    }
+
+                    // Options schema
+                    if (def.options && inst) {
+                        html += self._buildOptionsHTML(def, [iid]);
                     }
 
                     html += '</div>';
@@ -519,6 +577,56 @@
                 '</div>';
         },
 
+        // Settings panel controls generated from the widget's options schema.
+        // Values live in each instance's data[key]; controls show the first
+        // active instance's value and writes apply to all active instances
+        // (type-level config).
+        _buildOptionsHTML: function(def, activeIds) {
+            var self = this;
+            var inst = this.instances[activeIds[0]];
+            var html = '<div class="widget-options" data-type="' + def.id +
+                '" style="margin:4px 0 4px 26px;display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--theme-panel-muted);">';
+            Object.keys(def.options).forEach(function(key) {
+                var opt = def.options[key];
+                var val = inst.data[key];
+                var label = (opt.label != null) ? _(opt.label) : key;
+                switch (opt.type) {
+                    case 'number':
+                        html += '<label style="display:flex;align-items:center;gap:6px;"><span style="flex:1;">' + label + '</span>' +
+                            '<input type="number" data-option-key="' + key + '"' +
+                            (opt.min != null ? ' min="' + opt.min + '"' : '') +
+                            (opt.max != null ? ' max="' + opt.max + '"' : '') +
+                            ' step="' + (opt.step != null ? opt.step : 1) + '"' +
+                            ' value="' + (val === undefined || val === null ? '' : val) + '"' +
+                            ' style="width:70px;"></label>';
+                        break;
+                    case 'checkbox':
+                        html += '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;">' +
+                            '<input type="checkbox" data-option-key="' + key + '"' + (val ? ' checked' : '') + '>' + label + '</label>';
+                        break;
+                    case 'select':
+                        html += '<label style="display:flex;align-items:center;gap:6px;"><span style="flex:1;">' + label + '</span>' +
+                            '<select data-option-key="' + key + '">';
+                        Object.keys(opt.options || {}).forEach(function(v) {
+                            html += '<option value="' + v + '"' + (String(val) === v ? ' selected' : '') + '>' + _(opt.options[v]) + '</option>';
+                        });
+                        html += '</select></label>';
+                        break;
+                    case 'color':
+                        html += '<label style="display:flex;align-items:center;gap:6px;"><span style="flex:1;">' + label + '</span>' +
+                            '<input type="color" data-option-key="' + key + '" value="' + (val || opt.default || '#000000') + '"></label>';
+                        break;
+                    default: // text
+                        html += '<label style="display:flex;align-items:center;gap:6px;"><span style="flex:1;">' + label + '</span>' +
+                            '<input type="text" data-option-key="' + key + '" value="' +
+                            (val === undefined || val === null ? '' : String(val).replace(/"/g, '&quot;')) +
+                            '" style="width:120px;"></label>';
+                }
+            });
+            html += '</div>';
+            return html;
+        },
+
         _bindSettingsEvents: function(panel) {
             var self = this;
             panel.querySelector('.btn-close-settings').addEventListener('click', function() { self.closeSettings(); });
@@ -561,12 +669,34 @@
                 });
             });
 
-            // Scale slider
-            panel.querySelectorAll('.widget-scale').forEach(function(slider) {
-                slider.addEventListener('input', function() {
-                    var row = slider.closest('.widget-instance-row');
-                    var iid = row.getAttribute('data-instance');
-                    if (iid) self.setScale(iid, parseFloat(slider.value));
+            // Options schema controls (data-option-key)
+            panel.querySelectorAll('[data-option-key]').forEach(function(input) {
+                var evt = (input.tagName === 'SELECT' || input.type === 'checkbox') ? 'change' : 'input';
+                input.addEventListener(evt, function() {
+                    var group = input.closest('.widget-options');
+                    if (!group) return;
+                    var typeId = group.getAttribute('data-type');
+                    var key = input.getAttribute('data-option-key');
+                    var def = self.registry[typeId];
+                    if (!def || !def.options || !def.options[key]) return;
+                    var v;
+                    if (input.type === 'checkbox') v = input.checked;
+                    else if (input.type === 'number') v = (input.value === '') ? null : parseFloat(input.value);
+                    else v = input.value;
+                    self._instancesOf(typeId).forEach(function(iid) {
+                        var inst = self.instances[iid];
+                        if (inst) inst.data[key] = v;
+                    });
+                    self.saveConfig();
+                    // Default: re-render the widget so the change applies.
+                    // opt.apply === false means "store only" (e.g. interval
+                    // tweaks picked up by the next update tick).
+                    if (!(def.options[key].apply === false)) {
+                        self._instancesOf(typeId).forEach(function(iid) {
+                            var inst = self.instances[iid];
+                            if (inst) def.render.call(def, inst.el, inst.data, inst._api);
+                        });
+                    }
                 });
             });
 
