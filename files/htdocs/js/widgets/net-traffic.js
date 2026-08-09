@@ -92,6 +92,7 @@
         id: 'net-traffic',
         name: _('Network Traffic'),
         updateInterval: 1000,
+        resizable: true,   // bottom-right handle drags px width/height
         // clearable defaults to false (no user content) — nothing to declare
         defaults: {
             x: -240,

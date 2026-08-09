@@ -272,6 +272,10 @@
        touch there is nothing hoverable below a widget, so the drag
        gesture wins and the inline none is overridden. */
     #widget-layer .widget-instance { pointer-events: auto !important; }
+    /* Resize handle: touch drag must not become a page scroll (the
+       instance rule above doesn't cascade — touch-action isn't
+       inherited). No hover on touch, so keep it always visible. */
+    #widget-layer .widget-resize-handle { touch-action: none; opacity: 0.7; }
 
     /* ===== Gradient preview dots: touch-draggable =====
        They use the mousedown/mousemove drag chain, so the browser must

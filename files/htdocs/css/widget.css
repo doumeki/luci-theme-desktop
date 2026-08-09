@@ -16,6 +16,48 @@
     cursor: grab;
 }
 
+/* ===== Resize handle (opt-in: def.resizable) =====
+ * Bottom-right grip that drags the instance's px width/height
+ * (widget.js _makeResizable). pointer-events:auto so it stays grabbable
+ * even when click-through set the instance to pointer-events:none —
+ * the handle is a child, so the none on the parent doesn't apply here.
+ * Fades in on hover; on touch (no hover) it stays faintly visible. */
+.widget-resize-handle {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 16px;
+    height: 16px;
+    cursor: se-resize;
+    pointer-events: auto;
+    opacity: 0.25;
+    transition: opacity 0.15s ease;
+}
+.widget-instance[data-resizable]:hover .widget-resize-handle {
+    opacity: 1;
+}
+.widget-resize-handle::after {
+    content: '';
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--widget-fg, rgba(255, 255, 255, 0.9));
+    border-bottom: 2px solid var(--widget-fg, rgba(255, 255, 255, 0.9));
+    opacity: 0.55;
+    border-radius: 0 0 2px 0;
+}
+
+/* Resizable card widgets fill their instance box — width and height
+   both come from the drag, not the content. */
+.widget-instance[data-resizable] .widget-card,
+.widget-instance[data-resizable] .widget-sysinfo {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+}
+
 /* ===== Desktop Clock widget =====
  * Digits follow the theme's default foreground (--widget-fg; the `fg`
  * option overrides it per-instance). The optional `bg` widget option

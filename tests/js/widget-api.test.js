@@ -593,4 +593,86 @@ describe('Widget settings panel tabs', function() {
     });
 });
 
+describe('Widget API: resizable (opt-in px width/height)', function() {
+    function registerResizable(extra) {
+        WidgetManager.register(Object.assign({
+            id: 'resize-test',
+            name: 'Resize Test',
+            updateInterval: 100000,
+            defaults: { x: 10, y: 10 },
+            resizable: true,
+            render: function(el) { el.innerHTML = '<div class="widget-card">card</div>'; }
+        }, extra || {}));
+    }
+
+    beforeEach(function() {
+        setupWidgetDOM();
+    });
+
+    function dragHandle(inst, dx, dy) {
+        var handle = inst.el.querySelector('.widget-resize-handle');
+        var x0 = 100, y0 = 100;
+        handle.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: x0, clientY: y0 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { clientX: x0 + dx, clientY: y0 + dy }));
+        document.dispatchEvent(new MouseEvent('mouseup'));
+    }
+
+    it('defaults to no handle without resizable:true', function() {
+        registerResizable({ resizable: false });
+        WidgetManager.enable('resize-test');
+        var el = WidgetManager.instances['resize-test-1'].el;
+        assert.ok(!el.hasAttribute('data-resizable'), 'no data-resizable marker');
+        assert.ok(!el.querySelector('.widget-resize-handle'), 'no handle element');
+    });
+
+    it('resizable:true adds the handle and marker', function() {
+        registerResizable();
+        WidgetManager.enable('resize-test');
+        var el = WidgetManager.instances['resize-test-1'].el;
+        assert.equal(el.getAttribute('data-resizable'), '1', 'marked resizable');
+        assert.ok(el.querySelector('.widget-resize-handle'), 'handle present');
+        assert.equal(el.querySelector('.widget-resize-handle').title, 'Resize', 'i18n title');
+    });
+
+    it('drag updates the instance px size (and min clamp holds)', function() {
+        registerResizable();
+        WidgetManager.enable('resize-test');
+        var inst = WidgetManager.instances['resize-test-1'];
+        // startW/H come from inst.width (or offsetWidth, which is layout-
+        // dependent in headless) — pin them so the math is deterministic
+        inst.width = 100; inst.height = 100;
+        dragHandle(inst, 60, 40);
+        assert.equal(inst.width, 160, 'width follows dx (start 100 + 60)');
+        assert.equal(inst.height, 140, 'height follows dy (start 100 + 40)');
+        assert.equal(inst.el.style.width, '160px', 'style width applied');
+        assert.equal(inst.el.style.height, '140px', 'style height applied');
+
+        // Shrink beyond MIN_W/MIN_H → clamped, never smaller than the card
+        dragHandle(inst, -1000, -1000);
+        assert.equal(inst.width, 140, 'width clamped to MIN_W');
+        assert.equal(inst.height, 120, 'height clamped to MIN_H');
+    });
+
+    it('resized size persists to #desktop-config', function() {
+        registerResizable();
+        WidgetManager.enable('resize-test');
+        var inst = WidgetManager.instances['resize-test-1'];
+        inst.width = 100; inst.height = 100;
+        dragHandle(inst, 80, 50);   // mouseup → end() → saveConfig()
+        var saved = JSON.parse(document.getElementById('desktop-config').textContent);
+        var cfg = saved.widgets.instances[0];
+        assert.equal(cfg.width, 180, 'width in persisted config');
+        assert.equal(cfg.height, 150, 'height in persisted config');
+    });
+
+    it('enable restores persisted size', function() {
+        registerResizable();
+        WidgetManager.enable('resize-test', { width: 240, height: 180 });
+        var inst = WidgetManager.instances['resize-test-1'];
+        assert.equal(inst.width, 240, 'instance width from config');
+        assert.equal(inst.el.style.width, '240px', 'style width restored');
+        assert.equal(inst.el.style.height, '180px', 'style height restored');
+    });
+});
+
 })();

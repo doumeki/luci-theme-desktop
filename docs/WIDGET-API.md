@@ -84,6 +84,7 @@ WidgetManager.register({
 | `maxInstances` | | number | 多实例上限 |
 | `updateInterval` | | number | 刷新周期 ms。旧式 `defaults.updateInterval` 仍兼容（持久化配置优先） |
 | `clearable` | | boolean | 默认 true；无用户内容（如时钟）设 false 隐藏 "Clear data" |
+| `resizable` | | boolean | 默认 false；true 时右下角手柄拖动实例的 px 宽高（`_makeResizable`），尺寸随配置持久化；最小 140×120 |
 | `modes` | | object | `{modeId: label}`，设置面板生成 mode 下拉，切换走 render |
 | `data` | | object | 内容数据初始值（便签的 notes 等），并入每个实例的 `data` |
 | `defaults` | | object | 实例默认值：位置/透明度/穿透/缩放 + 业务字段 |

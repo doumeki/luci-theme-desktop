@@ -17,6 +17,7 @@
         id: 'system-info',
         name: _('System Info'),
         updateInterval: 3000,
+        resizable: true,   // bottom-right handle drags px width/height
         defaults: {
             x: -210,
             y: 240,

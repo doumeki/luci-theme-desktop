@@ -50,6 +50,10 @@
                 // (system-info shipped that bug). Widgets with user
                 // content declare `clearable: true` explicitly.
                 clearable: def.clearable === true,
+                // User-resizable px size (bottom-right handle, _makeResizable).
+                // Also opt-in: without it enable() adds no handle and the
+                // widget keeps its content-sized box.
+                resizable: def.resizable === true,
                 updateInterval: def.updateInterval || (def.defaults && def.defaults.updateInterval) || null,  // top-level, legacy defaults compatible; stored cfg wins
                 options: def.options || null              // config schema → settings panel controls
             };
@@ -150,6 +154,9 @@
                 '--widget-bg-alpha:' + cfg.opacity + ';' +
                 'pointer-events:' + (cfg.clickThrough ? 'none' : 'auto') + ';' +
                 'transform:scale(' + cfg.scale + ');';
+            // User-resized size (resizable widgets): px dims from config
+            if (cfg.width) el.style.width = cfg.width + 'px';
+            if (cfg.height) el.style.height = cfg.height + 'px';
             cfg.x = x; cfg.y = y;
 
             var inst = {
@@ -158,6 +165,7 @@
                 _pctX: (x / window.innerWidth * 100),
                 _pctY: Math.max(0, y / (window.innerHeight - 44) * 100),
                 opacity: cfg.opacity, clickThrough: cfg.clickThrough, scale: cfg.scale,
+                width: cfg.width, height: cfg.height,
                 data: Object.assign({}, def.data || {}, {mode: cfg.mode}, cfg.data || {}),
                 _timer: null
             };
@@ -195,6 +203,7 @@
             }
 
             this._makeDraggable(el, instanceId);
+            this._makeResizable(el, instanceId, def);
             this.instances[instanceId] = inst;
             var self = this;
             setTimeout(function() { self._clampOne(inst); }, 50);
@@ -305,6 +314,7 @@
                 x: inst.x, y: inst.y,
                 opacity: inst.opacity, clickThrough: inst.clickThrough,
                 scale: inst.scale, mode: inst.data.mode,
+                width: inst.width, height: inst.height,
                 data: extra,
                 active: active !== false
             };
@@ -933,6 +943,73 @@
             };
             el.addEventListener('touchend', endDrag);
             el.addEventListener('touchcancel', endDrag);
+        },
+
+        // ===== Resizing =====
+        // Opt-in per widget (def.resizable): bottom-right handle that
+        // drags the instance's px width/height. Desktop: mousedown chain
+        // on document (like the drag); mobile: direct touch — the handle's
+        // touchstart stopPropagation keeps the long-press widget drag from
+        // starting too. Sizes persist via _buildConfig width/height.
+        // clickThrough widgets are pointer-events:none, but the handle
+        // forces pointer-events:auto (CSS), so it stays grabbable.
+        _makeResizable: function(el, id, def) {
+            if (!def.resizable) return;
+            el.setAttribute('data-resizable', '1');
+            var handle = document.createElement('div');
+            handle.className = 'widget-resize-handle';
+            handle.title = _('Resize');
+            el.appendChild(handle);
+
+            var inst = null, active = false, startW = 0, startH = 0, sx = 0, sy = 0;
+            var MIN_W = 140, MIN_H = 120;
+            var applySize = function(cx, cy) {
+                if (!inst) return;
+                var w = Math.max(MIN_W, Math.round(startW + (cx - sx)));
+                var h = Math.max(MIN_H, Math.round(startH + (cy - sy)));
+                inst.width = w; inst.height = h;
+                inst.el.style.width = w + 'px';
+                inst.el.style.height = h + 'px';
+            };
+            var end = function() {
+                if (!active) return;
+                active = false;
+                WidgetManager.saveConfig();
+            };
+            var onMove = function(e) { applySize(e.clientX, e.clientY); };
+            var onUp = function() {
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+                end();
+            };
+            handle.addEventListener('mousedown', function(e) {
+                if (e.button !== 0) return;
+                e.stopPropagation(); e.preventDefault();
+                inst = WidgetManager.instances[id];
+                if (!inst) return;
+                active = true;
+                startW = inst.width || inst.el.offsetWidth || 200;
+                startH = inst.height || inst.el.offsetHeight || 150;
+                sx = e.clientX; sy = e.clientY;
+                document.addEventListener('mousemove', onMove);
+                document.addEventListener('mouseup', onUp);
+            });
+            handle.addEventListener('touchstart', function(e) {
+                e.stopPropagation(); e.preventDefault();
+                inst = WidgetManager.instances[id];
+                if (!inst || e.touches.length !== 1) return;
+                active = true;
+                startW = inst.width || inst.el.offsetWidth || 200;
+                startH = inst.height || inst.el.offsetHeight || 150;
+                sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+            }, {passive: false});
+            handle.addEventListener('touchmove', function(e) {
+                if (!active) return;
+                e.preventDefault(); e.stopPropagation();
+                applySize(e.touches[0].clientX, e.touches[0].clientY);
+            }, {passive: false});
+            handle.addEventListener('touchend', end);
+            handle.addEventListener('touchcancel', end);
         },
 
         _getLayer: function() {
