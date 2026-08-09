@@ -1293,6 +1293,37 @@ function fireLastXHR(status, body) {
         assert.notContains(window.__wp_preview_url, 'wallpaper_picsum',
             'preview not stale from picsum');
     });
+
+    // ===== v77: Defaults reset must sync wallpaper preview + buttons =====
+    // Regression: writeToDOM() changes the select without firing a change
+    // event, so after Defaults the preview could stay on the old wallpaper
+    // while the buttons still showed refresh/save. Reset must snap back to
+    // the gradient view and hide manage/refresh/save.
+    it('Defaults → select back to gradient, preview & buttons hidden, desktop unchanged', function() {
+        if (!window.__origAsyncXHR) { window.__origAsyncXHR = window.XMLHttpRequest; window.__origAsyncImage = window.Image; }
+        stubAsync();
+        setupFull('bing', '/cache/wallpaper_bing.jpg');
+        openPanel();
+
+        var sel = document.getElementById('ts-desktop_wallpaper');
+        var refreshBtn = sel.parentNode.querySelector('.ts-wp-refresh');
+        var saveBtn = document.getElementById('wp-save-btn');
+        var preview = document.getElementById('wp-preview-img');
+        assert.equal(sel.value, 'bing', 'panel opened on bing');
+        assert.ok(refreshBtn.style.display !== 'none', 'refresh visible for bing');
+        assert.ok(saveBtn.style.display !== 'none', 'save visible for bing');
+        assert.ok(preview.style.display !== 'none', 'preview visible for bing');
+
+        document.getElementById('ts-reset').click();
+
+        assert.equal(sel.value, 'gradient', 'select reset to gradient default');
+        assert.equal(refreshBtn.style.display, 'none', 'refresh hidden after reset');
+        assert.equal(saveBtn.style.display, 'none', 'save hidden after reset');
+        assert.equal(preview.style.display, 'none', 'preview hidden (gradient view)');
+        assert.contains(desktopBg(), 'wallpaper_bing.jpg',
+            'desktop untouched — reset is preview-only, nothing confirmed');
+        restoreAsync();
+    });
 });
 
 })();

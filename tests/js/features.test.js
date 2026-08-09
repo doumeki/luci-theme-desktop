@@ -450,4 +450,88 @@ describe('Picsum auto-refresh guard', function() {
     });
 });
 
+// ===== v76: bg-refresh gating — login refreshes, F5 never does =====
+// User-defined semantics: bing means "refresh on every login"; a new image
+// replaces the old one, otherwise the old one stays. F5 (page refresh) NEVER
+// triggers a wallpaper download — the page only applies the last confirmed
+// cached URL. boot() gates _backgroundRefresh behind _isNewSession.
+describe('Wallpaper refresh gating: login vs F5 (v76)', function() {
+    function setupBootCfg(mode, hasUrl) {
+        var cfg = document.getElementById('desktop-config');
+        cfg.textContent = JSON.stringify({
+            widgets: {}, pins: [], hidden_icons: [],
+            theme: { desktop_wallpaper: mode, picsum_auto_refresh: '1' },
+            wallpaper: { mode: mode, url: hasUrl ? '/cache/wallpaper_' + mode + '.jpg' : null }
+        });
+        var wp = document.getElementById('desktop-wallpaper');
+        if (!wp) { wp = document.createElement('div'); wp.id = 'desktop-wallpaper'; document.body.appendChild(wp); }
+        wp.style.backgroundImage = '';
+        wp.style.backgroundSize = '';
+        wp.style.backgroundPosition = '';
+    }
+    function stubAsync() {
+        window.__gatingXhrs = [];
+        window.setTimeout = function(fn) { fn(); return 1; };
+        window.XMLHttpRequest = function() {
+            var x = this;
+            x.open = function(m, u) { x.url = u; };
+            x.setRequestHeader = function() {};
+            x.send = function() { window.__gatingXhrs.push(x); };
+        };
+        window.Image = function() { this.onload = null; this.onerror = null; this.src = ''; };
+    }
+    function wpXHRs() {
+        return window.__gatingXhrs.filter(function(x) { return x.url.indexOf('random_wallpaper') !== -1; });
+    }
+    it('login (no _desktop_sid): boot shows cached image, fires exactly one bg-refresh XHR', function() {
+        setupBootCfg('bing', true);
+        try { sessionStorage.removeItem('_desktop_sid'); } catch(e) {}
+        var oSt = window.setTimeout, oXHR = window.XMLHttpRequest, oImg = window.Image;
+        stubAsync();
+        try {
+            LuCIDesktop.boot();
+            var wp = document.getElementById('desktop-wallpaper');
+            assert.contains(wp.style.backgroundImage, 'wallpaper_bing.jpg',
+                'login first shows the confirmed image (old image until new arrives)');
+            var xhrs = wpXHRs();
+            assert.ok(xhrs.length === 1, 'exactly one wallpaper XHR on login (fast path + 1 bg-refresh)');
+            assert.contains(xhrs[0].url, 'mode=bing', 'bg-refresh requests bing');
+            assert.ok(xhrs[0].url.indexOf('force=1') === -1, 'bg-refresh is a silent check, not a force download');
+        } finally {
+            window.setTimeout = oSt; window.XMLHttpRequest = oXHR; window.Image = oImg;
+        }
+    });
+    it('F5 (session present): boot fires ZERO wallpaper XHRs, desktop keeps cached image', function() {
+        setupBootCfg('bing', true);
+        try { sessionStorage.setItem('_desktop_sid', '1'); } catch(e) {}
+        var oSt = window.setTimeout, oXHR = window.XMLHttpRequest, oImg = window.Image;
+        stubAsync();
+        try {
+            LuCIDesktop.boot();
+            var wp = document.getElementById('desktop-wallpaper');
+            assert.ok(wpXHRs().length === 0, 'F5 never fires a wallpaper XHR');
+            assert.contains(wp.style.backgroundImage, 'wallpaper_bing.jpg',
+                'F5 applies the last confirmed cached image (fast path, no XHR)');
+        } finally {
+            window.setTimeout = oSt; window.XMLHttpRequest = oXHR; window.Image = oImg;
+        }
+    });
+    it('login boot with picsum auto-refresh off: bg-refresh skipped at the login gate too', function() {
+        setupBootCfg('picsum', true);
+        var cfg = document.getElementById('desktop-config');
+        var c = JSON.parse(cfg.textContent);
+        c.theme.picsum_auto_refresh = '0';
+        cfg.textContent = JSON.stringify(c);
+        try { sessionStorage.removeItem('_desktop_sid'); } catch(e) {}
+        var oSt = window.setTimeout, oXHR = window.XMLHttpRequest, oImg = window.Image;
+        stubAsync();
+        try {
+            LuCIDesktop.boot();
+            assert.ok(wpXHRs().length === 0, 'picsum auto-refresh off suppresses login bg-refresh');
+        } finally {
+            window.setTimeout = oSt; window.XMLHttpRequest = oXHR; window.Image = oImg;
+        }
+    });
+});
+
 })();

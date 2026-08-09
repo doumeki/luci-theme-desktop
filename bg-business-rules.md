@@ -10,6 +10,8 @@ metadata:
 # Wallpaper 业务规则
 
 > **适用版本：0.1.0-17 及以上**（预览状态机：弹回桌面图 / 首次候选保持 / Apply 闸门）
+> **v76（F5 永不刷新）**：登录主动刷新、F5 优先旧图 —— 用户定义语义。
+> **v77（Defaults 预览同步）**：恢复默认值会把壁纸预览/按钮同步回 gradient 视图。
 
 ## 四种模式
 
@@ -17,7 +19,7 @@ metadata:
 |---|---|---|
 | **Gradient** | CSS 渐变 | 用户自定义颜色、位置、角度。无外部文件。 |
 | **Built-in** | 本地 `/background/` 目录 | 管理员上传的图片。随机循环。 |
-| **Bing** | Bing Daily API | 每日自动更新（24h TTL）。 |
+| **Bing** | Bing Daily API | 每次登录主动刷新一次（无 TTL，服务端总是重新下载）。 |
 | **Picsum** | Picsum Photos API | 每次 Refresh 即兴换一张。 |
 
 ## 预览（状态机）
@@ -68,16 +70,28 @@ Save 的目的是**把当前预览看到的图永久收藏到 Built-in 本地图
 
 已保存过 → 按钮变灰不可点。切换到另一张预览图（Refresh）→ 重新检测 → 未存过则恢复可点。
 
-## 桌面后台刷新
+## 桌面后台刷新（v76 语义）
 
-登录后（延迟 5 秒）执行一次。仅对 Bing 和 Picsum 生效。调用 `random_wallpaper`（不带 preview）→ 下载新图 → 静默更新桌面（缓存 + 确认文件都更新）。
+**核心规则（用户定义）：选中 Bing 的意义 = 每次登录后主动刷新一次。有新图就用新图，没有就保持。F5 永不刷新。手动刷新走 Refresh 按钮，只有确定/应用才生效。**
 
-- **Bing**：无 TTL，登录后即刷新一次（服务端 CACHE_TTL=0，总是重新下载）。
-- **Picsum**：仅当 `picsum_auto_refresh=1` 时刷新。
-
-服务端缓存：`CACHE_TTL=0` → 所有下载请求都从互联网重新获取（缓存文件只用于离线兜底回退）。
+- **F5 / Ctrl+R 永不刷新（零 wallpaper 请求）**：
+  - `header.htm` 把 `_desktop.jpg`（最后确认的桌面图）**内联**进 `#desktop-wallpaper` 样式 —— F5 加载时零 JS 下载。
+  - `boot()` 快速路径 `_applyWallpaper({forceRefresh:false})` 只应用缓存 URL，不发 XHR。
+  - `_backgroundRefresh` 仅在 `_isNewSession`（sessionStorage `_desktop_sid` 不存在 = 登录）时执行；F5 页面直接跳过。
+  - 即便下载中途 F5，F5 后的页面也只会读到 UCI 里最后确认的 URL —— F5 永远优先旧图。
+- **登录后（延迟 5 秒）静默执行一次**（`random_wallpaper?mode=X`，不带 preview、不带 force）：
+  - 登录瞬间先显示旧图（快速路径），bg-refresh 下载完成才可能换。
+  - 服务端 `CACHE_TTL=0` → 总是重新下载；**有新图（URL 变化）才换，失败/无 URL 保持旧图**（跳过 `r.cached` 响应）。
+  - **mode 防覆盖 guard**：下载期间用户切换了模式并应用 → 不覆盖用户更新的选择。
+  - 面板打开且预览模式不同 → 不更新预览窗。
+- **Bing**：登录后总是刷新。**Picsum**：仅当 `picsum_auto_refresh=1` 时刷新（登录闸门同样生效）。
+- 后台刷新（无 preview 参数）→ 服务端**同步更新确认文件**（`cp cache → _desktop.jpg`），下次 F5 直接内联新图。
 
 用户主动点击 Refresh 是独立行为（preview=1 只写缓存），与后台刷新的桌面更新互不影响。
+
+## Defaults（恢复默认值）
+
+Defaults 是**面板内预览级别的操作**：重置表单到默认值（壁纸模式回 gradient）、应用 CSS、标记 dirty、同步预览状态。壁纸相关：select 回 gradient → 预览窗切回渐变视图、Refresh/Manage/Save 按钮隐藏。**不触发任何 wallpaper confirm** —— 桌面在 Apply/OK 之前保持不变。
 
 ## 文件关系总结
 
@@ -85,7 +99,7 @@ Save 的目的是**把当前预览看到的图永久收藏到 Built-in 本地图
 - **Built-in**：图库在 `/background/`，启用/禁用列表在 UCI。
 - **Bing / Picsum**：两份文件 + 一份记忆 ——
   - 缓存文件 `wallpaper_<mode>.jpg`（首次候选下载 / Refresh / 后台刷新更新）
-  - 确认文件 `wallpaper_<mode>_desktop.jpg`（**仅 Apply/OK 的 confirm 复制更新**，F5 读取；面板预览弹回它）
+  - 确认文件 `wallpaper_<mode>_desktop.jpg`（**两处更新**：Apply/OK 的 `confirm_wallpaper` 复制，以及后台刷新（无 preview 参数）的服务端同步复制；`preview=1` 永不更新它。F5 读取它；面板预览弹回它）
   - localStorage `__desktop_wp_candidate_<mode>`（首次候选记忆 —— 未确认时保持候选不重下；Apply 确认后自然失效）
 - 下载路径区分（`random_wallpaper` 端点）：
   - `preview=1`（面板首次自动下载、手动 Refresh）→ 只写缓存文件，**不动确认文件** —— 未 Apply 前桌面始终不变
