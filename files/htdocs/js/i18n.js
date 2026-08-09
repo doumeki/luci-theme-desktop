@@ -97,6 +97,7 @@
             'Desktop Widgets': '桌面组件',
             'No widgets registered.': '没有注册的组件。',
             'Click-through': '点击穿透',
+            'Hide widgets completely at 0% opacity': '透明度 0% 时完全隐藏组件',
             'Close': '关闭',
             'Permanently delete all content in this note': '永久删除此便签中的所有内容',
             'Clear': '清空',
