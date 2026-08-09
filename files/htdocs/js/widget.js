@@ -482,16 +482,30 @@
         _buildSettingsHTML: function() {
             var self = this;
             var html = '<div class="widget-settings-header"><h3>' + _('Desktop Widgets') + '</h3>' +
-                '<button class="btn-close-settings">✕</button></div>' +
-                '<div class="widget-settings-body">';
+                '<button class="btn-close-settings">✕</button></div>';
 
             var regIds = Object.keys(this.registry);
+            // Tab bar: one tab per REGISTERED widget type — a new widget
+            // gets its tab automatically on registration (no hardcoded
+            // type list). The active tab lives in _activeSettingsTab and
+            // is re-applied on every bind (open + refresh).
+            html += '<div class="widget-settings-tabs">';
+            regIds.forEach(function(typeId) {
+                html += '<button type="button" class="widget-settings-tab" data-tab="' + typeId + '">' +
+                    _(self.registry[typeId].name) + '</button>';
+            });
+            html += '</div><div class="widget-settings-body">';
+
             if (regIds.length === 0) {
                 html += '<p class="widget-settings-empty">No widgets registered.</p>';
             }
 
             regIds.forEach(function(typeId) {
                 var def = self.registry[typeId];
+                // Pane content stays in the DOM (visibility toggled via
+                // .widget-tab-pane) so async option fills and tests that
+                // query hidden panes keep working.
+                html += '<div class="widget-tab-pane" data-pane-type="' + typeId + '">';
                 var activeIds = self._instancesOf(typeId);
                 var preservedIds = [];
                 for (var pid in self._preservedConfigs) {
@@ -583,10 +597,29 @@
 
                     html += '</div>';
                 }
+
+                html += '</div>';   // close .widget-tab-pane
             });
 
             html += '</div>';
             return html;
+        },
+
+        // Show the active settings tab. Defaults to _activeSettingsTab
+        // (remembered across refreshes — and panel re-opens) or the first
+        // registered widget. Hidden panes stay in the DOM (display:none),
+        // so loadOptions fills and tests querying them keep working.
+        _applyActiveSettingsTab: function(panel) {
+            var regIds = Object.keys(this.registry);
+            var active = this._activeSettingsTab;
+            if (regIds.indexOf(active) === -1) active = regIds[0] || null;
+            this._activeSettingsTab = active;
+            panel.querySelectorAll('.widget-settings-tab').forEach(function(btn) {
+                btn.classList.toggle('active', btn.getAttribute('data-tab') === active);
+            });
+            panel.querySelectorAll('.widget-tab-pane').forEach(function(pane) {
+                pane.style.display = (pane.getAttribute('data-pane-type') === active) ? '' : 'none';
+            });
         },
 
         _buildInstanceRow: function(typeId, instanceId, obj, active) {
@@ -695,6 +728,14 @@
         _bindSettingsEvents: function(panel) {
             var self = this;
             panel.querySelector('.btn-close-settings').addEventListener('click', function() { self.closeSettings(); });
+
+            // Tab switching (one tab per registered widget type)
+            panel.querySelectorAll('.widget-settings-tab').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    self._activeSettingsTab = btn.getAttribute('data-tab');
+                    self._applyActiveSettingsTab(panel);
+                });
+            });
 
             // Enable/disable toggle (per instance or single-instance)
             panel.querySelectorAll('.widget-enable-cb').forEach(function(cb) {
@@ -839,6 +880,11 @@
             });
 
             panel.addEventListener('keydown', function(e) { if (e.key === 'Escape') self.closeSettings(); });
+
+            // Show the restored (or default) active tab. Runs on every
+            // bind — open AND refresh (rebuild) — so the pane display
+            // state and tab highlight always match _activeSettingsTab.
+            self._applyActiveSettingsTab(panel);
         },
 
         // ===== Dragging =====

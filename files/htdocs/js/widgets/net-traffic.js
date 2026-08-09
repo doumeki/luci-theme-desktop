@@ -104,10 +104,11 @@
         // replaces them with the live net.devices list once the panel opens.
         // accent colors the text (title + rates via --widget-accent); bg
         // colors the card (--widget-bg-color, alpha from the opacity
-        // slider). Both ride WM._applyOptionStyles.
+        // slider). Both ride WM._applyOptionStyles. Order matches
+        // system-info (accent before bg).
         options: {
-            bg:     { type: 'color', label: _('Card background'), default: '' },
             accent: { type: 'color', label: _('Accent color'), default: '#4a90d9' },
+            bg:     { type: 'color', label: _('Card background'), default: '' },
             iface: {
                 type: 'select',
                 label: _('Interface'),
