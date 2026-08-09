@@ -402,14 +402,6 @@
             if (cfgEl) {
                 try {
                     var cfg = JSON.parse(cfgEl.textContent);
-                    // 0% opacity policy (global, both mobile and desktop):
-                    // default keeps the frosted-glass blur at 0%; the
-                    // opt-in hideBgAtZero kills it (text only). A stored
-                    // legacy blurAtZero:true meant "keep the blur", which
-                    // is now the default — don't map it to hide.
-                    var hideBg = cfg.hideBgAtZero === true;
-                    if (cfg.blurAtZero === true) hideBg = false;
-                    document.body.classList.toggle('widget-hide-bg-at-zero', hideBg);
                     // Mobile and desktop keep SEPARATE widget configs
                     var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
                     if (cfg[key]) data = cfg[key];
@@ -475,8 +467,6 @@
                     var cfg = JSON.parse(cfgEl.textContent);
                     var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
                     cfg[key] = data;
-                    cfg.hideBgAtZero = document.body.classList.contains('widget-hide-bg-at-zero');
-                    delete cfg.blurAtZero;   // legacy field replaced by hideBgAtZero
                     cfgEl.textContent = JSON.stringify(cfg);
                 } catch(e) {}
             }
@@ -556,21 +546,6 @@
                 // .widget-tab-pane) so async option fills and tests that
                 // query hidden panes keep working.
                 html += '<div class="widget-tab-pane" data-pane-type="' + typeId + '">';
-
-                // 0% opacity policy toggle — only for frosted-glass
-                // widgets (they render .widget-card/.widget-sysinfo with
-                // backdrop-filter). Pure-color widgets (sticky-note)
-                // have no blur to keep, so their pane doesn't show it.
-                if (typeId === 'system-info' || typeId === 'net-traffic') {
-                    var hideBgAtZero = document.body.classList.contains('widget-hide-bg-at-zero');
-                    html += '<div class="widget-hidebg-row" style="display:flex;align-items:center;gap:6px;' +
-                        'padding:7px 12px;font-size:11px;color:var(--theme-panel-muted);' +
-                        'border-bottom:1px solid var(--theme-panel-border);margin-bottom:4px;">' +
-                        '<input type="checkbox" id="widget-hidebg-cb"' + (hideBgAtZero ? ' checked' : '') + '>' +
-                        '<label for="widget-hidebg-cb" style="cursor:pointer;">' +
-                        _('Hide background at 0% opacity') + '</label></div>';
-                }
-
                 var activeIds = self._instancesOf(typeId);
                 var preservedIds = [];
                 for (var pid in self._preservedConfigs) {
@@ -793,15 +768,6 @@
         _bindSettingsEvents: function(panel) {
             var self = this;
             panel.querySelector('.btn-close-settings').addEventListener('click', function() { self.closeSettings(); });
-
-            // 0% opacity policy toggles — one per glass-widget pane
-            // (system-info, net-traffic); all drive the same global state.
-            panel.querySelectorAll('#widget-hidebg-cb').forEach(function(cb) {
-                cb.addEventListener('change', function() {
-                    document.body.classList.toggle('widget-hide-bg-at-zero', cb.checked);
-                    self.saveConfig();
-                });
-            });
 
             // Tab switching (one tab per registered widget type)
             panel.querySelectorAll('.widget-settings-tab').forEach(function(btn) {

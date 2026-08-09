@@ -108,8 +108,9 @@
         // slider). Both ride WM._applyOptionStyles. Order matches
         // system-info (accent before bg).
         options: {
-            accent: { type: 'color', label: _('Accent color'), default: '#ffffff' },
-            bg:     { type: 'color', label: _('Card background'), default: '#0a0e14' },
+            accent:       { type: 'color', label: _('Accent color'), default: '#ffffff' },
+            bg:           { type: 'color', label: _('Card background'), default: '#0a0e14' },
+            hideBgAtZero: { type: 'checkbox', label: _('Hide background at 0% opacity'), default: false },
             iface: {
                 type: 'select',
                 label: _('Interface'),
@@ -120,6 +121,10 @@
         },
         render: function(el, data) {
             el.setAttribute('data-mode', 'traffic');
+            // Per-widget 0% policy: mirrors data.hideBgAtZero onto the
+            // instance element (CSS: [data-opacity="0"][data-hide-bg="1"]).
+            if (data.hideBgAtZero) el.setAttribute('data-hide-bg', '1');
+            else el.removeAttribute('data-hide-bg');
             // Fixed 190px default for the non-resizable case only. A
             // resizable instance gets its px size from the user's drag
             // (config width, restored by enable) — appending width here

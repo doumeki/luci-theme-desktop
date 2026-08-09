@@ -16,18 +16,18 @@
     cursor: grab;
 }
 
-/* 0% opacity policy (settings → "Hide background at 0%"):
+/* 0% opacity policy (per-widget option "Hide background at 0%"):
  * opacity 0 means the card background alpha is 0 — the shell (background/
  * border/shadow) fades with --widget-bg-alpha. The backdrop blur is NOT
- * alpha-faded, so by default a 0% card leaves a frosted-glass chip —
- * that's the default look. With the preference on
- * (body.widget-hide-bg-at-zero), a 0% background also kills the blur:
- * nothing but text remains. Only glass-backed widgets render the toggle
- * (system-info, net-traffic); pure-color widgets like sticky-note have
+ * alpha-faded, so by default a 0% card leaves a frosted-glass chip.
+ * With the option on, the widget's render sets data-hide-bg="1" on its
+ * instance element and a 0% background also kills the blur: nothing but
+ * text remains. It is per-widget — system-info and net-traffic have
+ * their own toggle; pure-color widgets (sticky-note, clock face) have
  * no backdrop-filter and are unaffected. data-opacity is mirrored by
  * WM.setOpacity alongside --widget-bg-alpha. */
-body.widget-hide-bg-at-zero .widget-instance[data-opacity="0"] .widget-sysinfo,
-body.widget-hide-bg-at-zero .widget-instance[data-opacity="0"] .widget-card {
+.widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-sysinfo,
+.widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-card {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
