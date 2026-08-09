@@ -105,9 +105,9 @@ function action_system_status()
         end
     end
 
-    -- Memory (kB → bytes). The widget displays `available` (real
-    -- allocatable memory: free + reclaimable page cache) — NOT `free`,
-    -- which ignores the cache and drops near zero under normal load.
+    -- Memory (kB → bytes). The widget computes used = total − `available`
+    -- (real allocatable memory: free + reclaimable page cache) — NOT
+    -- `free`, which ignores the cache and would over-report usage.
     local memtotal, memfree, memavail = 0, 0, 0
     for line in io.lines("/proc/meminfo") do
         local k, v = line:match("^(%w+):%s*(%d+) kB")

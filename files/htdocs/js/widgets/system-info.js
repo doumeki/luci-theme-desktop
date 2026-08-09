@@ -79,17 +79,16 @@
         // cpuusage arrives as a ready string ("37%") from the controller
         var cpu = json.cpuusage ? json.cpuusage : '--';
         var memTotal = json.memory && json.memory.total ? fmtBytes(json.memory.total) : '--';
-        // Show MemAvailable, NOT MemFree: MemFree counts only pages no
-        // process touched — Linux page cache absorbs most "free" RAM
-        // (files read/written), so it drops near zero under normal load
-        // and reads as "almost out of memory". MemAvailable is what the
-        // kernel really counts as allocatable (free + reclaimable cache)
-        // — matches LuCI's native status page semantics.
-        var memAvail = json.memory && json.memory.available ? fmtBytes(json.memory.available) : '--';
+        // used = total − MemAvailable, matching LuCI's native status page:
+        // page cache is reclaimable on demand, so it does NOT count as
+        // used (using MemFree instead would count cache as used and read
+        // as "almost out of memory" on any box that has run a while).
+        var memUsed = (json.memory && json.memory.total && json.memory.available)
+            ? fmtBytes(json.memory.total - json.memory.available) : '--';
         var uptime = json.uptime ? fmtUptime(json.uptime) : '--';
 
         setVal(el, 'si-cpu', cpu);
-        setVal(el, 'si-mem', memAvail + '/' + memTotal);
+        setVal(el, 'si-mem', memUsed + '/' + memTotal);
         setVal(el, 'si-uptime', uptime);
         if (json.thermal && json.thermal[0]) {
             setVal(el, 'si-temp', json.thermal[0].temp);

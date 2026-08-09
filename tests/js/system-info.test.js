@@ -101,12 +101,12 @@ describe('system-info widget', function() {
         assert.equal(opts.bg.type, 'color', 'bg option (card color)');
     });
 
-    it('mem row shows MemAvailable, not MemFree (page-cache skew)', function() {
+    it('mem row shows used/total computed from MemAvailable (page-cache skew)', function() {
         // Regression: the widget used json.memory.free (bare MemFree),
         // which Linux's page cache drives near zero under normal load —
         // a router with 6G genuinely usable showed "0.3G/8.0G" and looked
-        // like it was out of memory. MemAvailable is what the kernel
-        // counts as really allocatable (matches LuCI's status page).
+        // like it was out of memory. used = total − MemAvailable (cache is
+        // reclaimable, not counted as used) — matches LuCI's status page.
         var origFetch = window.fetch;
         window.fetch = function() {
             return Promise.resolve({ ok: true, json: function() {
@@ -132,8 +132,8 @@ describe('system-info widget', function() {
         inst.data.refresh = 0;
         var d = sysinfoDef();
         return d.update.call(d, inst.el, inst.data, inst._api).then(function() {
-            assert.equal(inst.el.querySelector('#si-mem').textContent, '6.0G/8.0G',
-                'available shown, not the misleading 300M free');
+            assert.equal(inst.el.querySelector('#si-mem').textContent, '2.0G/8.0G',
+                'used = total − available (2G), not the misleading 300M free');
         }).then(function() {
             window.fetch = origFetch;
         }, function(e) {
