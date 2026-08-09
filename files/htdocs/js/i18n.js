@@ -197,6 +197,7 @@
             'Font color': '字体颜色',
             'Card background': '卡片背景',
             'Refresh interval (s)': '刷新间隔（秒）',
+            'Resize': '调整大小',
             'd ': '天 ',
             'h': '时',
 

@@ -482,6 +482,9 @@ msgstr ""
 msgid "Refresh interval (s)"
 msgstr ""
 
+msgid "Resize"
+msgstr ""
+
 msgid "Up"
 msgstr ""
 

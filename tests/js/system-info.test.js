@@ -33,6 +33,12 @@ describe('system-info widget', function() {
         assert.equal(sysinfoDef().updateInterval, 3000, 'top-level updateInterval');
     });
 
+    it('declares resizable (user-sizeable) — system-info + net-traffic', function() {
+        assert.equal(sysinfoDef().resizable, true, 'system-info resizable');
+        assert.equal(WidgetManager.registry['net-traffic'].resizable, true,
+            'net-traffic resizable');
+    });
+
     it('render builds the skeleton with placeholders', function() {
         WidgetManager.enable('system-info');
         var el = WidgetManager.instances['system-info-1'].el;

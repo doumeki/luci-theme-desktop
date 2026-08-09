@@ -481,6 +481,9 @@ msgstr "卡片背景"
 msgid "Refresh interval (s)"
 msgstr "刷新间隔（秒）"
 
+msgid "Resize"
+msgstr "调整大小"
+
 msgid "Up"
 msgstr "运行"
 
