@@ -16,14 +16,24 @@
     cursor: grab;
 }
 
-/* 0% opacity policy (settings → "Hide widgets completely at 0%"):
- * default keeps the frosted-glass shell — background/border/shadow fade
- * with --widget-bg-alpha but the backdrop blur stays, leaving a soft
- * blurred-glass chip. With the preference on, a 0%-opacity widget
- * vanishes entirely: no blur, no hit area. data-opacity is mirrored by
+/* 0% opacity policy (settings → "Keep frosted-glass at 0%"):
+ * opacity 0 means the card background is gone — the shell (background/
+ * border/shadow) fades with --widget-bg-alpha, leaving only the text.
+ * The backdrop blur, though, is NOT alpha-faded, so without this rule a
+ * 0% card would leave a blurred-glass chip behind. Default: 0% = no
+ * background at all (blur off, text only), the original intent. With
+ * the preference on (body.widget-blur-at-zero), the frosted-glass
+ * effect survives a 0% background. data-opacity is mirrored by
  * WM.setOpacity alongside --widget-bg-alpha. */
-body.widget-hide-at-zero .widget-instance[data-opacity="0"] {
-    visibility: hidden;
+.widget-instance[data-opacity="0"] .widget-sysinfo,
+.widget-instance[data-opacity="0"] .widget-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+body.widget-blur-at-zero .widget-instance[data-opacity="0"] .widget-sysinfo,
+body.widget-blur-at-zero .widget-instance[data-opacity="0"] .widget-card {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
 }
 
 /* ===== Resize handle (opt-in: def.resizable) =====

@@ -151,8 +151,8 @@ describe('Widget API: options schema', function() {
         WidgetManager.closeSettings();
     });
 
-    it('loadConfig applies the global hide-at-0% preference to body', function() {
-        document.body.classList.remove('widget-hide-at-zero');
+    it('loadConfig applies the global blur-at-0% preference to body', function() {
+        document.body.classList.remove('widget-blur-at-zero');
         var cfgEl = document.getElementById('desktop-config');
         if (!cfgEl) {
             cfgEl = document.createElement('script');
@@ -160,13 +160,13 @@ describe('Widget API: options schema', function() {
             cfgEl.type = 'application/json';
             document.body.appendChild(cfgEl);
         }
-        cfgEl.textContent = JSON.stringify({ hideAtZero: true, widgets: { instances: [] } });
+        cfgEl.textContent = JSON.stringify({ blurAtZero: true, widgets: { instances: [] } });
         WidgetManager.loadConfig();
-        assert.equal(document.body.classList.contains('widget-hide-at-zero'), true,
-            'body class applied when config sets hideAtZero');
-        cfgEl.textContent = JSON.stringify({ hideAtZero: false, widgets: { instances: [] } });
+        assert.equal(document.body.classList.contains('widget-blur-at-zero'), true,
+            'body class applied when config sets blurAtZero');
+        cfgEl.textContent = JSON.stringify({ blurAtZero: false, widgets: { instances: [] } });
         WidgetManager.loadConfig();
-        assert.equal(document.body.classList.contains('widget-hide-at-zero'), false,
+        assert.equal(document.body.classList.contains('widget-blur-at-zero'), false,
             'body class removed when preference is off');
     });
 
@@ -179,18 +179,18 @@ describe('Widget API: options schema', function() {
         assert.equal(inst.el.getAttribute('data-opacity'), '0.55', 'data-opacity reflects 0.55');
     });
 
-    it('hide-at-0% checkbox toggles the body class and persists', function() {
-        document.body.classList.remove('widget-hide-at-zero');
+    it('blur-at-0% checkbox toggles the body class and persists', function() {
+        document.body.classList.remove('widget-blur-at-zero');
         WidgetManager.enable('opt-test');
         WidgetManager.openSettings();
-        var cb = document.getElementById('widget-hidezero-cb');
+        var cb = document.getElementById('widget-blurzero-cb');
         assert.ok(cb, 'checkbox rendered in settings panel');
         cb.checked = true;
         cb.dispatchEvent(new Event('change'));
-        assert.equal(document.body.classList.contains('widget-hide-at-zero'), true,
+        assert.equal(document.body.classList.contains('widget-blur-at-zero'), true,
             'body class on when checked');
         var saved = JSON.parse(document.getElementById('desktop-config').textContent);
-        assert.equal(saved.hideAtZero, true, 'persisted to config top level');
+        assert.equal(saved.blurAtZero, true, 'persisted to config top level');
         WidgetManager.closeSettings();
     });
 
