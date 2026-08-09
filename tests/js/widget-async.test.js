@@ -142,9 +142,9 @@ describe('Widget API: async update runtime', function() {
     it('loadOptions fills the settings select after the panel opens', function() {
         var origFetch = window.fetch;
         window.fetch = function() {
-            // POST /cgi-bin/luci/rpc/sys → {result: [...]}
+            // GET /cgi-bin/luci/admin/desktop/interfaces → [...]
             return Promise.resolve({ json: function() {
-                return Promise.resolve({ id: 1, result: ['br-lan', 'eth0', 'wlan0'] });
+                return Promise.resolve(['br-lan', 'eth0', 'wlan0']);
             } });
         };
         WidgetManager.enable('net-traffic');

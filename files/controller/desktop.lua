@@ -46,6 +46,16 @@ function index()
     local uci_changes_api = entry({"admin", "desktop", "uci_changes"}, call("action_uci_changes"))
     uci_changes_api.leaf = true
     uci_changes_api.sysauth = false
+
+    -- Widget data endpoints (modern LuCI dropped luci.rpc/jsonrpc; these
+    -- are version-agnostic sources for the system-info / net-traffic widgets)
+    local sys_status = entry({"admin", "desktop", "system_status"}, call("action_system_status"))
+    sys_status.leaf = true
+    sys_status.sysauth = false
+
+    local ifaces_api = entry({"admin", "desktop", "interfaces"}, call("action_interfaces"))
+    ifaces_api.leaf = true
+    ifaces_api.sysauth = false
 end
 
 -- Status for the desktop tray: uncommitted UCI changes count + root password state
@@ -69,6 +79,74 @@ function action_uci_changes()
 
     luci.http.prepare_content("application/json")
     luci.http.write('{"count":' .. count .. ',"no_password":' .. (no_password and "true" or "false") .. '}')
+end
+
+-- Widget data: CPU/memory/temperature/uptime for the system-info widget.
+-- Version-agnostic: reads /proc directly instead of depending on a LuCI
+-- release's status API shape. CPU% math mirrors the stock overview page.
+function action_system_status()
+    luci.http.prepare_content("application/json")
+    local sys = require "luci.sys"
+
+    -- CPU usage: 100 − idle% from busybox top (same as luci-mod-admin-full).
+    -- sys.exec keeps the trailing newline — strip it or textContent-based
+    -- widgets would render "5\n%" on two lines.
+    local cpu_usage = ((sys.exec("expr 100 - $(top -n 1 | grep -E '^CPU:' | awk -F '%' '{print$4}' | awk -F ' ' '{print$2}' | awk '{print int($1 + 0.5)}')") or "6"):gsub("%s+", "")) .. "%"
+
+    -- Load average: first three fields of /proc/loadavg
+    local loadavg = { 0, 0, 0 }
+    local la = sys.exec("head -n1 /proc/loadavg")
+    if la then
+        local i = 1
+        for v in la:gmatch("%S+") do
+            if i > 3 then break end
+            loadavg[i] = tonumber(v) or 0
+            i = i + 1
+        end
+    end
+
+    -- Memory (kB → bytes)
+    local memtotal, memfree, memavail = 0, 0, 0
+    for line in io.lines("/proc/meminfo") do
+        local k, v = line:match("^(%w+):%s*(%d+) kB")
+        if k == "MemTotal" then memtotal = v * 1024
+        elseif k == "MemFree" then memfree = v * 1024
+        elseif k == "MemAvailable" then memavail = v * 1024 end
+    end
+
+    -- Temperature: first readable thermal zone (x86 often only has one)
+    local thermal = {}
+    for i = 0, 9 do
+        local fp = io.open("/sys/class/thermal/thermal_zone" .. i .. "/temp")
+        if fp then
+            local raw = fp:read("*l")
+            fp:close()
+            local t = raw and tonumber(raw)
+            if t then
+                thermal[1] = { temp = string.format("%.1f", t / 1000) .. "°C" }
+                break
+            end
+        end
+    end
+
+    luci.http.write_json({
+        cpuusage = cpu_usage,
+        loadavg  = loadavg,
+        memory   = { total = memtotal, free = memfree, available = memavail },
+        thermal  = thermal,
+        uptime   = sys.uptime() or 0
+    })
+end
+
+-- Widget data: real interface names for the net-traffic interface picker.
+function action_interfaces()
+    luci.http.prepare_content("application/json")
+    local ifaces = {}
+    for line in io.lines("/proc/net/dev") do
+        local name = line:match("^%s*([%w%.%-]+):")
+        if name and name ~= "lo" then ifaces[#ifaces + 1] = name end
+    end
+    luci.http.write_json(ifaces)
 end
 
 function action_save()
