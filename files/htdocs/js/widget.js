@@ -240,18 +240,30 @@
 
         // Options with a `style` mapping are applied to the widget element
         // after every render (and cleared when the option is unset).
-        // Currently only `bg` (card background): widgets declare
-        //   bg: { type: 'color', label: ..., default: '' }
-        // and the card class selector below is matched on the widget root.
-        // Widgets that don't declare `bg` (stickynote has its own color
-        // system) are never touched.
+        // Currently:
+        //   bg — card background, applied to the card shell directly
+        //   accent — card font accent, exposed as the --widget-accent CSS
+        //            variable (title, values and other accentable text all
+        //            follow it; see widget.css var(--widget-accent))
+        // Widgets declare the options (bg: {...}, accent: {...}) and never
+        // write the application code themselves. Widgets that don't declare
+        // them (stickynote has its own color system) are never touched.
         _applyOptionStyles: function(def, el, data) {
-            if (!def.options || !def.options.bg) return;
-            // The card shell is nested inside the widget root
-            // (.widget-card / .widget-sysinfo / .widget-clock); fall back
-            // to the root itself for widgets without a card class.
-            var card = el.querySelector('.widget-card, .widget-sysinfo, .widget-clock') || el;
-            card.style.background = data.bg || '';
+            if (!def.options) return;
+            if (def.options.bg) {
+                // The card shell is nested inside the widget root
+                // (.widget-card / .widget-sysinfo / .widget-clock); fall
+                // back to the root itself for widgets without a card class.
+                var card = el.querySelector('.widget-card, .widget-sysinfo, .widget-clock') || el;
+                card.style.background = data.bg || '';
+            }
+            if (def.options.accent) {
+                // '' (or unset) removes the variable → CSS falls back to
+                // the default widget foreground. Set on the widget root so
+                // nested card text inherits it.
+                if (data.accent) el.style.setProperty('--widget-accent', data.accent);
+                else el.style.removeProperty('--widget-accent');
+            }
         },
 
         _makeApi: function(inst) {
