@@ -110,12 +110,24 @@ msgstr "菜单悬停切换"
 msgid "Auto Refresh"
 msgstr "自动刷新"
 
+msgid "Picsum Auto Refresh"
+msgstr "登录刷新"
+
 # theme-config.js — layout section labels
 msgid "Titlebar"
 msgstr "标题栏"
 
-msgid "Desktop Icons"
-msgstr "桌面图标"
+msgid "App"
+msgstr "色系"
+
+msgid "Colors"
+msgstr "颜色"
+
+msgid "Icons"
+msgstr "图标"
+
+msgid "Login"
+msgstr "登录"
 
 msgid "Desktop"
 msgstr "桌面"
@@ -138,9 +150,6 @@ msgstr "管理"
 
 msgid "Refresh"
 msgstr "刷新"
-
-msgid "Main"
-msgstr "主要"
 
 msgid "Fonts"
 msgstr "字体"
@@ -409,7 +418,16 @@ msgstr "配置"
 msgid "Reverted"
 msgstr "已放弃"
 
+msgid "Tray item requires an id"
+msgstr "托盘项需要 id"
+
+msgid "Tray item \""
+msgstr "托盘项 \""
+
 # widgets/stickynote.js
+msgid "Sticky Note"
+msgstr "便签"
+
 msgid "Yellow"
 msgstr "黄色"
 
@@ -435,6 +453,9 @@ msgid "Sticky "
 msgstr "便签 "
 
 # widgets/clock.js
+msgid "Desktop Clock"
+msgstr "桌面时钟"
+
 msgid "Analog"
 msgstr "指针"
 
@@ -442,6 +463,9 @@ msgid "Digital"
 msgstr "数字"
 
 # widgets/system-info.js
+msgid "System Info"
+msgstr "系统信息"
+
 msgid "CPU"
 msgstr "CPU"
 
@@ -450,3 +474,10 @@ msgstr "内存"
 
 msgid "Up"
 msgstr "运行"
+
+msgid "d "
+msgstr "天 "
+
+msgid "h"
+msgstr "时"
+
