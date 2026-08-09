@@ -151,8 +151,8 @@ describe('Widget API: options schema', function() {
         WidgetManager.closeSettings();
     });
 
-    it('loadConfig applies the global blur-at-0% preference to body', function() {
-        document.body.classList.remove('widget-blur-at-zero');
+    it('loadConfig applies the global hide-bg-at-0% preference to body', function() {
+        document.body.classList.remove('widget-hide-bg-at-zero');
         var cfgEl = document.getElementById('desktop-config');
         if (!cfgEl) {
             cfgEl = document.createElement('script');
@@ -160,14 +160,20 @@ describe('Widget API: options schema', function() {
             cfgEl.type = 'application/json';
             document.body.appendChild(cfgEl);
         }
+        cfgEl.textContent = JSON.stringify({ hideBgAtZero: true, widgets: { instances: [] } });
+        WidgetManager.loadConfig();
+        assert.equal(document.body.classList.contains('widget-hide-bg-at-zero'), true,
+            'body class applied when config sets hideBgAtZero');
+        cfgEl.textContent = JSON.stringify({ hideBgAtZero: false, widgets: { instances: [] } });
+        WidgetManager.loadConfig();
+        assert.equal(document.body.classList.contains('widget-hide-bg-at-zero'), false,
+            'body class removed when preference is off');
+        // Legacy blurAtZero:true meant "keep the blur" — now the default,
+        // so it must NOT map to hide.
         cfgEl.textContent = JSON.stringify({ blurAtZero: true, widgets: { instances: [] } });
         WidgetManager.loadConfig();
-        assert.equal(document.body.classList.contains('widget-blur-at-zero'), true,
-            'body class applied when config sets blurAtZero');
-        cfgEl.textContent = JSON.stringify({ blurAtZero: false, widgets: { instances: [] } });
-        WidgetManager.loadConfig();
-        assert.equal(document.body.classList.contains('widget-blur-at-zero'), false,
-            'body class removed when preference is off');
+        assert.equal(document.body.classList.contains('widget-hide-bg-at-zero'), false,
+            'legacy blurAtZero:true does not enable hide');
     });
 
     it('setOpacity mirrors the value onto the data-opacity attribute', function() {
@@ -179,18 +185,46 @@ describe('Widget API: options schema', function() {
         assert.equal(inst.el.getAttribute('data-opacity'), '0.55', 'data-opacity reflects 0.55');
     });
 
-    it('blur-at-0% checkbox toggles the body class and persists', function() {
-        document.body.classList.remove('widget-blur-at-zero');
+    it('hide-bg-at-0% checkbox renders only in glass-widget panes', function() {
+        // opt-test is NOT a glass widget — no toggle in its pane
         WidgetManager.enable('opt-test');
         WidgetManager.openSettings();
-        var cb = document.getElementById('widget-blurzero-cb');
-        assert.ok(cb, 'checkbox rendered in settings panel');
+        assert.equal(document.getElementById('widget-hidebg-cb'), null,
+            'no toggle in non-glass widget pane');
+        WidgetManager.closeSettings();
+
+        // Register a glass widget (system-info) — its pane gets the toggle
+        WidgetManager.register(Object.assign({
+            id: 'system-info',
+            name: 'System Info',
+            defaults: { x: 10, y: 10 },
+            render: function(el) { el.textContent = 'x'; }
+        }));
+        WidgetManager.openSettings();
+        var cb = document.getElementById('widget-hidebg-cb');
+        assert.ok(cb, 'toggle rendered in glass-widget pane');
+        WidgetManager.closeSettings();
+    });
+
+    it('hide-bg-at-0% checkbox toggles the body class and persists', function() {
+        document.body.classList.remove('widget-hide-bg-at-zero');
+        WidgetManager.register(Object.assign({
+            id: 'system-info',
+            name: 'System Info',
+            defaults: { x: 10, y: 10 },
+            render: function(el) { el.textContent = 'x'; }
+        }));
+        WidgetManager.enable('system-info');
+        WidgetManager.openSettings();
+        var cb = document.getElementById('widget-hidebg-cb');
+        assert.ok(cb, 'checkbox rendered in system-info pane');
         cb.checked = true;
         cb.dispatchEvent(new Event('change'));
-        assert.equal(document.body.classList.contains('widget-blur-at-zero'), true,
+        assert.equal(document.body.classList.contains('widget-hide-bg-at-zero'), true,
             'body class on when checked');
         var saved = JSON.parse(document.getElementById('desktop-config').textContent);
-        assert.equal(saved.blurAtZero, true, 'persisted to config top level');
+        assert.equal(saved.hideBgAtZero, true, 'persisted to config top level');
+        assert.equal(saved.blurAtZero, undefined, 'legacy blurAtZero removed on save');
         WidgetManager.closeSettings();
     });
 
