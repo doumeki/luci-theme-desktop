@@ -88,6 +88,12 @@
 
 </details>
 <details>
+<summary>2026-08-09 会话 — accent 范围扩大（强调色作用于 widget 字体）</summary>
+
+36. ~~**强调色应该针对 widget 里的字体而不是只有少数**~~ — 之前 accent 只内联在 system-info 标题，数值不动。重构：WM._applyOptionStyles 统一把 accent option 导出为 widget 根上的 `--widget-accent` CSS 变量；widget.css 让 `.widget-sysinfo-title`/`.widget-card-title`/行 `.value`/`.widget-clock` 全部消费该变量（未设回退默认前景）；net-traffic/clock 新增 `accent` color option（设置面板选色即存即渲染）；system-info 删标题内联色改走统一机制；headless 测试注入 widget.css accent 规则做端到端 var() 链断言（runner 不加载 CSS）；357/357 全绿；提交 857e404
+
+</details>
+<details>
 <summary>2026-08-09 会话 — Widget API 正式化</summary>
 
 27. ~~**Widget API 正式化**~~ — widget.js 增量正式化（options schema 5 类型 → 设置面板自动控件；api 第三参 {instanceId, typeId, data, rerender, saveConfig, disable}；async update 防重叠 + rejection 吞掉）；三个 widget 迁移示范（clock 顶层 updateInterval / stickynote api 用法 / system-info 完整范本并**生产启用**）；docs/WIDGET-API.md；335/335 全绿 ×3；提交 1e28ccc（12 文件 +724/-47）
