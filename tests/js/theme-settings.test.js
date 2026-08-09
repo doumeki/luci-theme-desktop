@@ -240,11 +240,14 @@ describe('Theme Settings reopen persistence', function() {
 describe('Theme Settings tab switching', function() {
     beforeEach(setupDOM);
 
-    it('should start on Main tab', function() {
+    it('should start on Theme tab (first)', function() {
         var p = openPanel();
-        var bodies = p.querySelectorAll('.ts-tab-body');
-        var mainBody = p.querySelector('.ts-tab-body[data-tab="main"]');
-        assert.ok(mainBody.style.display !== 'none' || mainBody.style.display === '', 'Main tab visible');
+        var themeBody = p.querySelector('.ts-tab-body[data-tab="theme"]');
+        assert.ok(themeBody.style.display !== 'none' || themeBody.style.display === '', 'Theme tab visible (first)');
+        var tabs = p.querySelectorAll('.ts-tab');
+        assert.ok(tabs.length >= 4, 'all tabs rendered');
+        assert.ok(tabs[0].getAttribute('data-tab') === 'theme', 'Theme tab is first');
+        assert.ok(tabs[1].getAttribute('data-tab') === 'colors', 'Colors tab is second');
     });
 
     it('should switch to Bg tab on click', function() {

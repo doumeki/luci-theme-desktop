@@ -98,10 +98,10 @@
 
     // ===== Tab definitions =====
     var TABS = [
-        { id: 'main',   label: _('Main'),   fields: C.layout.main.concat(['menu_hover_mode']) },
+        { id: 'theme',  label: _('Theme'),  fields: C.layout.theme },
+        { id: 'colors', label: _('Colors'), fields: C.layout.main.concat(['menu_hover_mode']) },
         { id: 'fonts',  label: _('Fonts'),  fields: C.layout.fonts },
-        { id: 'bg',     label: _('Bg'),     fields: C.layout.bg },
-        { id: 'theme',  label: _('Theme'),  fields: C.layout.theme }
+        { id: 'bg',     label: _('Bg'),     fields: C.layout.bg }
     ];
 
     function switchTab(panel, tabId) {
