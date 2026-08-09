@@ -171,6 +171,17 @@ describe('WidgetManager.setOpacity(id, value)', function() {
         assert.equal(WidgetManager.instances['op-test-1'].opacity, 1.0, 'clamped to 1.0');
     });
 
+    it('opacity 0 stays 0 (regression: || fallback ate the zero)', function() {
+        // parseFloat(0) || 0.7 returned 0.7 — the slider at minimum made
+        // the card shell fully OPAQUE instead of fully transparent.
+        WidgetManager.setOpacity('op-test-1', 0);
+        assert.equal(WidgetManager.instances['op-test-1'].opacity, 0,
+            '0 is not replaced by the default');
+        assert.equal(WidgetManager.instances['op-test-1'].el.style
+            .getPropertyValue('--widget-bg-alpha'), '0',
+            'background alpha set to 0');
+    });
+
     it('should update background alpha only (text stays opaque)', function() {
         WidgetManager.setOpacity('op-test-1', 0.3);
         var el = WidgetManager.instances['op-test-1'].el;
