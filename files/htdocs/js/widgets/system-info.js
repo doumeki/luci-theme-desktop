@@ -31,10 +31,12 @@
             bg:       { type: 'color', label: _('Card background'), default: '' },
             refresh:  { type: 'number', label: _('Refresh interval (s)'), min: 1, max: 60, step: 1, default: 3, apply: false }
         },
+        // accent applied by WM (--widget-accent CSS var) — title AND values
+        // both follow it; see widget.css .widget-sysinfo-title/.value
         render: function(el, data) {
             var html =
                 '<div class="widget-sysinfo">' +
-                '<div class="widget-sysinfo-title" style="color:' + (data.accent || '#4a90d9') + ';">' + _('System') + '</div>' +
+                '<div class="widget-sysinfo-title">' + _('System') + '</div>' +
                 '<div class="widget-sysinfo-row"><span class="label">' + _('CPU') + '</span><span class="value" id="si-cpu">--</span></div>' +
                 '<div class="widget-sysinfo-row"><span class="label">' + _('Mem') + '</span><span class="value" id="si-mem">--</span></div>';
             if (data.showTemp !== false) {

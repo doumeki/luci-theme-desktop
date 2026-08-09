@@ -57,12 +57,31 @@ describe('system-info widget', function() {
         assert.ok(!inst.el.querySelector('#si-temp'), 'temp row hidden');
     });
 
-    it('accent option colors the title', function() {
+    it('accent option colors title AND values via --widget-accent', function() {
+        // The headless runner loads no CSS files — inject the widget.css
+        // accent rules verbatim so the var() consumption chain is tested
+        // end-to-end (WM exports the variable, CSS resolves it).
+        var st = document.createElement('style');
+        st.id = 'test-accent-rules';
+        st.textContent = '.widget-sysinfo-title, .widget-sysinfo-row .value { color: var(--widget-accent, currentColor); }';
+        document.head.appendChild(st);
+
         WidgetManager.enable('system-info');
         var inst = WidgetManager.instances['system-info-1'];
         inst.data.accent = '#ff0000';
         inst._api.rerender();
-        assert.equal(inst.el.querySelector('.widget-sysinfo-title').style.color, 'rgb(255, 0, 0)');
+        // WM._applyOptionStyles sets the CSS variable on the widget root
+        assert.equal(inst.el.style.getPropertyValue('--widget-accent'), '#ff0000',
+            'accent exported as --widget-accent');
+        // Title resolves the variable...
+        assert.equal(getComputedStyle(inst.el.querySelector('.widget-sysinfo-title')).color,
+            'rgb(255, 0, 0)', 'title follows accent');
+        // ...and so do the value cells (accent colors widget text, not
+        // just the title — the point of the unified mechanism)
+        assert.equal(getComputedStyle(inst.el.querySelector('#si-cpu')).color,
+            'rgb(255, 0, 0)', 'value follows accent');
+
+        document.head.removeChild(st);
     });
 
     it('update returns a Promise (async update contract)', function() {

@@ -340,6 +340,40 @@ describe('Widget API: clearable is opt-in + bg option styles', function() {
         assert.contains(card.textContent, '#abcdef', 'render saw the bg value');
         WidgetManager.closeSettings();
     });
+
+    it('accent option exports --widget-accent on the widget root', function() {
+        // Headless runner loads no CSS — inject the widget.css rule so the
+        // var() consumption chain is verified end-to-end.
+        var st = document.createElement('style');
+        st.id = 'test-accent-rules';
+        st.textContent = '.widget-card { color: var(--widget-accent, currentColor); }';
+        document.head.appendChild(st);
+
+        registerOptWidget({
+            options: { accent: { type: 'color', label: 'ACC', default: '#4a90d9' } },
+            render: function(el) { el.innerHTML = '<div class="widget-card">card</div>'; }
+        });
+        WidgetManager.enable('opt-test', { data: { accent: '#ff0000' } });
+        var el = WidgetManager.instances['opt-test-1'].el;
+        assert.equal(el.style.getPropertyValue('--widget-accent'), '#ff0000',
+            'accent exported as CSS variable');
+        // computed: card text resolves the variable
+        assert.equal(getComputedStyle(el.querySelector('.widget-card')).color,
+            'rgb(255, 0, 0)', 'card text resolves accent');
+
+        document.head.removeChild(st);
+    });
+
+    it('accent option removed when cleared — falls back to default', function() {
+        registerOptWidget({
+            options: { accent: { type: 'color', label: 'ACC', default: '' } },
+            render: function(el) { el.innerHTML = '<div class="widget-card">card</div>'; }
+        });
+        WidgetManager.enable('opt-test', { data: { accent: '' } });
+        var el = WidgetManager.instances['opt-test-1'].el;
+        assert.equal(el.style.getPropertyValue('--widget-accent'), '',
+            'empty accent removes the variable');
+    });
 });
 
 })();
