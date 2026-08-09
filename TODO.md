@@ -68,6 +68,13 @@
 26. ~~i18n 多语言支持~~ — i18n.js `_()` + `__I18N.zh_cn`（160 键）；po/template.pot + po/zh_Hans 同步（149 msgid）；taskbar 标题/clock 模式名收尾
 
 </details>
+<details>
+<summary>2026-08-09 会话 — Widget API 正式化</summary>
+
+27. ~~**Widget API 正式化**~~ — widget.js 增量正式化（options schema 5 类型 → 设置面板自动控件；api 第三参 {instanceId, typeId, data, rerender, saveConfig, disable}；async update 防重叠 + rejection 吞掉）；三个 widget 迁移示范（clock 顶层 updateInterval / stickynote api 用法 / system-info 完整范本并**生产启用**）；docs/WIDGET-API.md；335/335 全绿 ×3；提交 1e28ccc（12 文件 +724/-47）
+   - 修：features.test.js `defaults.updateInterval===3000` — register 补旧式 defaults.updateInterval 兼容读取；stickynote defaults 恢复 updateInterval:3000
+
+</details>
 
 ---
 
@@ -99,11 +106,7 @@
    - 需要分析当前问题并重新设计
    - 改动：shell.js `_initKeyboard`
 
-7. **Widget API 正式化**
-   - 当前 `widget.js` / `widgets/` 是约定式写法
-   - 定义正式 API：生命周期、配置面板、UCI 读写
-   - 让第三方独立写插件，不改核心代码
-   - 改动：widget.js 重构 + 文档
+7. ~~**Widget API 正式化**~~ — widget.js options schema（5 类型）+ api 上下文 + async update；system-info 完整范本已启用；docs/WIDGET-API.md（1e28ccc）
 
 ### 困难
 
