@@ -286,22 +286,24 @@ describe('New fields: menu_font_color', function() {
 });
 
 describe('ThemeConfig layout groups', function() {
-    it('fonts should be a grouped array with just the Menu section', function() {
+    it('fonts should be a grouped array with Desktop and Menu sections', function() {
         var fonts = C.layout.fonts;
         assert.ok(Array.isArray(fonts), 'is array');
         assert.ok(fonts[0].label, 'first has label');
-        assert.equal(fonts[0].label, 'Menu', 'Menu group');
-        assert.contains(fonts[0].fields.join(','), 'menu_font_color', 'color in Menu');
-        assert.ok(fonts.length === 1, 'only Menu group (icon settings moved to theme tab)');
+        assert.equal(fonts[0].label, 'Desktop', 'Desktop group');
+        assert.contains(fonts[0].fields.join(','), 'icon_font_shadow', 'shadow in Desktop');
+        assert.equal(fonts[1].label, 'Menu', 'Menu group');
+        assert.contains(fonts[1].fields.join(','), 'menu_font_color', 'color in Menu');
     });
-    it('theme should group App/Icons/Menu/Login with icon settings', function() {
+    it('theme should group App/Icons/Menu/Login; Icons has only opacity+bg', function() {
         var theme = C.layout.theme;
         assert.ok(Array.isArray(theme), 'is array');
         assert.equal(theme[0].label, 'App', 'App group');
         assert.contains(theme[0].fields.join(','), 'app_primary_color', 'primary color in App');
         assert.equal(theme[1].label, 'Icons', 'Icons group');
-        assert.contains(theme[1].fields.join(','), 'icon_font_shadow', 'shadow in Icons');
+        assert.contains(theme[1].fields.join(','), 'icon_opacity', 'opacity in Icons');
         assert.contains(theme[1].fields.join(','), 'icon_bg', 'icon bg in Icons');
+        assert.ok(theme[1].fields.indexOf('icon_font_size') === -1, 'font settings stay in Fonts tab');
         assert.equal(theme[2].label, 'Menu', 'Menu group');
         assert.contains(theme[2].fields.join(','), 'menu_hover_mode', 'hover in Menu');
     });
