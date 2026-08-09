@@ -568,8 +568,12 @@
             if (_blocked) return;
             if (typeof _origRun === 'function') _origRun.call(XHR);
         };
+        /* Page-local halt must only stop polling — NOT latch _blocked.
+           Old LuCI apps (e.g. wrtbwmon) toggle via their own pause/resume
+           button; if halt latched the flag, resume would be dead until the
+           parent re-sends set-auto-refresh. Blocking is exclusively the
+           parent's job (taskbar switch → set-auto-refresh message). */
         XHR.halt = function() {
-            _blocked = true;
             if (typeof _origHalt === 'function') _origHalt.call(XHR);
         };
         window.addEventListener('message', function(e) {
@@ -626,5 +630,15 @@
 </head>
 <body class="lang_<%=luci.i18n.context.lang%> embedded <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
     <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
+    <!-- Poll status indicator. Old LuCI apps (wrtbwmon etc.) bind to
+         $('xhr_poll_status').onclick and xhr.js reveals/shows it while
+         polling; without the element their inline JS dies at
+         `$('xhr_poll_status').onclick` (TypeError on null) and polling
+         never starts. All stock themes ship this — keep it in sync. -->
+    <span id="xhr_poll_status" style="display:none"
+        onclick="XHR.running() ? XHR.halt() : XHR.run()">
+        <span class="label success" id="xhr_poll_status_on"><span class="mobile-hide"><%:Auto Refresh%></span> <%:on%></span>
+        <span class="label" id="xhr_poll_status_off" style="display:none"><span class="mobile-hide"><%:Auto Refresh%></span> <%:off%></span>
+    </span>
     <% write(compat.render_sibling_tabs(request, write, pcdata)) %>
 <% end -- not is_embedded %>

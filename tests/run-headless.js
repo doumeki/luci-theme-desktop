@@ -200,6 +200,14 @@ function i18nConsistencyCheck() {
                 if (title.indexOf(' passed') === -1) continue;
                 if (title.indexOf('FAIL:') !== -1) {
                     console.log('❌ Tests: ' + title);
+                    // Surface the failing assertions' messages (they live in
+                    // the results DOM — the title only carries counts).
+                    try {
+                        const det = await exec1(
+                            "return JSON.stringify(window.__TEST_RESULTS__ ? window.__TEST_RESULTS__.details : [])"
+                        );
+                        if (det && det !== '[]') console.log('FAIL detail: ' + det);
+                    } catch(e) {}
                     process.exit(1);
                 }
                 console.log('✅ Tests: ' + title);
