@@ -21,10 +21,13 @@
             digital: _('Digital')
         },
         // clearable defaults to false (no user content) — nothing to declare.
-        // No options at all: the clock is a background decoration — digits
-        // follow the theme's default foreground, no per-widget color
-        // pickers in its settings panel.
-        options: {},
+        // Only a background color: digits always follow the theme's default
+        // foreground (--widget-fg), no accent option. The bg color rides the
+        // same color-mix chain as .widget-card, so the opacity slider fades
+        // it too; '' means the theme's default background.
+        options: {
+            bg: { type: 'color', label: _('Card background'), default: '' }
+        },
         render: function(el, data) {
             if (!data.mode) data.mode = 'analog';
             el.setAttribute('data-mode', data.mode);

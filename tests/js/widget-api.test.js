@@ -321,7 +321,10 @@ describe('Widget API: clearable is opt-in + bg option styles', function() {
             'explicit clearable:true preserved');
     });
 
-    it('bg option applies to the card shell after render', function() {
+    it('bg option exports --widget-bg-color on the widget root', function() {
+        // The bg color is a CSS variable consumed by widget.css's color-mix
+        // chain (alongside --widget-bg-alpha) — NOT an inline background,
+        // so the opacity slider fades a custom background too.
         registerOptWidget({
             options: { bg: { type: 'color', label: 'BG', default: '' } },
             render: function(el) {
@@ -329,12 +332,12 @@ describe('Widget API: clearable is opt-in + bg option styles', function() {
             }
         });
         WidgetManager.enable('opt-test', { data: { bg: '#123456' } });
-        var card = WidgetManager.instances['opt-test-1'].el.querySelector('.widget-card');
-        // Browsers normalize #123456 → rgb(18, 52, 86) on the style property
-        assert.equal(card.style.background, 'rgb(18, 52, 86)', 'bg applied to card shell');
+        var el = WidgetManager.instances['opt-test-1'].el;
+        assert.equal(el.style.getPropertyValue('--widget-bg-color'), '#123456',
+            'bg exported as --widget-bg-color');
     });
 
-    it('empty bg option leaves the CSS default untouched', function() {
+    it('empty bg option removes the variable — theme default background', function() {
         registerOptWidget({
             options: { bg: { type: 'color', label: 'BG', default: '' } },
             render: function(el) {
@@ -342,8 +345,9 @@ describe('Widget API: clearable is opt-in + bg option styles', function() {
             }
         });
         WidgetManager.enable('opt-test');   // default '' — no custom color
-        var card = WidgetManager.instances['opt-test-1'].el.querySelector('.widget-card');
-        assert.equal(card.style.background, '', 'no inline background override');
+        var el = WidgetManager.instances['opt-test-1'].el;
+        assert.equal(el.style.getPropertyValue('--widget-bg-color'), '',
+            'no background override variable');
     });
 
     it('bg re-applies after re-render (options change path)', function() {
@@ -359,9 +363,11 @@ describe('Widget API: clearable is opt-in + bg option styles', function() {
         var inp = optionInput(group, 'bg');
         inp.value = '#abcdef';
         inp.dispatchEvent(new Event('input'));   // default apply: re-render
-        var card = WidgetManager.instances['opt-test-1'].el.querySelector('.widget-card');
-        assert.equal(card.style.background, 'rgb(171, 205, 239)', 'bg survives re-render');
-        assert.contains(card.textContent, '#abcdef', 'render saw the bg value');
+        var el = WidgetManager.instances['opt-test-1'].el;
+        assert.equal(el.style.getPropertyValue('--widget-bg-color'), '#abcdef',
+            'bg variable survives re-render');
+        assert.contains(el.querySelector('.widget-card').textContent, '#abcdef',
+            'render saw the bg value');
         WidgetManager.closeSettings();
     });
 

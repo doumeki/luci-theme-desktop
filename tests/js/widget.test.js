@@ -84,10 +84,14 @@ describe('WidgetManager.enable(id)', function() {
         assert.equal(el.style.top, '20px', 'top from defaults');
     });
 
-    it('should apply default opacity', function() {
+    it('should apply default opacity as background alpha', function() {
+        // Opacity fades the card BACKGROUND (--widget-bg-alpha), never the
+        // text — the element's own opacity stays untouched.
         WidgetManager.enable('en-test');
         var el = WidgetManager.instances['en-test-1'].el;
-        assert.equal(el.style.opacity, '0.5', 'opacity set');
+        assert.equal(el.style.getPropertyValue('--widget-bg-alpha'), '0.5',
+            'background alpha set');
+        assert.equal(el.style.opacity, '', 'no whole-widget opacity');
     });
 
     it('should apply click-through when enabled', function() {
@@ -164,10 +168,12 @@ describe('WidgetManager.setOpacity(id, value)', function() {
         assert.equal(WidgetManager.instances['op-test-1'].opacity, 1.0, 'clamped to 1.0');
     });
 
-    it('should update element style', function() {
+    it('should update background alpha only (text stays opaque)', function() {
         WidgetManager.setOpacity('op-test-1', 0.3);
         var el = WidgetManager.instances['op-test-1'].el;
-        assert.equal(el.style.opacity, '0.3', 'opacity updated');
+        assert.equal(el.style.getPropertyValue('--widget-bg-alpha'), '0.3',
+            'background alpha updated');
+        assert.equal(el.style.opacity, '', 'element opacity untouched');
     });
 });
 

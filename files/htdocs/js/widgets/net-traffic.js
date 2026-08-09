@@ -102,9 +102,9 @@
         },
         // Interface picker: static options render immediately; loadOptions
         // replaces them with the live net.devices list once the panel opens.
+        // No per-widget colors: text uses the theme foreground, the card the
+        // theme background — the opacity slider fades the background only.
         options: {
-            bg:     { type: 'color', label: _('Card background'), default: '' },
-            accent: { type: 'color', label: _('Accent color'), default: '#4a90d9' },
             iface: {
                 type: 'select',
                 label: _('Interface'),

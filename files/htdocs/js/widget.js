@@ -147,7 +147,7 @@
             el.setAttribute('data-widget-id', instanceId);
             el.style.cssText =
                 'position:absolute;left:' + x + 'px;top:' + y + 'px;' +
-                'opacity:' + cfg.opacity + ';' +
+                '--widget-bg-alpha:' + cfg.opacity + ';' +
                 'pointer-events:' + (cfg.clickThrough ? 'none' : 'auto') + ';' +
                 'transform:scale(' + cfg.scale + ');';
             cfg.x = x; cfg.y = y;
@@ -251,11 +251,14 @@
         _applyOptionStyles: function(def, el, data) {
             if (!def.options) return;
             if (def.options.bg) {
-                // The card shell is nested inside the widget root
-                // (.widget-card / .widget-sysinfo / .widget-clock); fall
-                // back to the root itself for widgets without a card class.
-                var card = el.querySelector('.widget-card, .widget-sysinfo, .widget-clock') || el;
-                card.style.background = data.bg || '';
+                // Background color as a CSS variable: widget.css consumes
+                // it in the color-mix chain alongside --widget-bg-alpha,
+                // so the opacity slider fades a custom background too.
+                // ''/undefined removes the override → theme default
+                // (--widget-bg-rgb at --widget-bg-alpha). Set on the root;
+                // nested card shells inherit and consume it.
+                if (data.bg) el.style.setProperty('--widget-bg-color', data.bg);
+                else el.style.removeProperty('--widget-bg-color');
             }
             if (def.options.accent) {
                 // '' (or unset) removes the variable → CSS falls back to
@@ -308,7 +311,9 @@
             var inst = this.instances[instanceId];
             if (!inst) return;
             inst.opacity = Math.max(0.1, Math.min(1.0, parseFloat(value) || 0.7));
-            inst.el.style.opacity = inst.opacity;
+            // Background alpha only — the widget's TEXT stays fully
+            // opaque (see widget.css background: color-mix chain).
+            inst.el.style.setProperty('--widget-bg-alpha', inst.opacity);
             this.saveConfig();
         },
         setClickThrough: function(instanceId, bool) {

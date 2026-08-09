@@ -14,21 +14,26 @@
     user-select: none;
     -webkit-user-select: none;
     cursor: grab;
-    transition: opacity 0.3s;
-}
-.widget-instance:hover {
-    opacity: 1 !important; /* full opacity on hover for readability */
 }
 
-/* ===== Desktop Clock widget ===== */
-/* Background decoration, not an info card: digits follow the theme's
- * default foreground (no per-widget accent/color options). */
+/* ===== Desktop Clock widget =====
+ * Digits follow the theme's default foreground (--widget-fg); the
+ * optional `bg` widget option supplies a card background via the same
+ * color-mix chain as .widget-card (--widget-bg-color), so the opacity
+ * slider fades the clock's background too — never the digits. */
 .widget-clock {
     font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
     text-align: center;
     color: var(--widget-fg);
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
     line-height: 1.1;
+    background: var(--widget-bg);
+    background: color-mix(in srgb,
+        var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)))
+        calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
+    border: 1px solid var(--widget-border);
+    border-radius: 14px;
+    padding: 6px 16px;
     transition: transform 0.15s ease, text-shadow 0.15s ease;
 }
 /* Same hover lift as the info cards — unified widget hover language */
@@ -50,8 +55,14 @@
 /* ===== Widget card (shared by System Info / Network Traffic) =====
  * Both widgets render the same card shell (.widget-card) so their
  * on-desktop look is identical; System Info keeps the historical
- * .widget-sysinfo alias. Custom card backgrounds (the `bg` widget
- * option) are applied by WM inline and override the CSS default. */
+ * .widget-sysinfo alias.
+ *
+ * Background chain: --widget-bg-color (set by the `bg` widget option,
+ * removed when cleared) falls back to the theme's --widget-bg-rgb; the
+ * opacity slider writes --widget-bg-alpha, so it fades the CARD
+ * BACKGROUND only — text color (--widget-fg) is never affected. The
+ * first `background: var(--widget-bg)` line is the no-color-mix
+ * fallback. */
 .widget-sysinfo,
 .widget-card {
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;
@@ -59,6 +70,9 @@
     color: var(--widget-fg);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     background: var(--widget-bg);
+    background: color-mix(in srgb,
+        var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)))
+        calc(var(--widget-bg-alpha, 0.55) * 100%), transparent);
     border: 1px solid var(--widget-border);
     border-radius: 10px;
     padding: 10px 14px;
@@ -74,9 +88,11 @@
     box-shadow: var(--widget-shadow-hover);
     border-color: rgba(128, 160, 255, 0.35);
 }
-/* Accentable text — title and values follow the --widget-accent CSS
- * variable (set by WM._applyOptionStyles from the `accent` widget
- * option); fall back to the default foreground when unset. */
+/* Accentable text — title and values MAY follow the --widget-accent
+ * CSS variable (set by WM._applyOptionStyles from an `accent` widget
+ * option). No widget currently declares one: text uses the theme's
+ * default foreground (--widget-fg / currentColor). The mechanism stays
+ * so a future widget can opt in with a single option line. */
 .widget-sysinfo-title,
 .widget-card-title {
     font-size: 11px;
