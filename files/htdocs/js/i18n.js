@@ -32,8 +32,8 @@
             'Start Menu Opacity': '开始菜单透明度',
             'Menu Selected': '菜单选中项',
             'Dark Mode': '深色模式',
-            'App Primary': '主色调',
-            'App Primary (dark)': '应用主色（暗色）',
+            'App Primary': '亮色系主色调',
+            'App Primary (dark)': '暗色系主色调',
             'Desktop Wallpaper': '桌面壁纸',
             'Gradient': '渐变',
             'Built-in': '内置',
@@ -60,9 +60,10 @@
             'Picsum Auto Refresh': '登录刷新',
             // Layout section labels
             'Titlebar': '标题栏',
-            'Desktop Icons': '桌面图标',
-            'Desktop': '桌面',
+            'App': '应用',
+            'Icons': '图标',
             'Menu': '菜单',
+            'Login': '登录',
 
             // ===== themesettings.js =====
             'Apply': '应用',

@@ -67,13 +67,16 @@
         main: [
             {label:_('Titlebar'), fields:['titlebar_color','titlebar_inactive_color','titlebar_opacity']},
             {label:_('Taskbar'),  fields:['taskbar_color','taskbar_opacity','taskbar_btn_color']},
-            {label:_('Start Menu'), fields:['startmenu_color','startmenu_opacity','startmenu_sel_color']},
-            {label:_('Desktop Icons'), fields:['icon_opacity','icon_bg']}
+            {label:_('Start Menu'), fields:['startmenu_color','startmenu_opacity','startmenu_sel_color']}
         ],
-        theme: ['app_dark_mode','app_primary_color','app_primary_color_dark','login_wallpaper'],
+        theme: [
+            {label:_('App'),  fields:['app_dark_mode','app_primary_color','app_primary_color_dark']},
+            {label:_('Icons'), fields:['icon_font_size','icon_font_color','icon_font_bold','icon_font_shadow','icon_opacity','icon_bg']},
+            {label:_('Menu'), fields:['menu_hover_mode']},
+            {label:_('Login'), fields:['login_wallpaper']}
+        ],
         fonts: [
-            {label:_('Desktop'), fields:['icon_font_size','icon_font_color','icon_font_bold','icon_font_shadow']},
-            {label:_('Menu'),    fields:['menu_font_size','menu_font_color','content_zoom']}
+            {label:_('Menu'), fields:['menu_font_size','menu_font_color','content_zoom']}
         ],
         bg: ['desktop_wallpaper','desktop_color1','desktop_color2']
     };
