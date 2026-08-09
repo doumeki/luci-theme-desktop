@@ -100,6 +100,47 @@ describe('system-info widget', function() {
         assert.equal(opts.accent.type, 'color', 'accent option (text color)');
         assert.equal(opts.bg.type, 'color', 'bg option (card color)');
     });
+
+    it('mem row shows MemAvailable, not MemFree (page-cache skew)', function() {
+        // Regression: the widget used json.memory.free (bare MemFree),
+        // which Linux's page cache drives near zero under normal load —
+        // a router with 6G genuinely usable showed "0.3G/8.0G" and looked
+        // like it was out of memory. MemAvailable is what the kernel
+        // counts as really allocatable (matches LuCI's status page).
+        var origFetch = window.fetch;
+        window.fetch = function() {
+            return Promise.resolve({ ok: true, json: function() {
+                return Promise.resolve({
+                    cpuusage: '10%',
+                    loadavg: [0.1, 0.2, 0.3],
+                    // 8G total, MemFree gutted by page cache, 6G available
+                    memory: {
+                        total: 8 * 1073741824,
+                        free: 300 * 1048576,
+                        available: 6 * 1073741824
+                    },
+                    uptime: 3600,
+                    thermal: [{ temp: '45.0°C' }]
+                });
+            } });
+        };
+        WidgetManager.enable('system-info');
+        var inst = WidgetManager.instances['system-info-1'];
+        // Module-level lastFetch throttling (3s) may have been set by an
+        // earlier test's enable tick — refresh=0 disables the throttle so
+        // this update actually fetches.
+        inst.data.refresh = 0;
+        var d = sysinfoDef();
+        return d.update.call(d, inst.el, inst.data, inst._api).then(function() {
+            assert.equal(inst.el.querySelector('#si-mem').textContent, '6.0G/8.0G',
+                'available shown, not the misleading 300M free');
+        }).then(function() {
+            window.fetch = origFetch;
+        }, function(e) {
+            window.fetch = origFetch;
+            throw e;
+        });
+    });
 });
 
 })();
