@@ -163,8 +163,14 @@ function i18nConsistencyCheck() {
 }
 
 // ===== Run =====
+// process.exit() skips finally, so every exit path calls cleanup() first.
+let sessionId = null;
+function cleanup() {
+    if (sessionId) { try { wd('DELETE', '/session/' + sessionId, null, 10000).catch(() => {}); } catch(e) {} }
+    try { server.close(); } catch(e) {}
+    try { killAll(); } catch(e) {}
+}
 (async () => {
-    let sessionId = null;
     try {
         i18nConsistencyCheck();
         killAll();
@@ -215,6 +221,7 @@ function i18nConsistencyCheck() {
                 console.log('⚠ page state: ' + String(v.value).substring(0, 300));
             } catch(e) { console.log('⚠ (diagnostic execute also failed: ' + e.message + ')'); }
             console.log('⚠ Tests never reported (navigations=' + navigations + ')');
+            cleanup();
             process.exit(1);
         }
 
@@ -223,16 +230,17 @@ function i18nConsistencyCheck() {
         if (r.failed) {
             console.log('❌ Tests: ' + label);
             (r.details || []).forEach(d => console.log('• ' + d.name + ' => ' + d.msg));
+            cleanup();
             process.exit(1);
         }
         console.log('✅ Tests: ' + label);
+        cleanup();
         process.exit(0);
     } catch(e) {
         console.log('⚠ Runner error: ' + e.message);
+        cleanup();
         process.exit(1);
     } finally {
-        if (sessionId) { try { await wd('DELETE', '/session/' + sessionId, null, 10000); } catch(e) {} }
-        try { server.close(); } catch(e) {}
-        try { killAll(); } catch(e) {}
+        cleanup();
     }
 })();
