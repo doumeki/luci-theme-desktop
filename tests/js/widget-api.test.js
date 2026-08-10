@@ -152,8 +152,11 @@ describe('Widget API: options schema', function() {
     });
 
     it('hide-bg-at-0% is per-widget: render mirrors data onto the element', function() {
+        // Use test-local ids — the real system-info/net-traffic widgets are
+        // already registered by the scripts loaded in test-runner.html, so
+        // registering those ids again throws "already registered".
         WidgetManager.register(Object.assign({
-            id: 'system-info',
+            id: 'si-hidebg-test',
             name: 'System Info',
             defaults: { x: 10, y: 10 },
             options: { hideBgAtZero: { type: 'checkbox', label: 'HideBG', default: false } },
@@ -162,13 +165,13 @@ describe('Widget API: options schema', function() {
                 else el.removeAttribute('data-hide-bg');
             }
         }));
-        WidgetManager.enable('system-info');
-        var inst = WidgetManager.instances['system-info-1'];
+        WidgetManager.enable('si-hidebg-test');
+        var inst = WidgetManager.instances['si-hidebg-test-1'];
         assert.equal(inst.el.getAttribute('data-hide-bg'), null, 'default: no hide attribute');
 
         // Two instances of DIFFERENT widgets must not influence each other
         WidgetManager.register(Object.assign({
-            id: 'net-traffic',
+            id: 'nt-hidebg-test',
             name: 'Network Traffic',
             defaults: { x: 10, y: 10 },
             options: { hideBgAtZero: { type: 'checkbox', label: 'HideBG', default: false } },
@@ -177,17 +180,17 @@ describe('Widget API: options schema', function() {
                 else el.removeAttribute('data-hide-bg');
             }
         }));
-        WidgetManager.enable('net-traffic');
-        var nt = WidgetManager.instances['net-traffic-1'];
+        WidgetManager.enable('nt-hidebg-test');
+        var nt = WidgetManager.instances['nt-hidebg-test-1'];
         WidgetManager.openSettings();
-        var siGroup = document.querySelector('.widget-options[data-type="system-info"]');
+        var siGroup = document.querySelector('.widget-options[data-type="si-hidebg-test"]');
         var inp = optionInput(siGroup, 'hideBgAtZero');
         inp.checked = true;
         inp.dispatchEvent(new Event('change'));
         assert.equal(inst.el.getAttribute('data-hide-bg'), '1',
-            'system-info own toggle affects system-info');
+            'widget own toggle affects itself');
         assert.equal(nt.el.getAttribute('data-hide-bg'), null,
-            'net-traffic unaffected by system-info toggle');
+            'other widget unaffected by first widget toggle');
         WidgetManager.closeSettings();
     });
 
@@ -201,8 +204,9 @@ describe('Widget API: options schema', function() {
     });
 
     it('clock hide-bg option is disabled in analog mode, enabled in digital', function() {
+        // Test-local id — the real clock widget is already registered.
         WidgetManager.register(Object.assign({
-            id: 'desktop-clock',
+            id: 'clock-hidebg-test',
             name: 'Clock',
             defaults: { x: 10, y: 10, mode: 'analog' },
             modes: { analog: 'Analog', digital: 'Digital' },
@@ -217,15 +221,15 @@ describe('Widget API: options schema', function() {
                 else el.removeAttribute('data-hide-bg');
             }
         }));
-        WidgetManager.enable('desktop-clock');   // default mode: analog
+        WidgetManager.enable('clock-hidebg-test');   // default mode: analog
         WidgetManager.openSettings();
-        var cb = optionInput(document.querySelector('.widget-options[data-type="desktop-clock"]'), 'hideBgAtZero');
+        var cb = optionInput(document.querySelector('.widget-options[data-type="clock-hidebg-test"]'), 'hideBgAtZero');
         assert.ok(cb.disabled, 'analog mode: option greyed out');
 
         // Switch to digital while the panel is open — setMode refreshes the
         // settings body so the disabled state re-evaluates.
-        WidgetManager.setMode('desktop-clock-1', 'digital');
-        var cb2 = optionInput(document.querySelector('.widget-options[data-type="desktop-clock"]'), 'hideBgAtZero');
+        WidgetManager.setMode('clock-hidebg-test-1', 'digital');
+        var cb2 = optionInput(document.querySelector('.widget-options[data-type="clock-hidebg-test"]'), 'hideBgAtZero');
         assert.ok(!cb2.disabled, 'digital mode: option enabled');
         WidgetManager.closeSettings();
     });

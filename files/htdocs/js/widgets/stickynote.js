@@ -8,7 +8,7 @@
     'use strict';
 
     var COLORS = ['#f9e74a', '#f78b6e', '#7ec8a0', '#6eb5f7', '#c49bdb', '#f5a3c7', '#ffffff'];
-    var COLOR_LABELS = [_('Yellow'), _('Coral'), _('Green'), _('Blue'), _('Purple'), _('Pink'), _('White')];
+    var COLOR_LABELS = ['Yellow', 'Coral', 'Green', 'Blue', 'Purple', 'Pink', 'White'];
 
     WidgetManager.register({
         id: 'sticky-note',
@@ -159,7 +159,7 @@
             'border-radius:2px;cursor:pointer;max-width:60px;">';
         COLORS.forEach(function(c, i) {
             h += '<option value="' + c + '"' + (c === current ? ' selected' : '') +
-                 ' style="background:' + c + ';">' + COLOR_LABELS[i] + '</option>';
+                 ' style="background:' + c + ';">' + _(COLOR_LABELS[i]) + '</option>';
         });
         h += '</select>';
         return h;

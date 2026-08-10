@@ -87,7 +87,7 @@
             titlebar.addEventListener('mousedown', function(e) {
                 if (e.target.closest('button')) return; // ignore control buttons
                 var now = Date.now();
-                if (now - lastClickTime < 400) {
+                if (!DESKTOP.isMobile() && now - lastClickTime < 400) {
                     // Double-click detected
                     WM.toggleMaximize(id);
                     lastClickTime = 0;
@@ -189,9 +189,10 @@
             var w = DESKTOP.windows[id];
             if (!w || w._closing) return;
             w._closing = true;
-            // Animate out, then remove from DOM
-            w.el.classList.add('anim-close');
-            w.el.addEventListener('animationend', function() {
+            var done = false;
+            var finish = function() {
+                if (done) return;
+                done = true;
                 if (w.el && w.el.parentNode) {
                     w.el.parentNode.removeChild(w.el);
                 }
@@ -200,7 +201,17 @@
                 }
                 delete DESKTOP.windows[id];
                 if (DESKTOP.emit) DESKTOP.emit('window-closed', {id: id});
-            }, {once: true});
+            };
+            // Mobile (or already-hidden windows): close instantly — the
+            // anim-close animation never runs on display:none elements, so
+            // relying on animationend alone would leave the window behind.
+            if (DESKTOP.isMobile() || w.el.style.display === 'none') {
+                finish();
+                return;
+            }
+            // Desktop: animate out, then remove
+            w.el.classList.add('anim-close');
+            w.el.addEventListener('animationend', finish, {once: true});
         },
 
         focus: function(id) {
@@ -223,6 +234,15 @@
         minimize: function(id) {
             var w = DESKTOP.windows[id];
             if (!w || w._minimizing) return;
+            if (DESKTOP.isMobile()) {
+                // Mobile: hide instantly (no taskbar to shrink to — the
+                // app switcher restores the window)
+                w.el.style.display = 'none';
+                w.minimized = true;
+                if (DESKTOP.activeWindowId === id) DESKTOP.activeWindowId = null;
+                DESKTOP.emit('window-minimized', {id: id});
+                return;
+            }
             w._minimizing = true;
             w.el.classList.add('anim-minimize');
             w.el.addEventListener('animationend', function() {
@@ -266,12 +286,27 @@
         },
 
         getEmbedUrl: function(url) {
+            // Same rules as IframeBridge.getEmbedUrl: rebuild the query so
+            // embed=1 is a clean parameter, never duplicated or mangled.
             if (!url) return url;
-            // Never duplicate the embed param (multi-param query confuses
-            // luci-lua-runtime's formvalue parsing)
-            if (url.indexOf('embed=') !== -1) return url;
-            var sep = url.indexOf('?') === -1 ? '?' : '&';
-            return url + sep + 'embed=1';
+            if (url.charAt(0) !== '/' && url.indexOf('http') !== 0) return url;
+            var qi = url.indexOf('?');
+            var path = qi === -1 ? url : url.substring(0, qi);
+            var q = qi === -1 ? '' : url.substring(qi + 1);
+            var kept = [];
+            if (q) {
+                var parts = q.split('&');
+                for (var i = 0; i < parts.length; i++) {
+                    var p = parts[i];
+                    if (!p) continue;
+                    var eq = p.indexOf('=');
+                    var key = eq === -1 ? p : p.substring(0, eq);
+                    if (key === 'embed') continue;
+                    if (p.indexOf('?') !== -1) continue;
+                    kept.push(p);
+                }
+            }
+            return path + (kept.length ? '?' + kept.join('&') + '&embed=1' : '?embed=1');
         }
     };
 
@@ -279,6 +314,7 @@
 
     // ===== Drag Implementation =====
     function startDrag(winId, clientX, clientY) {
+        if (DESKTOP.isMobile()) return;   // mobile: fullscreen windows, no drag
         var w = DESKTOP.windows[winId];
         if (!w || w.el.classList.contains('maximized')) return;
 
@@ -327,6 +363,7 @@
 
     // ===== Resize Implementation =====
     function startResize(winId, direction, clientX, clientY) {
+        if (DESKTOP.isMobile()) return;   // mobile: fullscreen windows, no resize
         var w = DESKTOP.windows[winId];
         if (!w || w.el.classList.contains('maximized')) return;
 
