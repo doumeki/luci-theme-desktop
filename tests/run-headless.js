@@ -3,7 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
 
 const THEME_DIR = path.resolve(__dirname, '..');
 const PORT = 9876;
@@ -33,7 +33,11 @@ server.listen(PORT, '127.0.0.1', () => {
     const url = 'http://127.0.0.1:' + PORT + '/tests/js/test-runner.html';
     console.log('Loading: ' + url);
 
-    const ff = spawn('firefox', ['--headless', '--screenshot', '/tmp/test-result.png', url],
+    // Dedicated profile: a running GUI Firefox holds the default-profile lock,
+    // which would make the headless instance exit immediately without loading.
+    try { execFileSync('firefox', ['-CreateProfile', 'luci-theme-test'], { stdio: 'ignore' }); } catch (e) {}
+
+    const ff = spawn('firefox', ['--headless', '-no-remote', '-P', 'luci-theme-test', '--screenshot', '/tmp/test-result.png', url],
         { stdio: ['ignore', 'pipe', 'pipe'] });
 
     let stderr = '';
