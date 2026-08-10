@@ -54,6 +54,8 @@ var testRunner = {
 
     _beforeEach: null,
     _afterEach: null,
+    _queue: [],
+    _running: false,
 
     describe: function(name, fn) {
         this.currentSuite = name;
@@ -76,31 +78,86 @@ var testRunner = {
         this._afterEach = fn;
     },
 
+    // Tests register here; execution is deferred to run() (queued so
+    // promise-returning tests settle before the next test starts)
     it: function(name, fn) {
-        var testDiv = document.createElement('div');
-        testDiv.className = 'test';
-        testDiv.textContent = name;
-        this.suiteDiv.appendChild(testDiv);
+        this._queue.push({
+            suiteDiv: this.suiteDiv,
+            name: name,
+            fn: fn,
+            beforeEach: this._beforeEach,
+            afterEach: this._afterEach
+        });
+    },
 
-        try {
-            if (this._beforeEach) this._beforeEach();
-            fn();
-            if (this._afterEach) this._afterEach();
-            testDiv.classList.add('pass');
-            this.passed++;
-        } catch (e) {
-            if (this._afterEach) {
-                try { this._afterEach(); } catch(e2) {}
+    // Execute the queue sequentially; finish() runs after the last test
+    // settles. Async tests return a Promise; a 10s watchdog fails a hung
+    // test so the rest of the suite still runs.
+    run: function() {
+        if (this._running) return;
+        this._running = true;
+        var runner = this;
+
+        function next() {
+            var t = runner._queue.shift();
+            if (!t) { runner.finish(); return; }
+
+            var testDiv = document.createElement('div');
+            testDiv.className = 'test';
+            testDiv.textContent = t.name;
+            t.suiteDiv.appendChild(testDiv);
+
+            var done = false;
+            var watchdog = setTimeout(function() {
+                finish(false, new Error('async test timeout (10s)'));
+            }, 10000);
+
+            function finish(ok, err) {
+                if (done) return;
+                done = true;
+                clearTimeout(watchdog);
+                if (ok) {
+                    testDiv.classList.add('pass');
+                    runner.passed++;
+                } else {
+                    testDiv.classList.add('fail');
+                    testDiv.textContent = t.name + ' — ' + (err && err.message ? err.message : String(err));
+                    if (err && err.stack) {
+                        var pre = document.createElement('pre');
+                        pre.textContent = err.stack;
+                        testDiv.appendChild(pre);
+                    }
+                    runner.failed++;
+                }
+                next();
             }
-            testDiv.classList.add('fail');
-            testDiv.textContent = name + ' — ' + e.message;
-            if (e.stack) {
-                var pre = document.createElement('pre');
-                pre.textContent = e.stack;
-                testDiv.appendChild(pre);
+
+            // afterEach runs before the verdict (original sync semantics:
+            // an afterEach throw fails the test, but never blocks the queue)
+            function settle(ok, err) {
+                try {
+                    if (t.afterEach) t.afterEach();
+                } catch (e2) {
+                    ok = false;
+                    err = e2;
+                }
+                finish(ok, err);
             }
-            this.failed++;
+
+            try {
+                if (t.beforeEach) t.beforeEach();
+                var ret = t.fn();
+                if (ret && typeof ret.then === 'function') {
+                    ret.then(function() { settle(true); }, function(e) { settle(false, e); });
+                } else {
+                    settle(true);
+                }
+            } catch (e) {
+                settle(false, e);
+            }
         }
+
+        next();
     },
 
     finish: function() {
@@ -138,17 +195,27 @@ var testRunner = {
 
         // Headless/CI: expose results via global variable + DOM for run-headless.js
         window.__TEST_RESULTS__ = { passed: this.passed, total: this.passed + this.failed, failed: this.failed, failures: failedNames, details: failedDetails };
+
+        // When served over http (the headless runner), fire the verdict to
+        // the runner as an async POST — the runner reads this instead of
+        // probing the DOM through marionette (whose execute channel can
+        // wedge after a cold-start Navigate). Under file:// this is skipped.
+        if (location.protocol === 'http:') {
+            try {
+                var x = new XMLHttpRequest();
+                x.open('POST', '/__results__', true);
+                x.setRequestHeader('Content-Type', 'application/json');
+                x.send(JSON.stringify(window.__TEST_RESULTS__));
+            } catch (e) {}
+        }
         document.body.setAttribute('data-test-passed', this.passed);
         document.body.setAttribute('data-test-failed', this.failed);
         document.body.setAttribute('data-test-total', this.passed + this.failed);
 
-        // Headless/CI: report results synchronously so browser doesn't exit too early
-        try {
-            var x = new XMLHttpRequest();
-            x.open('POST', '/__test_result__', false);
-            x.setRequestHeader('Content-Type', 'application/json');
-            x.send(JSON.stringify({passed: this.passed, failed: this.failed, total: this.passed + this.failed, failures: failedNames, details: failedDetails}));
-        } catch(e) {}
+        // (Removed) sync XHR result report: under file:// it could hang the
+        // main thread indefinitely, wedging every later ExecuteScript call.
+        // The headless runner reads results from the DOM directly — no
+        // transport needed.
     }
 };
 
@@ -269,12 +336,14 @@ document.addEventListener('click', function(e) {
 </script>
 
 <!-- Test files -->
+<script src="i18n.test.js"></script>
 <script src="wm.test.js"></script>
 <script src="iframe-bridge.test.js"></script>
 <script src="taskbar.test.js"></script>
 <script src="startmenu.test.js"></script>
 <script src="widget.test.js"></script>
 <script src="widget-api.test.js"></script>
+<script src="widget-async.test.js"></script>
 <script src="system-info.test.js"></script>
 <script src="net-traffic.test.js"></script>
 <script src="theme-config.test.js"></script>
@@ -283,13 +352,14 @@ document.addEventListener('click', function(e) {
 <script src="theme-settings.test.js"></script>
 <script src="wallpaper-preview.test.js"></script>
 <script src="features.test.js"></script>
+<script src="wrtbwmon-compat.test.js"></script>
 
 <!-- Run tests after all scripts loaded -->
 <script>
 testRunner.resultsEl = document.getElementById('results');
 window.addEventListener('DOMContentLoaded', function() {
-    // All tests have already run (they're in IIFEs)
-    testRunner.finish();
+    // All tests are registered (they're in IIFEs); run the queue now
+    testRunner.run();
 });
 </script>
 </body>
