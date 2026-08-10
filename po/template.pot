@@ -1,6 +1,14 @@
 # LuCI Desktop Theme — Translation Template
 # Copyright 2026 DMKLIGHT
 #
+msgid "CPU usage may be inaccurate on this build"
+msgstr ""
+msgid "Online wallpaper unavailable (curl missing)"
+msgstr ""
+msgid "Physical RAM shown as estimate (dmidecode missing)"
+msgstr ""
+msgid "Platform compatibility"
+msgstr ""
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 

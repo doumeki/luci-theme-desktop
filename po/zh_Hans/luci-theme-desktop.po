@@ -1,6 +1,14 @@
 # LuCI Desktop Theme — Simplified Chinese Translation
 # Copyright 2026 DMKLIGHT
 #
+msgid "CPU usage may be inaccurate on this build"
+msgstr "此固件上 CPU 占用率可能不准"
+msgid "Online wallpaper unavailable (curl missing)"
+msgstr "在线壁纸不可用（缺少 curl）"
+msgid "Physical RAM shown as estimate (dmidecode missing)"
+msgstr "物理内存显示为估算值（缺少 dmidecode）"
+msgid "Platform compatibility"
+msgstr "平台兼容性提示"
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
