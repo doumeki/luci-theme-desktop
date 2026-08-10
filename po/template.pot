@@ -4,6 +4,21 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "App"
+msgstr ""
+
+msgid "Colors"
+msgstr ""
+
+msgid "Icons"
+msgstr ""
+
+msgid "Login"
+msgstr ""
+
+msgid "Hide background at 0% opacity"
+msgstr ""
+
 # theme-config.js — field labels
 msgid "Titlebar (active)"
 msgstr ""
@@ -117,9 +132,6 @@ msgstr ""
 msgid "Titlebar"
 msgstr ""
 
-msgid "Desktop Icons"
-msgstr ""
-
 msgid "Desktop"
 msgstr ""
 
@@ -140,9 +152,6 @@ msgid "Manage"
 msgstr ""
 
 msgid "Refresh"
-msgstr ""
-
-msgid "Main"
 msgstr ""
 
 msgid "Fonts"
@@ -337,9 +346,6 @@ msgstr ""
 msgid "Widgets"
 msgstr ""
 
-msgid "Desktop widgets are disabled on mobile"
-msgstr ""
-
 msgid "Theme settings loading..."
 msgstr ""
 
@@ -472,7 +478,6 @@ msgstr ""
 msgid "Accent color"
 msgstr ""
 
-
 msgid "Font color"
 msgstr ""
 
@@ -505,15 +510,6 @@ msgid "Download"
 msgstr ""
 
 # taskbar.js
-msgid "Home"
-msgstr ""
-
-msgid "Recent Apps"
-msgstr ""
-
-msgid "Notifications"
-msgstr ""
-
 msgid "Tray item \""
 msgstr ""
 

@@ -4,6 +4,21 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "App"
+msgstr "色系"
+
+msgid "Colors"
+msgstr "颜色"
+
+msgid "Icons"
+msgstr "图标"
+
+msgid "Login"
+msgstr "登录"
+
+msgid "Hide background at 0% opacity"
+msgstr "透明度 0% 时隐藏背景"
+
 # theme-config.js — field labels
 msgid "Titlebar (active)"
 msgstr "标题栏（活动）"
@@ -117,9 +132,6 @@ msgstr "登录刷新"
 msgid "Titlebar"
 msgstr "标题栏"
 
-msgid "Desktop Icons"
-msgstr "桌面图标"
-
 msgid "Desktop"
 msgstr "桌面"
 
@@ -141,9 +153,6 @@ msgstr "管理"
 
 msgid "Refresh"
 msgstr "刷新"
-
-msgid "Main"
-msgstr "主要"
 
 msgid "Fonts"
 msgstr "字体"
@@ -337,9 +346,6 @@ msgstr "新名称："
 msgid "Widgets"
 msgstr "组件"
 
-msgid "Desktop widgets are disabled on mobile"
-msgstr "移动端不支持桌面组件"
-
 msgid "Theme settings loading..."
 msgstr "主题设置加载中..."
 
@@ -504,15 +510,6 @@ msgid "Download"
 msgstr "下载"
 
 # taskbar.js
-msgid "Home"
-msgstr "主页"
-
-msgid "Recent Apps"
-msgstr "最近应用"
-
-msgid "Notifications"
-msgstr "通知"
-
 msgid "Tray item \""
 msgstr "托盘项 \""
 
