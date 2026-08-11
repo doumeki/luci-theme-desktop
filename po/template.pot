@@ -414,6 +414,15 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
+msgid "Please log in."
+msgstr ""
+
+msgid "Username"
+msgstr ""
+
+msgid "Invalid username and/or password! Please try again."
+msgstr ""
+
 msgid "Security"
 msgstr ""
 

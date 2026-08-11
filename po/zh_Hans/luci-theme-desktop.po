@@ -414,6 +414,15 @@ msgstr "未设置密码！"
 msgid "Password"
 msgstr "密码"
 
+msgid "Please log in."
+msgstr "请登录。"
+
+msgid "Username"
+msgstr "用户名"
+
+msgid "Invalid username and/or password! Please try again."
+msgstr "用户名或密码错误！请重试。"
+
 msgid "Security"
 msgstr "安全"
 
