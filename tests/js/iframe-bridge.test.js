@@ -225,6 +225,19 @@ describe('IframeBridge link interception', function() {
         assert.contains(li.querySelector('a[href]').getAttribute('href'), 'embed=1', 'href repaired');
     });
 
+    it('should repair plain-tab links with no onclick (iptables IPv4/IPv6 tab)', function() {
+        addNavGuard();
+        var proxy = createProxyDoc();
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
+        var li = proxy.querySelector('ul.cbi-tabmenu li.cbi-tab');
+        var a = li.querySelector('a');
+        var hrefBefore = a.getAttribute('href');
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        a.dispatchEvent(evt);
+        assert.contains(a.getAttribute('href'), 'embed=1', 'plain tab href repaired');
+        assert.notEqual(a.getAttribute('href'), hrefBefore, 'href changed');
+    });
+
     it('should handle the theme sibling tabs (ul.tabs > li.tabmenu-item-*)', function() {
         addNavGuard();
         var proxy = createProxyDoc();
@@ -233,6 +246,40 @@ describe('IframeBridge link interception', function() {
         var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
         li.dispatchEvent(evt); // click the li body, not the anchor
         assert.contains(li.querySelector('a[href]').getAttribute('href'), 'embed=1', 'sibling tab href repaired');
+    });
+
+    it('should stay silent on input-button JS navigation (tblsection extedit, DDNS case)', function() {
+        var proxy = createProxyDoc();
+        var clicked = 0;
+        var btn = document.createElement('input');
+        btn.type = 'button';
+        btn.className = 'cbi-button cbi-button-edit';
+        btn.onclick = function() { clicked++; };
+        proxy.querySelector('.container').appendChild(btn);
+
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        btn.dispatchEvent(evt);
+
+        assert.equal(clicked, 1, 'page onclick ran natively');
+        assert.ok(!evt.defaultPrevented, 'navigation not prevented — bounce handles embed');
+    });
+
+    it('should stay silent on submit-button clicks (tblsection addremove)', function() {
+        var proxy = createProxyDoc();
+        var clicked = 0;
+        var btn = document.createElement('input');
+        btn.type = 'submit';
+        btn.className = 'cbi-button cbi-button-remove';
+        btn.onclick = function() { clicked++; };
+        proxy.querySelector('.container').appendChild(btn);
+
+        IframeBridge.injectLinkInterceptor(proxy, 'win-1', function(){});
+        var evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+        btn.dispatchEvent(evt);
+
+        assert.equal(clicked, 1, 'page onclick ran natively');
+        assert.ok(!evt.defaultPrevented, 'form submit not interfered with');
     });
 
     it('should redirect target=_blank LuCI links into the frame', function() {

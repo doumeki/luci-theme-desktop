@@ -268,4 +268,24 @@ describe('Widget drag to reposition', function() {
     });
 });
 
+describe('Widget i18n (clock registration)', function() {
+    afterEach(function() { document.documentElement.setAttribute('lang', 'en'); });
+
+    it('clock registers with English name and modes (msgids)', function() {
+        var def = WidgetManager.registry['desktop-clock'];
+        assert.ok(def, 'clock registered');
+        assert.equal(def.name, 'Desktop Clock', 'name is the English msgid');
+        assert.equal(def.modes.analog, 'Analog', 'analog label msgid');
+        assert.equal(def.modes.digital, 'Digital', 'digital label msgid');
+    });
+
+    it('clock name and modes translate in zh (translated at render time)', function() {
+        var def = WidgetManager.registry['desktop-clock'];
+        document.documentElement.setAttribute('lang', 'zh_Hans');
+        assert.equal(_(def.name), '桌面时钟', 'widget name');
+        assert.equal(_(def.modes.analog), '指针', 'analog mode');
+        assert.equal(_(def.modes.digital), '数字', 'digital mode');
+    });
+});
+
 })();

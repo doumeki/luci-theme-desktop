@@ -193,7 +193,7 @@
 
             // ===== widgets/system-info.js =====
             'System Info': '系统信息',
-            'CPU': 'CPU',
+            'CPU': '处理器',
             'Mem': '内存',
             'Temp': '温度',
             'Up': '运行',
