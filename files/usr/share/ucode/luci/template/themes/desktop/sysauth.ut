@@ -5,7 +5,7 @@
 -#}
 
 {%
-    import { readfile, access } from 'fs';
+    import { readfile, access, glob } from 'fs';
     import { cursor } from 'uci';
 
     const boardinfo = ubus.call("system", "board");
@@ -20,14 +20,14 @@
     // Collect wallpaper builtin list + current URL
     let wp_builtin_list = [];
     let bg_dir = '/www/luci-static/desktop/background/';
-    if (access(bg_dir)) {
-        let glob_result = fs.glob(bg_dir + '*');
-        if (glob_result)
-            for (let f = glob_result(); f; f = glob_result())
-                if (f.match(/\.(jpg|jpeg|png|gif|webp)$/i))
-                    push(wp_builtin_list, '/' + f);
-        wp_builtin_list.sort();
-    }
+    // NOTE: ucode fs.glob() returns an ARRAY of paths (not an iterator
+    // function) on this LuCI/ucode version — iterate directly.
+    let bg_files = glob(bg_dir + '*');
+    if (bg_files)
+        for (let f in bg_files)
+            if (match(f, /\.(jpg|jpeg|png|gif|webp)$/i))
+                push(wp_builtin_list, '/' + f);
+    sort(wp_builtin_list);
 
     // Read disabled list
     let disabled_str = uci.get("desktop", "wallpaper", "disabled") ?? '';
@@ -36,7 +36,7 @@
         for (let d in split(disabled_str, /\s+/))
             wp_disabled[d] = true;
 
-    let builtin_filtered = wp_builtin_list.filter(f => !(f in wp_disabled));
+    let builtin_filtered = filter(wp_builtin_list, f => !(f in wp_disabled));
 
     if (wp_mode == "bing" || wp_mode == "picsum") {
         let desktop_path = `/www/luci-static/desktop/cache/wallpaper_${wp_mode}_desktop.jpg`;
@@ -69,7 +69,7 @@
 <html lang="{{ dispatcher.lang ?? 'en' }}">
 <head>
     <meta charset="utf-8">
-    <title>{{ hostname }} — {{ translate('Login') }}</title>
+    <title>{{ hostname }} — {{ _('Login') }}</title>
     <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
     <link rel="stylesheet" href="{{ media }}/css/shell.css">
     <link rel="shortcut icon" href="{{ media }}/favicon.ico">
