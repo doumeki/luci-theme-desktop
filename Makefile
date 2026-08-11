@@ -51,6 +51,7 @@ if [ -z "$${IPKG_INSTROOT}" ]; then
 		( . /etc/uci-defaults/luci-theme-$(THEME_NAME) ) && \
 		rm -f /etc/uci-defaults/luci-theme-$(THEME_NAME)
 	fi
+	echo "0.1.0-$(PKG_RELEASE)" > /www/luci-static/desktop/version.txt
 	rm -rf /tmp/luci-indexcache /tmp/luci-modulecache
 	# Lua templates are cached in the uhttpd process (luci.template
 	# memory cache) — restart to pick up updated theme templates.
