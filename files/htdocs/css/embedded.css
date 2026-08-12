@@ -56,3 +56,13 @@ ul.tabs li.tabmenu-item- { color: inherit; }
     background: rgba(0,0,0,0.15); border-radius: 2px;
 }
 .tabs, .cbi-tabmenu { scrollbar-width: thin; }
+
+/* LuCI 26 CBI tab panes: ui.js/cbi.js only toggle data-tab-active; the
+ * show/hide itself is CSS. argon 1.8.4's cascade.css predates this
+ * mechanism and has no rules for it, so every pane rendered visible and
+ * tab switching appeared dead. Rules mirror luci-base bootstrap's
+ * cascade.css.
+ */
+[data-tab-title] { height: 0; opacity: 0; overflow: hidden; }
+[data-tab-active="true"],
+.cbi-filebrowser.open { height: auto; opacity: 1; overflow: visible; transition: opacity .25s ease-in; }
