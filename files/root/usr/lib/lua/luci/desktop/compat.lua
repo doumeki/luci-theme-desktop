@@ -77,7 +77,7 @@ local function render_lua(category)
     local parts = {}
     for _, r in ipairs(childs) do
         local nnode = tree.nodes[r]
-        if nnode.title and nnode.title ~= "" and r ~= "logout" then
+        if nnode.title and nnode.title ~= "" and r ~= "logout" and r ~= "desktop" then
             local entry = {
                 title = json_escape(tr(nnode.title)),
                 id    = json_escape(r),
@@ -158,7 +158,7 @@ local function render_ucode(category)
     local top_items = sorted_children(tree)
 
     for _, item in ipairs(top_items) do
-        if item.name ~= "logout" then
+        if item.name ~= "logout" and item.name ~= "desktop" then
             local node = item.node
             local entry = {
                 title = json_escape(tr(node.title)),

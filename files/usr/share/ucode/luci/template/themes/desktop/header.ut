@@ -82,6 +82,12 @@
         let menu = [];
         for (let item in sorted_children(cat_node)) {
             if (item.name == "logout") continue;
+            // admin/desktop is an API-only container (controller sets
+            // page.hidden = true). ucode dispatchers drop the hidden flag
+            // in build_pagetree, so it would surface here as a dead
+            // firstchild link (no page under it — the settings UI lives
+            // in the right-click/tray panel). Skip it explicitly.
+            if (item.name == "desktop") continue;
             let entry = { title: striptags(_(item.node.title)), id: item.name };
             let subs = [];
             for (let si in sorted_children(item.node)) {
