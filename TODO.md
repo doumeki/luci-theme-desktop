@@ -9,7 +9,7 @@
 
 **触发条件**：本线（Lua）跑在 LuCI 24.10+（`disp.menu_json` 存在）时走 `render_ucode`，同样触发；旧版 LuCI 走 `render_lua`（有钻入逻辑）不受影响。
 
-**修复位置（ucode-native 分支 d2ae7fd）**：`files/root/usr/lib/lua/luci/desktop/compat.lua` render_ucode 增加钻入逻辑（category 落空时钻入唯一顶层节点 + cat_name 跟随保 URL 段）；`files/usr/share/ucode/luci/template/themes/desktop/header.ut` build_menu_json 同修（ucode 主模板）。
+**修复参考（ucode-native 分支 commit `d2ae7fd8af21095dce0a40686fae6e85d8f9fc56` — "startmenu: fix flat menu on root page (empty category fallback)"）**：`files/root/usr/lib/lua/luci/desktop/compat.lua` render_ucode 增加钻入逻辑（category 落空时钻入唯一顶层节点 + cat_name 跟随保 URL 段）；`files/usr/share/ucode/luci/template/themes/desktop/header.ut` build_menu_json 同修（ucode 主模板）。
 
 **待办**：master 若继续维护需同步这两处，或直接以 ucode-native 为准。本线代码未改动（master 当前无实际故障）。
 
