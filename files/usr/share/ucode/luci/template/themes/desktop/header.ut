@@ -50,7 +50,10 @@
     // capture-phase tab-click interceptor that killed tab switching).
     // Every install bumps version.txt, so all asset URLs change and the
     // browser is forced to refetch.
-    let theme_ver = (readfile('/www/luci-static/desktop/version.txt') ?? '').trim() || '0';
+    // NOTE: ucode has no string .trim() — postinst writes the file
+    // without a trailing newline; sprintf() coerces readfile's blob to a
+    // string (readfile returns a blob, not a string, on this ucode).
+    let theme_ver = sprintf("%s", readfile('/www/luci-static/desktop/version.txt') || '0');
 
     // send as HTML5
     http.prepare_content("text/html; charset=UTF-8");

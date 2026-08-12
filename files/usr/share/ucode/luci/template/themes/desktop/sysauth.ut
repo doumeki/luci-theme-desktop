@@ -43,6 +43,11 @@
         }
     sort(wp_builtin_list);
 
+    // Static resource version: written by postinst (no trailing newline).
+    // NOTE: no string .trim() in ucode — postinst must write the file
+    // without a newline; sprintf() coerces readfile's blob to a string.
+    let theme_ver = sprintf("%s", readfile('/www/luci-static/desktop/version.txt') || '0');
+
     // Read disabled list (desktop.wallpaper.disabled)
     let disabled_str = uci.get("desktop", "wallpaper", "disabled") ?? '';
     let wp_disabled = {};
