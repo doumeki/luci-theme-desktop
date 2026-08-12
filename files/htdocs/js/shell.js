@@ -165,24 +165,14 @@ window.LuCIDesktop = (function() {
         var _pwNotified = false;        // notify once per session
         var _lastSubmitType = null;     // 'save' | 'apply' | 'revert' (from app-save msg)
 
-        // LuCI 26 removed the /admin/uci/changes page — the "View" action
-        // now asks the active window to open the official uci-changes modal
-        // (embedded header.ut listens for 'show-uci-changes' and calls
-        // L.ui.changes.displayChanges() with fresh data).
+        // The "View" action opens a dedicated changes window — the official
+        // uci-changes modal can only open inside a live LuCI page, which is
+        // invisible when no app window is focused. /admin/desktop/changes is
+        // a self-contained page (controller/desktop.lua) with Apply/Revert
+        // buttons; WM.open is single-instance per URL, so repeated clicks
+        // just focus the existing window.
         var sendShowChanges = function() {
-            var id = self.activeWindowId;
-            var w = (id && self.windows[id]) ? self.windows[id] : null;
-            var post = function(f) {
-                if (!f) return false;
-                try { f.contentWindow.postMessage({ type: 'show-uci-changes' }, '*'); return true; }
-                catch (e) { return false; }
-            };
-            if (w && w.el && post(w.el.querySelector('iframe'))) return;
-            // No active window — fall back to broadcasting every open window
-            for (var wid in self.windows) {
-                var ww = self.windows[wid];
-                if (ww.el) post(ww.el.querySelector('iframe'));
-            }
+            WM.open('/cgi-bin/luci/admin/desktop/changes', _('Unsaved Changes'));
         };
 
         var notifyChanges = function() {

@@ -85,3 +85,53 @@ ul.tabs li.tabmenu-item- { color: inherit; }
 }
 #indicators [data-indicator][data-style="active"] { background: var(--primary, #2563eb); }
 #indicators [data-indicator][data-clickable] { cursor: pointer; }
+
+/* LuCI 26 modal (ui.js showModal): argon 1.8.4 predates it and has NO
+ * #modal_overlay / body.modal-overlay-active / .modal rules — without them
+ * the overlay renders as static content at the bottom of the page. These
+ * are the stock bootstrap cascade rules with fixed light values (argon
+ * defines none of the --background-color-* / --border-color-* variables).
+ */
+#modal_overlay {
+    position: fixed; top: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 900; overflow: auto;
+    transition: opacity .125s ease-in;
+    opacity: 0; visibility: hidden;
+}
+body.modal-overlay-active #modal_overlay { left: 0; right: 0; opacity: 1; visibility: visible; }
+body.modal-overlay-active { overflow: hidden; height: 100vh; }
+.modal {
+    width: 90%; min-height: 32px; max-width: 600px;
+    border-radius: 3px;
+    background: #fff;
+    border: 1px solid #d0d0d0;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+    min-width: 270px; margin: 5em auto; padding: 1em 1em .5em;
+}
+#modal_overlay > .modal.uci-dialog,
+#modal_overlay > .modal.cbi-modal { max-width: 900px; }
+
+/* Changes modal diff list (ui.js displayChanges) — stock themes style
+ * these; argon 1.8.4 has nothing for them either. */
+.uci-change-list {
+    max-height: 50vh; overflow: auto;
+    font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+    margin: .8em 0;
+}
+.uci-change-list h5 {
+    margin: 1em 0 .4em; padding-top: .5em;
+    border-top: 1px solid #eee; font-size: 13px; color: #888;
+}
+.uci-change-list ins {
+    background: #e8f5e9; color: #2e7d32; text-decoration: none;
+    display: block; padding: 2px 6px; margin: 1px 0; border-radius: 2px;
+}
+.uci-change-list del {
+    background: #ffebee; color: #c62828; text-decoration: none;
+    display: block; padding: 2px 6px; margin: 1px 0; border-radius: 2px;
+}
+.uci-change-list var { font-style: normal; }
+.uci-change-legend { color: #888; font-size: 12px; }
+.uci-change-legend-label { display: inline-flex; align-items: center; margin-right: 12px; }
+.uci-change-legend-label ins, .uci-change-legend-label del { padding: 0 4px; margin: 0; display: inline; }

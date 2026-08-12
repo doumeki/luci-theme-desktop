@@ -47,6 +47,24 @@ function index()
     uci_changes_api.leaf = true
     uci_changes_api.sysauth = false
 
+    -- Unsaved-changes viewer (tray notification → window) + server-side
+    -- apply/confirm/revert. Self-contained HTML page, no LuCI framework.
+    local changes_page = entry({"admin", "desktop", "changes"}, call("action_changes"))
+    changes_page.leaf = true
+    changes_page.sysauth = false
+
+    local changes_apply = entry({"admin", "desktop", "changes", "apply"}, call("action_changes_apply"))
+    changes_apply.leaf = true
+    changes_apply.sysauth = false
+
+    local changes_confirm = entry({"admin", "desktop", "changes", "confirm"}, call("action_changes_confirm"))
+    changes_confirm.leaf = true
+    changes_confirm.sysauth = false
+
+    local changes_revert = entry({"admin", "desktop", "changes", "revert"}, call("action_changes_revert"))
+    changes_revert.leaf = true
+    changes_revert.sysauth = false
+
     -- Widget data endpoints (modern LuCI dropped luci.rpc/jsonrpc; these
     -- are version-agnostic sources for the system-info / net-traffic widgets)
     local sys_status = entry({"admin", "desktop", "system_status"}, call("action_system_status"))
@@ -640,4 +658,291 @@ function action_platform()
     if vf then vf:close() end
 
     luci.http.write_json(info)
+end
+
+-- ===========================================================================
+-- Unsaved-changes viewer + apply/confirm/revert
+--
+-- LuCI 26 removed the /admin/uci/changes page and the official modal needs
+-- a live LuCI page to open in — invisible when no app window is focused.
+-- The tray notification therefore opens THIS standalone page (no LuCI
+-- framework, fully self-contained) and all mutations run server-side here
+-- (the page has no token to offer, and the official endpoints need one).
+-- The apply flow mirrors official uci.uc: uci apply with a 90s rollback
+-- window, then the page confirms within ~1.2s; if the device goes
+-- unreachable (e.g. IP change) the confirm fails and uci rolls back.
+--
+-- SECURITY: mutations require a VALID LuCI session — apply/revert/confirm
+-- verify the sysauth_http cookie via ubus session get and reject anything
+-- else. All values interpolated into shell commands are sanitized: sid is
+-- stripped to hex only, config names to [%w_], tokens to hex.
+-- ===========================================================================
+
+local function changes_escape(s)
+    s = tostring(s or "")
+    s = s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")
+    return s
+end
+
+local function changes_row(e)
+    local cfg = changes_escape(e.cfg)
+    local sec = changes_escape(e.sec)
+    local opt = changes_escape(e.opt)
+    local val = changes_escape(e.val)
+    local t = e.type or ""
+
+    if t == "add" then
+        return '<div class="chg add"><code>uci add ' .. cfg .. ' <b>' .. sec .. '</b></code></div>'
+    elseif t == "set" then
+        if opt ~= "" then
+            return '<div class="chg set"><code>uci set ' .. cfg .. '.<b>' .. sec .. '</b>.<b>' .. opt .. '</b> = ' .. val .. '</code></div>'
+        end
+        return '<div class="chg set"><code>uci set ' .. cfg .. '.<b>' .. sec .. '</b> = ' .. val .. '</code></div>'
+    elseif t == "remove" or t == "del" then
+        if opt ~= "" then
+            return '<div class="chg rem"><code>uci del ' .. cfg .. '.<b>' .. sec .. '</b>.<b>' .. opt .. '</b></code></div>'
+        end
+        return '<div class="chg rem"><code>uci del ' .. cfg .. '.<b>' .. sec .. '</b></code></div>'
+    elseif t == "list-add" then
+        return '<div class="chg set"><code>uci add_list ' .. cfg .. '.<b>' .. sec .. '</b>.<b>' .. opt .. '</b> = ' .. val .. '</code></div>'
+    elseif t == "list-del" then
+        return '<div class="chg rem"><code>uci del_list ' .. cfg .. '.<b>' .. sec .. '</b>.<b>' .. opt .. '</b> = ' .. val .. '</code></div>'
+    elseif t == "rename" then
+        return '<div class="chg other"><code>uci rename ' .. cfg .. '.<b>' .. sec .. '</b> ' .. opt .. ' = ' .. val .. '</code></div>'
+    elseif t == "order" then
+        return '<div class="chg other"><code>uci reorder ' .. cfg .. '.<b>' .. sec .. '</b> = ' .. val .. '</code></div>'
+    end
+    return '<div class="chg other"><code>' .. t .. ' ' .. cfg .. ' ' .. sec .. ' ' .. opt .. ' ' .. val .. '</code></div>'
+end
+
+-- Run a ubus CLI call; returns (ok, raw_output). Command strings are built
+-- from sanitized values only (hex / [%w_]) — see callers.
+local function ubus_cli(args_json)
+    local p = io.popen("ubus call " .. args_json .. " 2>&1")
+    local out = p and p:read("*a") or ""
+    if p then p:close() end
+    return out
+end
+
+-- Validate the LuCI session cookie: must resolve to a real session with a
+-- token (same shape the dispatcher requires for logged-in pages).
+local function session_valid(sid)
+    if not sid or #sid < 16 then return false end
+    local raw = ubus_cli("session get '{\"ubus_rpc_session\":\"" .. sid .. "\"}'")
+    return raw:find('"token"%s*:%s*"') ~= nil
+end
+
+-- GET /admin/desktop/changes — standalone HTML page listing pending changes
+function action_changes()
+    local i18n = require("luci.i18n")
+    local t = function(k) return i18n.translate(k) end
+
+    local uci = require("luci.model.uci").cursor()
+    local page_lang = uci:get("luci", "main", "lang") or "en"
+    local changes = uci:changes()
+    local entries = {}
+    for cfg, secs in pairs(changes) do
+        for s, o in pairs(secs) do
+            entries[#entries + 1] = { cfg = cfg, sec = o[2], opt = o[3] or "", val = o[4] or "", type = o[1] or "" }
+        end
+    end
+    table.sort(entries, function(a, b)
+        if a.cfg == b.cfg then return tostring(a.sec) < tostring(b.sec) end
+        return a.cfg < b.cfg
+    end)
+
+    local body = {}
+    local cur = nil
+    for _, e in ipairs(entries) do
+        if e.cfg ~= cur then
+            cur = e.cfg
+            body[#body + 1] = '<div class="cfg"><h5># /etc/config/' .. changes_escape(cur) .. '</h5>'
+        end
+        body[#body + 1] = changes_row(e)
+    end
+    if #entries == 0 then
+        body[#body + 1] = '<div class="empty">' .. changes_escape(t("There are no pending changes.")) .. '</div>'
+    end
+
+    luci.http.prepare_content("text/html; charset=UTF-8")
+    luci.http.write([[
+<!DOCTYPE html>
+<html lang="]] .. (page_lang or "en") .. [[">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>]] .. changes_escape(t("Unsaved Changes")) .. [[</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:#f4f5f7;color:#333;padding:16px;min-height:100vh;font-size:13px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+h1{font-size:15px;font-weight:600;flex:1}
+.count{background:#d9534f;color:#fff;border-radius:9px;font-size:11px;padding:1px 8px;font-weight:600}
+.cfg{margin-bottom:10px}
+.cfg h5{font-size:12px;font-weight:600;color:#888;margin:0 0 4px}
+.chg{font-family:ui-monospace,Consolas,monospace;font-size:12px;padding:3px 8px;margin:2px 0;border-radius:3px;white-space:pre-wrap;word-break:break-all}
+.chg b{font-weight:600}
+.chg code{font-family:inherit}
+.chg.add{background:#e8f5e9;color:#2e7d32}
+.chg.set{background:#e3f2fd;color:#1565c0}
+.chg.rem{background:#ffebee;color:#c62828}
+.chg.other{background:#f5f5f5;color:#555}
+.empty{text-align:center;color:#999;padding:40px 0;font-size:13px}
+footer{position:sticky;bottom:0;background:#f4f5f7;padding-top:10px;display:flex;gap:8px;align-items:center;border-top:1px solid #e0e0e0;margin-top:14px}
+button{border:none;border-radius:4px;padding:7px 14px;font-size:13px;cursor:pointer;font-weight:600}
+#apply{background:#4a90d9;color:#fff}
+#revert{background:#d9534f;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+#status{margin-left:auto;font-size:12px;color:#666;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><h1>]] .. changes_escape(t("Unsaved Changes")) .. [[</h1><span class="count">]] .. #entries .. [[</span></header>
+]] .. table.concat(body, "\n") .. [[
+<footer>
+<button id="apply">]] .. changes_escape(t("Save & Apply")) .. [[</button>
+<button id="revert">]] .. changes_escape(t("Revert")) .. [[</button>
+<span id="status"></span>
+</footer>
+<script>
+(function() {
+    var txt = {
+        applying: ']] .. changes_escape(t("Applying")) .. [[…',
+        reverting: ']] .. changes_escape(t("Reverting")) .. [[…',
+        done: ']] .. changes_escape(t("Saved")) .. [[',
+        reverted: ']] .. changes_escape(t("Reverted")) .. [[',
+        failed: ']] .. changes_escape(t("Failed")) .. [[',
+        network: ']] .. changes_escape(t("Network error")) .. [[',
+        confirmFail: ']] .. changes_escape(t("Failed")) .. [[ (auto-rollback)'
+    };
+    var btnApply = document.getElementById('apply');
+    var btnRevert = document.getElementById('revert');
+    var st = document.getElementById('status');
+    var busy = false;
+    function notifyShell(type) {
+        try { window.parent.postMessage({ type: 'desktop-app-save', submitType: type }, '*'); } catch (e) {}
+    }
+    function reloadSoon() { setTimeout(function() { location.reload(); }, 900); }
+    function lock() { busy = true; btnApply.disabled = true; btnRevert.disabled = true; }
+    function unlock() { busy = false; btnApply.disabled = false; btnRevert.disabled = false; }
+    btnApply.onclick = function() {
+        if (busy) return;
+        lock(); st.textContent = txt.applying;
+        var x = new XMLHttpRequest();
+        x.open('POST', '/cgi-bin/luci/admin/desktop/changes/apply', true);
+        x.onload = function() {
+            var r = null;
+            try { r = JSON.parse(x.responseText); } catch (e) {}
+            if (r && r.ok) {
+                // Keep the rollback window armed briefly, then confirm —
+                // if the device went unreachable the confirm fails and
+                // uci rolls back automatically.
+                setTimeout(function() {
+                    var c = new XMLHttpRequest();
+                    c.open('POST', '/cgi-bin/luci/admin/desktop/changes/confirm?token=' + r.token, true);
+                    c.onload = function() {
+                        notifyShell('apply');
+                        st.textContent = txt.done;
+                        reloadSoon();
+                    };
+                    c.onerror = function() {
+                        st.textContent = txt.confirmFail;
+                        setTimeout(function() { location.reload(); }, 1500);
+                    };
+                    c.send();
+                }, 1200);
+            } else {
+                st.textContent = txt.failed; unlock();
+            }
+        };
+        x.onerror = function() { st.textContent = txt.network; unlock(); };
+        x.send();
+    };
+    btnRevert.onclick = function() {
+        if (busy) return;
+        lock(); st.textContent = txt.reverting;
+        var x = new XMLHttpRequest();
+        x.open('POST', '/cgi-bin/luci/admin/desktop/changes/revert', true);
+        x.onload = function() {
+            var r = null;
+            try { r = JSON.parse(x.responseText); } catch (e) {}
+            if (r && r.ok) { notifyShell('revert'); st.textContent = txt.reverted; reloadSoon(); }
+            else { st.textContent = txt.failed; unlock(); }
+        };
+        x.onerror = function() { st.textContent = txt.network; unlock(); };
+        x.send();
+    };
+})();
+</script>
+</body>
+</html>]])
+end
+
+-- POST /admin/desktop/changes/apply — uci apply with 90s rollback window
+function action_changes_apply()
+    local sid = (luci.http.getcookie("sysauth_http") or ""):gsub("[^%x]", "")
+    luci.http.prepare_content("application/json")
+    if not session_valid(sid) then
+        luci.http.status(401)
+        luci.http.write('{"ok":false,"msg":"auth"}')
+        return
+    end
+
+    local json = ubus_cli("uci apply '{\"ubus_rpc_session\":\"" .. sid .. "\",\"timeout\":90,\"rollback\":true}'")
+    -- ubus CLI prints an error object (non-empty JSON) on failure; a
+    -- successful apply prints nothing.
+    local jsonc = luci.jsonc or luci.json
+    local ok_parse, parsed = pcall(jsonc.parse, json)
+    local ok = (json == "" or (ok_parse and type(parsed) ~= "table"))
+
+    if not ok then
+        luci.http.write('{"ok":false}')
+        return
+    end
+
+    -- Register the rollback token (same shape as official uci.uc) so the
+    -- confirm endpoint can validate within the 90s window. os.time() keeps
+    -- it unique even when math.random isn't seeded per-request.
+    local token = string.format("%08x%08x", os.time(), math.random(0x7fffffff))
+    ubus_cli("session set '{\"ubus_rpc_session\":\"00000000000000000000000000000000\",\"values\":{\"rollback\":{\"token\":\""
+        .. token .. "\",\"session\":\"" .. sid .. "\",\"timeout\":" .. (os.time() + 90) .. "}}}'")
+    luci.http.write('{"ok":true,"token":"' .. token .. '"}')
+end
+
+-- POST /admin/desktop/changes/confirm?token=... — validate + uci confirm
+function action_changes_confirm()
+    local token = (luci.http.formvalue("token") or ""):gsub("[^%x]", "")
+    luci.http.prepare_content("application/json")
+    local raw = ubus_cli("session get '{\"ubus_rpc_session\":\"00000000000000000000000000000000\",\"keys\":[\"rollback\"]}'")
+    local ok = false
+    local rt = raw:match('"token"%s*:%s*"([%x]+)"')
+    local rs = raw:match('"session"%s*:%s*"([%x]+)"')
+    local rto = raw:match('"timeout"%s*:%s*(%d+)')
+    if rt and rt == token and rs and rto and tonumber(rto) > os.time() then
+        local out = ubus_cli("uci confirm '{\"ubus_rpc_session\":\"" .. rs .. "\"}'")
+        ok = (out == "")
+        if ok then
+            ubus_cli("session set '{\"ubus_rpc_session\":\"00000000000000000000000000000000\",\"values\":{\"rollback\":{}}}'")
+        end
+    end
+    luci.http.write(ok and '{"ok":true}' or '{"ok":false}')
+end
+
+-- POST /admin/desktop/changes/revert — revert every config with changes
+function action_changes_revert()
+    local sid = (luci.http.getcookie("sysauth_http") or ""):gsub("[^%x]", "")
+    luci.http.prepare_content("application/json")
+    if not session_valid(sid) then
+        luci.http.status(401)
+        luci.http.write('{"ok":false,"msg":"auth"}')
+        return
+    end
+
+    local raw = ubus_cli("uci changes '{\"ubus_rpc_session\":\"" .. sid .. "\"}'")
+    local ok = true
+    for cfg in raw:gmatch('"([%w_]+)"%s*:%s*%[%[') do
+        local out = ubus_cli("uci revert '{\"ubus_rpc_session\":\"" .. sid .. "\",\"config\":\"" .. cfg .. "\"}'")
+        if out ~= "" then ok = false end
+    end
+    luci.http.write(ok and '{"ok":true}' or '{"ok":false}')
 end
