@@ -44,6 +44,14 @@
     let no_pw = (getuid() == 0 && getspnam('root')?.pwdp === '');
     let can_admin = dispatcher.lookup && dispatcher.lookup("admin/system/admin");
 
+    // Static resource version: read version.txt written by postinst.
+    // Without a query version browsers cache theme JS/CSS indefinitely —
+    // a stale iframe-bridge.js survives package upgrades (e.g. the old
+    // capture-phase tab-click interceptor that killed tab switching).
+    // Every install bumps version.txt, so all asset URLs change and the
+    // browser is forced to refetch.
+    let theme_ver = (readfile('/www/luci-static/desktop/version.txt') ?? '').trim() || '0';
+
     // send as HTML5
     http.prepare_content("text/html; charset=UTF-8");
 
@@ -285,11 +293,11 @@
             location.hash);
     })();
     </script>
-    <link rel="stylesheet" href="{{ media }}/css/shell.css">
-    <link rel="stylesheet" href="{{ media }}/css/window.css">
-    <link rel="stylesheet" href="{{ media }}/css/taskbar.css">
-    <link rel="stylesheet" href="{{ media }}/css/startmenu.css">
-    <link rel="stylesheet" href="{{ media }}/css/widget.css">
+    <link rel="stylesheet" href="{{ media }}/css/shell.css?v={{ theme_ver }}">
+    <link rel="stylesheet" href="{{ media }}/css/window.css?v={{ theme_ver }}">
+    <link rel="stylesheet" href="{{ media }}/css/taskbar.css?v={{ theme_ver }}">
+    <link rel="stylesheet" href="{{ media }}/css/startmenu.css?v={{ theme_ver }}">
+    <link rel="stylesheet" href="{{ media }}/css/widget.css?v={{ theme_ver }}">
     <link rel="shortcut icon" href="{{ media }}/favicon.ico">
 
     {# Apply argon-config settings as CSS variables #}
@@ -383,23 +391,23 @@
     </div>
 
     <!-- JS modules (load order matters) -->
-    <script src="{{ media }}/js/i18n.js"></script>
-    <script src="{{ media }}/js/shell.js"></script>
-    <script src="{{ media }}/js/wm.js"></script>
-    <script src="{{ media }}/js/iframe-bridge.js"></script>
-    <script src="{{ media }}/js/taskbar.js"></script>
-    <script src="{{ media }}/js/startmenu.js"></script>
-    <script src="{{ media }}/js/desktop.js"></script>
-    <script src="{{ media }}/js/widget.js"></script>
-    <script src="{{ media }}/js/widgets/clock.js"></script>
-    <script src="{{ media }}/js/widgets/stickynote.js"></script>
-    <script src="{{ media }}/js/widgets/system-info.js"></script>
-    <script src="{{ media }}/js/widgets/net-traffic.js"></script>
-    <script src="{{ media }}/js/tray.js"></script>
-    <script src="{{ media }}/js/theme-config.js"></script>
-    <script src="{{ media }}/js/panel-helper.js"></script>
-    <script src="{{ media }}/js/themesettings.js"></script>
-    <script src="{{ media }}/js/wallpaper-settings.js"></script>
+    <script src="{{ media }}/js/i18n.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/shell.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/wm.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/iframe-bridge.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/taskbar.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/startmenu.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/desktop.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/widget.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/widgets/clock.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/widgets/stickynote.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/widgets/system-info.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/widgets/net-traffic.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/tray.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/theme-config.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/panel-helper.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/themesettings.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/wallpaper-settings.js?v={{ theme_ver }}"></script>
 
     <!-- Hide controller output (overview page content etc.) behind desktop -->
     <div style="display:none;" id="luci-content-wrapper">
@@ -415,8 +423,8 @@
 
 {% else %}
     <!-- ===== EMBEDDED MODE (iframe content) ===== -->
-    <link rel="stylesheet" href="{{ media }}/css/cascade.css">
-    <link rel="stylesheet" href="{{ media }}/css/fonts.css">
+    <link rel="stylesheet" href="{{ media }}/css/cascade.css?v={{ theme_ver }}">
+    <link rel="stylesheet" href="{{ media }}/css/fonts.css?v={{ theme_ver }}">
     {# Inject primary color overrides (both --primary and --dark-primary) #}
     <style id="__desktop-primary-override">
     {% if (embed_primary_light != ''): %}
@@ -438,8 +446,8 @@
     {% if (embed_dark_css != ''): %}
     <script type="text/plain" id="__desktop-dark-data">{{ embed_dark_css }}</script>
     {% endif %}
-    <link rel="stylesheet" href="{{ media }}/css/embedded.css">
-    <script src="{{ media }}/js/color_calc-argon.js"></script>
+    <link rel="stylesheet" href="{{ media }}/css/embedded.css?v={{ theme_ver }}">
+    <script src="{{ media }}/js/color_calc-argon.js?v={{ theme_ver }}"></script>
     <link rel="shortcut icon" href="{{ media }}/favicon.ico">
     {% if (dispatched?.css): %}
         <link rel="stylesheet" href="{{ resource }}/{{ dispatched.css }}">
@@ -447,7 +455,7 @@
     {% if (css): %}
         <style title="text/css">{{ css }}</style>
     {% endif %}
-    <script src="{{ media }}/js/i18n.js"></script>
+    <script src="{{ media }}/js/i18n.js?v={{ theme_ver }}"></script>
     <!-- LuCI ucode compat: globals normally defined by cbi.js -->
     <script>
     if(!String.prototype.format)String.prototype.format=function(){var a=[].slice.call(arguments);return this.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};

@@ -99,7 +99,7 @@
     <meta charset="utf-8">
     <title>{{ hostname }} — {{ _('Login') }}</title>
     <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
-    <link rel="stylesheet" href="{{ media }}/css/shell.css">
+    <link rel="stylesheet" href="{{ media }}/css/shell.css?v={{ theme_ver }}">
     <style>
         html, body {
             display: flex; align-items: center; justify-content: center;
