@@ -165,10 +165,25 @@ window.LuCIDesktop = (function() {
         var _pwNotified = false;        // notify once per session
         var _lastSubmitType = null;     // 'save' | 'apply' | 'revert' (from app-save msg)
 
-        // Open uci/changes in embed mode (single param — multi-param queries
-        // break luci-lua-runtime's formvalue). The redir back to this page
-        // is filled in by the embed script on submit.
-        var changesUrl = '/cgi-bin/luci/admin/uci/changes?embed=1';
+        // LuCI 26 removed the /admin/uci/changes page — the "View" action
+        // now asks the active window to open the official uci-changes modal
+        // (embedded header.ut listens for 'show-uci-changes' and calls
+        // L.ui.changes.displayChanges() with fresh data).
+        var sendShowChanges = function() {
+            var id = self.activeWindowId;
+            var w = (id && self.windows[id]) ? self.windows[id] : null;
+            var post = function(f) {
+                if (!f) return false;
+                try { f.contentWindow.postMessage({ type: 'show-uci-changes' }, '*'); return true; }
+                catch (e) { return false; }
+            };
+            if (w && w.el && post(w.el.querySelector('iframe'))) return;
+            // No active window — fall back to broadcasting every open window
+            for (var wid in self.windows) {
+                var ww = self.windows[wid];
+                if (ww.el) post(ww.el.querySelector('iframe'));
+            }
+        };
 
         var notifyChanges = function() {
             if (window.TrayManager) {
@@ -176,7 +191,7 @@ window.LuCIDesktop = (function() {
                     { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
                       key: 'changes',   // no duration: stays until dismissed
                       action: { label: _('View'), onClick: function() {
-                          WM.open(changesUrl, _('Unsaved Changes'));
+                          sendShowChanges();
                       } } });
             }
         };

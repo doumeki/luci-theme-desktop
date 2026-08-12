@@ -66,3 +66,22 @@ ul.tabs li.tabmenu-item- { color: inherit; }
 [data-tab-title] { height: 0; opacity: 0; overflow: hidden; }
 [data-tab-active="true"],
 .cbi-filebrowser.open { height: auto; opacity: 1; overflow: visible; transition: opacity .25s ease-in; }
+
+/* LuCI 26 Unsaved-Changes indicator (#indicators mount is rendered by
+ * header.ut). Stock themes put it in the header — embedded pages have none,
+ * so float it top-right. Mirrors the stock `.label` look; argon 1.8.4
+ * predates [data-indicator] and has no rules for it.
+ */
+#indicators {
+    position: fixed; top: 10px; right: 14px; z-index: 40;
+    display: flex; flex-direction: column; align-items: flex-end;
+}
+#indicators [data-indicator] {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .4px; white-space: nowrap;
+    background: rgba(0,0,0,.55); color: #fff;
+    border-radius: 3px; padding: 3px 7px 2px; margin: 2px 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3);
+}
+#indicators [data-indicator][data-style="active"] { background: var(--primary, #2563eb); }
+#indicators [data-indicator][data-clickable] { cursor: pointer; }
