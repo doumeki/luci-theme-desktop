@@ -1943,6 +1943,15 @@ table > thead > tr > th,
 .cbi-section-table-row:last-child {
   margin-bottom: 0;
 }
+/* Match argon's table row background (argon cascade.css) — rows are
+ * otherwise transparent and lose the zebra readability */
+.cbi-section-table-row {
+  background: #f4f4f4;
+}
+.tr.cbi-section-table-titles > .th,
+.cbi-section-table .cbi-section-table-titles .cbi-section-table-cell {
+  background: #f6f9fc;
+}
 .cbi-section-table-row > .cbi-value-field .cbi-dropdown,
 .cbi-section-table-row > .cbi-value-field .cbi-input-select,
 .cbi-section-table-row > .cbi-value-field .cbi-input-text,
