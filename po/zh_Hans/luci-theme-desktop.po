@@ -411,6 +411,12 @@ msgstr "未保存的配置"
 msgid "No password set!"
 msgstr "未设置密码！"
 
+msgid "Go to password configuration..."
+msgstr "前往密码配置..."
+
+msgid "There is no password set on this router. Please configure a root password to protect the web interface."
+msgstr "路由器尚未设置密码。请配置 root 密码以保护 Web 界面。"
+
 msgid "Password"
 msgstr "密码"
 

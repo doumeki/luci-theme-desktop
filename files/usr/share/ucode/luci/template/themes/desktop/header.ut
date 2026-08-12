@@ -10,6 +10,7 @@
 {%
     import { readfile, access, glob, basename, writefile } from 'fs';
     import { cursor } from 'uci';
+    import { getuid, getspnam } from 'luci.core';
 
     let uci = cursor();
 
@@ -37,6 +38,11 @@
         embed_primary_light = uci.get("desktop", "settings", "app_primary_color") ?? '';
         embed_primary_dark  = uci.get("desktop", "settings", "app_primary_color_dark") ?? '';
     }
+
+    // No-password security warning (argon master convention: getuid() +
+    // getspnam() check; show an alert when root has no password set)
+    let no_pw = (getuid() == 0 && getspnam('root')?.pwdp === '');
+    let can_admin = dispatcher.lookup && dispatcher.lookup("admin/system/admin");
 
     // send as HTML5
     http.prepare_content("text/html; charset=UTF-8");
@@ -334,6 +340,18 @@
     }), '/', '\\/') }}
     </script>
 
+    {% if (no_pw): %}
+    <!-- No-password security banner (argon master convention).
+         Session-level dismiss via click; re-appears after reload
+         until a root password is set. -->
+    <div id="desktop-pw-alert" onclick="this.style.display='none'">
+        <span>{{ _('No password set!') }}</span>
+        {% if (can_admin): %}
+        <a class="pw-alert-btn" href="{{ dispatcher.build_url("admin/system/admin") }}">{{ _('Go to password configuration...') }}</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
     <!-- Desktop background -->
     <div id="desktop">
         {% if (wp_local_url != ''): %}
@@ -620,6 +638,16 @@
 </head>
 <body class="lang_{{ dispatcher.lang }} embedded{% if (ctx.authsession): %} logged-in{% endif %}">
     <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
+    {% if (no_pw): %}
+    <!-- No-password security alert (argon master convention) -->
+    <div class="alert-message error">
+        <h4>{{ _('No password set!') }}</h4>
+        <p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
+        {% if (can_admin): %}
+        <div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/admin") }}">{{ _('Go to password configuration...') }}</a></div>
+        {% endif %}
+    </div>
+    {% endif %}
     <!-- Poll status indicator. Old LuCI apps (wrtbwmon etc.) bind to
          $('xhr_poll_status').onclick and xhr.js reveals/flips it while
          polling; without the element their inline JS dies at

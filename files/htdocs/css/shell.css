@@ -398,6 +398,34 @@ html, body {
     line-height: 1.2;
     flex-shrink: 0;
 }
+
+/* ===== No-password security banner (argon master convention) ===== */
+#desktop-pw-alert {
+    position: fixed;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3000;
+    background: #d9534f;
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.pw-alert-btn {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 4px;
+    padding: 2px 10px;
+    font-weight: bold;
+    text-decoration: none;
+}
+.pw-alert-btn:hover { background: rgba(255, 255, 255, 0.3); }
 .toast-body {
     flex: 1;
     display: flex;

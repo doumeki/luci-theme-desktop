@@ -53,6 +53,7 @@
             'Bg Glow': '背景光晕',
             'Glow X': '光晕 X',
             'Glow Y': '光晕 Y',
+            'Go to password configuration...': '前往密码配置...',
             'Spread': '扩散',
             'Angle': '角度',
             'Menu Hover': '菜单悬停切换',
@@ -217,6 +218,7 @@
             // ===== tray.js =====
             'Tray item requires an id': '托盘项需要 id',
             'Tray item "': '托盘项 "',
+            'There is no password set on this router. Please configure a root password to protect the web interface.': '路由器尚未设置密码。请配置 root 密码以保护 Web 界面。',
             '" already registered': '" 已注册',
             '" not registered': '" 未注册',
 
