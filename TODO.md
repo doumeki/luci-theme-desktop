@@ -1,5 +1,20 @@
 # TODO — Desktop Theme
 
+## 潜在 Bug（未处理，仅记录）
+
+<details>
+<summary>2026-08-12 记录 — 开始菜单根页面扁平化（LuCI 24.10+ / ucode dispatcher）</summary>
+
+**现象**：登录后落在根 URL `/cgi-bin/luci/`（请求路径为空）时，开始菜单退化为单分类「管理权」+ 全部页面直链 —— 无子项、logout 漏进菜单、生成的链接缺 admin 段（点击 404）。
+
+**触发条件**：本线（Lua）跑在 LuCI 24.10+（`disp.menu_json` 存在）时走 `render_ucode`，同样触发；旧版 LuCI 走 `render_lua`（有钻入逻辑）不受影响。
+
+**修复位置（ucode-native 分支 d2ae7fd）**：`files/root/usr/lib/lua/luci/desktop/compat.lua` render_ucode 增加钻入逻辑（category 落空时钻入唯一顶层节点 + cat_name 跟随保 URL 段）；`files/usr/share/ucode/luci/template/themes/desktop/header.ut` build_menu_json 同修（ucode 主模板）。
+
+**待办**：master 若继续维护需同步这两处，或直接以 ucode-native 为准。本线代码未改动（master 当前无实际故障）。
+
+</details>
+
 ## 已完成 ✅
 
 <details>
