@@ -61,21 +61,38 @@
 
     function build_menu_json() {
         let tree = dispatcher.menu_json();
-        let cat_node = tree.children?.[category] ?? tree;
+        // Root page (login redirect lands on /cgi-bin/luci/ → empty
+        // request path, category lookup misses). Flattening the whole
+        // tree degenerates the menu into one flat "admin" category with
+        // every page as a direct link (logout included — its filter only
+        // runs on the outer loop). Drill into the single top-level node
+        // (normally "admin"), mirroring compat.lua render_lua. cat_name
+        // follows the drill-in so generated URLs keep the admin segment.
+        let cat_node = tree.children?.[category];
+        let cat_name = category;
+        if (!cat_node) {
+            let top = sorted_children(tree);
+            if (length(top) == 1) {
+                cat_node = top[0].node;
+                cat_name = top[0].name;
+            } else {
+                cat_node = tree;
+            }
+        }
         let menu = [];
         for (let item in sorted_children(cat_node)) {
             if (item.name == "logout") continue;
             let entry = { title: striptags(_(item.node.title)), id: item.name };
             let subs = [];
             for (let si in sorted_children(item.node)) {
-                let href = tree_url(category, item.name, si.name);
+                let href = tree_url(cat_name, item.name, si.name);
                 if (href)
                     push(subs, { title: striptags(_(si.node.title)), href: href });
             }
             if (length(subs) > 0)
                 entry.subs = subs;
             else {
-                let href = tree_url(category, item.name, null);
+                let href = tree_url(cat_name, item.name, null);
                 if (href) entry.href = href;
             }
             push(menu, entry);
