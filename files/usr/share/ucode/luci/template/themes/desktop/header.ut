@@ -316,6 +316,10 @@
     if(!String.format)String.format=function(f){var a=[].slice.call(arguments,1);return f.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
     </script>
     {% if (dispatcher.menu_json): %}
+    <!-- LuCI JS translation dictionary (window.TR) — stock themes load this
+         before cbi.js; without it every client-side L() call falls back to
+         the English msgid (tab titles, buttons, table actions all English). -->
+    <script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
     <script src="{{ resource }}/cbi.js"></script>
     {% endif %}
     <script src="{{ resource }}/xhr.js"></script>
@@ -459,6 +463,10 @@
         <style title="text/css">{{ css }}</style>
     {% endif %}
     <script src="{{ media }}/js/i18n.js?v={{ theme_ver }}"></script>
+    <!-- LuCI JS translation dictionary (window.TR) — stock themes load this
+         before cbi.js; without it every client-side L() call falls back to
+         the English msgid (tab titles, buttons, table actions all English). -->
+    <script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
     <!-- LuCI ucode compat: globals normally defined by cbi.js -->
     <script>
     if(!String.prototype.format)String.prototype.format=function(){var a=[].slice.call(arguments);return this.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
