@@ -819,7 +819,12 @@ footer a {
   width: 85%;
   width: calc(100% - 15rem);
   float: right;
-  height: auto;
+  /* argon: the content pane scrolls inside itself (height 100%,
+     overflow-y auto) so the side menu stays fixed and #-anchor
+     navigation (ui.js "Upload file…" a href="#") cannot jump the
+     page to the top; with body scrolling it reset scrollY to 0 */
+  height: 100%;
+  overflow-y: auto;
   transition: width 0.3s ease-in-out;
 }
 .main .main-right #maincontent {
