@@ -919,6 +919,29 @@ footer a {
   height: 2.5rem;
   line-height: 1.5rem;
 }
+/* argon: plain .btn (open-file-browser "选择文件…") is a 40px gray
+   button; stock luci leaves it as UA default (tiny, outset border) */
+.btn {
+  display: inline-block;
+  width: auto !important;
+  height: 2.5rem;
+  line-height: 1.5rem;
+  padding: 0.5rem 0.75rem;
+  color: #8898aa;
+  background-color: #f0f0f0;
+  border: 0;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+/* argon: .btn inside alert (link-styled "转到密码配置…") is a solid
+   gray button */
+.alert-message [class="btn"],
+.modal div[class="btn"] {
+  color: #fff;
+  border: thin solid #8898aa;
+  background-color: #8898aa;
+}
 .cbi-button:hover,
 .cbi-button:focus,
 .cbi-button:active {
@@ -998,6 +1021,9 @@ form.inline + form.inline,
 .cbi-dynlist > .add-item .cbi-button-add {
   width: 2.5rem !important;
   padding: 0.5rem 0 !important;
+  /* argon: square add button rounds only its outer (right) corner to
+     blend with the dynlist input field */
+  border-radius: 0 0.25rem 0.25rem 0;
   font-weight: normal;
   /* the base .cbi-button font-size is !important, so this needs
      !important too to keep the big argon glyph */
@@ -1073,9 +1099,9 @@ textarea {
   padding: 0.8rem !important;
   background-color: #fff;
   font-family: var(--font-family-monospace) !important;
-  font-size: inherit;
-  color: black;
-  border-radius: 0.375rem !important;
+  font-size: 0.8125rem;
+  color: #8898aa;
+  border-radius: 0.25rem !important;
   vertical-align: middle;
 }
 .cbi-value .cbi-value-field textarea {
@@ -1154,9 +1180,9 @@ textarea {
 input[type="checkbox"] {
   appearance: none !important;
   -webkit-appearance: none !important;
-  border: 1px solid #dee2e6;
-  width: 17px !important;
-  height: 17px !important;
+  border: 1px solid var(--primary);
+  width: 1rem !important;
+  height: 1rem !important;
   padding: 0;
   cursor: pointer;
   transition: all 0.2s;
@@ -1614,7 +1640,7 @@ td > table > tbody > tr > td,
 }
 .cbi-page-actions {
   border-top: 0px solid #eee;
-  padding-top: 0rem;
+  padding: 1rem;
   text-align: right;
 }
 #xhr_poll_status {
@@ -1854,8 +1880,9 @@ select,
 input {
   font-size: 0.875rem;
   transition: all 0.15s ease-in-out;
-  line-height: 1.5;
-  padding: 0.625rem 0.75rem;
+  line-height: 1.5rem;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
   color: #8898aa;
   border: 1px solid #dee2e6;
   border-radius: 0.25rem;
@@ -1929,7 +1956,7 @@ fieldset[id^="cbi-apply-"] {
   width: 100%;
   display: block;
   margin: 0;
-  padding: 0.8755rem 1.25rem;
+  padding: 1rem 1.25rem;
   color: #32325d;
   font-weight: bold;
 }
@@ -2047,7 +2074,7 @@ div > .table > .tbody > .tr:nth-of-type(2n) {
 .errorbox,
 .alert-message {
   margin: 0 0 0 0;
-  padding: 1rem 2rem;
+  padding: 1rem 1.25rem;
   border: 0;
   font-weight: normal;
   font-style: normal;
@@ -2055,7 +2082,7 @@ div > .table > .tbody > .tr:nth-of-type(2n) {
   font-family: inherit;
   min-width: inherit;
   overflow: auto;
-  border-radius: 0.3rem;
+  border-radius: 0.25rem;
   background-color: #FFF;
   box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.16), 0 0 2px 0 rgba(0, 0, 0, 0.12);
 }
@@ -2113,7 +2140,7 @@ h3 {
   margin: 1rem 0;
   color: #32325d;
   font-weight: bold;
-  padding: 0.8755rem 1.25rem;
+  padding: 1rem 1.25rem;
   border-radius: 0.25rem;
   background: var(--white);
 }
@@ -2519,9 +2546,9 @@ div::-webkit-scrollbar {
 .cbi-dropdown {
   font-size: 0.875rem;
   transition: all 0.15s ease-in-out;
-  line-height: 1.5;
-  height: calc(2.75rem + 2px);
-  padding: 0m;
+  line-height: 1.5rem;
+  height: 2.5rem;
+  padding: 0.5rem 0.25rem 0.5rem 0.75rem;
   color: #8898aa;
   border: 1px solid #dee2e6;
   border-radius: 0.25rem;
@@ -2532,6 +2559,12 @@ div::-webkit-scrollbar {
 }
 .cbi-value-field .cbi-dropdown {
   min-width: 20rem;
+}
+/* argon: the apply-type dropdown (保存并应用…) keeps zero padding so it
+   reads as a plain primary button, not a padded field */
+.cbi-page-actions .cbi-dropdown {
+  padding: 0;
+  margin: 0;
 }
 .cbi-value-field .cbi-dropdown .zonebadge > .ifacebadge {
   padding: 0rem 1rem;
@@ -2607,17 +2640,20 @@ form > .cbi-map > .cbi-section > .cbi-section-node > .cbi-value > .cbi-value-fie
   content: "\f059";
 }
 .cbi-value-description {
-  color: #8d8d8d;
-  opacity: 0.8;
-  font-size: small;
-  padding: 0.5rem;
+  color: #32325d;
+  opacity: 0.5;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  padding: 0.5rem 0;
 }
 .cbi-value-title {
   word-wrap: break-word;
   font-size: 0.875rem;
   line-height: 1.6;
   color: #525f7f;
-  padding: 0.7rem;
+  /* left-right label layout kept (desktop signature), but tightened to
+     argon's compact row height (0.7rem -> 0.25rem vertical padding) */
+  padding: 0.25rem;
   padding-left: 0;
   width: 23rem;
   text-align: right;
@@ -2643,11 +2679,11 @@ form > .cbi-map > .cbi-section > .cbi-section-node > .cbi-value > .cbi-value-fie
 }
 /* desc */
 .cbi-section-descr {
-  padding: 1rem 1.5rem;
-  font-size: 0.7rem;
-  font-weight: 600;
+  padding: 1rem;
+  font-size: 0.8125rem;
+  font-weight: normal;
   line-height: 1.5em;
-  color: #525f7f;
+  color: #32325d;
 }
 .cbi-map-descr {
   margin: 0rem 1.5rem 1rem 1.5rem;
