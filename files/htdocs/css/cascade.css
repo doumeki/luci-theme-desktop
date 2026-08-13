@@ -2300,6 +2300,8 @@ div::-webkit-scrollbar {
   border-top-left-radius: 0.25rem;
   border-top-right-radius: 0.25rem;
   padding: 0.5rem 0rem;
+  /* argon keeps 0.2rem gaps between tabs */
+  margin: 0 0.2rem;
   border-bottom: 0.18751rem solid rgba(0, 0, 0, 0) !important;
 }
 .cbi-tabmenu li a {
