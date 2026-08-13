@@ -2414,6 +2414,9 @@ div::-webkit-scrollbar {
   min-width: 100%;
   width: auto;
   box-shadow: 0 1px 3px rgba(50, 50, 93, 0.15), 0 1px 0 rgba(0, 0, 0, 0.05);
+  /* the dropdown text must not inherit the button's white color —
+     without this the options are white-on-white (blind selection) */
+  color: #202124;
 }
 .cbi-dropdown > ul > li[display],
 .cbi-dropdown[open] > ul.preview,
@@ -2439,12 +2442,15 @@ div::-webkit-scrollbar {
 }
 .cbi-dropdown[open] > ul.dropdown > li {
   border-bottom: 1px solid #ccc;
+  color: #202124;
 }
 .cbi-dropdown[open] > ul.dropdown > li[selected] {
   background: #b0d0f0;
+  color: #202124;
 }
 .cbi-dropdown[open] > ul.dropdown > li.focus {
   background: linear-gradient(90deg, #a3c2e8 0%, #84aad9 100%);
+  color: #202124;
 }
 .cbi-dropdown[open] > ul.dropdown > li:last-child {
   margin-bottom: 0;
