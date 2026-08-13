@@ -230,11 +230,23 @@ window.LuCIDesktop = (function() {
                         // Saved/applied/reverted — feedback instead of hiding it
                         _changesNotified = false;
                         if (window.TrayManager) {
+                            // The advertised batch is gone — drop its toast so
+                            // it can't linger with a stale count.
+                            TrayManager.dismiss('changes');
                             var doneMsg = (_lastSubmitType === 'revert') ? _('Reverted') : _('Saved');
                             var doneIcon = (_lastSubmitType === 'revert') ? '↩️' : '✅';
                             TrayManager.notify(doneMsg,
                                 { title: _('Configuration'), icon: doneIcon, type: 'info',
                                   key: 'saved', duration: 3000 });
+                        }
+                    } else if (_count > 0 && _changesNotified && _count !== _prevCount) {
+                        // The server auto-applies parts of a save (e.g. system
+                        // page options), so the pending count can drop while the
+                        // toast is on screen. Keep its number in sync with the
+                        // endpoint — a toast that disagrees with the changes
+                        // window it opens is the mismatch users reported.
+                        if (window.TrayManager) {
+                            TrayManager.updateMessage('changes', _('Unsaved Changes') + ': ' + _count);
                         }
                     }
                     // Consume the submit type regardless of branch taken

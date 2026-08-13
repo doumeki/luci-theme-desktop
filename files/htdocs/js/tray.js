@@ -194,6 +194,25 @@
             DESKTOP.emit('notification-shown', {message: message, type: type});
         },
 
+        // Update the message text of a live toast (matched by key). The
+        // uci-changes poller uses this to keep a visible "Unsaved Changes:
+        // N" toast in sync when the server auto-applies part of a save —
+        // otherwise the toast keeps advertising a stale count that no
+        // longer matches the changes window it opens.
+        updateMessage: function(key, message) {
+            var toast = document.querySelector('.desktop-toast[data-key="' + key + '"]:not(.toast-hiding)');
+            if (!toast) return false;
+            var msg = toast.querySelector('.toast-msg');
+            if (msg) msg.textContent = message;
+            return true;
+        },
+
+        // Dismiss a live toast by key (the batch it advertised is gone).
+        dismiss: function(key) {
+            document.querySelectorAll('.desktop-toast[data-key="' + key + '"]:not(.toast-hiding)')
+                .forEach(function(t) { _dismissToast(t); });
+        },
+
         // ===== Keyboard Shortcuts =====
 
         bindShortcut: function(keyCombo, fn) {

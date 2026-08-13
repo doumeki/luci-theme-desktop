@@ -9,6 +9,16 @@
     var pinnedItems = [];
     var hiddenIcons = [];
 
+    // Default desktop shortcuts. Terminal points at the ttyd page — LuCI 26
+    // dropped admin/system/terminal. probeDefaultShortcuts() hides entries
+    // whose page is not installed/reachable.
+    var DEFAULT_SHORTCUTS = [
+        { title: _('Status'), url: '/cgi-bin/luci/admin/status/overview' },
+        { title: _('Terminal'), url: '/cgi-bin/luci/admin/system/ttyd/ttyd' },
+        { title: _('System'), url: '/cgi-bin/luci/admin/system/system' },
+        { title: _('Firewall'), url: '/cgi-bin/luci/admin/network/firewall' }
+    ];
+
     // ===== Config (all UCI-based, no localStorage) =====
     // Mobile and desktop keep SEPARATE pin/widget configs (mobile_pins etc.)
     function configSection(base) {
@@ -54,23 +64,68 @@
             this.cleanGhostApps();
             this.renderShortcuts();
             this.bindEvents();
+            // Default shortcuts (Status/Terminal/System/Firewall) are baked
+            // into the theme, so cleanGhostApps never sees them. Probe the
+            // ones missing from the menu tree (e.g. Terminal when ttyd is
+            // not installed) and drop them from the desktop when the page
+            // actually 404s.
+            this.probeDefaultShortcuts();
+        },
+
+        // Build the set of URLs registered in the LuCI menu tree.
+        menuUrls: function() {
+            var data = window.LuCIMenuData;
+            var urls = {};
+            if (!data) return urls;
+            data.forEach(function(cat) {
+                if (cat.subs) {
+                    cat.subs.forEach(function(sub) {
+                        if (sub.href) urls[sub.href] = true;
+                    });
+                }
+                if (cat.href) urls[cat.href] = true;
+            });
+            return urls;
+        },
+
+        // Default shortcuts get a live availability check. The menu tree is
+        // the cheap prior (page registered + ACL granted); anything absent
+        // from the tree gets a network probe as a fallback, because the
+        // tree may be incomplete. Unavailable shortcuts are dropped from
+        // the desktop (runtime only — never persisted into hiddenIcons,
+        // which is the user's own Hide gesture).
+        probeDefaultShortcuts: function() {
+            var self = this;
+            var menuUrls = this.menuUrls();
+            if (this._unavailable) return;
+            this._unavailable = {};
+
+            DEFAULT_SHORTCUTS.forEach(function(item) {
+                if (menuUrls[item.url]) return;   // registered → available
+                // Absent from the tree: probe for real. HEAD avoids
+                // rendering the full page body.
+                fetch(item.url, { method: 'HEAD', credentials: 'same-origin' })
+                    .then(function(r) {
+                        if (r.ok) return;
+                        self._unavailable[item.url] = true;
+                        console.log('[probe] hiding default shortcut 404: ' + item.url);
+                        self.renderShortcuts();
+                    })
+                    .catch(function() {
+                        self._unavailable[item.url] = true;
+                        self.renderShortcuts();
+                    });
+            });
         },
 
         // Remove pins/hidden entries whose URL no longer exists in the menu tree.
         // Prevents "ghost icons" from uninstalled/deleted apps.
         cleanGhostApps: function() {
-            var data = window.LuCIMenuData;
-            if (!data) { console.log('[ghost-clean] no menu data, skip'); return; }
-
-            var validUrls = {};
-            data.forEach(function(cat) {
-                if (cat.subs) {
-                    cat.subs.forEach(function(sub) {
-                        if (sub.href) validUrls[sub.href] = true;
-                    });
-                }
-                if (cat.href) validUrls[cat.href] = true;
-            });
+            var validUrls = this.menuUrls();
+            if (Object.keys(validUrls).length === 0) {
+                console.log('[ghost-clean] no menu data, skip');
+                return;
+            }
 
             // Clean pinned items (array of {url, title})
             var removedPins = [];
@@ -128,14 +183,11 @@
             var container = document.getElementById('desktop-icons');
             if (!container) return;
 
-            var defaults = [
-                { title: _('Status'), url: '/cgi-bin/luci/admin/status/overview' },
-                // LuCI 26 dropped admin/system/terminal; the terminal is
-                // provided by luci-app-ttyd under admin/system/ttyd/ttyd.
-                { title: _('Terminal'), url: '/cgi-bin/luci/admin/system/ttyd/ttyd' },
-                { title: _('System'), url: '/cgi-bin/luci/admin/system/system' },
-                { title: _('Firewall'), url: '/cgi-bin/luci/admin/network/firewall' }
-            ];
+            // Filter default shortcuts whose availability probe failed
+            // (e.g. Terminal when luci-app-ttyd is not installed).
+            var defaults = DEFAULT_SHORTCUTS.filter(function(d) {
+                return !(this._unavailable || {})[d.url];
+            }, this);
 
             var all = defaults.concat(pinnedItems.map(function(p, i) {
                 return { title: p.title, url: p.url, pinned: true, pinIndex: i };

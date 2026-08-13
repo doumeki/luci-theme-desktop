@@ -80,15 +80,31 @@ function index()
     platform_api.sysauth = false
 end
 
--- Status for the desktop tray: uncommitted UCI changes count + root password state
+-- Status for the desktop tray: uncommitted UCI changes count + root password state.
+-- Also carries the full delta list so the changes window can render from a
+-- cookie-authenticated request. The window page itself is served into an
+-- iframe whose request carries no cookie in Firefox (cookie partitioning),
+-- so server-side rendering there sees only the anonymous session's delta —
+-- which is a different view than the tray's. Rendering from this endpoint
+-- keeps the window's count, list and revert target identical to the tray's.
+local function json_escape(s)
+    s = tostring(s or "")
+    return s:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n"):gsub("\r", "\\r"):gsub("\t", "\\t")
+end
 function action_uci_changes()
     local count = 0
+    local list = {}
     local uci = require("luci.model.uci").cursor()
-    for i, j in pairs(uci:changes()) do
-        for k, l in pairs(j) do
-            for m, n in pairs(l) do count = count + 1 end
+    for cfg, secs in pairs(uci:changes()) do
+        for s, o in pairs(secs) do
+            count = count + 1
+            list[#list + 1] = { cfg = cfg, sec = o[2] or "", opt = o[3] or "", val = o[4] or "", type = o[1] or "" }
         end
     end
+    table.sort(list, function(a, b)
+        if a.cfg == b.cfg then return tostring(a.sec) < tostring(b.sec) end
+        return a.cfg < b.cfg
+    end)
 
     local no_password = false
     pcall(function()
@@ -100,7 +116,14 @@ function action_uci_changes()
     end)
 
     luci.http.prepare_content("application/json")
-    luci.http.write('{"count":' .. count .. ',"no_password":' .. (no_password and "true" or "false") .. '}')
+    local parts = {}
+    for _, e in ipairs(list) do
+        parts[#parts + 1] = '{"cfg":"' .. json_escape(e.cfg) .. '","sec":"' .. json_escape(e.sec)
+            .. '","opt":"' .. json_escape(e.opt) .. '","val":"' .. json_escape(e.val)
+            .. '","type":"' .. json_escape(e.type) .. '"}'
+    end
+    luci.http.write('{"count":' .. count .. ',"no_password":' .. (no_password and "true" or "false")
+        .. ',"list":[' .. table.concat(parts, ",") .. ']}')
 end
 
 -- Widget data: CPU/memory/temperature/uptime for the system-info widget.
@@ -684,36 +707,9 @@ local function changes_escape(s)
     return s
 end
 
-local function changes_row(e)
-    local cfg = changes_escape(e.cfg)
-    local sec = changes_escape(e.sec)
-    local opt = changes_escape(e.opt)
-    local val = changes_escape(e.val)
-    local t = e.type or ""
-
-    if t == "add" then
-        return '<div class="chg add"><code>uci add ' .. cfg .. ' <b>' .. sec .. '</b></code></div>'
-    elseif t == "set" then
-        if opt ~= "" then
-            return '<div class="chg set"><code>uci set ' .. cfg .. '.<b>' .. sec .. '</b>.<b>' .. opt .. '</b> = ' .. val .. '</code></div>'
-        end
-        return '<div class="chg set"><code>uci set ' .. cfg .. '.<b>' .. sec .. '</b> = ' .. val .. '</code></div>'
-    elseif t == "remove" or t == "del" then
-        if opt ~= "" then
-            return '<div class="chg rem"><code>uci del ' .. cfg .. '.<b>' .. sec .. '</b>.<b>' .. opt .. '</b></code></div>'
-        end
-        return '<div class="chg rem"><code>uci del ' .. cfg .. '.<b>' .. sec .. '</b></code></div>'
-    elseif t == "list-add" then
-        return '<div class="chg set"><code>uci add_list ' .. cfg .. '.<b>' .. sec .. '</b>.<b>' .. opt .. '</b> = ' .. val .. '</code></div>'
-    elseif t == "list-del" then
-        return '<div class="chg rem"><code>uci del_list ' .. cfg .. '.<b>' .. sec .. '</b>.<b>' .. opt .. '</b> = ' .. val .. '</code></div>'
-    elseif t == "rename" then
-        return '<div class="chg other"><code>uci rename ' .. cfg .. '.<b>' .. sec .. '</b> ' .. opt .. ' = ' .. val .. '</code></div>'
-    elseif t == "order" then
-        return '<div class="chg other"><code>uci reorder ' .. cfg .. '.<b>' .. sec .. '</b> = ' .. val .. '</code></div>'
-    end
-    return '<div class="chg other"><code>' .. t .. ' ' .. cfg .. ' ' .. sec .. ' ' .. opt .. ' ' .. val .. '</code></div>'
-end
+-- The row/group HTML previously rendered here is now produced client-side in
+-- action_changes' page JS (rowHtml), fed by action_uci_changes' "list" field
+-- — see the comment there about iframe cookie partitioning.
 
 -- Run a ubus CLI call; returns (ok, raw_output). Command strings are built
 -- from sanitized values only (hex / [%w_]) — see callers.
@@ -739,30 +735,13 @@ function action_changes()
 
     local uci = require("luci.model.uci").cursor()
     local page_lang = uci:get("luci", "main", "lang") or "en"
-    local changes = uci:changes()
-    local entries = {}
-    for cfg, secs in pairs(changes) do
-        for s, o in pairs(secs) do
-            entries[#entries + 1] = { cfg = cfg, sec = o[2], opt = o[3] or "", val = o[4] or "", type = o[1] or "" }
-        end
-    end
-    table.sort(entries, function(a, b)
-        if a.cfg == b.cfg then return tostring(a.sec) < tostring(b.sec) end
-        return a.cfg < b.cfg
-    end)
-
-    local body = {}
-    local cur = nil
-    for _, e in ipairs(entries) do
-        if e.cfg ~= cur then
-            cur = e.cfg
-            body[#body + 1] = '<div class="cfg"><h5># /etc/config/' .. changes_escape(cur) .. '</h5>'
-        end
-        body[#body + 1] = changes_row(e)
-    end
-    if #entries == 0 then
-        body[#body + 1] = '<div class="empty">' .. changes_escape(t("There are no pending changes.")) .. '</div>'
-    end
+    -- The entry list is NOT rendered server-side: the iframe request carries
+    -- no cookie under Firefox cookie partitioning, so uci:changes() here only
+    -- sees the anonymous session's delta (e.g. 1 of 4 entries). The page JS
+    -- fetches /admin/desktop/uci_changes instead, which runs with the real
+    -- session cookie, and renders the exact same list the tray counted.
+    -- Rendering from that endpoint also makes Revert hit the same delta the
+    -- user sees on screen.
 
     luci.http.prepare_content("text/html; charset=UTF-8")
     luci.http.write([[
@@ -797,8 +776,8 @@ button:disabled{opacity:.5;cursor:default}
 </style>
 </head>
 <body>
-<div class="changes-header"><h1>]] .. changes_escape(t("Unsaved Changes")) .. [[</h1><span class="count">]] .. #entries .. [[</span></div>
-]] .. table.concat(body, "\n") .. [[
+<div class="changes-header"><h1>]] .. changes_escape(t("Unsaved Changes")) .. [[</h1><span class="count" id="count">–</span></div>
+<div id="list"></div>
 <div class="changes-actions">
 <button id="apply">]] .. changes_escape(t("Save & Apply")) .. [[</button>
 <button id="revert">]] .. changes_escape(t("Revert")) .. [[</button>
@@ -813,8 +792,58 @@ button:disabled{opacity:.5;cursor:default}
         reverted: ']] .. changes_escape(t("Reverted")) .. [[',
         failed: ']] .. changes_escape(t("Failed")) .. [[',
         network: ']] .. changes_escape(t("Network error")) .. [[',
-        confirmFail: ']] .. changes_escape(t("Failed")) .. [[ (auto-rollback)'
+        confirmFail: ']] .. changes_escape(t("Failed")) .. [[ (auto-rollback)',
+        empty: ']] .. changes_escape(t("There are no pending changes.")) .. [[',
+        loadFailed: ']] .. changes_escape(t("Failed")) .. [[: load'
     };
+    function esc(s) {
+        var d = document.createElement('div');
+        d.textContent = s == null ? '' : String(s);
+        return d.innerHTML;
+    }
+    function rowHtml(e) {
+        var cfg = esc(e.cfg), sec = esc(e.sec), opt = esc(e.opt), val = esc(e.val), t = e.type || '';
+        if (t === 'add') return '<div class="chg add"><code>uci add ' + cfg + ' <b>' + sec + '</b></code></div>';
+        if (t === 'set') {
+            if (opt) return '<div class="chg set"><code>uci set ' + cfg + '.<b>' + sec + '</b>.<b>' + opt + '</b> = ' + val + '</code></div>';
+            return '<div class="chg set"><code>uci set ' + cfg + '.<b>' + sec + '</b> = ' + val + '</code></div>';
+        }
+        if (t === 'remove' || t === 'del') {
+            if (opt) return '<div class="chg rem"><code>uci del ' + cfg + '.<b>' + sec + '</b>.<b>' + opt + '</b></code></div>';
+            return '<div class="chg rem"><code>uci del ' + cfg + '.<b>' + sec + '</b></code></div>';
+        }
+        if (t === 'list-add') return '<div class="chg set"><code>uci add_list ' + cfg + '.<b>' + sec + '</b>.<b>' + opt + '</b> = ' + val + '</code></div>';
+        if (t === 'list-del') return '<div class="chg rem"><code>uci del_list ' + cfg + '.<b>' + sec + '</b>.<b>' + opt + '</b> = ' + val + '</code></div>';
+        if (t === 'rename') return '<div class="chg other"><code>uci rename ' + cfg + '.<b>' + sec + '</b> ' + opt + ' = ' + val + '</code></div>';
+        if (t === 'order') return '<div class="chg other"><code>uci reorder ' + cfg + '.<b>' + sec + '</b> = ' + val + '</code></div>';
+        return '<div class="chg other"><code>' + esc(t + ' ' + e.cfg + ' ' + e.sec + ' ' + e.opt + ' ' + e.val) + '</code></div>';
+    }
+    function renderList(j) {
+        var listEl = document.getElementById('list');
+        var countEl = document.getElementById('count');
+        var list = j.list || [];
+        countEl.textContent = String(list.length);
+        if (!list.length) {
+            listEl.innerHTML = '<div class="empty">' + esc(txt.empty) + '</div>';
+            return;
+        }
+        var out = '';
+        var cur = null;
+        for (var i = 0; i < list.length; i++) {
+            var e = list[i];
+            if (e.cfg !== cur) { cur = e.cfg; out += '<div class="cfg"><h5># /etc/config/' + esc(cur) + '</h5>'; }
+            out += rowHtml(e);
+        }
+        listEl.innerHTML = out;
+    }
+    var x = new XMLHttpRequest();
+    x.open('GET', '/cgi-bin/luci/admin/desktop/uci_changes', true);
+    x.onload = function() {
+        try { renderList(JSON.parse(x.responseText)); }
+        catch (e) { document.getElementById('list').innerHTML = '<div class="empty">' + esc(txt.loadFailed) + '</div>'; }
+    };
+    x.onerror = function() { document.getElementById('list').innerHTML = '<div class="empty">' + esc(txt.loadFailed) + '</div>'; };
+    x.send();
     var btnApply = document.getElementById('apply');
     var btnRevert = document.getElementById('revert');
     var st = document.getElementById('status');
