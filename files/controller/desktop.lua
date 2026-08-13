@@ -775,7 +775,7 @@ function action_changes()
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Segoe UI",system-ui,sans-serif;background:#f4f5f7;color:#333;padding:16px;min-height:100vh;font-size:13px}
-header{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.changes-header{display:flex;align-items:center;gap:8px;margin-bottom:14px}
 h1{font-size:15px;font-weight:600;flex:1}
 .count{background:#d9534f;color:#fff;border-radius:9px;font-size:11px;padding:1px 8px;font-weight:600}
 .cfg{margin-bottom:10px}
@@ -788,7 +788,7 @@ h1{font-size:15px;font-weight:600;flex:1}
 .chg.rem{background:#ffebee;color:#c62828}
 .chg.other{background:#f5f5f5;color:#555}
 .empty{text-align:center;color:#999;padding:40px 0;font-size:13px}
-footer{position:sticky;bottom:0;background:#f4f5f7;padding-top:10px;display:flex;gap:8px;align-items:center;border-top:1px solid #e0e0e0;margin-top:14px}
+.changes-actions{position:sticky;bottom:0;background:#f4f5f7;padding-top:10px;display:flex;gap:8px;align-items:center;border-top:1px solid #e0e0e0;margin-top:14px}
 button{border:none;border-radius:4px;padding:7px 14px;font-size:13px;cursor:pointer;font-weight:600}
 #apply{background:#4a90d9;color:#fff}
 #revert{background:#d9534f;color:#fff}
@@ -797,13 +797,13 @@ button:disabled{opacity:.5;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>]] .. changes_escape(t("Unsaved Changes")) .. [[</h1><span class="count">]] .. #entries .. [[</span></header>
+<div class="changes-header"><h1>]] .. changes_escape(t("Unsaved Changes")) .. [[</h1><span class="count">]] .. #entries .. [[</span></div>
 ]] .. table.concat(body, "\n") .. [[
-<footer>
+<div class="changes-actions">
 <button id="apply">]] .. changes_escape(t("Save & Apply")) .. [[</button>
 <button id="revert">]] .. changes_escape(t("Revert")) .. [[</button>
 <span id="status"></span>
-</footer>
+</div>
 <script>
 (function() {
     var txt = {
@@ -938,11 +938,20 @@ function action_changes_revert()
         return
     end
 
-    local raw = ubus_cli("uci changes '{\"ubus_rpc_session\":\"" .. sid .. "\"}'")
+    -- Use the ubus client directly: the CLI's pretty-printed JSON puts a
+    -- newline between the array brackets, and Lua patterns can't span the
+    -- two "[" reliably — string-scanning that output silently matched
+    -- nothing, so revert did nothing while reporting ok:true.
+    local util = require("luci.util")
+    local ret = util.ubus("uci", "changes", { ubus_rpc_session = sid })
     local ok = true
-    for cfg in raw:gmatch('"([%w_]+)"%s*:%s*%[%[') do
-        local out = ubus_cli("uci revert '{\"ubus_rpc_session\":\"" .. sid .. "\",\"config\":\"" .. cfg .. "\"}'")
-        if out ~= "" then ok = false end
+    if type(ret) == "table" and type(ret.changes) == "table" then
+        for cfg in pairs(ret.changes) do
+            -- Success comes back as a bare nil; a failure carries an errno
+            -- in the second return value (ubus_return in luci.util).
+            local _, err = util.ubus("uci", "revert", { ubus_rpc_session = sid, config = cfg })
+            if err then ok = false end
+        end
     end
     luci.http.write(ok and '{"ok":true}' or '{"ok":false}')
 end

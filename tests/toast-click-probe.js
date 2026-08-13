@@ -42,6 +42,9 @@ const SAVE = "return (function(){ var b = document.querySelector('button.cbi-but
 const TOAST_DUMP = "return (function(){ var t = document.querySelector('.desktop-toast[data-key=\"changes\"]'); if (!t) return JSON.stringify({err: 'no toast', all: (function(){ var a = []; document.querySelectorAll('.desktop-toast').forEach(function(x){ a.push(x.getAttribute('data-key')); }); return a; })()}); var r = t.getBoundingClientRect(); var act = t.querySelector('.toast-action'); return JSON.stringify({w: Math.round(r.width), h: Math.round(r.height), title: (t.querySelector('.toast-title')||{}).innerText || null, msg: (t.querySelector('.toast-msg')||{}).innerText || null, hasActionBtn: !!act, actionLabel: act ? act.innerText : null, cursor: getComputedStyle(t).cursor}); })()";
 const CLICK_TOAST = "return (function(){ var t = document.querySelector('.desktop-toast[data-key=\"changes\"]'); if (!t) return JSON.stringify({err: 'no toast'}); t.click(); return 'clicked-card'; })()";
 const WIN_DUMP = "return (function(){ var wins = document.querySelectorAll('.window, .desktop-window'); var out = []; for (var i = 0; i < wins.length; i++) { var f = wins[i].querySelector('iframe'); out.push({title: (wins[i].querySelector('.window-title')||{}).innerText || '', iframe: f ? f.src : null}); } return JSON.stringify(out); })()";
+const IFRAME_BTNS = "return (function(){ var f = document.querySelector('.window iframe'); if (!f) return JSON.stringify({err: 'no iframe'}); var d = f.contentDocument; if (!d) return JSON.stringify({err: 'no doc'}); function vis(s){ var el = d.querySelector(s); if (!el) return 'missing'; var c = getComputedStyle(el); return {display: c.display, h: el.offsetHeight, w: el.offsetWidth}; } return JSON.stringify({apply: vis('#apply'), revert: vis('#revert'), header: vis('.changes-header'), actions: vis('.changes-actions'), hasHider: !!d.querySelector('style#__desktop-chrome-hider')}); })()";
+const CLICK_REVERT = "return (function(){ var f = document.querySelector('.window iframe'); if (!f) return JSON.stringify({err: 'no iframe'}); var d = f.contentDocument; var b = d.querySelector('#revert'); if (!b) return JSON.stringify({err: 'no revert btn'}); b.click(); return 'revert-clicked'; })()";
+const AFTER_REVERT = "return (function(){ var f = document.querySelector('.window iframe'); if (!f) return JSON.stringify({err: 'no iframe'}); var d = f.contentDocument; var st = d.querySelector('#status'); var chg = []; d.querySelectorAll('.chg').forEach(function(x){ chg.push((x.innerText||'').trim().slice(0,90)); }); return JSON.stringify({status: st ? st.textContent : null, empty: !!d.querySelector('.empty'), count: d.querySelector('.count') ? d.querySelector('.count').textContent : null, changes: chg}); })()";
 const REVERT = "return fetch('/cgi-bin/luci/admin/desktop/changes/revert', {method: 'POST'}).then(r => r.text()).then(t => t.slice(0, 120))";
 
 async function main() {
@@ -54,6 +57,7 @@ async function main() {
     const raw = execSync(`curl -s -c - -o /dev/null -d "luci_username=root&luci_password=" http://${ROUTER}/cgi-bin/luci/`, { encoding: 'utf8' });
     const cm = raw.match(/(sysauth_http)\t(\S+)/);
     if (!cm) throw new Error('login cookie not captured: ' + raw.slice(0, 200));
+    console.log('SID: ' + cm[2]);
 
     // 1) system page, change lang + save → session delta
     await nav(sid, `http://${ROUTER}/cgi-bin/luci/`); await sleep(1500);
@@ -69,8 +73,12 @@ async function main() {
     await sleep(12000); // polling every 10s
     console.log('TOAST: ' + await exec(sid, TOAST_DUMP));
     console.log('CLICK: ' + await exec(sid, CLICK_TOAST));
-    await sleep(2500);
+    await sleep(3500);
     console.log('WINDOWS: ' + await exec(sid, WIN_DUMP));
+    console.log('IFRAME_BTNS: ' + await exec(sid, IFRAME_BTNS));
+    console.log('CLICK_REVERT: ' + await exec(sid, CLICK_REVERT));
+    await sleep(3500);
+    console.log('AFTER_REVERT: ' + await exec(sid, AFTER_REVERT));
 
     console.log('REVERT: ' + await exec(sid, REVERT));
     await sleep(1500);
