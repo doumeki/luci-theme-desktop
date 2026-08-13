@@ -169,11 +169,19 @@
                 _dismissToast(toast);
             });
 
-            // Only the action button opens the related window (not the whole card)
+            // The action button AND the whole card open the related window —
+            // the card is styled cursor:pointer, so clicking it must do
+            // something. The close button stays exclusive (stopPropagation).
             if (action) {
-                toast.querySelector('.toast-action').addEventListener('click', function() {
+                var fireAction = function(e) {
+                    if (e) e.stopPropagation();
                     action.onClick();
                     _dismissToast(toast);
+                };
+                toast.querySelector('.toast-action').addEventListener('click', fireAction);
+                toast.addEventListener('click', function(e) {
+                    if (e.target.closest('.toast-close')) return;
+                    fireAction(e);
                 });
             }
 
