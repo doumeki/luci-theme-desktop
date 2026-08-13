@@ -130,7 +130,9 @@
 
             var defaults = [
                 { title: _('Status'), url: '/cgi-bin/luci/admin/status/overview' },
-                { title: _('Terminal'), url: '/cgi-bin/luci/admin/system/terminal' },
+                // LuCI 26 dropped admin/system/terminal; the terminal is
+                // provided by luci-app-ttyd under admin/system/ttyd/ttyd.
+                { title: _('Terminal'), url: '/cgi-bin/luci/admin/system/ttyd/ttyd' },
                 { title: _('System'), url: '/cgi-bin/luci/admin/system/system' },
                 { title: _('Firewall'), url: '/cgi-bin/luci/admin/network/firewall' }
             ];

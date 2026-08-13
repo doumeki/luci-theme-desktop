@@ -167,7 +167,14 @@
                 _pctY: Math.max(0, y / (window.innerHeight - 44) * 100),
                 opacity: cfg.opacity, clickThrough: cfg.clickThrough, scale: cfg.scale,
                 width: cfg.width, height: cfg.height,
-                data: Object.assign({}, def.data || {}, {mode: cfg.mode}, cfg.data || {}),
+                // Deep-copy the declared data: Object.assign only copies the
+                // top level, so nested objects (e.g. sticky-note's notes map)
+                // were shared across instances — typing in one note then
+                // saving wrote the same content into every instance.
+                data: Object.assign({},
+                    JSON.parse(JSON.stringify(def.data || {})),
+                    {mode: cfg.mode},
+                    JSON.parse(JSON.stringify(cfg.data || {}))),
                 _timer: null
             };
 
