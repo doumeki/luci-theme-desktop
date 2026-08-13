@@ -914,7 +914,9 @@ footer a {
      argon keeps them at the base size (14px) */
   font-size: 0.875rem !important;
   width: auto !important;
-  /* 1.5rem line-height + 0.5rem vertical padding = argon's 40px buttons */
+  /* argon pins buttons to 40px (height 2.5rem, line-height 1.5rem);
+     auto height with 1.2rem glyphs (dynlist add/+) ballooned to 47px */
+  height: 2.5rem;
   line-height: 1.5rem;
 }
 .cbi-button:hover,
@@ -950,15 +952,23 @@ form.inline + form.inline,
   border-color: #eea236 !important;
 }
 .cbi-input-find,
+.cbi-button-find {
+  color: #fff !important;
+  background-color: #8898aa !important;
+  border-color: #8898aa !important;
+}
+/* argon groups add/save/reload with the primary color (dark blue in
+   argon); the stock luci #337ab7 blue was off-brand */
 .cbi-input-save,
 .cbi-button-add,
 .cbi-button-save,
-.cbi-button-find,
 .cbi-input-reload,
 .cbi-button-reload {
   color: #fff !important;
-  background-color: #337ab7 !important;
-  border-color: #2e6da4 !important;
+  background-color: #5e72e4 !important;
+  background-color: var(--primary) !important;
+  border-color: #5e72e4 !important;
+  border-color: var(--primary) !important;
 }
 .cbi-value-field .cbi-input-apply,
 .cbi-button-apply,
@@ -978,10 +988,29 @@ form.inline + form.inline,
   background-color: #fb6340 !important;
   border-color: #fb6340 !important;
 }
-.cbi-value-field .cbi-button-add,
 .cbi-value-field .cbi-button-remove,
 .cbi-value-field .cbi-button-neutral {
   min-width: 2.5rem !important;
+}
+/* argon: the dynlist "add" and "+" buttons are compact 2.5rem squares
+   with a big glyph, primary-colored (stock luci makes them large and
+   off-brand #337ab7) */
+.cbi-dynlist > .add-item .cbi-button-add {
+  width: 2.5rem !important;
+  padding: 0.5rem 0 !important;
+  font-weight: normal;
+  /* the base .cbi-button font-size is !important, so this needs
+     !important too to keep the big argon glyph */
+  font-size: 1.2rem !important;
+  color: #fff;
+  background-color: #5e72e4;
+  background-color: var(--primary);
+}
+.cbi-value-field .cbi-button-add {
+  font-weight: bold;
+  padding: 1px 6px;
+  display: inline-block;
+  align-items: center;
 }
 /* Replace LuCI's default file and folder type icons */
 img[src="/luci-static/resources/cbi/reload.gif"] {
@@ -2222,7 +2251,7 @@ div::-webkit-scrollbar {
   border-bottom: 0.18751rem solid var(--primary) !important;
   color: #5e72e4;
   color: var(--primary);
-  background-color: var(--light-subtabs-background);
+  background-color: #e4e9ee;
   margin-bottom: 0;
   border-radius: 0;
 }
@@ -2244,10 +2273,9 @@ div::-webkit-scrollbar {
 }
 .cbi-tabmenu {
   color: white;
-  padding: 0.5rem 0.5rem 0 0.5rem;
+  padding: 0.5rem 1rem 0 1rem;
   white-space: nowrap;
   overflow-x: auto;
-  border-bottom: 1px solid #ddd !important;
 }
 .cbi-tabmenu::-webkit-scrollbar {
   width: 1px;
@@ -2285,7 +2313,7 @@ div::-webkit-scrollbar {
   border-bottom: 0.18751rem solid var(--primary) !important;
   color: #5e72e4;
   color: var(--primary);
-  background-color: var(--light-subtabs-background);
+  background-color: #e4e9ee;
   margin-bottom: 0;
 }
 .cbi-tabmenu li:hover a {
@@ -2295,7 +2323,7 @@ div::-webkit-scrollbar {
   border-bottom: 0.18751rem solid #5e72e4 !important;
   border-bottom: 0.18751rem solid var(--primary) !important;
   color: var(--primary);
-  background-color: var(--light-subtabs-background);
+  background-color: #e4e9ee;
   margin-bottom: 0;
 }
 .cbi-tabmenu li[class~="cbi-tab"] a {
@@ -2307,6 +2335,15 @@ div::-webkit-scrollbar {
   color: #32325d;
   font-size: small;
   line-height: 1.5em;
+}
+/* argon: service status boxes (e.g. "SmartDNS - 运行中") get breathing
+   room instead of sitting flush against the section edge */
+#service_status {
+  padding: 16px;
+}
+/* argon: smartdns status cards also get 16px inner padding */
+#cbi-smartdns .cbi-section-node {
+  padding: 16px;
 }
 .cbi-dropdown {
   display: inline-flex;
@@ -2896,6 +2933,16 @@ input[name="nslookup"] {
 }
 .cbi-tabmenu + .cbi-section {
   margin-top: 0;
+}
+/* argon: the page map is a flex column with 1rem gaps, so each section
+   card is visually separated (stock luci renders them flush) */
+.cbi-map {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.cbi-map > .cbi-tabmenu + div {
+  margin-top: -0.4375rem;
 }
 .cbi-section {
   background: #fff;
