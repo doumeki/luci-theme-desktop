@@ -2327,7 +2327,11 @@ div::-webkit-scrollbar {
 .cbi-dropdown > .open {
   border: 0px outset #eee;
   flex-basis: 15px;
-  background: #fff;
+  /* The arrow grip must follow the button background, not a hardcoded
+     white block — the official cbi.css default leaves a white strip on
+     colored buttons (Save & Apply) which reads as "style not covering
+     the button". */
+  background: transparent;
 }
 .cbi-dropdown > .open,
 .cbi-dropdown > .more {

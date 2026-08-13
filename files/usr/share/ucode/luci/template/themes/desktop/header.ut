@@ -115,6 +115,12 @@
             if (length(subs) > 0)
                 entry.subs = subs;
             else {
+                // Skip empty categories (firstchild nodes with no children):
+                // they would surface as a dead start-menu entry — clicking
+                // opens a LuCI shell page with nothing under it. Leaf pages
+                // (view action, e.g. netwizard) keep their direct href.
+                let action = item.node.action ?? {};
+                if (action.type == "firstchild") continue;
                 let href = tree_url(cat_name, item.name, null);
                 if (href) entry.href = href;
             }
