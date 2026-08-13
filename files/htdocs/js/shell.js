@@ -265,11 +265,24 @@ window.LuCIDesktop = (function() {
         check();
         setInterval(check, 10000);
 
-        // An app window submitted a form — check immediately (short delay
-        // lets the server finish) instead of waiting for the poll. For
-        // uci apply/revert pages, close the uci windows after submit.
+        // An embedded page rendered an empty state and asked to be closed
+        // (e.g. the changes window after its last entry was reverted).
         window.addEventListener('message', function(e) {
-            if (!e.data || e.data.type !== 'desktop-app-save') return;
+            if (!e.data || !e.data.type) return;
+            if (e.data.type === 'desktop-app-close') {
+                for (var cid in self.windows) {
+                    var cw = self.windows[cid];
+                    if (cw.el && cw.url && cw.url.indexOf('/desktop/changes') !== -1) {
+                        WM.close(cid);
+                    }
+                }
+                return;
+            }
+
+            // An app window submitted a form — check immediately (short delay
+            // lets the server finish) instead of waiting for the poll. For
+            // uci apply/revert pages, close the uci windows after submit.
+            if (e.data.type !== 'desktop-app-save') return;
             _lastSubmitType = e.data.submitType || null;
             setTimeout(function() {
                 if (e.data.isUci) {

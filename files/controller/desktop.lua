@@ -825,6 +825,11 @@ button:disabled{opacity:.5;cursor:default}
         countEl.textContent = String(list.length);
         if (!list.length) {
             listEl.innerHTML = '<div class="empty">' + esc(txt.empty) + '</div>';
+            // Nothing pending — the window has no content left (e.g. right
+            // after a Revert reloads it). Ask the desktop shell to close the
+            // window instead of showing an empty page. Harmless when opened
+            // directly (no listener on the other side).
+            try { window.parent.postMessage({type: 'desktop-app-close'}, '*'); } catch (e) {}
             return;
         }
         var out = '';
