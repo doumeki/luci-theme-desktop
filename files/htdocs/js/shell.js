@@ -211,12 +211,17 @@ window.LuCIDesktop = (function() {
         var updateBtn = function() {
             btn.classList.toggle('has-changes', _count > 0);
             btn.classList.toggle('has-warning', _noPw);
-            // Badge carries the count as a small corner overlay — the
-            // icon (SVG) must never be replaced by text.
+            // Badge = max(on-screen toast count, unsaved-changes count).
+            // Toasts give the bell its "N notifications" number; the
+            // changes count rides along so replaying one changes toast
+            // (bell click) doesn't drop the badge from 5 to 1. With a
+            // clear screen it shows the changes count alone.
+            var toasts = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
             var badge = document.getElementById('btn-notifications-badge');
             if (badge) {
-                badge.textContent = _count > 0 ? String(_count) : '';
-                badge.hidden = _count === 0;
+                var n = toasts > _count ? toasts : _count;
+                badge.textContent = n > 0 ? String(n) : '';
+                badge.hidden = n === 0;
             }
             var t = [];
             if (_count > 0) t.push(_('Unsaved Changes') + ': ' + _count);
@@ -225,10 +230,11 @@ window.LuCIDesktop = (function() {
         };
 
         // Bell = toggle, Windows notification-center style: if any toast is
-        // on screen, one click closes them all (the badge count stays — it
-        // advertises uncommitted changes, not open toasts); otherwise the
-        // current notifications pop for review. force=true keeps a
-        // permanent-dismissed compat warning re-showable via the bell.
+        // on screen, one click closes them all (the badge falls back to the
+        // uncommitted-changes count — the orange glow still advertises
+        // pending work); otherwise the current notifications pop for
+        // review. force=true keeps a permanent-dismissed compat warning
+        // re-showable via the bell.
         btn.addEventListener('click', function() {
             var onScreen = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
             if (onScreen > 0) {
@@ -249,6 +255,10 @@ window.LuCIDesktop = (function() {
                 });
             }
         });
+
+        // Toasts appear/disappear outside the uci poll — refresh the badge
+        // immediately when the tray changes (tray.js dispatches it).
+        document.addEventListener('desktop:toast-count', updateBtn);
 
         var check = function() {
             var xhr = new XMLHttpRequest();

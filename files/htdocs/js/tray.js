@@ -212,6 +212,7 @@
             }
 
             DESKTOP.emit('notification-shown', {message: message, type: type});
+            document.dispatchEvent(new CustomEvent('desktop:toast-count'));
         },
 
         // Update the message text of a live toast (matched by key). The
@@ -285,6 +286,7 @@
         clearTimeout(toast._dismissTimer);
         toast.classList.remove('toast-visible');
         toast.classList.add('toast-hiding');
+        document.dispatchEvent(new CustomEvent('desktop:toast-count'));
         setTimeout(function() {
             if (toast.parentNode) toast.parentNode.removeChild(toast);
         }, 300);
