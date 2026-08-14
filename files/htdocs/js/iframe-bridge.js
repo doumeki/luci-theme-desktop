@@ -131,9 +131,31 @@
             }, false);
         },
 
-        // Inject form submit interceptor
+        // Inject cbi-save interceptor. A cbi Save lands the delta on the
+        // server, but the changes toast only appears on the shell's poll —
+        // waiting up to 10s made "did my save register?" a real confusion.
+        // Ping the shell right when the Save button is clicked so it
+        // re-checks the uci-changes endpoint a moment later instead of
+        // waiting for the next poll tick.
+        // Note: LuCI 26 embed pages render NO <form> element (the buttons
+        // live in a div.cbi-page-actions; the View saves via per-field ubus
+        // uci RPCs, never a POST to the page URL), and cbi.js creates the
+        // action buttons dynamically after load — so neither a form-submit
+        // listener nor a direct button binding is reliable. Document-level
+        // delegation catches the click whenever it lands.
         injectFormInterceptor: function(doc) {
-            // Forms submit normally — onIframeLoad will ensure embed=1 on reload
+            doc.addEventListener('click', function(e) {
+                try {
+                    var t = e.target;
+                    if (!t || !t.closest) return;
+                    if (!t.closest('button.cbi-button-save')) return;
+                    window.parent.postMessage({
+                        type: 'desktop-app-save',
+                        submitType: 'save',
+                        isUci: false
+                    }, '*');
+                } catch (err) {}
+            }, true);
         },
 
         // Broadcast auto-refresh on/off to all open iframes.
