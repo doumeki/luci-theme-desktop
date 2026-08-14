@@ -224,12 +224,17 @@ window.LuCIDesktop = (function() {
             btn.title = t.join(' · ') || _('Notifications');
         };
 
-        // Clicking the bell re-pops current toasts (manual review, no
-        // window opens). force=true so the notification visibly re-appears
-        // even when its copy is still on screen, and the platform-compat
-        // warning comes back too — permanent dismiss only stops the
-        // auto-nag at boot, the bell is always able to show it again.
+        // Bell = toggle, Windows notification-center style: if any toast is
+        // on screen, one click closes them all (the badge count stays — it
+        // advertises uncommitted changes, not open toasts); otherwise the
+        // current notifications pop for review. force=true keeps a
+        // permanent-dismissed compat warning re-showable via the bell.
         btn.addEventListener('click', function() {
+            var onScreen = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
+            if (onScreen > 0) {
+                if (window.TrayManager) TrayManager.dismissAll();
+                return;
+            }
             if (_count > 0) notifyChanges(true);
             if (_noPw) notifyPassword(true);
             var warns = window.LuCIDesktop && LuCIDesktop._platformWarns;

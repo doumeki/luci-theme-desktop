@@ -233,6 +233,15 @@
                 .forEach(function(t) { _dismissToast(t); });
         },
 
+        // Dismiss every toast currently on screen — the tray bell's
+        // toggle-off. Unlike the ✕ button this never persists a dismissKey,
+        // so a permanently-dismissed toast still auto-nags on the next
+        // boot; the bell just closes what's showing right now.
+        dismissAll: function() {
+            document.querySelectorAll('.desktop-toast:not(.toast-hiding)')
+                .forEach(function(t) { _dismissToast(t); });
+        },
+
         // ===== Keyboard Shortcuts =====
 
         bindShortcut: function(keyCombo, fn) {

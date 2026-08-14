@@ -339,14 +339,21 @@
             // color, derive --widget-fg (light bg → dark text, dark bg →
             // light text) plus the border tint and the text-shadow color
             // (inverse of the fg — helps exactly when the card is
-            // semi-transparent over a light wallpaper). An explicit user
-            // fg (above) always wins; this block only fills the gaps.
-            // --widget-shadow-color is deliberately NOT touched: it is the
-            // CARD drop shadow (box-shadow), not text.
+            // semi-transparent over a light wallpaper). A widget that
+            // declares an fg option owns its font color (the fg block above
+            // already applied the user value or its default) — derivation
+            // only fills the gaps for widgets without fg (net-traffic,
+            // system-info). --widget-shadow-color is deliberately NOT
+            // touched: it is the CARD drop shadow (box-shadow), not text.
             var bgHex = data.bg || (def.options.bg && def.options.bg.default) || '';
+            var fgOwned = !!(def.options.fg && (data.fg || def.options.fg.default));
             var derived = deriveWidgetColors(bgHex);
             if (derived) {
-                if (!el.style.getPropertyValue('--widget-fg')) {
+                // Re-derive on EVERY render: a value that lingers on the
+                // element from a previous bg would freeze the old color
+                // (dark→light bg leaves white text behind = text melts into
+                // the card). The old guard checked the inline style instead.
+                if (!fgOwned) {
                     el.style.setProperty('--widget-fg', derived.fg);
                 }
                 el.style.setProperty('--widget-border', derived.border);
@@ -359,6 +366,7 @@
                 // No usable bg hex (widget without a bg option, e.g.
                 // stickynote): keep theme defaults, still clear tints so
                 // a previously-derived style never lingers after re-render.
+                if (!def.options.fg) el.style.removeProperty('--widget-fg');
                 el.style.removeProperty('--widget-border');
                 el.style.removeProperty('--widget-text-shadow-color');
             }
