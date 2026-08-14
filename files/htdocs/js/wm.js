@@ -10,6 +10,8 @@
     if (!DESKTOP) { console.error('wm.js: LuCIDesktop namespace not found'); return; }
 
     var CASCADE_OFFSET = 30;
+    var CASCADE_LEVELS = 4;      // max 4 cascade slots (120px); the 5th
+                                 // window wraps back to the start position
     var MIN_WIDTH = 320;
     var MIN_HEIGHT = 200;
     var DEFAULT_WIDTH = 1100;
@@ -17,8 +19,20 @@
     var DEFAULT_LEFT = 80;
     var DEFAULT_TOP = 40;
     var WINDOW_BOTTOM_GAP = 12;   // gap between a window and the taskbar
-    var cascadeX = DEFAULT_LEFT;
-    var cascadeY = DEFAULT_TOP;
+
+    // Cascade slot for a NEW window, derived from how many windows are
+    // currently on screen — closing windows naturally moves the next
+    // opening back toward the start (no ever-growing counter, so a window
+    // opened after everything was closed starts at the best position).
+    // Level wraps at CASCADE_LEVELS so windows never march off screen.
+    function cascadeSlot() {
+        var visible = 0;
+        document.querySelectorAll('.window').forEach(function(w) {
+            if (w.style.display !== 'none' && !w.classList.contains('maximized')) visible++;
+        });
+        var level = visible % CASCADE_LEVELS;
+        return { x: DEFAULT_LEFT + level * CASCADE_OFFSET, y: DEFAULT_TOP + level * CASCADE_OFFSET };
+    }
 
     // Height ceiling for a normal (non-maximized) window: never exceed the
     // default size, and never push the window's bottom edge past the visible
@@ -70,15 +84,16 @@
 
             var id = DESKTOP.nextId();
             title = title || _('Untitled');
-            var winH = maxWindowHeight(cascadeY);
+            var slot = cascadeSlot();
+            var winH = maxWindowHeight(slot.y);
 
             // Create window element
             var win = document.createElement('div');
             win.className = 'window';
             win.setAttribute('data-window-id', id);
             win.style.cssText =
-                'left:' + cascadeX + 'px;' +
-                'top:' + cascadeY + 'px;' +
+                'left:' + slot.x + 'px;' +
+                'top:' + slot.y + 'px;' +
                 'width:' + DEFAULT_WIDTH + 'px;' +
                 'height:' + winH + 'px;' +
                 'z-index:' + (DESKTOP.nextZIndex++) + ';';
@@ -180,15 +195,6 @@
                 minimized: false,
                 el: win
             };
-
-            // Update cascade for next window
-            cascadeX += CASCADE_OFFSET;
-            cascadeY += CASCADE_OFFSET;
-            // Reset cascade if it goes too far
-            if (cascadeX > 300 || cascadeY > 300) {
-                cascadeX = DEFAULT_LEFT;
-                cascadeY = DEFAULT_TOP;
-            }
 
             WM.focus(id);
 
