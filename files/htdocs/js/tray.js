@@ -209,6 +209,7 @@
             }
 
             DESKTOP.emit('notification-shown', {message: message, type: type});
+            document.dispatchEvent(new CustomEvent('desktop:toast-count'));
         },
 
         // Dismiss every toast currently on screen (bell toggle). Does NOT
@@ -262,6 +263,7 @@
         clearTimeout(toast._dismissTimer);
         toast.classList.remove('toast-visible');
         toast.classList.add('toast-hiding');
+        document.dispatchEvent(new CustomEvent('desktop:toast-count'));
         setTimeout(function() {
             if (toast.parentNode) toast.parentNode.removeChild(toast);
         }, 300);

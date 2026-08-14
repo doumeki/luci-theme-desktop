@@ -202,18 +202,27 @@ window.LuCIDesktop = (function() {
         var updateBtn = function() {
             btn.classList.toggle('has-changes', _count > 0);
             btn.classList.toggle('has-warning', _noPw);
-            // The button is an SVG bell now — the count lives in the
-            // badge span (header.htm), not in textContent.
+            // Badge = max(on-screen toast count, unsaved-changes count).
+            // Toasts give the bell its "N notifications" number; the
+            // changes count rides along so replaying one changes toast
+            // (bell click) doesn't drop the badge from 5 to 1. With a
+            // clear screen it shows the changes count alone.
+            var toasts = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
             var badge = document.getElementById('btn-notifications-badge');
             if (badge) {
-                badge.textContent = _count > 0 ? String(_count) : '';
-                badge.hidden = _count === 0;
+                var n = toasts > _count ? toasts : _count;
+                badge.textContent = n > 0 ? String(n) : '';
+                badge.hidden = n === 0;
             }
             var t = [];
             if (_count > 0) t.push(_('Unsaved Changes') + ': ' + _count);
             if (_noPw) t.push(_('No password set!'));
             btn.title = t.join(' · ') || _('Notifications');
         };
+
+        // Toasts appear/disappear outside the uci poll — refresh the badge
+        // immediately when the tray changes (tray.js dispatches it).
+        document.addEventListener('desktop:toast-count', updateBtn);
 
         // Bell toggle (Win10 notification-center semantics): with toasts
         // on screen, clicking dismisses them all (dismissAll never
