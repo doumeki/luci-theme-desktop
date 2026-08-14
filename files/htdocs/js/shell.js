@@ -171,10 +171,13 @@ window.LuCIDesktop = (function() {
         var _pwNotified = false;        // notify once per session
         var _lastSubmitType = null;     // 'save' | 'apply' | 'revert' (from app-save msg)
 
-        // Open uci/changes in embed mode (single param — multi-param queries
-        // break luci-lua-runtime's formvalue). The redir back to this page
-        // is filled in by the embed script on submit.
-        var changesUrl = '/cgi-bin/luci/admin/uci/changes?embed=1';
+        // The "View" action opens a dedicated changes window — the official
+        // uci-changes modal can only open inside a live LuCI page, which is
+        // invisible when no app window is focused. /admin/desktop/changes is
+        // a self-contained page (controller/desktop.lua) with Apply/Revert
+        // buttons; WM.open is single-instance per URL, so repeated clicks
+        // just focus the existing window.
+        var changesUrl = '/cgi-bin/luci/admin/desktop/changes';
 
         var notifyChanges = function(force) {
             if (window.TrayManager) {
@@ -292,11 +295,24 @@ window.LuCIDesktop = (function() {
         check();
         setInterval(check, 10000);
 
-        // An app window submitted a form — check immediately (short delay
-        // lets the server finish) instead of waiting for the poll. For
-        // uci apply/revert pages, close the uci windows after submit.
+        // An embedded page rendered an empty state and asked to be closed
+        // (e.g. the changes window after its last entry was reverted).
         window.addEventListener('message', function(e) {
-            if (!e.data || e.data.type !== 'desktop-app-save') return;
+            if (!e.data || !e.data.type) return;
+            if (e.data.type === 'desktop-app-close') {
+                for (var cid in self.windows) {
+                    var cw = self.windows[cid];
+                    if (cw.el && cw.url && cw.url.indexOf('/desktop/changes') !== -1) {
+                        WM.close(cid);
+                    }
+                }
+                return;
+            }
+
+            // An app window submitted a form — check immediately (short delay
+            // lets the server finish) instead of waiting for the poll. For
+            // uci apply/revert pages, close the uci windows after submit.
+            if (e.data.type !== 'desktop-app-save') return;
             _lastSubmitType = e.data.submitType || null;
             setTimeout(function() {
                 if (e.data.isUci) {
