@@ -59,11 +59,15 @@ window.LuCIDesktop = (function() {
                 if (p.curl === false) warns.push(_('Online wallpaper unavailable (curl missing)'));
                 if (p.top_cpu_ok === false) warns.push(_('CPU usage may be inaccurate on this build'));
                 if (warns.length && window.TrayManager && TrayManager.notify) {
+                    // dismissKey: closing the toast (✕) persists the
+                    // dismissal in localStorage — the warning never nags
+                    // again on later loads (probePlatform still logs).
                     TrayManager.notify(warns.join('；'), {
                         type: 'warn',
                         title: _('Platform compatibility'),
                         icon: '⚠️',
-                        key: 'platform-compat'
+                        key: 'platform-compat',
+                        dismissKey: 'desktop.compat_toast_dismissed'
                     });
                 }
                 self.log('[platform] ver=' + (p.version || 'unknown') +
@@ -150,10 +154,10 @@ window.LuCIDesktop = (function() {
     };
 
     // Poll server for uncommitted UCI changes and root password state.
-    // ▲ tray button shows badge/highlight; notifications pop actively:
-    // on new uncommitted changes, after save/apply (count → 0), and
-    // once per session when root has no password. Clicking ▲ re-pops
-    // the current toasts for review.
+    // The tray bell icon shows a count badge/highlight; notifications
+    // pop actively: on new uncommitted changes, after save/apply
+    // (count → 0), and once per session when root has no password.
+    // Clicking the bell re-pops the current toasts for review.
     self._initUciIndicator = function() {
         var btn = document.getElementById('btn-notifications');
         if (!btn) return;
@@ -199,7 +203,13 @@ window.LuCIDesktop = (function() {
         var updateBtn = function() {
             btn.classList.toggle('has-changes', _count > 0);
             btn.classList.toggle('has-warning', _noPw);
-            btn.textContent = (_count > 0) ? '▲ ' + _count : '▲';
+            // Badge carries the count as a small corner overlay — the
+            // icon (SVG) must never be replaced by text.
+            var badge = document.getElementById('btn-notifications-badge');
+            if (badge) {
+                badge.textContent = _count > 0 ? String(_count) : '';
+                badge.hidden = _count === 0;
+            }
             var t = [];
             if (_count > 0) t.push(_('Unsaved Changes') + ': ' + _count);
             if (_noPw) t.push(_('No password set!'));

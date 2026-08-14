@@ -96,14 +96,34 @@
         if (txEl) txEl.textContent = fmtRate(rate ? rate.tx : null);
     }
 
+    // Picker options, sorted by the SAME rule as auto-adopt (ifaceScore:
+    // physical NICs first, then cumulative traffic). Without the sort the
+    // dropdown mirrors /proc/net/dev order — dummy0/docker0 alphabetically
+    // precede real NICs and would sit on top. Falls back to the plain
+    // iface list (unordered) if bandwidth data is unavailable.
     function loadIfaceList() {
-        return fetch('/cgi-bin/luci/admin/desktop/interfaces')
-            .then(function(r) { return r.json(); }).then(function(list) {
-            if (!list || !list.length) return null;
-            var out = {};
-            list.forEach(function(name) { if (!IGNORE_IFACES[name]) out[name] = name; });
-            return out;
-        });
+        return fetch('/cgi-bin/luci/admin/desktop/bandwidth')
+            .then(function(r) { return r.json(); })
+            .then(function(all) {
+                var names = [];
+                for (var n in all) {
+                    if (!all.hasOwnProperty(n) || IGNORE_IFACES[n]) continue;
+                    names.push(n);
+                }
+                names.sort(function(a, b) { return ifaceScore(all[b]) - ifaceScore(all[a]); });
+                var out = {};
+                names.forEach(function(n) { out[n] = n; });
+                return out;
+            })
+            .catch(function() {
+                return fetch('/cgi-bin/luci/admin/desktop/interfaces')
+                    .then(function(r) { return r.json(); }).then(function(list) {
+                    if (!list || !list.length) return null;
+                    var out = {};
+                    list.forEach(function(name) { if (!IGNORE_IFACES[name]) out[name] = name; });
+                    return out;
+                });
+            });
     }
 
     WidgetManager.register({

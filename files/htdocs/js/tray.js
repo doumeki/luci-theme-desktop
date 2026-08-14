@@ -131,6 +131,13 @@
             var action = opts.action || null;   // {label, onClick}
             var title = opts.title || null;     // Win10/11 style: small title above message
             var icon = opts.icon || null;       // emoji / svg string
+            var dismissKey = opts.dismissKey || null;
+            // persistDismiss: closing the toast stores this localStorage key,
+            // so the toast never shows again on later page loads (used by the
+            // boot platform-compat warning — "dismiss once, gone forever").
+            if (dismissKey) {
+                try { if (localStorage.getItem(dismissKey) === '1') return; } catch(e) {}
+            }
 
             // Dedupe: skip if a toast with the same key is still on screen
             if (opts.key) {
@@ -163,9 +170,11 @@
                 toast.classList.add('toast-visible');
             });
 
-            // Close button (top-right, does not trigger action)
+            // Close button (top-right, does not trigger action). For
+            // dismissKey toasts this also persists the dismissal.
             toast.querySelector('.toast-close').addEventListener('click', function(e) {
                 e.stopPropagation();
+                if (dismissKey) { try { localStorage.setItem(dismissKey, '1'); } catch(e2) {} }
                 _dismissToast(toast);
             });
 
