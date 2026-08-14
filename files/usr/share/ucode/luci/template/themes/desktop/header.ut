@@ -693,10 +693,10 @@
     <script src="{{ resource }}/cbi.js"></script>
 </head>
 <body class="lang_{{ dispatcher.lang }} embedded{% if (ctx.authsession): %} logged-in{% endif %}">
-    <!-- LuCI 26 Unsaved-Changes indicator mount. Stock themes render this in
-         the header; embedded pages have no header so embedded.css floats it
-         top-right. Without it ui.js showIndicator() silently gives up. -->
-    <div id="indicators"></div>
+    <!-- LuCI 26 Unsaved-Changes indicator deliberately NOT mounted here:
+         the desktop tray already surfaces unsaved changes via its bell +
+         toast, so an in-app top-right indicator would be redundant. ui.js
+         showIndicator() silently gives up without the #indicators mount. -->
     <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
     {% if (no_pw): %}
     <!-- No-password security alert (argon master convention) -->
