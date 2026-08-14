@@ -20,6 +20,31 @@
     'use strict';
 
     var DESKTOP = window.LuCIDesktop;
+
+    // Derive readable widget foreground colors from the card background
+    // (WCAG relative luminance). Light bg → dark text; dark bg → light
+    // text. Also returns the border tint and the text-shadow color
+    // (inverse of the fg, so the shadow helps exactly when the card is
+    // semi-transparent over a light wallpaper). Exposed as CSS variables
+    // on the widget instance; widgets only declare `bg`/`accent` options
+    // and never compute colors themselves.
+    function deriveWidgetColors(bgHex) {
+        var m = /^#?([0-9a-f]{6})$/i.exec(bgHex || '');
+        if (!m) return null;
+        var lin = function(c) {
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        };
+        var r = parseInt(m[1].substr(0, 2), 16) / 255;
+        var g = parseInt(m[1].substr(2, 2), 16) / 255;
+        var b = parseInt(m[1].substr(4, 2), 16) / 255;
+        var Y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+        var dark = Y > 0.35;   // perceptually light background
+        return {
+            fg:     dark ? '#101418' : '#f5f7fa',
+            border: dark ? 'rgba(16, 20, 24, 0.22)' : 'rgba(245, 247, 250, 0.22)',
+            shadow: dark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.45)'
+        };
+    }
     var WidgetManager = {
         registry: {},         // typeId → {id, name, defaults, render, update, destroy}
         instances: {},        // instanceId → {id, typeId, el, x, y, opacity, clickThrough, data}
@@ -309,6 +334,44 @@
                 if (data.fg) el.style.setProperty('--widget-fg', data.fg);
                 else if (def.options.fg.default) el.style.setProperty('--widget-fg', def.options.fg.default);
                 else el.style.removeProperty('--widget-fg');
+            }
+            // Background-aware foreground: when the card bg is a solid
+            // color, derive --widget-fg (light bg → dark text, dark bg →
+            // light text) plus the border tint and the text-shadow color
+            // (inverse of the fg — helps exactly when the card is
+            // semi-transparent over a light wallpaper). An explicit user
+            // fg (above) always wins; this block only fills the gaps.
+            // --widget-shadow-color is deliberately NOT touched: it is the
+            // CARD drop shadow (box-shadow), not text.
+            var bgHex = data.bg || (def.options.bg && def.options.bg.default) || '';
+            var derived = deriveWidgetColors(bgHex);
+            if (derived) {
+                if (!el.style.getPropertyValue('--widget-fg')) {
+                    el.style.setProperty('--widget-fg', derived.fg);
+                }
+                el.style.setProperty('--widget-border', derived.border);
+                // Text shadow follows the BACKGROUND (dark card → dark
+                // shadow under white text; light card → light shadow under
+                // dark text). A user-picked fg may invert the pairing, but
+                // that is the user's own contrast choice.
+                el.style.setProperty('--widget-text-shadow-color', derived.shadow);
+            } else {
+                // No usable bg hex (widget without a bg option, e.g.
+                // stickynote): keep theme defaults, still clear tints so
+                // a previously-derived style never lingers after re-render.
+                el.style.removeProperty('--widget-border');
+                el.style.removeProperty('--widget-text-shadow-color');
+            }
+            if (def.options.accent) {
+                // Accent color: title and values follow --widget-accent.
+                // A value still equal to the declared default counts as
+                // "not customized" — it follows the (derived) foreground
+                // instead of pinning e.g. white onto a light card.
+                if (data.accent && data.accent !== def.options.accent.default) {
+                    el.style.setProperty('--widget-accent', data.accent);
+                } else {
+                    el.style.removeProperty('--widget-accent');
+                }
             }
         },
 

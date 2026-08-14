@@ -58,6 +58,10 @@ window.LuCIDesktop = (function() {
                 if (p.dmidecode === false) warns.push(_('Physical RAM shown as estimate (dmidecode missing)'));
                 if (p.curl === false) warns.push(_('Online wallpaper unavailable (curl missing)'));
                 if (p.top_cpu_ok === false) warns.push(_('CPU usage may be inaccurate on this build'));
+                // Keep the warning text for the bell's manual review —
+                // even after the user permanently dismisses the toast,
+                // clicking the bell must be able to re-show it.
+                self._platformWarns = warns;
                 if (warns.length && window.TrayManager && TrayManager.notify) {
                     // dismissKey: closing the toast (✕) persists the
                     // dismissal in localStorage — the warning never nags
@@ -222,10 +226,23 @@ window.LuCIDesktop = (function() {
 
         // Clicking the bell re-pops current toasts (manual review, no
         // window opens). force=true so the notification visibly re-appears
-        // even when its copy is still on screen.
+        // even when its copy is still on screen, and the platform-compat
+        // warning comes back too — permanent dismiss only stops the
+        // auto-nag at boot, the bell is always able to show it again.
         btn.addEventListener('click', function() {
             if (_count > 0) notifyChanges(true);
             if (_noPw) notifyPassword(true);
+            var warns = window.LuCIDesktop && LuCIDesktop._platformWarns;
+            if (warns && warns.length && window.TrayManager) {
+                TrayManager.notify(warns.join('；'), {
+                    type: 'warn',
+                    title: _('Platform compatibility'),
+                    icon: '⚠️',
+                    key: 'platform-compat',
+                    force: true,
+                    dismissKey: 'desktop.compat_toast_dismissed'
+                });
+            }
         });
 
         var check = function() {

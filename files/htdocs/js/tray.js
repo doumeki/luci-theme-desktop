@@ -135,8 +135,10 @@
             var force = !!opts.force;
             // persistDismiss: closing the toast stores this localStorage key,
             // so the toast never shows again on later page loads (used by the
-            // boot platform-compat warning — "dismiss once, gone forever").
-            if (dismissKey) {
+            // boot platform-compat warning). force (bell click — an explicit
+            // review request) bypasses the dismissal: the user can always
+            // look the notification up manually, it just never auto-nags.
+            if (dismissKey && !force) {
                 try { if (localStorage.getItem(dismissKey) === '1') return; } catch(e) {}
             }
 
