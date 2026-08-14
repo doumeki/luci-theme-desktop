@@ -148,7 +148,7 @@
                 try {
                     var t = e.target;
                     if (!t || !t.closest) return;
-                    if (!t.closest('button.cbi-button-save')) return;
+                    if (!t.closest('button.cbi-button-save, input.cbi-button-save')) return;  // legacy LuCI renders the save control as input[type=submit]
                     window.parent.postMessage({
                         type: 'desktop-app-save',
                         submitType: 'save',
