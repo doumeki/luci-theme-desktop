@@ -21,14 +21,18 @@
     var cascadeY = DEFAULT_TOP;
 
     // Height ceiling for a normal (non-maximized) window: never exceed the
-    // default size, and never push past the visible area above the taskbar.
+    // default size, and never push the window's bottom edge past the visible
+    // area above the taskbar (top is taken into account — a window opened
+    // lower on screen gets a smaller ceiling so its bottom stays in view).
     // Maximize uses its own CSS rule (calc(100% - taskbar)) — this caps the
     // open size and the resize drag so a small screen can't be overflowed.
-    function maxWindowHeight() {
+    function maxWindowHeight(top) {
         var taskbar = document.getElementById('taskbar');
         var tbH = taskbar ? taskbar.offsetHeight : 44;
         var avail = window.innerHeight - tbH - WINDOW_BOTTOM_GAP;
-        return Math.max(MIN_HEIGHT, Math.min(DEFAULT_HEIGHT, avail));
+        var h = Math.min(DEFAULT_HEIGHT, avail);
+        if (typeof top === 'number') h = Math.min(h, avail - top);
+        return Math.max(MIN_HEIGHT, h);
     }
 
     var WM = {
@@ -66,7 +70,7 @@
 
             var id = DESKTOP.nextId();
             title = title || _('Untitled');
-            var winH = maxWindowHeight();
+            var winH = maxWindowHeight(cascadeY);
 
             // Create window element
             var win = document.createElement('div');
@@ -413,13 +417,13 @@
             newWidth = DESKTOP.clamp(r.origWidth - dx, MIN_WIDTH, Infinity);
             newLeft = r.origLeft + (r.origWidth - newWidth);
         }
-        var maxH = maxWindowHeight();
-        if (dir.indexOf('s') !== -1) { newHeight = DESKTOP.clamp(r.origHeight + dy, MIN_HEIGHT, maxH); }
+        if (dir.indexOf('s') !== -1) { newHeight = DESKTOP.clamp(r.origHeight + dy, MIN_HEIGHT, maxWindowHeight(r.origTop)); }
         if (dir.indexOf('n') !== -1) {
-            newHeight = DESKTOP.clamp(r.origHeight - dy, MIN_HEIGHT, maxH);
-            newTop = r.origTop + (r.origHeight - newHeight);
-            // Growing upward must not push the titlebar above the screen top
-            newTop = Math.max(0, newTop);
+            // Pulling the top edge up does not move the bottom edge, so the
+            // window can't overflow the taskbar — only keep the titlebar on
+            // screen (top >= 0).
+            newHeight = DESKTOP.clamp(r.origHeight - dy, MIN_HEIGHT, Infinity);
+            newTop = Math.max(0, r.origTop + (r.origHeight - newHeight));
         }
 
         w.el.style.left = newLeft + 'px';
