@@ -4,12 +4,16 @@
  *
  * Data source — the theme controller, no nlbwmon required:
  *   GET /cgi-bin/luci/admin/desktop/bandwidth
- *       → { iface: { rx: <cumulative rx bytes>, tx: <cumulative tx bytes> }, ... }
- *     (controller reads /proc/net/dev; sysauth=false like /interfaces so
- *     widget requests work regardless of cookie partitioning)
+ *       → { iface: { rx: <cumulative rx bytes>, tx: <cumulative tx bytes>,
+ *                    phy: <physical NIC or not> }, ... }
+ *     (controller reads /proc/net/dev + /sys/class/net/<n>/device;
+ *     sysauth=false like /interfaces so widget requests work regardless
+ *     of cookie partitioning)
  * The widget holds the previous sample and diffs cumulative bytes against
  * elapsed time for the current rate. The first tick after load / iface
  * switch only records the baseline (shows "--").
+ * Iface auto-picks sort physical NICs first (no names hardcoded), then
+ * cumulative traffic — dummy/docker virtual ifaces never win.
  */
 (function() {
     'use strict';
@@ -18,28 +22,51 @@
 
     var prevSample = null;   // { iface, rx, tx, t } — baseline for diffing
 
+    // Best iface = sort by (physical NIC first, then cumulative traffic):
+    // virtual ifaces (dummy0/docker0 — no /sys/class/net/<n>/device) sit at
+    // zero and would show "--" forever; the first /proc/net/dev name often
+    // lands on one. No interface names are hardcoded — `phy` comes from the
+    // endpoint. Ties fall back to list order.
+    function ifaceScore(c) {
+        return (c && c.phy ? 1 : 0) * 1e15 + (c ? c.rx + c.tx : 0);
+    }
+
+    function pickBest(data, all) {
+        var best = null, bestScore = -1;
+        for (var n in all) {
+            if (!all.hasOwnProperty(n) || IGNORE_IFACES[n]) continue;
+            var score = ifaceScore(all[n]);
+            if (score > bestScore) { bestScore = score; best = n; }
+        }
+        if (best) data.iface = best;
+        return best;
+    }
+
     // The default iface ('wan') may not exist on the device (real names
     // like pppoe-wan / br-lan). When the current iface is missing from the
-    // endpoint response, pick the busiest real interface once and retry:
-    // choosing the first name in /proc/net/dev tends to land on dummy0 /
-    // docker0, which carry no traffic and would show "--" forever.
-    // Only auto-adopt while the iface is still the 'wan' placeholder: an
-    // explicitly chosen iface is the user's intent — respect it even when
-    // it's momentarily silent (ppp down, no samples) instead of silently
-    // swapping the selection out from under them.
+    // endpoint response, auto-adopt the best iface once. Only while the
+    // iface is still the 'wan' placeholder: an explicitly chosen iface is
+    // the user's intent — respect it even when it's momentarily silent.
     function pickRealIface(data, all) {
         var real = Object.keys(all || {}).filter(function(n) { return n && !IGNORE_IFACES[n]; });
         if (!real.length) return false;
         if (real.indexOf(data.iface) !== -1) return false;   // chosen iface exists — fine
         if (data.iface !== 'wan') return false;              // user picked something else — respect it
-        var best = real[0], bestTotal = -1;
-        real.forEach(function(n) {
+        return pickBest(data, all) !== null;
+    }
+
+    // Correct a legacy bad pick once: a non-physical iface (dummy0/docker0
+    // — no /sys/class/net/<n>/device) that still reads zero while any
+    // physical NIC has traffic. These were never chosen by the user (the
+    // old auto-adopt landed on them), so swap to the best NIC and persist.
+    function isZeroNonPhy(c) { return c && !c.phy && (c.rx + c.tx) === 0; }
+    function hasPhyTraffic(all) {
+        for (var n in all) {
+            if (!all.hasOwnProperty(n) || IGNORE_IFACES[n]) continue;
             var c = all[n];
-            var total = (c ? c.rx : 0) + (c ? c.tx : 0);
-            if (total > bestTotal) { bestTotal = total; best = n; }
-        });
-        data.iface = best;
-        return true;
+            if (c && c.phy && (c.rx + c.tx) > 0) return true;
+        }
+        return false;
     }
 
     // Diff the previous cumulative sample against the current one. Returns
@@ -142,8 +169,18 @@
                 .then(function(all) {
                     var cur = all && all[data.iface];
                     // Unknown iface (default 'wan' often doesn't exist on
-                    // the device): adopt the first real interface once.
+                    // the device): adopt the busiest real interface once.
                     if (!cur && pickRealIface(data, all)) {
+                        prevSample = null;
+                        if (api && api.saveConfig) api.saveConfig();
+                        cur = all[data.iface];
+                    }
+                    // Legacy auto-adopt could pin a non-physical iface
+                    // (dummy0/docker0) with zero traffic. Correct it once
+                    // when a physical NIC is actually carrying traffic.
+                    if (cur && isZeroNonPhy(cur) && hasPhyTraffic(all)) {
+                        pickBest(data, all);
+                        prevSample = null;
                         if (api && api.saveConfig) api.saveConfig();
                         cur = all[data.iface];
                     }

@@ -247,6 +247,9 @@ end
 -- /proc/net/dev row layout: "name: rx_bytes rx_pkts errs drop fifo frame
 -- compressed multicast tx_bytes tx_pkts ..." — rx_bytes is field 1 and
 -- tx_bytes field 9 of the numeric list.
+-- Each entry also carries `phy`: whether the iface is a physical NIC
+-- (/sys/class/net/<iface>/device exists — dummy0/docker0/bridges lack it).
+-- The widget prefers physical NICs without hardcoding any names.
 function action_bandwidth()
     luci.http.prepare_content("application/json")
     local out = {}
@@ -259,7 +262,10 @@ function action_bandwidth()
                 for v in rest:gmatch("%d+") do nums[#nums + 1] = tonumber(v) end
             end
             if nums[1] and nums[9] then
-                out[name] = { rx = nums[1], tx = nums[9] }
+                local f = io.open("/sys/class/net/" .. name .. "/device")
+                local phy = f ~= nil
+                if f then f:close() end
+                out[name] = { rx = nums[1], tx = nums[9], phy = phy }
             end
         end
     end
