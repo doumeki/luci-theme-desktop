@@ -30,6 +30,11 @@ node probe/<script>.js
 - probe 操作 uci 配置前先备份到 /tmp 文件
 - 不分析截图（Read 不支持），一律日志/DOM 文本诊断
 
+## 运维工具（同目录）
+
+- `deploy-theme.sh <device>|253` — 构建 + 部署主题包（md5 校验 + 分支防呆 + 253 自动清模板缓存）
+- `theme-ctl.sh desktop|argon [dev1|dev2]` — 切换 luci 主题（只改 uci + rm 缓存，不重启 uhttpd）
+
 ## 文件
 
 - `lib.js` — 公共库：启动 geckodriver（带重试）、登录、导航、断言主题、finish 清理
