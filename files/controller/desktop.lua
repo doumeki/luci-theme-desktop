@@ -75,6 +75,10 @@ function index()
     ifaces_api.leaf = true
     ifaces_api.sysauth = false
 
+    local bw_api = entry({"admin", "desktop", "bandwidth"}, call("action_bandwidth"))
+    bw_api.leaf = true
+    bw_api.sysauth = false
+
     local platform_api = entry({"admin", "desktop", "platform"}, call("action_platform"))
     platform_api.leaf = true
     platform_api.sysauth = false
@@ -235,6 +239,31 @@ function action_interfaces()
         if name and name ~= "lo" then ifaces[#ifaces + 1] = name end
     end
     luci.http.write_json(ifaces)
+end
+
+-- Widget data: cumulative rx/tx bytes per interface, straight from
+-- /proc/net/dev. The widget diffs two samples for the rate — no nlbwmon
+-- needed (the device may not have it installed).
+-- /proc/net/dev row layout: "name: rx_bytes rx_pkts errs drop fifo frame
+-- compressed multicast tx_bytes tx_pkts ..." — rx_bytes is field 1 and
+-- tx_bytes field 9 of the numeric list.
+function action_bandwidth()
+    luci.http.prepare_content("application/json")
+    local out = {}
+    for line in io.lines("/proc/net/dev") do
+        local name = line:match("^%s*([%w%.%-]+):")
+        if name then
+            local rest = line:match("^%s*[%w%.%-]+:%s*(.*)$")
+            local nums = {}
+            if rest then
+                for v in rest:gmatch("%d+") do nums[#nums + 1] = tonumber(v) end
+            end
+            if nums[1] and nums[9] then
+                out[name] = { rx = nums[1], tx = nums[9] }
+            end
+        end
+    end
+    luci.http.write_json(out)
 end
 
 function action_save()

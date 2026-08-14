@@ -2,65 +2,56 @@
  *
  * Real-time per-interface bandwidth (rx/tx rates, 1s polling).
  *
- * Data sources (version-agnostic — modern LuCI dropped luci.rpc):
- *   - interface list: GET /cgi-bin/luci/admin/desktop/interfaces
- *       → ["br-lan", "eth0", ...] (theme controller reads /proc/net/dev)
- *     loaded async into the settings panel via the options loadOptions
- *     contract (static {wan,lan} list is the offline fallback)
- *   - rate samples: GET /cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/IFACE
- *       → [[time, rxb, rxp, txb, txp], ...] (luci-bwc history; iface must be
- *     a URL path arg — the call() handler never sees query strings)
- *     The last two samples are differenced for the current rate — the
- *     same math LuCI's own realtime graphs use. Missing/single samples
- *     (interface down, daemon just started) show "--".
+ * Data source — the theme controller, no nlbwmon required:
+ *   GET /cgi-bin/luci/admin/desktop/bandwidth
+ *       → { iface: { rx: <cumulative rx bytes>, tx: <cumulative tx bytes> }, ... }
+ *     (controller reads /proc/net/dev; sysauth=false like /interfaces so
+ *     widget requests work regardless of cookie partitioning)
+ * The widget holds the previous sample and diffs cumulative bytes against
+ * elapsed time for the current rate. The first tick after load / iface
+ * switch only records the baseline (shows "--").
  */
 (function() {
     'use strict';
 
     var IGNORE_IFACES = { lo: 1 };   // loopback is noise for a traffic widget
 
-    // luci-bwc sample: [time, rxb, rxp, txb, txp] — cumulative bytes/pkts.
-    // time is a unix *seconds* timestamp (one sample per second).
-    function diffRate(samples) {
-        if (!samples || samples.length < 2) return null;
-        var a = samples[samples.length - 2];
-        var b = samples[samples.length - 1];
-        var dt = b[0] - a[0];   // seconds
-        if (dt <= 0 || b[1] < a[1] || b[3] < a[3]) return null;   // no data / counter reset
-        return { rx: (b[1] - a[1]) / dt, tx: (b[3] - a[3]) / dt };   // bytes/s
-    }
-
-    // luci-bwc emits each row as "[ t, rx, rxp, tx, txp ]," — the action
-    // wraps them in brackets, producing an array with a trailing comma,
-    // which strict JSON.parse rejects. Trim the trailing comma first.
-    function parseSamples(txt) {
-        if (!txt) return null;
-        var clean = txt.trim().replace(/,\s*\]\s*$/, ']');
-        try {
-            var a = JSON.parse(clean);
-            return Array.isArray(a) ? a : null;
-        } catch(e) { return null; }
-    }
+    var prevSample = null;   // { iface, rx, tx, t } — baseline for diffing
 
     // The default iface ('wan') may not exist on the device (real names
-    // like pppoe-wan / br-lan). When the current iface yields no samples,
-    // pick the first real interface from the theme endpoint once and retry.
+    // like pppoe-wan / br-lan). When the current iface is missing from the
+    // endpoint response, pick the busiest real interface once and retry:
+    // choosing the first name in /proc/net/dev tends to land on dummy0 /
+    // docker0, which carry no traffic and would show "--" forever.
     // Only auto-adopt while the iface is still the 'wan' placeholder: an
     // explicitly chosen iface is the user's intent — respect it even when
     // it's momentarily silent (ppp down, no samples) instead of silently
     // swapping the selection out from under them.
-    function pickRealIface(data) {
-        return fetch('/cgi-bin/luci/admin/desktop/interfaces')
-            .then(function(r) { return r.json(); })
-            .then(function(list) {
-                var real = (list || []).filter(function(n) { return n && !IGNORE_IFACES[n]; });
-                if (!real.length) return false;
-                if (real.indexOf(data.iface) !== -1) return false;   // chosen iface exists — fine
-                if (data.iface !== 'wan') return false;              // user picked something else — respect it
-                data.iface = real[0];
-                return true;
-            })
-            .catch(function() { return false; });
+    function pickRealIface(data, all) {
+        var real = Object.keys(all || {}).filter(function(n) { return n && !IGNORE_IFACES[n]; });
+        if (!real.length) return false;
+        if (real.indexOf(data.iface) !== -1) return false;   // chosen iface exists — fine
+        if (data.iface !== 'wan') return false;              // user picked something else — respect it
+        var best = real[0], bestTotal = -1;
+        real.forEach(function(n) {
+            var c = all[n];
+            var total = (c ? c.rx : 0) + (c ? c.tx : 0);
+            if (total > bestTotal) { bestTotal = total; best = n; }
+        });
+        data.iface = best;
+        return true;
+    }
+
+    // Diff the previous cumulative sample against the current one. Returns
+    // null (renders "--") until a valid baseline exists.
+    function selfDiff(data, cur) {
+        var now = Date.now() / 1000;
+        var prev = prevSample;
+        prevSample = { iface: data.iface, rx: cur.rx, tx: cur.tx, t: now };
+        if (!prev || prev.iface !== data.iface) return null;   // baseline only
+        var dt = now - prev.t;
+        if (dt <= 0 || cur.rx < prev.rx || cur.tx < prev.tx) return null;   // no data / counter reset
+        return { rx: (cur.rx - prev.rx) / dt, tx: (cur.tx - prev.tx) / dt };   // bytes/s
     }
 
     function fmtRate(bytesPerSec) {
@@ -131,6 +122,7 @@
             // would override it on every re-render (option change, iface
             // switch) and undo the resize.
             if (!this.resizable) el.style.cssText = el.style.cssText + 'width:190px;';
+            prevSample = null;   // iface/render changed — restart diffing
             el.innerHTML =
                 '<div class="widget-card">' +
                     '<div class="widget-card-title">' + _('Network Traffic') +
@@ -145,29 +137,18 @@
         // ticks and swallows rejections — the catch is the offline fallback.
         update: function(el, data, api) {
             if (!data.iface) return Promise.resolve();
-            // The endpoint is a LuCI `call()` handler: it receives the
-            // interface ONLY as a URL path arg (the stock bandwidth page
-            // polls build_url("admin/nlbw/realtime/bandwidth_status",
-            // dev)). A ?iface= query string never reaches action_bandwidth
-            // — iface stays nil and luci-bwc emits "[]" forever.
-            return fetch('/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/' +
-                    encodeURIComponent(data.iface))
-                .then(function(r) { return r.text(); })
-                .then(function(txt) {
-                    var samples = parseSamples(txt);
-                    // Bad/unknown iface (default 'wan' often doesn't exist
-                    // on the device): adopt the first real interface once.
-                    if (!samples || samples.length < 2) {
-                        return pickRealIface(data).then(function(switched) {
-                            if (!switched) { renderRate(el, null); return; }
-                            if (api && api.saveConfig) api.saveConfig();
-                            return fetch('/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/' +
-                                    encodeURIComponent(data.iface))
-                                .then(function(r) { return r.text(); })
-                                .then(function(txt2) { renderRate(el, diffRate(parseSamples(txt2))); });
-                        });
+            return fetch('/cgi-bin/luci/admin/desktop/bandwidth')
+                .then(function(r) { return r.json(); })
+                .then(function(all) {
+                    var cur = all && all[data.iface];
+                    // Unknown iface (default 'wan' often doesn't exist on
+                    // the device): adopt the first real interface once.
+                    if (!cur && pickRealIface(data, all)) {
+                        if (api && api.saveConfig) api.saveConfig();
+                        cur = all[data.iface];
                     }
-                    renderRate(el, diffRate(samples));
+                    if (!cur) { renderRate(el, null); return; }
+                    renderRate(el, selfDiff(data, cur));
                 })
                 .catch(function() {
                     renderRate(el, null);
