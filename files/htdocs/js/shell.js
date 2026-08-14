@@ -58,17 +58,19 @@ window.LuCIDesktop = (function() {
                 if (p.dmidecode === false) warns.push(_('Physical RAM shown as estimate (dmidecode missing)'));
                 if (p.curl === false) warns.push(_('Online wallpaper unavailable (curl missing)'));
                 if (p.top_cpu_ok === false) warns.push(_('CPU usage may be inaccurate on this build'));
-                self._platformWarns = warns;   // bell toggle re-pops these
+                // Keep the warning text for the bell's manual review —
+                // even after the user permanently dismisses the toast,
+                // clicking the bell must be able to re-show it.
+                self._platformWarns = warns;
                 if (warns.length && window.TrayManager && TrayManager.notify) {
+                    // dismissKey: closing the toast (✕) persists the
+                    // dismissal in localStorage — the warning never nags
+                    // again on later loads (probePlatform still logs).
                     TrayManager.notify(warns.join('；'), {
                         type: 'warn',
                         title: _('Platform compatibility'),
                         icon: '⚠️',
                         key: 'platform-compat',
-                        // force: bell replay must re-show even if a copy is
-                        // on screen; dismissKey: closing it once keeps it
-                        // closed until the bell forces it back
-                        force: true,
                         dismissKey: 'desktop.compat_toast_dismissed'
                     });
                 }
