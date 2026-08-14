@@ -220,9 +220,29 @@
             document.dispatchEvent(new CustomEvent('desktop:toast-count'));
         },
 
-        // Dismiss every toast currently on screen (bell toggle). Does NOT
-        // persist any dismissKey — the notifications re-appear on the
-        // next explicit replay.
+        // Update the message text of a live toast (matched by key). The
+        // uci-changes poller uses this to keep a visible "Unsaved Changes:
+        // N" toast in sync when the server auto-applies part of a save —
+        // otherwise the toast keeps advertising a stale count that no
+        // longer matches the changes window it opens.
+        updateMessage: function(key, message) {
+            var toast = document.querySelector('.desktop-toast[data-key="' + key + '"]:not(.toast-hiding)');
+            if (!toast) return false;
+            var msg = toast.querySelector('.toast-msg');
+            if (msg) msg.textContent = message;
+            return true;
+        },
+
+        // Dismiss a live toast by key (the batch it advertised is gone).
+        dismiss: function(key) {
+            document.querySelectorAll('.desktop-toast[data-key="' + key + '"]:not(.toast-hiding)')
+                .forEach(function(t) { _dismissToast(t); });
+        },
+
+        // Dismiss every toast currently on screen — the tray bell's
+        // toggle-off. Unlike the ✕ button this never persists a dismissKey,
+        // so a permanently-dismissed toast still auto-nags on the next
+        // boot; the bell just closes what's showing right now.
         dismissAll: function() {
             document.querySelectorAll('.desktop-toast:not(.toast-hiding)')
                 .forEach(function(t) { _dismissToast(t); });
