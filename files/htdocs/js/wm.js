@@ -16,8 +16,20 @@
     var DEFAULT_HEIGHT = 700;
     var DEFAULT_LEFT = 80;
     var DEFAULT_TOP = 40;
+    var WINDOW_BOTTOM_GAP = 12;   // gap between a window and the taskbar
     var cascadeX = DEFAULT_LEFT;
     var cascadeY = DEFAULT_TOP;
+
+    // Height ceiling for a normal (non-maximized) window: never exceed the
+    // default size, and never push past the visible area above the taskbar.
+    // Maximize uses its own CSS rule (calc(100% - taskbar)) — this caps the
+    // open size and the resize drag so a small screen can't be overflowed.
+    function maxWindowHeight() {
+        var taskbar = document.getElementById('taskbar');
+        var tbH = taskbar ? taskbar.offsetHeight : 44;
+        var avail = window.innerHeight - tbH - WINDOW_BOTTOM_GAP;
+        return Math.max(MIN_HEIGHT, Math.min(DEFAULT_HEIGHT, avail));
+    }
 
     var WM = {
         init: function() {
@@ -54,6 +66,7 @@
 
             var id = DESKTOP.nextId();
             title = title || _('Untitled');
+            var winH = maxWindowHeight();
 
             // Create window element
             var win = document.createElement('div');
@@ -63,7 +76,7 @@
                 'left:' + cascadeX + 'px;' +
                 'top:' + cascadeY + 'px;' +
                 'width:' + DEFAULT_WIDTH + 'px;' +
-                'height:' + DEFAULT_HEIGHT + 'px;' +
+                'height:' + winH + 'px;' +
                 'z-index:' + (DESKTOP.nextZIndex++) + ';';
 
             // Titlebar
@@ -400,10 +413,13 @@
             newWidth = DESKTOP.clamp(r.origWidth - dx, MIN_WIDTH, Infinity);
             newLeft = r.origLeft + (r.origWidth - newWidth);
         }
-        if (dir.indexOf('s') !== -1) { newHeight = DESKTOP.clamp(r.origHeight + dy, MIN_HEIGHT, Infinity); }
+        var maxH = maxWindowHeight();
+        if (dir.indexOf('s') !== -1) { newHeight = DESKTOP.clamp(r.origHeight + dy, MIN_HEIGHT, maxH); }
         if (dir.indexOf('n') !== -1) {
-            newHeight = DESKTOP.clamp(r.origHeight - dy, MIN_HEIGHT, Infinity);
+            newHeight = DESKTOP.clamp(r.origHeight - dy, MIN_HEIGHT, maxH);
             newTop = r.origTop + (r.origHeight - newHeight);
+            // Growing upward must not push the titlebar above the screen top
+            newTop = Math.max(0, newTop);
         }
 
         w.el.style.left = newLeft + 'px';
