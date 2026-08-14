@@ -5,7 +5,7 @@
  *   await lib.login(sid);   await lib.nav(sid, url);
  *   await lib.assertTheme(sid, 'desktop');   // fails loudly on wrong theme
  *   ... await lib.finish(sid);
- * Theme switch via: ./theme-ctl.sh desktop|argon [dev1|dev2]  (LEDE root) */
+ * Theme switch via: ./probe/theme-ctl.sh desktop|argon [dev1|dev2]  (this git root) */
 'use strict';
 const { spawn, execSync } = require('child_process');
 const http = require('http');
