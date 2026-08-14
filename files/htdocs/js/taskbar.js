@@ -21,12 +21,23 @@
         init: function() {
             if (this._initialized) return;
             this._initialized = true;
+            this.localizeChrome();
             this.setupStartButton();
             this.setupWindowList();
             this.setupShowDesktop();
             this.setupAutoRefresh();
             this.startClock();
             this.bindEvents();
+        },
+
+        // Localize static taskbar tooltips (header.ut title attributes are
+        // server-rendered; the theme's i18n is client-side).
+        localizeChrome: function() {
+            var ids = { 'btn-home': 'Home', 'btn-switcher': 'Recent Apps', 'btn-notifications': 'Notifications' };
+            for (var id in ids) {
+                var el = document.getElementById(id);
+                if (el) el.title = _(ids[id]);
+            }
         },
 
         setupAutoRefresh: function() {

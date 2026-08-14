@@ -407,7 +407,9 @@
             <button id="btn-start" title="{{ _('Start') }}">●</button>
         </div>
         <div id="taskbar-windows"></div>
+        <button id="btn-home" title="{{ _('Home') }}" style="display:none;background:none;border:none;color:var(--taskbar-fg);font-size:15px;cursor:pointer;padding:0 10px;line-height:1;">&#8962;</button>
         <div id="taskbar-tray">
+            <button id="btn-switcher" title="{{ _('Recent Apps') }}" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.7;font-size:14px;cursor:pointer;padding:0 8px;line-height:1;">▣</button>
             <button id="btn-notifications" title="Notifications" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.5;font-size:12px;cursor:pointer;padding:0 6px;line-height:1;"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2 2.5A1.5 1.5 0 0 1 3.5 1h9A1.5 1.5 0 0 1 14 2.5v7A1.5 1.5 0 0 1 12.5 11H7.3L4.1 13.7a.5.5 0 0 1-.8-.4V11h-.1A1.5 1.5 0 0 1 2 9.5v-7z"/><rect x="4.5" y="4" width="7" height="1" rx="0.5"/><rect x="4.5" y="6.2" width="7" height="1" rx="0.5"/><rect x="4.5" y="8.4" width="4.5" height="1" rx="0.5"/></svg><span id="btn-notifications-badge" class="notif-badge" hidden></span></button>
             <span id="taskbar-clock"></span>
             <button id="btn-auto-refresh" class="toggle-switch on" title="Auto Refresh"></button>
@@ -429,6 +431,7 @@
     <script src="{{ media }}/js/widgets/system-info.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/widgets/net-traffic.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/tray.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/mobile.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/theme-config.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/panel-helper.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/themesettings.js?v={{ theme_ver }}"></script>
