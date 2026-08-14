@@ -11,6 +11,8 @@
 node probe/<script>.js
 ```
 
+依赖：geckodriver + firefox headless（snap 安装，`/snap/bin/`）。
+
 - **默认设备**：192.0.2.1（ucode track，空密码，直接登录）
 - **2.253（Lua/master track，LuCI 有密码）**：
   ```bash
