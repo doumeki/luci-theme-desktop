@@ -271,6 +271,19 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#1a1a2e">
 
+<body class="lang_{{ dispatcher.lang }} shell{% if (ctx.authsession): %} logged-in{% endif %}">
+    <!-- Poll status indicator. Old LuCI apps (wrtbwmon, legacy interface
+         overview, ...) bind to $('xhr_poll_status').onclick and xhr.js
+         flips it while polling; without the element their inline JS dies
+         (TypeError on null) and polling never starts. Rendered in BOTH
+         shell and embedded mode (embedded pages run inside the WM iframe
+         — exactly where the legacy apps live); visually hidden by
+         embedded.css (#xhr_poll_status { display:none !important }). -->
+    <span id="xhr_poll_status" style="display:none"
+        onclick="XHR.running() ? XHR.halt() : XHR.run()">
+        <span class="label success" id="xhr_poll_status_on"><span class="mobile-hide">{{ _('Auto Refresh') }}</span> {{ _('on') }}</span>
+        <span class="label" id="xhr_poll_status_off" style="display:none"><span class="mobile-hide">{{ _('Auto Refresh') }}</span> {{ _('off') }}</span>
+    </span>
 {% if (!is_embedded): %}
     <!-- ===== DESKTOP SHELL MODE ===== -->
     <script>
@@ -334,7 +347,6 @@
         if (typeof XHR !== 'undefined') XHR.poll = function() {};
     </script>
 </head>
-<body class="lang_{{ dispatcher.lang }} shell{% if (ctx.authsession): %} logged-in{% endif %}">
 
     <!-- Menu data for start menu -->
     <script id="menu-data" type="application/json">
@@ -696,18 +708,5 @@
         {% endif %}
     </div>
     {% endif %}
-    <!-- Poll status indicator. Old LuCI apps (wrtbwmon etc.) bind to
-         $('xhr_poll_status').onclick and xhr.js reveals/flips it while
-         polling; without the element their inline JS dies at
-         `$('xhr_poll_status').onclick` (TypeError on null) and polling
-         never starts. All stock themes ship this — keep it in sync.
-         The element stays for compat but is visually hidden by
-         embedded.css (#xhr_poll_status { display:none !important }):
-         the on/off switch here is redundant with the taskbar toggle. -->
-    <span id="xhr_poll_status" style="display:none"
-        onclick="XHR.running() ? XHR.halt() : XHR.run()">
-        <span class="label success" id="xhr_poll_status_on"><span class="mobile-hide">{{ _('Auto Refresh') }}</span> {{ _('on') }}</span>
-        <span class="label" id="xhr_poll_status_off" style="display:none"><span class="mobile-hide">{{ _('Auto Refresh') }}</span> {{ _('off') }}</span>
-    </span>
     {{ render_sibling_tabs() }}
 {% endif %}
