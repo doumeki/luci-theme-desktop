@@ -179,21 +179,25 @@ window.LuCIDesktop = (function() {
             WM.open('/cgi-bin/luci/admin/desktop/changes', _('Unsaved Changes'));
         };
 
-        var notifyChanges = function() {
+        // force: bell clicks are an explicit "show me my notifications" —
+        // re-pop even when a copy is already on screen (TrayManager
+        // dismisses the old one first). Passive triggers (boot, state
+        // transitions) stay deduped.
+        var notifyChanges = function(force) {
             if (window.TrayManager) {
                 TrayManager.notify(_('Unsaved Changes') + ': ' + _count,
                     { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
-                      key: 'changes',   // no duration: stays until dismissed
+                      key: 'changes', force: force,  // no duration: stays until dismissed
                       action: { label: _('View'), onClick: function() {
                           sendShowChanges();
                       } } });
             }
         };
-        var notifyPassword = function() {
+        var notifyPassword = function(force) {
             if (window.TrayManager) {
                 TrayManager.notify(_('No password set!'),
                     { title: _('Security'), icon: '⚠️', type: 'error',
-                      key: 'password',  // no duration: stays until dismissed
+                      key: 'password', force: force,  // no duration: stays until dismissed
                       action: { label: _('Set password'), onClick: function() {
                           WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
                       } } });
@@ -216,10 +220,12 @@ window.LuCIDesktop = (function() {
             btn.title = t.join(' · ') || _('Notifications');
         };
 
-        // Clicking ▲ pops current toasts (manual review, no window opens)
+        // Clicking the bell re-pops current toasts (manual review, no
+        // window opens). force=true so the notification visibly re-appears
+        // even when its copy is still on screen.
         btn.addEventListener('click', function() {
-            if (_count > 0) notifyChanges();
-            if (_noPw) notifyPassword();
+            if (_count > 0) notifyChanges(true);
+            if (_noPw) notifyPassword(true);
         });
 
         var check = function() {

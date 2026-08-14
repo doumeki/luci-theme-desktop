@@ -132,6 +132,7 @@
             var title = opts.title || null;     // Win10/11 style: small title above message
             var icon = opts.icon || null;       // emoji / svg string
             var dismissKey = opts.dismissKey || null;
+            var force = !!opts.force;
             // persistDismiss: closing the toast stores this localStorage key,
             // so the toast never shows again on later page loads (used by the
             // boot platform-compat warning — "dismiss once, gone forever").
@@ -139,10 +140,18 @@
                 try { if (localStorage.getItem(dismissKey) === '1') return; } catch(e) {}
             }
 
-            // Dedupe: skip if a toast with the same key is still on screen
+            // Dedupe: skip if a toast with the same key is still on screen.
+            // An explicit re-show (bell click, opts.force) drops the
+            // on-screen copy first so the notification visibly re-pops —
+            // otherwise the bell appears dead while a toast sits on screen.
             if (opts.key) {
-                var dupes = document.querySelectorAll('.desktop-toast[data-key="' + opts.key + '"]:not(.toast-hiding)');
-                if (dupes.length > 0) return;
+                if (force) {
+                    document.querySelectorAll('.desktop-toast[data-key="' + opts.key + '"]:not(.toast-hiding)')
+                        .forEach(function(t) { _dismissToast(t); });
+                } else {
+                    var dupes = document.querySelectorAll('.desktop-toast[data-key="' + opts.key + '"]:not(.toast-hiding)');
+                    if (dupes.length > 0) return;
+                }
             }
 
             var toast = document.createElement('div');
