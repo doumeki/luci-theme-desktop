@@ -162,6 +162,18 @@
     </script>
 </head>
 <body class="lang_<%=luci.i18n.context.lang%> shell <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
+    <!-- Poll status indicator. Old LuCI apps (wrtbwmon, the legacy
+         interface overview, ...) bind to $('xhr_poll_status').onclick and
+         xhr.js flips it while polling; without the element their inline JS
+         dies (TypeError on null) and polling never starts. Must exist in
+         BOTH branches: shell mode (direct URL access renders the app
+         inline here) and embedded mode (WM iframe pages, below). It is
+         visually hidden by embedded.css. -->
+    <span id="xhr_poll_status" style="display:none"
+        onclick="XHR.running() ? XHR.halt() : XHR.run()">
+        <span class="label success" id="xhr_poll_status_on"><span class="mobile-hide"><%:Auto Refresh%></span> <%:on%></span>
+        <span class="label" id="xhr_poll_status_off" style="display:none"><span class="mobile-hide"><%:Auto Refresh%></span> <%:off%></span>
+    </span>
 
     <!-- Menu data for start menu -->
     <script id="menu-data" type="application/json">
@@ -629,21 +641,19 @@
     <script src="<%=resource%>/cbi.js"></script>
 </head>
 <body class="lang_<%=luci.i18n.context.lang%> embedded <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
-    <!-- Poll status indicator. Old LuCI apps (wrtbwmon, the legacy
-         interface overview, ...) bind to $('xhr_poll_status').onclick and
-         xhr.js reveals/flips it while polling; without the element their
-         inline JS dies at `$('xhr_poll_status').onclick` (TypeError on
-         null) and polling never starts. All stock themes ship this — keep
-         it in sync. Rendered in BOTH shell and embedded mode (embedded
-         pages run inside the WM iframe and are exactly where the legacy
-         apps live); it is visually hidden by embedded.css
-         (#xhr_poll_status { display:none !important }). -->
+    <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
+    <!-- Poll status indicator. Old LuCI apps (wrtbwmon etc.) bind to
+         $('xhr_poll_status').onclick and xhr.js reveals/flips it while
+         polling; without the element their inline JS dies at
+         `$('xhr_poll_status').onclick` (TypeError on null) and polling
+         never starts. All stock themes ship this — keep it in sync.
+         The element stays for compat but is visually hidden by
+         embedded.css (#xhr_poll_status { display:none !important }):
+         the on/off switch here is redundant with the taskbar toggle. -->
     <span id="xhr_poll_status" style="display:none"
         onclick="XHR.running() ? XHR.halt() : XHR.run()">
         <span class="label success" id="xhr_poll_status_on"><span class="mobile-hide"><%:Auto Refresh%></span> <%:on%></span>
         <span class="label" id="xhr_poll_status_off" style="display:none"><span class="mobile-hide"><%:Auto Refresh%></span> <%:off%></span>
     </span>
-<% if not is_embedded then %>
-    <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
     <% write(compat.render_sibling_tabs(request, write, pcdata)) %>
 <% end -- not is_embedded %>
