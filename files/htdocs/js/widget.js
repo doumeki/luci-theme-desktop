@@ -20,6 +20,26 @@
     'use strict';
 
     var DESKTOP = window.LuCIDesktop;
+
+    // Background-aware text colors: from the card bg hex, derive a
+    // readable fg (WCAG relative luminance, threshold 0.35), a matching
+    // border tint and a text-shadow color that is the INVERSE of the fg
+    // (dark fg → light shadow, light fg → dark shadow) so text stays
+    // legible over light/busy wallpaper. Used by _applyOptionStyles for
+    // widgets that declare `bg` but not an explicit `fg` (accent
+    // follows --widget-fg; see the accent heuristic below).
+    function deriveWidgetColors(bgHex) {
+        var m = /^#?([0-9a-f]{6})$/i.exec(bgHex || '');
+        if (!m) return null;
+        var lin = function(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+        var r = parseInt(m[1].substr(0, 2), 16) / 255;
+        var g = parseInt(m[1].substr(2, 2), 16) / 255;
+        var b = parseInt(m[1].substr(4, 2), 16) / 255;
+        var Y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+        var dark = Y > 0.35;
+        return { fg: dark ? '#101418' : '#f5f7fa', border: dark ? 'rgba(16, 20, 24, 0.22)' : 'rgba(245, 247, 250, 0.22)', shadow: dark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.45)' };
+    }
+
     var WidgetManager = {
         registry: {},         // typeId → {id, name, defaults, render, update, destroy}
         instances: {},        // instanceId → {id, typeId, el, x, y, opacity, clickThrough, data}
@@ -258,12 +278,18 @@
         // Options with a `style` mapping are applied to the widget element
         // after every render (and cleared when the option is unset).
         // Currently:
-        //   bg — card background, applied to the card shell directly
+        //   bg — card background, applied to the card shell directly; when
+        //        declared WITHOUT fg, bg also drives the derived text
+        //        colors (--widget-fg/--widget-border/--widget-text-shadow-
+        //        color, WCAG luminance in deriveWidgetColors) so text is
+        //        readable on any card background
         //   accent — card font accent, exposed as the --widget-accent CSS
         //            variable (title, values and other accentable text all
-        //            follow it; see widget.css var(--widget-accent))
+        //            follow it; see widget.css var(--widget-accent)).
+        //            Picked color ≠ declared default → applied; otherwise
+        //            REMOVED so text falls back to the derived fg
         //   fg — font color override, exposed as --widget-fg (replaces the
-        //        theme default foreground for this instance's subtree)
+        //        derived foreground for this instance's subtree)
         // Widgets declare the options (bg: {...}, accent: {...}, fg: {...})
         // and never write the application code themselves. Widgets that
         // don't declare them (stickynote has its own color system) are
@@ -286,13 +312,34 @@
                 else if (def.options.bg.default) el.style.setProperty('--widget-bg-color', def.options.bg.default);
                 else el.style.removeProperty('--widget-bg-color');
             }
+            // Background-aware text colors: derive fg/border/shadow from
+            // the card bg on EVERY render (re-derived, never sticky — the
+            // old guard skipped re-derivation once --widget-fg was set, so
+            // switching bg left text merged into the card). A widget that
+            // declares `fg` owns --widget-fg (its own value or default
+            // wins, applied below); otherwise the derived fg is installed.
+            // Accent: when the user's accent differs from the declared
+            // default it colors title/values; when equal (or unset) the
+            // variable is REMOVED so text falls back to currentColor —
+            // the background-derived fg — keeping it readable on any bg.
+            var bgHex = data.bg || (def.options.bg && def.options.bg.default) || '';
+            var fgOwned = !!(def.options.fg && (data.fg || def.options.fg.default));
+            var derived = deriveWidgetColors(bgHex);
+            if (derived) {
+                if (!fgOwned) el.style.setProperty('--widget-fg', derived.fg);
+                el.style.setProperty('--widget-border', derived.border);
+                el.style.setProperty('--widget-text-shadow-color', derived.shadow);
+            } else {
+                if (!def.options.fg) el.style.removeProperty('--widget-fg');
+                el.style.removeProperty('--widget-border');
+                el.style.removeProperty('--widget-text-shadow-color');
+            }
             if (def.options.accent) {
-                // Accent color: title and values follow --widget-accent
-                // (widget.css var(--widget-accent)). Empty data applies the
-                // declared default so panel swatch and card agree.
-                if (data.accent) el.style.setProperty('--widget-accent', data.accent);
-                else if (def.options.accent.default) el.style.setProperty('--widget-accent', def.options.accent.default);
-                else el.style.removeProperty('--widget-accent');
+                if (data.accent && data.accent !== def.options.accent.default) {
+                    el.style.setProperty('--widget-accent', data.accent);
+                } else {
+                    el.style.removeProperty('--widget-accent');
+                }
             }
             if (def.options.fg) {
                 // Font color: overrides --widget-fg (theme default) for this

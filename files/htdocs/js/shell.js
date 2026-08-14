@@ -58,12 +58,18 @@ window.LuCIDesktop = (function() {
                 if (p.dmidecode === false) warns.push(_('Physical RAM shown as estimate (dmidecode missing)'));
                 if (p.curl === false) warns.push(_('Online wallpaper unavailable (curl missing)'));
                 if (p.top_cpu_ok === false) warns.push(_('CPU usage may be inaccurate on this build'));
+                self._platformWarns = warns;   // bell toggle re-pops these
                 if (warns.length && window.TrayManager && TrayManager.notify) {
                     TrayManager.notify(warns.join('；'), {
                         type: 'warn',
                         title: _('Platform compatibility'),
                         icon: '⚠️',
-                        key: 'platform-compat'
+                        key: 'platform-compat',
+                        // force: bell replay must re-show even if a copy is
+                        // on screen; dismissKey: closing it once keeps it
+                        // closed until the bell forces it back
+                        force: true,
+                        dismissKey: 'desktop.compat_toast_dismissed'
                     });
                 }
                 self.log('[platform] ver=' + (p.version || 'unknown') +
@@ -170,21 +176,23 @@ window.LuCIDesktop = (function() {
         // is filled in by the embed script on submit.
         var changesUrl = '/cgi-bin/luci/admin/uci/changes?embed=1';
 
-        var notifyChanges = function() {
+        var notifyChanges = function(force) {
             if (window.TrayManager) {
                 TrayManager.notify(_('Unsaved Changes') + ': ' + _count,
                     { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
                       key: 'changes',   // no duration: stays until dismissed
+                      force: force,     // bell replay replaces an on-screen copy
                       action: { label: _('View'), onClick: function() {
                           WM.open(changesUrl, _('Unsaved Changes'));
                       } } });
             }
         };
-        var notifyPassword = function() {
+        var notifyPassword = function(force) {
             if (window.TrayManager) {
                 TrayManager.notify(_('No password set!'),
                     { title: _('Security'), icon: '⚠️', type: 'error',
                       key: 'password',  // no duration: stays until dismissed
+                      force: force,
                       action: { label: _('Set password'), onClick: function() {
                           WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
                       } } });
@@ -194,17 +202,44 @@ window.LuCIDesktop = (function() {
         var updateBtn = function() {
             btn.classList.toggle('has-changes', _count > 0);
             btn.classList.toggle('has-warning', _noPw);
-            btn.textContent = (_count > 0) ? '▲ ' + _count : '▲';
+            // The button is an SVG bell now — the count lives in the
+            // badge span (header.htm), not in textContent.
+            var badge = document.getElementById('btn-notifications-badge');
+            if (badge) {
+                badge.textContent = _count > 0 ? String(_count) : '';
+                badge.hidden = _count === 0;
+            }
             var t = [];
             if (_count > 0) t.push(_('Unsaved Changes') + ': ' + _count);
             if (_noPw) t.push(_('No password set!'));
             btn.title = t.join(' · ') || _('Notifications');
         };
 
-        // Clicking ▲ pops current toasts (manual review, no window opens)
+        // Bell toggle (Win10 notification-center semantics): with toasts
+        // on screen, clicking dismisses them all (dismissAll never
+        // persists dismissKeys — they re-appear on the next replay).
+        // Otherwise the current notifications pop for review: pending
+        // changes, no-password, and the platform compatibility warnings
+        // (forced, so an earlier dismiss can be overridden by the bell).
         btn.addEventListener('click', function() {
-            if (_count > 0) notifyChanges();
-            if (_noPw) notifyPassword();
+            var onScreen = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
+            if (onScreen > 0) {
+                if (window.TrayManager) TrayManager.dismissAll();
+                return;
+            }
+            if (_count > 0) notifyChanges(true);
+            if (_noPw) notifyPassword(true);
+            var warns = window.LuCIDesktop && LuCIDesktop._platformWarns;
+            if (warns && warns.length && window.TrayManager) {
+                TrayManager.notify(warns.join('；'), {
+                    type: 'warn',
+                    title: _('Platform compatibility'),
+                    icon: '⚠️',
+                    key: 'platform-compat',
+                    force: true,
+                    dismissKey: 'desktop.compat_toast_dismissed'
+                });
+            }
         });
 
         var check = function() {

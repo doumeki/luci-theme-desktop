@@ -2,65 +2,83 @@
  *
  * Real-time per-interface bandwidth (rx/tx rates, 1s polling).
  *
- * Data sources (version-agnostic — modern LuCI dropped luci.rpc):
- *   - interface list: GET /cgi-bin/luci/admin/desktop/interfaces
- *       → ["br-lan", "eth0", ...] (theme controller reads /proc/net/dev)
- *     loaded async into the settings panel via the options loadOptions
- *     contract (static {wan,lan} list is the offline fallback)
- *   - rate samples: GET /cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/IFACE
- *       → [[time, rxb, rxp, txb, txp], ...] (luci-bwc history; iface must be
- *     a URL path arg — the call() handler never sees query strings)
- *     The last two samples are differenced for the current rate — the
- *     same math LuCI's own realtime graphs use. Missing/single samples
- *     (interface down, daemon just started) show "--".
+ * Data source — the theme controller, no nlbwmon required:
+ *   GET /cgi-bin/luci/admin/desktop/bandwidth
+ *       → { iface: { rx: <cumulative rx bytes>, tx: <cumulative tx bytes>,
+ *                    phy: <physical NIC or not> }, ... }
+ *     (controller reads /proc/net/dev + /sys/class/net/<n>/device;
+ *     sysauth=false like /interfaces so widget requests work regardless
+ *     of cookie partitioning)
+ * The widget holds the previous sample and diffs cumulative bytes against
+ * elapsed time for the current rate. The first tick after load / iface
+ * switch only records the baseline (shows "--").
+ * Iface auto-picks sort physical NICs first (no names hardcoded), then
+ * cumulative traffic — dummy/docker virtual ifaces never win.
  */
 (function() {
     'use strict';
 
     var IGNORE_IFACES = { lo: 1 };   // loopback is noise for a traffic widget
 
-    // luci-bwc sample: [time, rxb, rxp, txb, txp] — cumulative bytes/pkts.
-    // time is a unix *seconds* timestamp (one sample per second).
-    function diffRate(samples) {
-        if (!samples || samples.length < 2) return null;
-        var a = samples[samples.length - 2];
-        var b = samples[samples.length - 1];
-        var dt = b[0] - a[0];   // seconds
-        if (dt <= 0 || b[1] < a[1] || b[3] < a[3]) return null;   // no data / counter reset
-        return { rx: (b[1] - a[1]) / dt, tx: (b[3] - a[3]) / dt };   // bytes/s
+    var prevSample = null;   // { iface, rx, tx, t } — baseline for diffing
+
+    // Best iface = sort by (physical NIC first, then cumulative traffic):
+    // virtual ifaces (dummy0/docker0 — no /sys/class/net/<n>/device) sit at
+    // zero and would show "--" forever; the first /proc/net/dev name often
+    // lands on one. No interface names are hardcoded — `phy` comes from the
+    // endpoint. Ties fall back to list order.
+    function ifaceScore(c) {
+        return (c && c.phy ? 1 : 0) * 1e15 + (c ? c.rx + c.tx : 0);
     }
 
-    // luci-bwc emits each row as "[ t, rx, rxp, tx, txp ]," — the action
-    // wraps them in brackets, producing an array with a trailing comma,
-    // which strict JSON.parse rejects. Trim the trailing comma first.
-    function parseSamples(txt) {
-        if (!txt) return null;
-        var clean = txt.trim().replace(/,\s*\]\s*$/, ']');
-        try {
-            var a = JSON.parse(clean);
-            return Array.isArray(a) ? a : null;
-        } catch(e) { return null; }
+    function pickBest(data, all) {
+        var best = null, bestScore = -1;
+        for (var n in all) {
+            if (!all.hasOwnProperty(n) || IGNORE_IFACES[n]) continue;
+            var score = ifaceScore(all[n]);
+            if (score > bestScore) { bestScore = score; best = n; }
+        }
+        if (best) data.iface = best;
+        return best;
     }
 
     // The default iface ('wan') may not exist on the device (real names
-    // like pppoe-wan / br-lan). When the current iface yields no samples,
-    // pick the first real interface from the theme endpoint once and retry.
-    // Only auto-adopt while the iface is still the 'wan' placeholder: an
-    // explicitly chosen iface is the user's intent — respect it even when
-    // it's momentarily silent (ppp down, no samples) instead of silently
-    // swapping the selection out from under them.
-    function pickRealIface(data) {
-        return fetch('/cgi-bin/luci/admin/desktop/interfaces')
-            .then(function(r) { return r.json(); })
-            .then(function(list) {
-                var real = (list || []).filter(function(n) { return n && !IGNORE_IFACES[n]; });
-                if (!real.length) return false;
-                if (real.indexOf(data.iface) !== -1) return false;   // chosen iface exists — fine
-                if (data.iface !== 'wan') return false;              // user picked something else — respect it
-                data.iface = real[0];
-                return true;
-            })
-            .catch(function() { return false; });
+    // like pppoe-wan / br-lan). When the current iface is missing from the
+    // endpoint response, auto-adopt the best iface once. Only while the
+    // iface is still the 'wan' placeholder: an explicitly chosen iface is
+    // the user's intent — respect it even when it's momentarily silent.
+    function pickRealIface(data, all) {
+        var real = Object.keys(all || {}).filter(function(n) { return n && !IGNORE_IFACES[n]; });
+        if (!real.length) return false;
+        if (real.indexOf(data.iface) !== -1) return false;   // chosen iface exists — fine
+        if (data.iface !== 'wan') return false;              // user picked something else — respect it
+        return pickBest(data, all) !== null;
+    }
+
+    // Correct a legacy bad pick once: a non-physical iface (dummy0/docker0
+    // — no /sys/class/net/<n>/device) that still reads zero while any
+    // physical NIC has traffic. These were never chosen by the user (the
+    // old auto-adopt landed on them), so swap to the best NIC and persist.
+    function isZeroNonPhy(c) { return c && !c.phy && (c.rx + c.tx) === 0; }
+    function hasPhyTraffic(all) {
+        for (var n in all) {
+            if (!all.hasOwnProperty(n) || IGNORE_IFACES[n]) continue;
+            var c = all[n];
+            if (c && c.phy && (c.rx + c.tx) > 0) return true;
+        }
+        return false;
+    }
+
+    // Diff the previous cumulative sample against the current one. Returns
+    // null (renders "--") until a valid baseline exists.
+    function selfDiff(data, cur) {
+        var now = Date.now() / 1000;
+        var prev = prevSample;
+        prevSample = { iface: data.iface, rx: cur.rx, tx: cur.tx, t: now };
+        if (!prev || prev.iface !== data.iface) return null;   // baseline only
+        var dt = now - prev.t;
+        if (dt <= 0 || cur.rx < prev.rx || cur.tx < prev.tx) return null;   // no data / counter reset
+        return { rx: (cur.rx - prev.rx) / dt, tx: (cur.tx - prev.tx) / dt };   // bytes/s
     }
 
     function fmtRate(bytesPerSec) {
@@ -78,14 +96,34 @@
         if (txEl) txEl.textContent = fmtRate(rate ? rate.tx : null);
     }
 
+    // Picker options, sorted by the SAME rule as auto-adopt (ifaceScore:
+    // physical NICs first, then cumulative traffic). Without the sort the
+    // dropdown mirrors /proc/net/dev order — dummy0/docker0 alphabetically
+    // precede real NICs and would sit on top. Falls back to the plain
+    // iface list (unordered) if bandwidth data is unavailable.
     function loadIfaceList() {
-        return fetch('/cgi-bin/luci/admin/desktop/interfaces')
-            .then(function(r) { return r.json(); }).then(function(list) {
-            if (!list || !list.length) return null;
-            var out = {};
-            list.forEach(function(name) { if (!IGNORE_IFACES[name]) out[name] = name; });
-            return out;
-        });
+        return fetch('/cgi-bin/luci/admin/desktop/bandwidth')
+            .then(function(r) { return r.json(); })
+            .then(function(all) {
+                var names = [];
+                for (var n in all) {
+                    if (!all.hasOwnProperty(n) || IGNORE_IFACES[n]) continue;
+                    names.push(n);
+                }
+                names.sort(function(a, b) { return ifaceScore(all[b]) - ifaceScore(all[a]); });
+                var out = {};
+                names.forEach(function(n) { out[n] = n; });
+                return out;
+            })
+            .catch(function() {
+                return fetch('/cgi-bin/luci/admin/desktop/interfaces')
+                    .then(function(r) { return r.json(); }).then(function(list) {
+                    if (!list || !list.length) return null;
+                    var out = {};
+                    list.forEach(function(name) { if (!IGNORE_IFACES[name]) out[name] = name; });
+                    return out;
+                });
+            });
     }
 
     WidgetManager.register({
@@ -131,6 +169,7 @@
             // would override it on every re-render (option change, iface
             // switch) and undo the resize.
             if (!this.resizable) el.style.cssText = el.style.cssText + 'width:190px;';
+            prevSample = null;   // iface/render changed — restart diffing
             el.innerHTML =
                 '<div class="widget-card">' +
                     '<div class="widget-card-title">' + _('Network Traffic') +
@@ -145,29 +184,28 @@
         // ticks and swallows rejections — the catch is the offline fallback.
         update: function(el, data, api) {
             if (!data.iface) return Promise.resolve();
-            // The endpoint is a LuCI `call()` handler: it receives the
-            // interface ONLY as a URL path arg (the stock bandwidth page
-            // polls build_url("admin/nlbw/realtime/bandwidth_status",
-            // dev)). A ?iface= query string never reaches action_bandwidth
-            // — iface stays nil and luci-bwc emits "[]" forever.
-            return fetch('/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/' +
-                    encodeURIComponent(data.iface))
-                .then(function(r) { return r.text(); })
-                .then(function(txt) {
-                    var samples = parseSamples(txt);
-                    // Bad/unknown iface (default 'wan' often doesn't exist
-                    // on the device): adopt the first real interface once.
-                    if (!samples || samples.length < 2) {
-                        return pickRealIface(data).then(function(switched) {
-                            if (!switched) { renderRate(el, null); return; }
-                            if (api && api.saveConfig) api.saveConfig();
-                            return fetch('/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/' +
-                                    encodeURIComponent(data.iface))
-                                .then(function(r) { return r.text(); })
-                                .then(function(txt2) { renderRate(el, diffRate(parseSamples(txt2))); });
-                        });
+            return fetch('/cgi-bin/luci/admin/desktop/bandwidth')
+                .then(function(r) { return r.json(); })
+                .then(function(all) {
+                    var cur = all && all[data.iface];
+                    // Unknown iface (default 'wan' often doesn't exist on
+                    // the device): adopt the busiest real interface once.
+                    if (!cur && pickRealIface(data, all)) {
+                        prevSample = null;
+                        if (api && api.saveConfig) api.saveConfig();
+                        cur = all[data.iface];
                     }
-                    renderRate(el, diffRate(samples));
+                    // Legacy auto-adopt could pin a non-physical iface
+                    // (dummy0/docker0) with zero traffic. Correct it once
+                    // when a physical NIC is actually carrying traffic.
+                    if (cur && isZeroNonPhy(cur) && hasPhyTraffic(all)) {
+                        pickBest(data, all);
+                        prevSample = null;
+                        if (api && api.saveConfig) api.saveConfig();
+                        cur = all[data.iface];
+                    }
+                    if (!cur) { renderRate(el, null); return; }
+                    renderRate(el, selfDiff(data, cur));
                 })
                 .catch(function() {
                     renderRate(el, null);

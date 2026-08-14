@@ -201,14 +201,30 @@
 .widget-card-row .label {
     opacity: 0.6;
 }
-/* System Info VALUES are fixed light blue — CPU / Mem / Up / Temp must
- * stay readable regardless of the accent the user picks (the accent
- * then only colors the title). Network Traffic values keep following
- * the accent (its default is white). */
+
+/* Text legibility: a subtle 1px shadow in the background-derived color
+ * (--widget-text-shadow-color, set by WM from the card bg — inverse of
+ * the fg) keeps labels/values readable when the card is semi-transparent
+ * over a light or busy wallpaper. Falls back to a dark shadow. */
+.widget-sysinfo-title,
+.widget-card-title,
+.widget-sysinfo-row .label,
+.widget-sysinfo-row .value,
+.widget-card-row .label,
+.widget-card-row .value,
+.nt-iface,
+.nt-rx-label,
+.nt-tx-label {
+    text-shadow: 0 1px 2px var(--widget-text-shadow-color, rgba(0, 0, 0, 0.45));
+}
+/* System Info VALUES follow the accent like Network Traffic values do
+ * (color: var(--widget-accent, currentColor)). WM derives the accent —
+ * default = the background-aware foreground — so values stay readable
+ * on any card background; the user can still pick a value color. */
 .widget-sysinfo-row .value {
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: #8ab4ff;
+    color: var(--widget-accent, currentColor);
 }
 .widget-card-row .value {
     font-weight: 500;

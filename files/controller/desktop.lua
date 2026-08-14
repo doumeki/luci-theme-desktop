@@ -57,6 +57,10 @@ function index()
     ifaces_api.leaf = true
     ifaces_api.sysauth = false
 
+    local bw_api = entry({"admin", "desktop", "bandwidth"}, call("action_bandwidth"))
+    bw_api.leaf = true
+    bw_api.sysauth = false
+
     local platform_api = entry({"admin", "desktop", "platform"}, call("action_platform"))
     platform_api.leaf = true
     platform_api.sysauth = false
@@ -194,6 +198,32 @@ function action_interfaces()
         if name and name ~= "lo" then ifaces[#ifaces + 1] = name end
     end
     luci.http.write_json(ifaces)
+end
+
+-- Cumulative per-interface rx/tx bytes + physical-NIC flag, straight from
+-- /proc/net/dev and /sys/class/net/<n>/device — no nlbwmon/luci-bwc
+-- dependency (the net-traffic widget diffs two samples for the rate).
+-- A NIC has a /sys/class/net/<name>/device symlink; virtual ifaces
+-- (dummy0/docker0/br-*) don't. `phy` drives the widget's iface picker
+-- ordering (physical first) and its zero-traffic correction.
+function action_bandwidth()
+    luci.http.prepare_content("application/json")
+    local out = {}
+    for line in io.lines("/proc/net/dev") do
+        local name = line:match("^%s*([%w%.%-]+):")
+        if name then
+            local rest = line:match("^%s*[%w%.%-]+:%s*(.*)$")
+            local nums = {}
+            if rest then for v in rest:gmatch("%d+") do nums[#nums + 1] = tonumber(v) end end
+            if nums[1] and nums[9] then
+                local f = io.open("/sys/class/net/" .. name .. "/device")
+                local phy = f ~= nil
+                if f then f:close() end
+                out[name] = { rx = nums[1], tx = nums[9], phy = phy }
+            end
+        end
+    end
+    luci.http.write_json(out)
 end
 
 function action_save()

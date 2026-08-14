@@ -10,7 +10,12 @@
  *   TrayManager.setIcon(id, v)  — change icon text
  *   TrayManager.setTooltip(id,v)— change tooltip
  *   TrayManager.hide/show(id)   — toggle visibility
- *   TrayManager.notify(msg,opts)— show toast notification
+ *   TrayManager.notify(msg,opts)— show toast notification (opts: type,
+ *                                duration, action, title, icon, key
+ *                                (dedupe), force (replay, replaces dupes),
+ *                                dismissKey (localStorage remember-close))
+ *   TrayManager.dismissAll()  — dismiss every on-screen toast (no keys
+ *                                persisted — re-notify can replay them)
  *   TrayManager.bindShortcut(k,fn) — register keyboard shortcut
  *   TrayManager.unbindShortcut(id) — remove shortcut
  */
@@ -131,11 +136,28 @@
             var action = opts.action || null;   // {label, onClick}
             var title = opts.title || null;     // Win10/11 style: small title above message
             var icon = opts.icon || null;       // emoji / svg string
+            var dismissKey = opts.dismissKey || null;  // localStorage key: once the toast is
+                                                       // closed it stays closed until forced
+            var force = !!opts.force;                 // explicit replay: replaces on-screen
+                                                      // duplicates instead of skipping them
 
-            // Dedupe: skip if a toast with the same key is still on screen
+            // Dismiss-memory: a dismissed toast with this key stays hidden
+            // (persisted in localStorage) unless force is set.
+            if (dismissKey && !force) {
+                try { if (localStorage.getItem(dismissKey) === '1') return; } catch(e) {}
+            }
+
+            // Dedupe: skip if a toast with the same key is still on screen.
+            // force (explicit replay) dismisses the on-screen duplicates
+            // first and shows a fresh copy.
             if (opts.key) {
-                var dupes = document.querySelectorAll('.desktop-toast[data-key="' + opts.key + '"]:not(.toast-hiding)');
-                if (dupes.length > 0) return;
+                if (force) {
+                    document.querySelectorAll('.desktop-toast[data-key="' + opts.key + '"]:not(.toast-hiding)')
+                        .forEach(function(t) { _dismissToast(t); });
+                } else {
+                    var dupes = document.querySelectorAll('.desktop-toast[data-key="' + opts.key + '"]:not(.toast-hiding)');
+                    if (dupes.length > 0) return;
+                }
             }
 
             var toast = document.createElement('div');
@@ -163,9 +185,12 @@
                 toast.classList.add('toast-visible');
             });
 
-            // Close button (top-right, does not trigger action)
+            // Close button (top-right, does not trigger action). Closing
+            // a toast with a dismissKey persists that choice — the toast
+            // won't re-appear until force is passed (bell replay).
             toast.querySelector('.toast-close').addEventListener('click', function(e) {
                 e.stopPropagation();
+                if (dismissKey) { try { localStorage.setItem(dismissKey, '1'); } catch(e2) {} }
                 _dismissToast(toast);
             });
 
@@ -184,6 +209,14 @@
             }
 
             DESKTOP.emit('notification-shown', {message: message, type: type});
+        },
+
+        // Dismiss every toast currently on screen (bell toggle). Does NOT
+        // persist any dismissKey — the notifications re-appear on the
+        // next explicit replay.
+        dismissAll: function() {
+            document.querySelectorAll('.desktop-toast:not(.toast-hiding)')
+                .forEach(function(t) { _dismissToast(t); });
         },
 
         // ===== Keyboard Shortcuts =====
