@@ -60,10 +60,6 @@ function index()
     changes_apply.leaf = true
     changes_apply.sysauth = false
 
-    local changes_confirm = entry({"admin", "desktop", "changes", "confirm"}, call("action_changes_confirm"))
-    changes_confirm.leaf = true
-    changes_confirm.sysauth = false
-
     local changes_revert = entry({"admin", "desktop", "changes", "revert"}, call("action_changes_revert"))
     changes_revert.leaf = true
     changes_revert.sysauth = false
@@ -123,15 +119,15 @@ end
 -- Unsaved-changes viewer + apply/revert endpoints (ported from the ucode track,
 -- 0.1.0-81). The tray's "View" opens /admin/desktop/changes — a
 -- self-contained page that can run in a WM iframe without a host LuCI page.
--- Apply arms a 90s rollback window, then the page confirms within ~1.2s; if
--- the device goes unreachable (e.g. IP change) the confirm fails and uci
--- rolls back automatically.
+-- Apply follows the official LuCI flow (commit + /sbin/luci-reload): this
+-- router's old uci build (2021-10-22) has no working ubus apply/rollback, so
+-- the ucode track's 90s-rollback-window design cannot run here.
 --
--- SECURITY: mutations require a VALID LuCI session — apply/revert/confirm
--- verify the sysauth cookie (Lua runtime name; the ucode track uses
--- sysauth_http) via ubus session get and reject anything else. All values
--- interpolated into shell commands are sanitized: sid is stripped to hex
--- only, config names to [%w_], tokens to hex.
+-- SECURITY: mutations require a VALID LuCI session — apply/revert verify the
+-- sysauth cookie (Lua runtime name; the ucode track uses sysauth_http) via
+-- ubus session get and reject anything else. The uci operations themselves
+-- run through the Lua cursor on the global /tmp/.uci delta (same as the
+-- official LuCI uci page), which is ACL-independent.
 -- ===========================================================================
 local function changes_escape(s)
     s = tostring(s or "")
@@ -223,7 +219,6 @@ button:disabled{opacity:.5;cursor:default}
         reverted: ']] .. changes_escape(t("Reverted")) .. [[',
         failed: ']] .. changes_escape(t("Failed")) .. [[',
         network: ']] .. changes_escape(t("Network error")) .. [[',
-        confirmFail: ']] .. changes_escape(t("Failed")) .. [[ (auto-rollback)',
         empty: ']] .. changes_escape(t("There are no pending changes.")) .. [[',
         loadFailed: ']] .. changes_escape(t("Failed")) .. [[: load'
     };
@@ -298,27 +293,8 @@ button:disabled{opacity:.5;cursor:default}
         x.onload = function() {
             var r = null;
             try { r = JSON.parse(x.responseText); } catch (e) {}
-            if (r && r.ok) {
-                // Keep the rollback window armed briefly, then confirm —
-                // if the device went unreachable the confirm fails and
-                // uci rolls back automatically.
-                setTimeout(function() {
-                    var c = new XMLHttpRequest();
-                    c.open('POST', '/cgi-bin/luci/admin/desktop/changes/confirm?token=' + r.token, true);
-                    c.onload = function() {
-                        notifyShell('apply');
-                        st.textContent = txt.done;
-                        reloadSoon();
-                    };
-                    c.onerror = function() {
-                        st.textContent = txt.confirmFail;
-                        setTimeout(function() { location.reload(); }, 1500);
-                    };
-                    c.send();
-                }, 1200);
-            } else {
-                st.textContent = txt.failed; unlock();
-            }
+            if (r && r.ok) { notifyShell('apply'); st.textContent = txt.done; reloadSoon(); }
+            else { st.textContent = txt.failed; unlock(); }
         };
         x.onerror = function() { st.textContent = txt.network; unlock(); };
         x.send();
@@ -343,7 +319,13 @@ button:disabled{opacity:.5;cursor:default}
 </html>]])
 end
 
--- POST /admin/desktop/changes/apply — uci apply with 90s rollback window
+-- POST /admin/desktop/changes/apply — commit every config with changes and
+-- reload the affected services.
+-- Platform note: this router's uci (2021-10-22 build) has no working ubus
+-- "apply" method — every variant answers "No response", and rollback support
+-- is absent. The ucode track's apply-with-rollback design cannot run here, so
+-- we follow the official LuCI flow: commit via the Lua cursor, then
+-- /sbin/luci-reload (the same script luci.model.uci.Cursor.apply invokes).
 function action_changes_apply()
     local sid = (luci.http.getcookie("sysauth") or ""):gsub("[^%x]", "")
     luci.http.prepare_content("application/json")
@@ -353,47 +335,22 @@ function action_changes_apply()
         return
     end
 
-    local json = ubus_cli("uci apply '{\"ubus_rpc_session\":\"" .. sid .. "\",\"timeout\":90,\"rollback\":true}'")
-    -- ubus CLI prints an error object (non-empty JSON) on failure; a
-    -- successful apply prints nothing.
-    local jsonc = luci.jsonc or luci.json
-    local ok_parse, parsed = pcall(jsonc.parse, json)
-    local ok = (json == "" or (ok_parse and type(parsed) ~= "table"))
-
-    if not ok then
-        luci.http.write('{"ok":false}')
-        return
+    local uci = require("luci.model.uci").cursor()
+    local reload = {}
+    for cfg in pairs(uci:changes()) do
+        reload[#reload + 1] = cfg
+        uci:load(cfg)
+        uci:commit(cfg)
+        uci:unload(cfg)
     end
-
-    -- Register the rollback token (same shape as official uci.uc) so the
-    -- confirm endpoint can validate within the 90s window. os.time() keeps
-    -- it unique even when math.random isn't seeded per-request.
-    local token = string.format("%08x%08x", os.time(), math.random(0x7fffffff))
-    ubus_cli("session set '{\"ubus_rpc_session\":\"00000000000000000000000000000000\",\"values\":{\"rollback\":{\"token\":\""
-        .. token .. "\",\"session\":\"" .. sid .. "\",\"timeout\":" .. (os.time() + 90) .. "}}}'")
-    luci.http.write('{"ok":true,"token":"' .. token .. '"}')
-end
-
--- POST /admin/desktop/changes/confirm?token=... — validate + uci confirm
-function action_changes_confirm()
-    local token = (luci.http.formvalue("token") or ""):gsub("[^%x]", "")
-    luci.http.prepare_content("application/json")
-    local raw = ubus_cli("session get '{\"ubus_rpc_session\":\"00000000000000000000000000000000\",\"keys\":[\"rollback\"]}'")
-    local ok = false
-    local rt = raw:match('"token"%s*:%s*"([%x]+)"')
-    local rs = raw:match('"session"%s*:%s*"([%x]+)"')
-    local rto = raw:match('"timeout"%s*:%s*(%d+)')
-    if rt and rt == token and rs and rto and tonumber(rto) > os.time() then
-        local out = ubus_cli("uci confirm '{\"ubus_rpc_session\":\"" .. rs .. "\"}'")
-        ok = (out == "")
-        if ok then
-            ubus_cli("session set '{\"ubus_rpc_session\":\"00000000000000000000000000000000\",\"values\":{\"rollback\":{}}}'")
-        end
+    if #reload > 0 then
+        os.execute("/sbin/luci-reload " .. table.concat(reload, " ") .. " >/dev/null 2>&1")
     end
-    luci.http.write(ok and '{"ok":true}' or '{"ok":false}')
+    luci.http.write('{"ok":true}')
 end
 
 -- POST /admin/desktop/changes/revert — revert every config with changes
+-- (same primitives as the official LuCI uci page's action_revert).
 function action_changes_revert()
     local sid = (luci.http.getcookie("sysauth") or ""):gsub("[^%x]", "")
     luci.http.prepare_content("application/json")
@@ -403,20 +360,15 @@ function action_changes_revert()
         return
     end
 
-    -- Use the ubus client directly: the CLI's pretty-printed JSON puts a
-    -- newline between the array brackets, and Lua patterns can't span the
-    -- two "[" reliably — string-scanning that output silently matched
-    -- nothing, so revert did nothing while reporting ok:true.
-    local util = require("luci.util")
-    local ret = util.ubus("uci", "changes", { ubus_rpc_session = sid })
+    local uci = require("luci.model.uci").cursor()
     local ok = true
-    if type(ret) == "table" and type(ret.changes) == "table" then
-        for cfg in pairs(ret.changes) do
-            -- Success comes back as a bare nil; a failure carries an errno
-            -- in the second return value (ubus_return in luci.util).
-            local _, err = util.ubus("uci", "revert", { ubus_rpc_session = sid, config = cfg })
-            if err then ok = false end
-        end
+    for cfg in pairs(uci:changes()) do
+        local r = pcall(function()
+            uci:load(cfg)
+            uci:revert(cfg)
+            uci:unload(cfg)
+        end)
+        if not r then ok = false end
     end
     luci.http.write(ok and '{"ok":true}' or '{"ok":false}')
 end
