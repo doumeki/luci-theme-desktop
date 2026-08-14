@@ -50,8 +50,10 @@ function index()
     -- Unsaved-changes viewer (tray notification → window) + server-side
     -- apply/revert. Self-contained page: unlike /admin/uci/changes it does
     -- not need a live host LuCI page, so it works inside a WM iframe.
+    -- NOTE: no leaf=true here — the Lua runtime dispatcher breaks at the
+    -- first leaf node, which would shadow the apply/confirm/revert children
+    -- (the ucode runtime descends into children first, so ucode keeps it).
     local changes_page = entry({"admin", "desktop", "changes"}, call("action_changes"))
-    changes_page.leaf = true
     changes_page.sysauth = false
 
     local changes_apply = entry({"admin", "desktop", "changes", "apply"}, call("action_changes_apply"))
