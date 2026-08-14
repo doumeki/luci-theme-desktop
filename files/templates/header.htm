@@ -452,6 +452,7 @@
         <style title="text/css"><%= css %></style>
     <% end -%>
     <script src="<%=media%>/js/i18n.js"></script>
+    <script src="<%=media%>/js/iframe-bridge.js"></script>
     <!-- LuCI ucode compat: globals normally defined by cbi.js -->
     <script>
     if(!String.prototype.format)String.prototype.format=function(){var a=[].slice.call(arguments);return this.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
