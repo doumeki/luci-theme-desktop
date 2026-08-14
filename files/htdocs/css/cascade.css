@@ -3467,3 +3467,9 @@ div.commandbox {
     height: auto;
   }
 }
+
+/* luci 26 poll-status indicator (top-right "刷新"): the taskbar
+   auto-refresh toggle already controls polling — hide it completely */
+#indicators [data-indicator="poll-status"] {
+  display: none !important;
+}
