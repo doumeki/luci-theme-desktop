@@ -87,14 +87,53 @@ end
 -- Also serves the full change list to the /admin/desktop/changes page (the
 -- iframe request carries no cookie under Firefox cookie partitioning, so the
 -- page itself can't read uci:changes() — it fetches this endpoint instead).
+-- FORMAT: the Lua runtime's uci:changes() (classic libuci cursor) returns
+-- NESTED DICTS — changes[config][section] = { option = value, ['.type'] =
+-- section-type on add / "" on delete, ... } — unlike the ucode runtime's
+-- array rows {type, section, option, value}. Both are normalized to rows
+-- here so the page JS (rowHtml) stays runtime-agnostic; the tray count and
+-- the window list therefore always agree.
 function action_uci_changes()
     local count = 0
     local list = {}
     local uci = require("luci.model.uci").cursor()
+    local function add_row(cfg, sec, opt, val, typ)
+        count = count + 1
+        list[#list + 1] = { cfg = cfg, sec = sec, opt = opt, val = val, type = typ }
+    end
     for cfg, secs in pairs(uci:changes()) do
-        for s, o in pairs(secs) do
-            count = count + 1
-            list[#list + 1] = { cfg = cfg, sec = o[2] or "", opt = o[3] or "", val = o[4] or "", type = o[1] or "" }
+        -- ucode runtime (ubus backend): secs = { {type,sec,opt,val}, ... }
+        if type(next(secs)) == "number" then
+            for _, o in ipairs(secs) do
+                add_row(cfg, o[2] or "", o[3] or "", o[4] or "", o[1] or "")
+            end
+        else
+            -- Lua runtime (libuci delta files): secs = { [sec] = {opt=val,...} }
+            for sec, opts in pairs(secs) do
+                if type(opts) ~= "table" then
+                    add_row(cfg, sec, "", tostring(opts), "set")
+                else
+                    local stype = opts['.type']
+                    if stype and stype ~= "" then
+                        add_row(cfg, sec, "", stype, "add")          -- section added
+                    elseif stype == "" then
+                        add_row(cfg, sec, "", "", "remove")          -- section deleted
+                    end
+                    for opt, v in pairs(opts) do
+                        if opt:sub(1, 1) ~= "." then                 -- skip .type/.name
+                            if type(v) == "table" then
+                                for _, item in ipairs(v) do
+                                    add_row(cfg, sec, opt, item, "list-add")
+                                end
+                            elseif v == "" then
+                                add_row(cfg, sec, opt, "", "remove") -- option deleted
+                            else
+                                add_row(cfg, sec, opt, v, "set")
+                            end
+                        end
+                    end
+                end
+            end
         end
     end
     table.sort(list, function(a, b)
@@ -229,7 +268,7 @@ button:disabled{opacity:.5;cursor:default}
     }
     function rowHtml(e) {
         var cfg = esc(e.cfg), sec = esc(e.sec), opt = esc(e.opt), val = esc(e.val), t = e.type || '';
-        if (t === 'add') return '<div class="chg add"><code>uci add ' + cfg + ' <b>' + sec + '</b></code></div>';
+        if (t === 'add') return '<div class="chg add"><code>uci add ' + cfg + ' <b>' + sec + '</b> = ' + val + '</code></div>';
         if (t === 'set') {
             if (opt) return '<div class="chg set"><code>uci set ' + cfg + '.<b>' + sec + '</b>.<b>' + opt + '</b> = ' + val + '</code></div>';
             return '<div class="chg set"><code>uci set ' + cfg + '.<b>' + sec + '</b> = ' + val + '</code></div>';
