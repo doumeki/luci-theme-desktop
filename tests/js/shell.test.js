@@ -332,4 +332,81 @@ describe('LuCIDesktop config access layer', function() {
     });
 });
 
+// ===== replayNotifications: desktop toggle vs mobile force-review =====
+// Desktop bell = Win10-style toggle (click closes on-screen toasts).
+// Mobile switcher bell (forceReview=true) = the only notification entry
+// on mobile — it must ALWAYS re-pop, never close (bugfix 2026-08-15:
+// first tap hid the stale toast and showed nothing).
+describe('LuCIDesktop.replayNotifications', function() {
+    var btn, origXHR;
+
+    function wait(ms) { return new Promise(function(res) { setTimeout(res, ms); }); }
+
+    // 构造 tray bell 环境：btn-notifications + stub uci_changes XHR
+    function setup(count, noPw) {
+        btn = document.createElement('button');
+        btn.id = 'btn-notifications';
+        document.body.appendChild(btn);
+        origXHR = window.XMLHttpRequest;
+        var body = JSON.stringify({count: count || 0, no_password: !!noPw});
+        window.XMLHttpRequest = function() {
+            this.open = function() {};
+            this.setRequestHeader = function() {};
+            this.send = function() {
+                var self = this;
+                setTimeout(function() {
+                    self.status = 200;
+                    self.responseText = body;
+                    if (self.onload) self.onload();
+                }, 0);
+            };
+        };
+        DESKTOP._initUciIndicator();
+    }
+    function teardown() {
+        if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
+        window.XMLHttpRequest = origXHR;
+        document.querySelectorAll('.desktop-toast').forEach(function(t) { t.remove(); });
+    }
+    function changesToast() {
+        return document.querySelector('.desktop-toast[data-key="changes"]:not(.toast-hiding)');
+    }
+
+    it('desktop bell toggle: with toasts on screen one click closes them all', function() {
+        setup(2, false);
+        return wait(60).then(function() {
+            assert.ok(changesToast(), 'changes toast auto-popped by the poll (count=2)');
+            DESKTOP.replayNotifications();   // desktop bell click, no forceReview
+            return wait(60).then(function() {
+                assert.ok(!changesToast(), 'toast dismissed (Win10 toggle semantics kept)');
+            });
+        }).then(teardown, function(e) { teardown(); throw e; });
+    });
+
+    it('mobile forceReview: never closes — re-pops the notification for review', function() {
+        setup(2, false);
+        return wait(60).then(function() {
+            assert.ok(changesToast(), 'toast on screen');
+            DESKTOP.replayNotifications(true);   // mobile switcher bell
+            return wait(60).then(function() {
+                // force re-pop: same-key toast replaced, a fresh copy is up
+                assert.ok(changesToast(), 'a changes toast is on screen after review');
+            });
+        }).then(teardown, function(e) { teardown(); throw e; });
+    });
+
+    it('mobile forceReview with a clean changes screen still pops the no-password warning', function() {
+        setup(0, true);   // no_password → the poll auto-pops the password toast
+        return wait(60).then(function() {
+            assert.ok(document.querySelector('.desktop-toast[data-key="password"]:not(.toast-hiding)'),
+                'password toast auto-popped by the poll');
+            DESKTOP.replayNotifications(true);
+            return wait(30).then(function() {
+                assert.ok(document.querySelector('.desktop-toast[data-key="password"]:not(.toast-hiding)'),
+                    'force review keeps the password warning readable');
+            });
+        }).then(teardown, function(e) { teardown(); throw e; });
+    });
+});
+
 })();

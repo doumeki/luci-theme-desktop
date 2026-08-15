@@ -88,10 +88,13 @@
 
         // 🔔: replay the current notifications (same as the desktop bell —
         // the tray bell is hidden on mobile, so the switcher is the entry).
+        // forceReview=true: ALWAYS re-pop (never the desktop bell's
+        // toggle-close) — closing here would hide the toasts the user came
+        // to read (bugfix 2026-08-15).
         switcher.querySelector('.switcher-bell').addEventListener('click', function() {
             closeSwitcher();
             if (window.LuCIDesktop && typeof LuCIDesktop.replayNotifications === 'function') {
-                LuCIDesktop.replayNotifications();
+                LuCIDesktop.replayNotifications(true);
             }
         });
 
