@@ -364,11 +364,15 @@
     // toggle: drive body[data-appfilter-view] (cascade.css has matching
     // higher-specificity rules) and keep the original switchView calls for
     // its side effects. Desktop (>768px) is untouched.
-    function initAppfilterView() {
+    function initAppfilterView(attempts) {
         if (window.innerWidth > 768) return;
         var btnTable = document.getElementById('btnTableView');
         var btnCard = document.getElementById('btnCardView');
-        if (!btnTable || !btnCard) return;
+        if (!btnTable || !btnCard) {
+            // arcombine renders the buttons late — retry until they exist
+            if ((attempts || 0) < 40) setTimeout(function() { initAppfilterView((attempts || 0) + 1); }, 500);
+            return;
+        }
         var setView = function(v) {
             document.body.setAttribute('data-appfilter-view', v);
         };
@@ -377,9 +381,9 @@
         setView('card');   // app's mobile default
     }
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initAppfilterView);
+        document.addEventListener('DOMContentLoaded', function() { initAppfilterView(0); });
     } else {
-        initAppfilterView();
+        initAppfilterView(0);
     }
 
     DESKTOP.register('iframe-bridge', IframeBridge);
