@@ -18,8 +18,8 @@
     function loadSnapshot() {
         disabled = {};
         try {
-            var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
-            var list = (cfg.wallpaper && cfg.wallpaper.builtin_disabled) || [];
+            var wps = LuCIDesktop.getSection('wallpaper');
+            var list = wps.builtin_disabled || [];
             list.forEach(function(name) { disabled[name] = true; });
         } catch(e) {}
         snapshot = cloneSet(disabled);
@@ -53,7 +53,7 @@
         console.log('[wp-manager] commit: disabled=' + JSON.stringify(arr));
         // Update desktop-config
         try {
-            var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
+            var cfg = LuCIDesktop.getConfig();
             if (!cfg.wallpaper) cfg.wallpaper = {};
             cfg.wallpaper.builtin_disabled = arr;
             // Rebuild builtin list
@@ -67,7 +67,7 @@
                 return !disabled[url.split('/').pop()];
             });
             cfg.wallpaper.builtin = enabled;
-            document.getElementById('desktop-config').textContent = JSON.stringify(cfg);
+            LuCIDesktop.setSectionLocal('wallpaper', cfg.wallpaper);
             // If preview shows a now-disabled image, re-pick
             var prevUrl = window.__wp_preview_url || '';
             var prevName = prevUrl.split('/').pop();
@@ -94,7 +94,7 @@
             var arr = [];
             for (var k in snapshot) { if (snapshot[k]) arr.push(k); }
             arr.sort();
-            var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
+            var cfg = LuCIDesktop.getConfig();
             if (!cfg.wallpaper) cfg.wallpaper = {};
             cfg.wallpaper.builtin_disabled = arr;
             var allFiles = [];
@@ -106,7 +106,7 @@
             cfg.wallpaper.builtin = allFiles.filter(function(url) {
                 return !snapshot[url.split('/').pop()];
             });
-            document.getElementById('desktop-config').textContent = JSON.stringify(cfg);
+            LuCIDesktop.setSectionLocal('wallpaper', cfg.wallpaper);
         } catch(e) { console.log('[wp-manager] revert error:', e.message); }
     }
 

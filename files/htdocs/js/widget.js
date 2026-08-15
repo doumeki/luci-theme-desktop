@@ -540,15 +540,12 @@
 
         loadConfig: function() {
             var data = null;
-            var cfgEl = document.getElementById('desktop-config');
-            if (cfgEl) {
-                try {
-                    var cfg = JSON.parse(cfgEl.textContent);
-                    // Mobile and desktop keep SEPARATE widget configs
-                    var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
-                    if (cfg[key]) data = cfg[key];
-                } catch(e) {}
-            }
+            try {
+                var cfg = (window.LuCIDesktop && LuCIDesktop.getConfig) ? LuCIDesktop.getConfig() : {};
+                // Mobile and desktop keep SEPARATE widget configs
+                var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
+                if (cfg[key]) data = cfg[key];
+            } catch(e) {}
             if (!data || !data.instances) return;
 
             var self = this;
@@ -602,15 +599,14 @@
                 }
             }
 
-            // Update in-page config
-            var cfgEl = document.getElementById('desktop-config');
-            if (cfgEl) {
-                try {
-                    var cfg = JSON.parse(cfgEl.textContent);
-                    var key = (window.LuCIDesktop && LuCIDesktop.isMobile()) ? 'mobile_widgets' : 'widgets';
-                    cfg[key] = data;
-                    cfgEl.textContent = JSON.stringify(cfg);
-                } catch(e) {}
+            // Update in-page config + POST via the unified access layer
+            // (setSection = setSectionLocal DOM write + saveDesktopSection).
+            var key = (LuCIDesktop.isMobile() ? 'mobile_widgets' : 'widgets');
+            try {
+                LuCIDesktop.setSection(key, data);
+            } catch(e) {
+                // DOM write failed — still POST (original semantics)
+                LuCIDesktop.saveDesktopSection(key, data);
             }
 
             console.log('[widget] _saveToUCI: ' + data.instances.length + ' total (active=' +

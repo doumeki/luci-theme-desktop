@@ -156,25 +156,22 @@
                     }
                     // builtin: pick from preloaded list (no XHR — instant)
                     if (mode === 'builtin') {
-                        var cfgEl = document.getElementById('desktop-config');
-                        if (cfgEl) {
-                            try {
-                                var dc = JSON.parse(cfgEl.textContent);
-                                console.log('[preview] builtin dc.wp.mode=' + (dc.wallpaper && dc.wallpaper.mode) + ' builtin_ct=' + (dc.wallpaper && dc.wallpaper.builtin && dc.wallpaper.builtin.length));
-                                if (dc.wallpaper && dc.wallpaper.builtin && dc.wallpaper.builtin.length > 0) {
-                                    var url = (dc.wallpaper.mode === 'builtin' && dc.wallpaper.url)
-                                        ? dc.wallpaper.url
-                                        : dc.wallpaper.builtin[Math.floor(Math.random() * dc.wallpaper.builtin.length)];
-                                    console.log('[preview] builtin url=' + url);
-                                    window.__wp_preview_url = url;
-                                    preview.style.display = '';
-                                    preview.style.backgroundImage = 'url("' + url + '")';
-                                    preview.style.backgroundSize = 'cover';
-                                    preview.style.backgroundPosition = 'center';
-                                    return;
-                                }
-                            } catch(e) { console.log('[preview] builtin error:', e); }
-                        }
+                        try {
+                            var dc = LuCIDesktop.getSection('wallpaper');
+                            console.log('[preview] builtin dc.wp.mode=' + dc.mode + ' builtin_ct=' + (dc.builtin && dc.builtin.length));
+                            if (dc.builtin && dc.builtin.length > 0) {
+                                var url = (dc.mode === 'builtin' && dc.url)
+                                    ? dc.url
+                                    : dc.builtin[Math.floor(Math.random() * dc.builtin.length)];
+                                console.log('[preview] builtin url=' + url);
+                                window.__wp_preview_url = url;
+                                preview.style.display = '';
+                                preview.style.backgroundImage = 'url("' + url + '")';
+                                preview.style.backgroundSize = 'cover';
+                                preview.style.backgroundPosition = 'center';
+                                return;
+                            }
+                        } catch(e) { console.log('[preview] builtin error:', e); }
                         window.__wp_preview_url = '';
                         return;
                     }
@@ -546,13 +543,10 @@
                                 wpSaveBtn.disabled = true;
                                 // Add to desktop-config builtin list (only if not duplicate)
                                 if (!r.dup) {
-                                    var cfgEl = document.getElementById('desktop-config');
-                                    if (cfgEl) {
-                                        var c = JSON.parse(cfgEl.textContent);
-                                        if (c.wallpaper && c.wallpaper.builtin) {
-                                            c.wallpaper.builtin.push(r.url);
-                                            cfgEl.textContent = JSON.stringify(c);
-                                        }
+                                    var c = LuCIDesktop.getConfig();
+                                    if (c.wallpaper && c.wallpaper.builtin) {
+                                        c.wallpaper.builtin.push(r.url);
+                                        LuCIDesktop.setSectionLocal('wallpaper', c.wallpaper);
                                     }
                                 }
                                 if (window.LuCIDesktop && LuCIDesktop.emit) {

@@ -427,9 +427,7 @@ window.LuCIDesktop = (function() {
     self._applyWallpaper = function(opts) {
         opts = opts || {};
         try {
-            var el = document.getElementById('desktop-config');
-            if (!el) return;
-            var c = JSON.parse(el.textContent);
+            var c = self.getConfig();
             var wp = document.getElementById('desktop-wallpaper');
             if (!wp) return;
 
@@ -445,7 +443,7 @@ window.LuCIDesktop = (function() {
                 wp.style.backgroundImage = '';
                 wp.style.backgroundSize = '';
                 wp.style.backgroundPosition = '';
-                if (c.wallpaper) { c.wallpaper.mode = mode; c.wallpaper.url = null; el.textContent = JSON.stringify(c); }
+                if (c.wallpaper) { c.wallpaper.mode = mode; c.wallpaper.url = null; self.setSectionLocal('wallpaper', c.wallpaper); }
                 if (opts.callback) opts.callback();
                 return;
             }
@@ -479,7 +477,7 @@ window.LuCIDesktop = (function() {
                 if (!c.wallpaper) c.wallpaper = {};
                 c.wallpaper.url = opts.url;
                 c.wallpaper.mode = mode;
-                el.textContent = JSON.stringify(c);
+                self.setSectionLocal('wallpaper', c.wallpaper);
                 if (opts.callback) opts.callback();
                 return;
             }
@@ -491,7 +489,7 @@ window.LuCIDesktop = (function() {
                 applyUrl(picked);
                 c.wallpaper.mode = mode;
                 c.wallpaper.url = picked;
-                el.textContent = JSON.stringify(c);
+                self.setSectionLocal('wallpaper', c.wallpaper);
                 if (opts.callback) opts.callback();
                 return;
             }
@@ -510,7 +508,7 @@ window.LuCIDesktop = (function() {
                 console.log('[wp:apply] sync mode:', c.wallpaper.mode, '→', mode);
                 c.wallpaper.mode = mode;
                 c.wallpaper.url = null;  // clear old mode's URL
-                el.textContent = JSON.stringify(c);
+                self.setSectionLocal('wallpaper', c.wallpaper);
             }
 
             // XHR only for explicit refresh or no cached URL (fast path on boot/Apply)
@@ -540,7 +538,7 @@ window.LuCIDesktop = (function() {
                                 if (c.wallpaper) {
                                     c.wallpaper.url = r.url;
                                     c.wallpaper.mode = mode;
-                                    el.textContent = JSON.stringify(c);
+                                    self.setSectionLocal('wallpaper', c.wallpaper);
                                 }
                                 if (opts.callback) opts.callback();
                             };
@@ -677,9 +675,7 @@ window.LuCIDesktop = (function() {
     self._backgroundRefresh = function() {
         setTimeout(function() {
             try {
-                var el = document.getElementById('desktop-config');
-                if (!el) return;
-                var c = JSON.parse(el.textContent);
+                var c = self.getConfig();
                 var mode = (c.theme && c.theme.desktop_wallpaper) ||
                            (c.wallpaper && c.wallpaper.mode);
                 console.log('[wp:bg-refresh] mode=' + mode + ' has_url=' + !!(c.wallpaper && c.wallpaper.url) + ' panel_open=' + !!document.getElementById('theme-settings-panel'));
@@ -698,7 +694,7 @@ window.LuCIDesktop = (function() {
                 // clobber the user's newer choice with a stale download.
                 var currentMode = function() {
                     try {
-                        var cur = JSON.parse(el.textContent);
+                        var cur = self.getConfig();
                         return (cur.theme && cur.theme.desktop_wallpaper) ||
                                (cur.wallpaper && cur.wallpaper.mode);
                     } catch(e) { return mode; }
@@ -731,7 +727,7 @@ window.LuCIDesktop = (function() {
                         }
                         c.wallpaper.url = r.url;
                         c.wallpaper.mode = mode;
-                        el.textContent = JSON.stringify(c);
+                        self.setSectionLocal('wallpaper', c.wallpaper);
                         // Update preview in open panel too, if the user is viewing
                         // the same mode — bg-refresh applied a new desktop image
                         var panelOpen = !!document.getElementById('theme-settings-panel');
