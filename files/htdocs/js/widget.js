@@ -188,7 +188,11 @@
                 '--widget-bg-alpha:' + cfg.opacity + ';' +
                 'pointer-events:' + (cfg.clickThrough ? 'none' : 'auto') + ';' +
                 'transform:scale(' + cfg.scale + ');';
-            // User-resized size (resizable widgets): px dims from config
+            // User-resized size (resizable widgets): px dims from config.
+            // Legacy widgets (sticky-note) stored size in data.w/data.h —
+            // lift those to the top-level width/height the resizer owns.
+            if (!cfg.width && cfg.data && cfg.data.w) cfg.width = cfg.data.w;
+            if (!cfg.height && cfg.data && cfg.data.h) cfg.height = cfg.data.h;
             if (cfg.width) el.style.width = cfg.width + 'px';
             if (cfg.height) el.style.height = cfg.height + 'px';
             cfg.x = x; cfg.y = y;
