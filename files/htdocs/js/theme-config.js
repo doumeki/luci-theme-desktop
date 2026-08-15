@@ -269,13 +269,10 @@
 
         },
 
-        // Read from desktop-config script tag
+        // Read from the config access layer (theme section)
         readFromConfig: function() {
-            var el = document.getElementById('desktop-config');
-            if (!el) { console.log('[theme] readFromConfig: no desktop-config element'); return {}; }
             try {
-                var c = JSON.parse(el.textContent);
-                var t = c.theme || {};
+                var t = LuCIDesktop.getSection('theme');
                 console.log('[theme] readFromConfig: taskbar_color=' + t.taskbar_color + ' taskbar_opacity=' + t.taskbar_opacity +
                             ' titlebar_color=' + t.titlebar_color + ' wallpaper=' + t.desktop_wallpaper);
                 return t;
@@ -303,8 +300,8 @@
             });
             // Wallpaper snapshot
             try {
-                var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
-                snap.wpUrl = cfg.wallpaper && cfg.wallpaper.url;
+                var wpc = LuCIDesktop.getSection('wallpaper');
+                snap.wpUrl = wpc && wpc.url;
             } catch(e) {}
             var wp = document.getElementById('desktop-wallpaper');
             if (wp) snap.wpBg = wp.style.backgroundImage;
@@ -325,13 +322,16 @@
                     // Restore data-theme
                     if (snap.theme) document.documentElement.setAttribute('data-theme', snap.theme);
                     else document.documentElement.removeAttribute('data-theme');
-                    // Restore wallpaper
+                    // Restore wallpaper (only if a wallpaper section exists —
+                    // same "don't create it" semantics as the old DOM path)
                     var wp = document.getElementById('desktop-wallpaper');
                     if (wp) wp.style.backgroundImage = snap.wpBg;
                     try {
-                        var cfg = JSON.parse(document.getElementById('desktop-config').textContent);
-                        if (cfg.wallpaper) cfg.wallpaper.url = snap.wpUrl;
-                        document.getElementById('desktop-config').textContent = JSON.stringify(cfg);
+                        var wps = LuCIDesktop.getConfig().wallpaper;
+                        if (wps) {
+                            wps.url = snap.wpUrl;
+                            LuCIDesktop.setSectionLocal('wallpaper', wps);
+                        }
                     } catch(e) {}
                 }
             };
@@ -339,16 +339,12 @@
 
         // Save to UCI + update in-page config
         saveToConfig: function(vals) {
-            // Update in-page config immediately
-            var el = document.getElementById('desktop-config');
-            if (el) {
-                try {
-                    var c = JSON.parse(el.textContent);
-                    if (!c.theme) c.theme = {};
-                    for (var k in vals) { c.theme[k] = vals[k]; }
-                    el.textContent = JSON.stringify(c);
-                } catch(e) {}
-            }
+            // Update in-page config immediately (theme section via access layer)
+            try {
+                var t = LuCIDesktop.getSection('theme');
+                for (var k in vals) { t[k] = vals[k]; }
+                LuCIDesktop.setSectionLocal('theme', t);
+            } catch(e) {}
             // POST theme values as JSON via unified endpoint
             LuCIDesktop.saveDesktopSection('settings', vals);
             // Broadcast theme changes to open iframes (dark mode, primary colors)
