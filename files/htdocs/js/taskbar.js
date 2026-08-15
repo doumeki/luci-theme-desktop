@@ -66,28 +66,21 @@
 
         _readAutoRefresh: function() {
             try {
-                var el = document.getElementById('desktop-config');
-                if (el) {
-                    var c = JSON.parse(el.textContent);
-                    if (c.theme && c.theme.auto_refresh !== undefined) {
-                        return c.theme.auto_refresh === '1' || c.theme.auto_refresh === true;
-                    }
+                var t = LuCIDesktop.getSection('theme');
+                if (t && t.auto_refresh !== undefined) {
+                    return t.auto_refresh === '1' || t.auto_refresh === true;
                 }
             } catch(e) {}
             return true; // default ON
         },
 
         _saveAutoRefresh: function(on) {
-            // Update in-page config immediately
-            var el = document.getElementById('desktop-config');
-            if (el) {
-                try {
-                    var c = JSON.parse(el.textContent);
-                    c.theme = c.theme || {};
-                    c.theme.auto_refresh = on ? '1' : '0';
-                    el.textContent = JSON.stringify(c);
-                } catch(e) {}
-            }
+            // Update in-page config immediately (DOM only — backend save
+            // happens through ThemeConfig below)
+            try {
+                LuCIDesktop.setSectionLocal('theme', Object.assign({}, LuCIDesktop.getSection('theme'),
+                    { auto_refresh: on ? '1' : '0' }));
+            } catch(e) {}
             // Save to UCI
             if (window.ThemeConfig) {
                 var vals = ThemeConfig.readFromConfig();
