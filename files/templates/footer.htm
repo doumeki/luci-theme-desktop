@@ -23,8 +23,11 @@
          _ua:find("opera mini")) ~= nil
     -- Direct visit to a non-landing page (already authenticated): render
     -- the shell AND auto-open that path as an app window. Desktop and
-    -- mobile alike. Landing page (empty path) → no boot app.
-    local req_path = disp.context.path or {}
+    -- mobile alike. Landing page → no boot app. Use the ORIGINAL request
+    -- path (context.request): context.path gets rewritten by the
+    -- dispatcher's root→dashboard redirect, so on a real landing-page
+    -- visit context.path is non-empty while context.request is empty.
+    local req_path = disp.context.request or {}
     local boot_app = ""
     if not is_embedded and luci.dispatcher.context.authsession and #req_path > 0 then
         boot_app = "/cgi-bin/luci/" .. table.concat(req_path, "/")
