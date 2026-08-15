@@ -30,6 +30,16 @@
             this.bindEvents();
         },
 
+        // Localize static taskbar tooltips (header.ut title attributes are
+        // server-rendered; the theme's i18n is client-side).
+        localizeChrome: function() {
+            var ids = { 'btn-home': 'Home', 'btn-switcher': 'Recent Apps', 'btn-notifications': 'Notifications' };
+            for (var id in ids) {
+                var el = document.getElementById(id);
+                if (el) el.title = _(ids[id]);
+            }
+        },
+
         setupAutoRefresh: function() {
             var btn = document.getElementById('btn-auto-refresh');
             if (!btn) return;
@@ -52,16 +62,6 @@
         _setToggleState: function(btn, on) {
             btn.classList.toggle('on', on);
             btn.title = on ? _('Auto Refresh: ON') : _('Auto Refresh: OFF');
-        },
-
-        // Localize static taskbar tooltips (header.htm title attributes
-        // are server-rendered; the theme's i18n is client-side).
-        localizeChrome: function() {
-            var ids = { 'btn-home': 'Home', 'btn-switcher': 'Recent Apps', 'btn-notifications': 'Notifications' };
-            for (var id in ids) {
-                var el = document.getElementById(id);
-                if (el) el.title = _(ids[id]);
-            }
         },
 
         _readAutoRefresh: function() {
@@ -243,7 +243,7 @@
             if (title.length > 25) {
                 title = title.substring(0, 23) + '..';
             }
-            btn.textContent = title || 'Window';
+            btn.textContent = title || _('Window');
             list.appendChild(btn);
         },
 

@@ -624,22 +624,18 @@
                     });
                 }
 
-                // Drag glow dot → change position. Pointer events unify
-                // mouse + touch (touch-synthesized mousedown + preventDefault
-                // would cancel the follow-up mousemove on touch devices).
-                glowDot.addEventListener('pointerdown', function(e) {
+                // Drag glow dot → change position
+                glowDot.addEventListener('mousedown', function(e) {
                     e.preventDefault(); e.stopPropagation();
                     dragTarget = 'glow';
-                    if (glowDot.setPointerCapture) { try { glowDot.setPointerCapture(e.pointerId); } catch(err) {} }
                 });
                 // Drag handle dot → change spread + angle
-                handleDot.addEventListener('pointerdown', function(e) {
+                handleDot.addEventListener('mousedown', function(e) {
                     e.preventDefault(); e.stopPropagation();
                     dragTarget = 'handle';
-                    if (handleDot.setPointerCapture) { try { handleDot.setPointerCapture(e.pointerId); } catch(err) {} }
                 });
 
-                document.addEventListener('pointermove', function(e) {
+                document.addEventListener('mousemove', function(e) {
                     if (!dragTarget || !previewBox) return;
                     var rect = previewBox.getBoundingClientRect();
                     var mx = e.clientX - rect.left;
@@ -665,7 +661,7 @@
                     applyBgState();
                 });
 
-                document.addEventListener('pointerup', function() { dragTarget = null; });
+                document.addEventListener('mouseup', function() { dragTarget = null; });
 
                 // Sync preview when color inputs change
                 ['ts-desktop_color1','ts-desktop_color2'].forEach(function(id) {

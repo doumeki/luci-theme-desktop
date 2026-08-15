@@ -11,7 +11,6 @@
 
     window.PanelHelper = {
         makeMovable: function(panel) {
-            if (DESKTOP.isMobile()) return;   // mobile: fullscreen sheets, no drag
             var header = panel.querySelector('.widget-settings-header');
             if (!header) return;
             header.style.cursor = 'move';
@@ -33,7 +32,6 @@
         },
 
         makeResizable: function(panel, minW, minH) {
-            if (DESKTOP.isMobile()) return;   // mobile: fullscreen sheets, no resize
             minW = minW || 340;
             minH = minH || 200;
             // Resize handle — large hit area, tiny grip hint at the very corner
