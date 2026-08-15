@@ -66,6 +66,7 @@
                 render: def.render,
                 update: def.update || null,
                 destroy: def.destroy || null,
+                onEnable: def.onEnable || null,
                 onDisable: def.onDisable || null,
                 onClear: def.onClear || null,
                 data: def.data || null,
@@ -216,6 +217,10 @@
             var layer = this._getLayer();
             layer.appendChild(el);
             inst._api = this._makeApi(inst);
+            // onEnable BEFORE render: a re-opened note must clear its global
+            // closed marker first, otherwise render's closed check would
+            // immediately disable the fresh instance again.
+            if (def && def.onEnable) { def.onEnable.call(def, inst); }
             this._render(def, el, inst.data, inst._api);
 
             if (def.update) {
