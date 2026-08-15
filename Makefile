@@ -11,7 +11,7 @@ THEME_TITLE:=Desktop
 
 PKG_NAME:=luci-theme-$(THEME_NAME)
 PKG_VERSION:=0.1.0
-PKG_RELEASE:=102
+PKG_RELEASE:=103
 
 include $(INCLUDE_DIR)/package.mk
 
