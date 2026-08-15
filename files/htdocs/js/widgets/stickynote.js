@@ -1,12 +1,14 @@
 /* Widget: Sticky Note
  *
- * Simple model: 3 FIXED SLOTS (sticky-note-1/2/3) whose identity is the
- * slot name — shared across views. The shared store (desktop.stickysync)
- * holds each slot's ONE content + the SHOW color + closed flag:
- *   { content, activeColor, closed, opacity, clickThrough }
- * The color picker only changes which color the note is displayed in —
- * the content is never split across colors. Widget configs
- * (widgets / mobile_widgets) hold only the per-view layout
+ * Model: 3 FIXED SLOTS (sticky-note-1/2/3) whose identity is the slot
+ * name — shared across views. The shared store (desktop.stickysync)
+ * holds each slot's 7 color-keyed note pages + the SHOW color + closed
+ * flag:
+ *   { notes: {color: text, ...}, activeColor, closed, opacity, clickThrough }
+ * activeColor (the show color) decides WHICH page is displayed: content =
+ * notes[activeColor], background = activeColor. The color picker only
+ * switches which page is shown — each color keeps its own content.
+ * Widget configs (widgets / mobile_widgets) hold only the per-view layout
  * (x/y/w/h/mobileHidden). Closing marks the entry closed (content kept)
  * so other views hide it; re-opening clears the marker.
  */
@@ -17,7 +19,7 @@
     var COLOR_LABELS = ['Yellow', 'Coral', 'Green', 'Blue', 'Purple', 'Pink', 'White'];
     var DEFAULT_COLOR = '#f9e74a';
 
-    // ===== Shared store (desktop.stickysync.config): { slot: {content, activeColor, closed} }
+    // ===== Shared store (desktop.stickysync.config): { slot: {notes, activeColor, closed} }
     function getSyncMap() {
         try {
             var el = document.getElementById('desktop-config');
@@ -41,27 +43,29 @@
         }
     }
 
-    // One content + one show color per slot.
+    // 7 color-keyed note pages per slot.
     function newEntry() {
-        return { content: '', activeColor: DEFAULT_COLOR };
+        var notes = {};
+        COLORS.forEach(function(c) { notes[c] = ''; });
+        return { notes: notes, activeColor: DEFAULT_COLOR };
     }
 
-    // Legacy migration: v3/v4 stored 7 color-keyed note pages
-    // (notes: {color: text}) and the color picker SWITCHED pages. The
-    // simple model keeps ONE content; the color only styles it. If an old
-    // entry is found, keep the content of the color that was showing.
+    // Migration: a legacy entry written by the short-lived single-content
+    // model ({content}) is folded back into the color-keyed pages — the
+    // content lands on the page of the color that was showing.
     function migrateEntry(e) {
-        if (e && e.notes && !e.content) {
-            var text = '';
-            if (e.activeColor && e.notes[e.activeColor] != null) {
-                text = e.notes[e.activeColor];
-            } else {
-                for (var i = 0; i < COLORS.length && !text; i++) {
-                    if (e.notes[COLORS[i]]) text = e.notes[COLORS[i]];
-                }
-            }
-            e.content = text;
-            delete e.notes;
+        if (e && e.content !== undefined && !e.notes) {
+            var notes = {};
+            COLORS.forEach(function(c) { notes[c] = ''; });
+            notes[e.activeColor || DEFAULT_COLOR] = e.content || '';
+            e.notes = notes;
+            delete e.content;
+            return true;
+        }
+        if (e && !e.notes) {
+            var n2 = {};
+            COLORS.forEach(function(c) { n2[c] = ''; });
+            e.notes = n2;
             return true;
         }
         return false;
@@ -135,7 +139,7 @@
 
             var entry = ensureEntry(slot, api);
             var c = entry.activeColor || DEFAULT_COLOR;
-            var text = entry.content || '';
+            var text = (entry.notes && entry.notes[c]) || '';
 
             var num = (slot || '').replace('sticky-note-', '') || '1';
             var title = _('Sticky ') + num;
@@ -171,13 +175,15 @@
                 escapeHTML(text) +
                 '</div>';
 
-            // ===== Save helper (writes the slot's ONE shared content) =====
+            // ===== Save helper: writes the current SHOW page's content
+            // (notes[activeColor]) — each color keeps its own page =====
             var body = el.querySelector('.sticky-body');
             var save = function() {
                 if (!body) return;
                 var map = getSyncMap();
                 var e = map[slot] || newEntry();
-                e.content = body.textContent || '';
+                if (!e.notes) e.notes = {};
+                e.notes[e.activeColor || DEFAULT_COLOR] = body.textContent || '';
                 map[slot] = e;
                 writeSyncMap(map);
             };
@@ -200,8 +206,9 @@
                 });
             }
 
-            // ===== Color picker: only changes the SHOW color — the note's
-            // content stays untouched (one content per slot) =====
+            // ===== Color picker: switches WHICH page is shown — the
+            // current page's content is flushed to its own color key first,
+            // then activeColor (show) moves to the picked color =====
             var sel = el.querySelector('.sticky-color');
             if (sel) {
                 sel.value = c;
@@ -209,7 +216,8 @@
                     e.stopPropagation();
                     var map = getSyncMap();
                     var en = map[slot] || newEntry();
-                    en.content = (body && body.textContent) || en.content || '';
+                    if (!en.notes) en.notes = {};
+                    if (body) en.notes[en.activeColor || DEFAULT_COLOR] = body.textContent || '';
                     en.activeColor = sel.value;
                     map[slot] = en;
                     writeSyncMap(map);
@@ -224,9 +232,11 @@
             var map = getSyncMap();
             var entry = map[api.instanceId];
             if (!entry) return;
+            if (!entry.notes) entry.notes = {};
+            var key = entry.activeColor || DEFAULT_COLOR;
             var current = body.textContent || '';
-            if (current !== (entry.content || '')) {
-                entry.content = current;
+            if (current !== (entry.notes[key] || '')) {
+                entry.notes[key] = current;
                 map[api.instanceId] = entry;
                 writeSyncMap(map);
             }
