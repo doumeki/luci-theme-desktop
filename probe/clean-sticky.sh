@@ -33,7 +33,8 @@ PYEOF
 uci set desktop.$SEC.config=\"\$(cat /tmp/cs.json)\" 2>/dev/null; true" >/dev/null 2>&1
 done
 ssh "${OPT[@]}" "root@$HOST" "uci delete desktop.stickysync 2>/dev/null; uci commit desktop; \
+  rm -f /etc/luci-theme-desktop/stickysync.json /etc/luci-theme-desktop/stickysync.json.tmp; \
   echo \"widgets sticky: \$(uci get desktop.widgets.config 2>/dev/null | grep -c sticky-note || true)\"; \
   echo \"mobile sticky: \$(uci get desktop.mobile_widgets.config 2>/dev/null | grep -c sticky-note || true)\"; \
-  echo \"sync: \$(uci get desktop.stickysync.config 2>/dev/null || echo none)\""
+  echo \"sync file: \$(cat /etc/luci-theme-desktop/stickysync.json 2>/dev/null || echo none)\""
 echo "== $HOST 便笺数据已清理"

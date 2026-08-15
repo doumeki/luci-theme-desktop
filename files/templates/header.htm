@@ -242,8 +242,17 @@
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then mobile_pins_json = v end end
             f = io.popen("uci get desktop.mobile_hidden.items 2>/dev/null")
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then mobile_hidden_json = v end end
-            f = io.popen("uci get desktop.stickysync.config 2>/dev/null")
-            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="{}" then stickysync_json = v end end
+            -- Stickysync lives in a JSON FILE (keystroke-frequency writes;
+            -- see controller). Fall back to the legacy UCI option so a
+            -- pre-file install keeps its notes until the first save.
+            local sf = io.open("/etc/luci-theme-desktop/stickysync.json", "r")
+            if sf then
+                local v = sf:read("*a"):gsub("%s+",""); sf:close()
+                if v and v ~= "" and v ~= "{}" then stickysync_json = v end
+            else
+                f = io.popen("uci get desktop.stickysync.config 2>/dev/null")
+                if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="{}" then stickysync_json = v end end
+            end
         end)
 
         -- Build theme JSON from individual keys
