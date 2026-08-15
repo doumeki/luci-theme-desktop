@@ -135,6 +135,9 @@ window.LuCIDesktop = (function() {
         self._initKeyboard();
         // Handle ?app= URL parameter
         self._handleAppParam();
+        // Direct visit to a non-landing page: the header injected the
+        // target path — open it as an app window (desktop AND mobile).
+        self._openBootApp();
         // Tray indicators: unsaved UCI changes + root password warning
         self._initUciIndicator();
 
@@ -397,6 +400,26 @@ window.LuCIDesktop = (function() {
                 console.log('[app-url] WM.open: ' + url + ' title="' + (title || appPath) + '"');
             }
         } catch(e) { console.log('[app-url] error:', e.message); }
+    };
+
+    // Direct visit to a non-landing page: the header injects
+    // __DESKTOP_BOOT_APP__ (e.g. /cgi-bin/luci/admin/status/overview) so
+    // the shell renders AND that page opens as an app window — desktop
+    // and mobile alike (mobile has no multi-window, but the window opens
+    // behind the switcher/home navigation). Falls back to _handleAppParam
+    // semantics when the var is absent (landing page / ?app=).
+    self._openBootApp = function() {
+        try {
+            var app = window.__DESKTOP_BOOT_APP__;
+            if (!app) return;
+            console.log('[boot-app] opening: ' + app);
+            var appPath = app.replace(/^\/cgi-bin\/luci\//, '');
+            var url = (appPath.indexOf('/cgi-bin/') === 0) ? appPath : '/cgi-bin/luci/' + appPath;
+            if (window.WM) {
+                WM.open(url, appPath);
+                console.log('[boot-app] WM.open: ' + url);
+            }
+        } catch(e) { console.log('[boot-app] error:', e.message); }
     };
 
     // Apply desktop wallpaper (reads wallpaper config, picks randomly via crypto.getRandomValues)

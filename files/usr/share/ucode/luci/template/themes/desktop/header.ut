@@ -18,19 +18,23 @@
     let request_path = ctx.request_path ?? [];
     let category = request_path[0] ?? '';
 
-    // Embed mode detection. The desktop SHELL only wraps the landing page
-    // (empty path, e.g. /cgi-bin/luci/). Every other LuCI page must render
-    // embedded — a direct visit (bookmark, URL bar) to e.g. the status
-    // overview should show the page content like argon, NOT the desktop
-    // shell covering it. WM app windows already pass ?embed=1, so this
-    // only affects direct navigation.
+    // Embed mode detection. Only an explicit ?embed=1 (WM app windows) or
+    // an unauthenticated visit render the page embedded. Direct navigation
+    // (bookmark, URL bar) to any page — DESKTOP or MOBILE — gets the full
+    // shell, and a boot-app URL is injected below so the front end opens
+    // the requested page as an app window.
     let is_embedded = (http.formvalue("embed") ?? "") == "1";
-    if (!is_embedded && length(request_path) > 0)
-        is_embedded = true;
 
     // Not logged in → skip desktop shell, let LuCI render login form
     if (!ctx.authsession && !is_embedded)
         is_embedded = true;
+
+    // Direct visit to a non-landing page (already authenticated): the
+    // shell renders and the front end auto-opens this path as an app
+    // window (e.g. visiting /admin/status/overview opens the status app).
+    let boot_app = "";
+    if (!is_embedded && ctx.authsession && length(request_path) > 0)
+        boot_app = "/cgi-bin/luci/" + join("/", request_path);
 
     // Embedded theme: read individual UCI keys for app colors
     let embed_dark_attr = '';

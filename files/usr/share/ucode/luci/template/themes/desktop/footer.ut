@@ -14,6 +14,14 @@
     // regex on the raw UA (same pattern as the Lua footer.htm).
     let _ua = http.getenv("HTTP_USER_AGENT") ?? "";
     let is_mobile_ua = match(_ua, /android|iphone|ipod|ipad|mobile|windows phone|opera mini/i) != null;
+
+    // Direct visit to a non-landing page (already authenticated): render
+    // the shell AND auto-open that path as an app window. Desktop and
+    // mobile alike. Landing page (empty path) → no boot app.
+    let req_path = ctx.request_path ?? [];
+    let boot_app = "";
+    if (!is_embedded && ctx.authsession && length(req_path) > 0)
+        boot_app = "/cgi-bin/luci/" + join("/", req_path);
 %}
 
 {% if (!is_embedded): %}
@@ -26,6 +34,7 @@
         var luciLocation = {{ sprintf('%J', ctx.request_path) }};
         window.__DESKTOP_THEME_VERSION__ = '0.1.0';
         window.__IS_MOBILE__ = {{ is_mobile_ua ? 'true' : 'false' }};
+        window.__DESKTOP_BOOT_APP__ = {{ boot_app == "" ? 'null' : sprintf('%J', boot_app) }};
         if (window.LuCIDesktop && window.LuCIDesktop.boot) {
             LuCIDesktop.boot();
         }
