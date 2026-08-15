@@ -317,6 +317,13 @@
             var inst = WidgetManager.instances[iid];
             if (inst && inst.data && inst.data.sharedId) have[inst.data.sharedId] = iid;
         });
+        // Closed (preserved) slots count too: a note the user closed on this
+        // view must NOT be resurrected by reconcile (e.g. after a viewport
+        // switch to mobile the closed note popped back — reported bug).
+        (WidgetManager._preservedConfigs || {}).forEach && Object.keys(WidgetManager._preservedConfigs || {}).forEach(function(k) {
+            var cfg = WidgetManager._preservedConfigs[k];
+            if (cfg && cfg.typeId === 'sticky-note' && cfg.data && cfg.data.sharedId) have[cfg.data.sharedId] = k;
+        });
         var changed = false;
         var def = WidgetManager.registry['sticky-note'];
         var max = def.maxInstances || 3;
