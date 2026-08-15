@@ -64,11 +64,6 @@
             map[data.sharedId] = newEntry(data.notes, data.activeColor);
             writeSyncMap(map);
             if (api && api.saveConfig) api.saveConfig();   // persist sharedId
-        } else if (!map[data.sharedId]) {
-            // Shared entry vanished (e.g. removed on the other device but
-            // this instance survived) — re-seed it so the note isn't empty.
-            map[data.sharedId] = newEntry();
-            writeSyncMap(map);
         }
         return map;
     }
@@ -249,12 +244,18 @@
             // nothing to flush here.
         },
         onDisable: function(inst) {
-            // Deleting the note removes its shared entry too — the note is
-            // gone on every device (content sync = instance sync).
-            if (!inst || !inst.data || !inst.data.sharedId) return;
+            // ✕ / toggle-off preserves the note's content (original design:
+            // "X closes, data preserved") — re-enabling restores it. The
+            // shared entry stays so the other view keeps seeing the note.
+        },
+        onClear: function(cfg) {
+            // The ONLY way to permanently delete a note: removes its shared
+            // entry; the other view's reconcile then drops the instance.
+            var sid = cfg && cfg.data && cfg.data.sharedId;
+            if (!sid) return;
             var map = getSyncMap();
-            if (map[inst.data.sharedId]) {
-                delete map[inst.data.sharedId];
+            if (map[sid]) {
+                delete map[sid];
                 writeSyncMap(map);
             }
         }
