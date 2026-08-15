@@ -170,6 +170,45 @@ function i18nConsistencyCheck() {
         }
     }
 
+    // Boot-app contract: a direct visit (bookmark/URL bar) to a NON-landing
+    // page must render the full shell AND auto-open that page as an app
+    // window — desktop and mobile alike, both branches. The header must
+    // only embed on ?embed=1 or unauthenticated (NOT on path alone), and
+    // the footer must inject the boot-app path (authenticated + non-empty
+    // path). Also: no auto-embed rule on path alone.
+    const headerRels = ['files/templates/header.htm',
+                        'files/usr/share/ucode/luci/template/themes/desktop/header.ut'];
+    const footerRels = ['files/templates/footer.htm',
+                        'files/usr/share/ucode/luci/template/themes/desktop/footer.ut'];
+    for (const rel of headerRels) {
+        let src = '';
+        try { src = readFile(rel); } catch (e) { continue; }
+        const autoEmbed = src.includes('if (!is_embedded && length(request_path) > 0)') ||
+                          src.includes('if not is_embedded and #request > 0');
+        if (autoEmbed) {
+            problems.push('header still auto-embeds on path alone (no shell/app window for direct visits):\n  → ' + rel);
+        }
+    }
+    let anyBootInjection = false;
+    for (const rel of footerRels) {
+        let src = '';
+        try { src = readFile(rel); } catch (e) { continue; }
+        if (src.includes('__DESKTOP_BOOT_APP__')) anyBootInjection = true;
+    }
+    if (!anyBootInjection) {
+        problems.push('footer missing __DESKTOP_BOOT_APP__ injection — direct non-landing visits must open as app windows:\n  → ' + footerRels.join(', '));
+    }
+
+    // Boot-app handling in the front end: shell.js must consume the
+    // injected path (open it via WM) — otherwise the header's injection
+    // is dead weight.
+    try {
+        const shellSrc = readFile('files/htdocs/js/shell.js');
+        if (!shellSrc.includes('__DESKTOP_BOOT_APP__') || !shellSrc.includes('_handleAppParam')) {
+            problems.push('shell.js must consume __DESKTOP_BOOT_APP__ (direct visits open as app windows):\n  → files/htdocs/js/shell.js');
+        }
+    } catch (e) {}
+
     if (problems.length) {
         console.log('❌ i18n consistency failed:\n\n' + problems.join('\n\n'));
         process.exit(1);
