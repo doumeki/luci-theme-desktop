@@ -321,6 +321,20 @@ function action_save()
             uci:set("desktop", "hidden", "hidden")
         end
         uci:set("desktop", "hidden", "items", data)
+    elseif section == "mobile_widgets" then
+        -- Mobile-view widget layout (merged from master 2026-08-15: this
+        -- branch was missing on the ucode track — mobile widget config
+        -- saves silently failed on 1.1, proven by runtime-matrix stage 0).
+        if not uci:get("desktop", "mobile_widgets") then
+            uci:set("desktop", "mobile_widgets", "mobile_widgets")
+        end
+        uci:set("desktop", "mobile_widgets", "config", data)
+    elseif section == "mobile_pins" then
+        -- Mobile-view pinned shortcuts (same origin as mobile_widgets).
+        if not uci:get("desktop", "mobile_pins") then
+            uci:set("desktop", "mobile_pins", "mobile_pins")
+        end
+        uci:set("desktop", "mobile_pins", "items", data)
     elseif section == "stickysync" then
         -- Shared sticky-note content/style map: { slot: {notes, activeColor, closed, opacity, clickThrough} }
         -- device-independent — both desktop and mobile read/write this so a
