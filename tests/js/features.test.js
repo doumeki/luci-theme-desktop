@@ -327,7 +327,7 @@ describe('Feature: Sticky Note widget', function() {
         // the slot name; widget data only carries per-view layout.
         var cfgEl = document.getElementById('desktop-config');
         var cfg = JSON.parse(cfgEl.textContent || '{}');
-        cfg.stickysync = { 'sticky-note-test': { notes: { '#7ec8a0': 'Hello Green' }, activeColor: '#7ec8a0' } };
+        cfg.stickysync = { 'sticky-note-test': { content: 'Hello Green', activeColor: '#7ec8a0' } };
         cfgEl.textContent = JSON.stringify(cfg);
         WidgetManager.enable('sticky-note', { id: 'sticky-note-test' });
         var inst = WidgetManager.instances['sticky-note-test'];
@@ -351,7 +351,7 @@ describe('Feature: Sticky Note widget', function() {
     it('close button disables + marks the shared entry closed (content kept)', function() {
         var cfgEl = document.getElementById('desktop-config');
         var cfg = JSON.parse(cfgEl.textContent || '{}');
-        cfg.stickysync = { 'sticky-note-X1': { notes: { '#f9e74a': 'keep me' }, activeColor: '#f9e74a' } };
+        cfg.stickysync = { 'sticky-note-X1': { content: 'keep me', activeColor: '#f9e74a' } };
         cfgEl.textContent = JSON.stringify(cfg);
         WidgetManager.enable('sticky-note', { id: 'sticky-note-X1' });
         var inst = WidgetManager.instances['sticky-note-X1'];
@@ -362,13 +362,13 @@ describe('Feature: Sticky Note widget', function() {
         assert.ok(WidgetManager._preservedConfigs['sticky-note-X1'], 'config preserved');
         var after = JSON.parse(cfgEl.textContent).stickysync['sticky-note-X1'];
         assert.equal(after.closed, true, 'entry marked closed');
-        assert.equal(after.notes['#f9e74a'], 'keep me', 'content preserved');
+        assert.equal(after.content, 'keep me', 'content preserved');
     });
 
     it('re-enable restores content and clears the closed marker', function() {
         var cfgEl = document.getElementById('desktop-config');
         var cfg = JSON.parse(cfgEl.textContent || '{}');
-        cfg.stickysync = { 'sticky-note-Y1': { notes: { '#f9e74a': 'restored' }, activeColor: '#f9e74a', closed: true } };
+        cfg.stickysync = { 'sticky-note-Y1': { content: 'restored', activeColor: '#f9e74a', closed: true } };
         cfgEl.textContent = JSON.stringify(cfg);
         WidgetManager.enable('sticky-note', { id: 'sticky-note-Y1' });
         var inst = WidgetManager.instances['sticky-note-Y1'];
