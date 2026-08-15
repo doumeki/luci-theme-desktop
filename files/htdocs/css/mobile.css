@@ -107,6 +107,25 @@
         opacity: 0.85;
     }
     #app-switcher .switcher-bell:active { opacity: 1; transform: scale(0.92); }
+    /* Notification count badge on the 🔔 (same number as the desktop tray
+       bell: max of on-screen toasts and unsaved-changes count). */
+    #app-switcher .switcher-bell-badge {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 8px;
+        background: #e81123;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 16px;
+        text-align: center;
+        box-sizing: border-box;
+    }
+    #app-switcher .switcher-bell-badge[hidden] { display: none; }
     /* Close-all button: floats bottom-center, above the taskbar (48px).
        Big touch target — it's a thumb-reach zone. */
     #app-switcher .switcher-close {
