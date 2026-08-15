@@ -255,8 +255,9 @@ describe('Feature: Sticky Note widget', function() {
         assert.ok(def.render, 'has render function');
     });
 
-    it('should have shared-sync + per-device fields in data', function() {
+    it('should have 3 slots x 7 color notes + shared-sync fields', function() {
         var def = WidgetManager.registry['sticky-note'];
+        assert.equal(def.maxInstances, 3, '3 slots (product design, not 99)');
         assert.equal(def.defaults.clickThrough, false, 'clickThrough false (editable)');
         assert.equal(def.defaults.updateInterval, 3000, '3s periodic save');
         assert.ok('sharedId' in def.data, 'sharedId link into the shared store');
