@@ -263,6 +263,11 @@ describe('Feature: Sticky Note widget', function() {
         assert.equal(def.data.w, 200, 'default width');
         assert.equal(def.data.mobileHidden, false, 'mobile-hidden default off');
         assert.ok(def.options.mobileHidden, 'hide-on-mobile option declared');
+        assert.ok(def.sharedKeys, 'shared style keys declared');
+        assert.ok(def.sharedKeys.indexOf('opacity') >= 0, 'opacity is a shared style key');
+        assert.ok(def.sharedKeys.indexOf('clickThrough') >= 0, 'clickThrough is a shared style key');
+        assert.equal(typeof def.restoreShared, 'function', 'restoreShared pulls shared style into instance');
+        assert.equal(typeof def.onStyleChange, 'function', 'onStyleChange forwards style change to shared store');
         assert.equal(typeof def.onEnable, 'function', 'onEnable clears the closed marker');
         assert.equal(typeof def.onDisable, 'function', 'onDisable marks closed, keeps content');
         assert.equal(typeof def.onClear, 'function', 'onClear deletes the slot content');
