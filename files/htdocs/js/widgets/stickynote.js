@@ -311,9 +311,11 @@
             var inst = WidgetManager.instances[iid];
             if (entry && entry.closed && inst) {
                 try { WidgetManager.disable(iid); changed = true; } catch (e) {}
-            } else if (entry && !entry.closed && !inst &&
-                       !(WidgetManager._preservedConfigs && WidgetManager._preservedConfigs[iid])) {
-                // open elsewhere but absent here → create with default layout
+            } else if (entry && !entry.closed && !inst) {
+                // Globally open but absent here → create. Local preserved
+                // config (if any) is only a layout cache: enable({id}) picks
+                // it up and restores the saved position/size. A note
+                // re-opened on another view must reappear here too.
                 try {
                     WidgetManager.enable('sticky-note', {
                         id: iid,
