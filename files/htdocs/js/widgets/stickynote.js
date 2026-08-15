@@ -85,12 +85,17 @@
         multi: true,
         maxInstances: 3,   // 3 fixed slots — the product design
         clearable: true,
+        // User-resizable via the shared _makeResizable handle (same
+        // bottom-right grip + mouse/touch logic as system-info /
+        // net-traffic). Size (w/h) stays per-view.
+        resizable: true,
         // Style fields that live in the SHARED stickysync entry (every
         // view shows the same opacity/clickThrough). Size (w/h), scale
         // and position (x/y) stay per-view.
         sharedKeys: ['opacity', 'clickThrough'],
         defaults: {
             x: 60, y: 120,
+            width: 200, height: 160,
             opacity: 0.88,
             clickThrough: false,
             scale: 1.0,
@@ -137,7 +142,6 @@
 
             el.setAttribute('data-mode', 'note');
             el.style.cssText = el.style.cssText +
-                'width:' + data.w + 'px;min-height:' + data.h + 'px;' +
                 'background:' + c + ';' +
                 'border-radius:4px;box-shadow:2px 2px 8px rgba(0,0,0,0.3);' +
                 'padding:0;overflow:hidden;' +
@@ -165,10 +169,7 @@
                 '<div class="sticky-body" contenteditable="true" style="padding:8px 10px;min-height:100px;' +
                 'outline:none;word-wrap:break-word;white-space:pre-wrap;">' +
                 escapeHTML(text) +
-                '</div>' +
-                '<div class="sticky-resize" style="position:absolute;bottom:0;right:0;width:14px;height:14px;' +
-                'cursor:nwse-resize;opacity:0.3;' +
-                'background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,0.4) 50%);"></div>';
+                '</div>';
 
             // ===== Save helper (writes the slot's ONE shared content) =====
             var body = el.querySelector('.sticky-body');
@@ -215,57 +216,6 @@
                     api.rerender();
                 });
                 sel.addEventListener('mousedown', function(e) { e.stopPropagation(); });
-            }
-
-            // ===== Resize handle (size stays per-view) — mouse + touch =====
-            var resizeHandle = el.querySelector('.sticky-resize');
-            if (resizeHandle) {
-                var resizeState = null;
-                var beginResize = function(cx, cy) {
-                    resizeState = { startX: cx, startY: cy, startW: data.w, startH: data.h };
-                    el.style.pointerEvents = 'auto';
-                };
-                var moveResize = function(cx, cy) {
-                    if (!resizeState) return;
-                    var dw = cx - resizeState.startX;
-                    var dh = cy - resizeState.startY;
-                    data.w = Math.max(140, resizeState.startW + dw);
-                    data.h = Math.max(100, resizeState.startH + dh);
-                    el.style.width = data.w + 'px';
-                    el.style.minHeight = data.h + 'px';
-                };
-                var endResize = function() {
-                    if (!resizeState) return;
-                    resizeState = null;
-                    if (data.clickThrough) el.style.pointerEvents = 'none';
-                    if (api && api.saveConfig) api.saveConfig();
-                };
-                resizeHandle.addEventListener('mousedown', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    beginResize(e.clientX, e.clientY);
-                    var onMove = function(ev) { moveResize(ev.clientX, ev.clientY); };
-                    var onUp = function() {
-                        document.removeEventListener('mousemove', onMove);
-                        document.removeEventListener('mouseup', onUp);
-                        endResize();
-                    };
-                    document.addEventListener('mousemove', onMove);
-                    document.addEventListener('mouseup', onUp);
-                });
-                resizeHandle.addEventListener('touchstart', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (e.touches.length !== 1) return;
-                    beginResize(e.touches[0].clientX, e.touches[0].clientY);
-                }, { passive: false });
-                resizeHandle.addEventListener('touchmove', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    moveResize(e.touches[0].clientX, e.touches[0].clientY);
-                }, { passive: false });
-                resizeHandle.addEventListener('touchend', endResize);
-                resizeHandle.addEventListener('touchcancel', endResize);
             }
         },
         update: function(el, data, api) {

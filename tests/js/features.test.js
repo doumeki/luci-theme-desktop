@@ -258,6 +258,8 @@ describe('Feature: Sticky Note widget', function() {
     it('should have 3 fixed slots x 7 colors + shared-store hooks', function() {
         var def = WidgetManager.registry['sticky-note'];
         assert.equal(def.maxInstances, 3, '3 slots (product design, not 99)');
+        assert.equal(def.resizable, true, 'uses shared _makeResizable handle');
+        assert.equal(def.defaults.width, 200, 'default width (top-level)');
         assert.equal(def.defaults.clickThrough, false, 'clickThrough false (editable)');
         assert.equal(def.defaults.updateInterval, 3000, '3s periodic save');
         assert.equal(def.data.w, 200, 'default width');
