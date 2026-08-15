@@ -29,6 +29,27 @@ iframe-bridge.js、theme-config.js、themesettings.js、wallpaper-settings.js �
 
 **方案落地**：stickynote.js 内收敛为 store（读走 `LuCIDesktop.getSection`；写 = setSectionLocal 即时更新 DOM + **500ms 防抖** + **串行化**（在途 POST 完成后补发最新 map，杜绝乱序覆盖）+ **pagehide/beforeunload 同步 flush**，快速关页不再丢最后一次输入）。测试钩子 `window.__stickynoteStore`（flush/pending/setDebounce/reset）。新增 4 个 store 行为测试（合并、flush、在途重发、DOM 即时性）。
 
+## P2 — 便笺 Clear（永久删除）确认体验（产品评审 2026-08-15 记录）
+
+**现状**：永久删除有确认（widget.js:960 原生 `confirm()`），但体验有 4 个问题：
+1. 文案是技术语言：`PERMANENTLY DELETE all content in sticky-note-1?` —— 英文 + 技术实例 id，不是人类可读的"删除便签 1"
+2. 入口只出现在**已关闭（preserved）实例**条目上（widget.js:768 `hasPreserved`）——便签还开着时设置面板里没有删除入口，必须"先 ✕ 关闭 → 进设置面板 → 找红色 Clear data"
+3. 与"关闭=保留内容"语义并排，两个按钮的边界（关闭 vs 删除）UI 上没有解释
+4. 原生 confirm 与主题视觉割裂，且是唯一防线（`onClear` 直接 `delete map[slot]` + 落盘）
+
+**建议**（按性价比排序）：
+- 最小：确认文案本地化 + 用人类可读名（render 里现成的 `_('Sticky ') + num`）替代 `iid`
+- 中等：换项目内模态（uci_changes 官方 modal 基础设施），文案如"删除便签 1？将永久删除其全部 7 色页内容，无法恢复"
+- 较大：给活动中的便签本体加删除入口（右键菜单/长按），不必先关闭再进面板
+
+## 产品直觉评审观察（2026-08-15，非技术债，待决策）
+
+以下为"是否符合人类操作逻辑"评审记录，均未立项，先记下：
+
+1. **便笺 7 色页模型**：颜色 = 第几页（`notes[activeColor]`），不是外观。用户在黄色页写字 → 切粉色 → 看到空白页，第一反应是"内容丢了"。UI 上只是个普通颜色选择器，无"一签=7 页"提示。候选方案：颜色纯装饰（改色不换页），或空页时提示"内容在黄色页"。
+2. **固定 3 槽位上限**：`maxInstances: 3`，第 4 张被 toast 拦下但无解释（"Max 3 instances"）。数据模型支持任意键，可放开或给"槽位已满"说明。
+3. **桌面/移动端 widget 配置分裂**：`widgets` vs `mobile_widgets` 两套实例配置（COMPATIBILITY B3.3 已承认），手机上看不到桌面 widget → "两个桌面"感。便笺已验证共享模型可行（内容共享 + 位置 per-view），可推广到其他 widget。
+
 ## P3 — theme-config.js 与 themesettings.js 职责重叠
 
 **问题**：字段定义在 theme-config.js（Field Definitions），渲染/交互在 themesettings.js（Field Rendering/Tabs），但 theme-config.js 又自己 parse desktop-config 2 次、wallpaper-settings.js 3 次——配置读取的"单一事实来源"不明确。
