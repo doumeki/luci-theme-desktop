@@ -257,4 +257,79 @@ describe('LuCIDesktop.log', function() {
     });
 });
 
+// ===== Config access layer (P1: unified read/write) =====
+describe('LuCIDesktop config access layer', function() {
+    var origXHR, posts;
+
+    function setConfigText(obj) {
+        document.getElementById('desktop-config').textContent = JSON.stringify(obj);
+    }
+    function configText() {
+        return JSON.parse(document.getElementById('desktop-config').textContent);
+    }
+
+    beforeEach(function() {
+        setConfigText({ widgets: {}, theme: { titlebar_color: '#123456' } });
+        origXHR = window.XMLHttpRequest;
+        posts = [];
+        window.XMLHttpRequest = function() {
+            this.open = function() {};
+            this.setRequestHeader = function() {};
+            this.send = function(body) { posts.push(body); };
+        };
+    });
+
+    afterEach(function() {
+        window.XMLHttpRequest = origXHR;
+        setConfigText({ widgets: {}, theme: {} });
+    });
+
+    it('getConfig parses the injected config; getSection returns one section', function() {
+        var c = DESKTOP.getConfig();
+        assert.equal(c.theme.titlebar_color, '#123456', 'parsed values');
+        var s = DESKTOP.getSection('theme');
+        assert.equal(s.titlebar_color, '#123456', 'section read');
+        var missing = DESKTOP.getSection('nope');
+        assert.ok(typeof missing === 'object' && Object.keys(missing).length === 0,
+            'missing section degrades to {}');
+    });
+
+    it('bad JSON degrades to {} instead of throwing', function() {
+        document.getElementById('desktop-config').textContent = '{not json!!';
+        assert.ok(typeof DESKTOP.getConfig() === 'object', 'no throw');
+        assert.equal(Object.keys(DESKTOP.getConfig()).length, 0, 'empty object');
+    });
+
+    it('re-parses when the DOM text changed externally', function() {
+        var c1 = DESKTOP.getConfig();
+        setConfigText({ widgets: {}, theme: { titlebar_color: '#ffffff' } });
+        var c2 = DESKTOP.getConfig();
+        assert.equal(c2.theme.titlebar_color, '#ffffff', 'external DOM write visible');
+    });
+
+    it('setSection updates DOM and POSTs once; setSectionLocal updates DOM only', function() {
+        DESKTOP.setSection('pins', ['a', 'b']);
+        assert.equal(posts.length, 1, 'one POST');
+        assert.contains(posts[0], 'section=pins', 'section param');
+        assert.equal(configText().pins[1], 'b', 'DOM updated');
+        DESKTOP.setSectionLocal('pins', ['c']);
+        assert.equal(posts.length, 1, 'no extra POST for local write');
+        assert.equal(configText().pins[0], 'c', 'DOM updated locally');
+    });
+
+    it('saveDesktopSection returns the XHR and supports a sync send', function() {
+        var asyncFlag = null;
+        window.XMLHttpRequest = function() {
+            this.open = function(m, u, async) { asyncFlag = async; };
+            this.setRequestHeader = function() {};
+            this.send = function() {};
+        };
+        var xhr = DESKTOP.saveDesktopSection('settings', {a: 1});
+        assert.ok(xhr, 'xhr returned');
+        assert.equal(asyncFlag, true, 'default async');
+        DESKTOP.saveDesktopSection('settings', {a: 1}, true);
+        assert.equal(asyncFlag, false, 'sync flag honored');
+    });
+});
+
 })();
