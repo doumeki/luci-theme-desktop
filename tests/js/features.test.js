@@ -255,16 +255,17 @@ describe('Feature: Sticky Note widget', function() {
         assert.ok(def.render, 'has render function');
     });
 
-    it('should have 3 slots x 7 color notes + shared-sync fields', function() {
+    it('should have 3 fixed slots x 7 colors + shared-store hooks', function() {
         var def = WidgetManager.registry['sticky-note'];
         assert.equal(def.maxInstances, 3, '3 slots (product design, not 99)');
         assert.equal(def.defaults.clickThrough, false, 'clickThrough false (editable)');
         assert.equal(def.defaults.updateInterval, 3000, '3s periodic save');
-        assert.ok('sharedId' in def.data, 'sharedId link into the shared store');
         assert.equal(def.data.w, 200, 'default width');
         assert.equal(def.data.mobileHidden, false, 'mobile-hidden default off');
         assert.ok(def.options.mobileHidden, 'hide-on-mobile option declared');
-        assert.equal(typeof def.onDisable, 'function', 'onDisable cleans the shared entry');
+        assert.equal(typeof def.onEnable, 'function', 'onEnable clears the closed marker');
+        assert.equal(typeof def.onDisable, 'function', 'onDisable marks closed, keeps content');
+        assert.equal(typeof def.onClear, 'function', 'onClear deletes the slot content');
     });
 
     it('should have update for periodic save', function() {
@@ -316,12 +317,18 @@ describe('Feature: Sticky Note widget', function() {
         }
     });
 
-    it('should render with custom text and color', function() {
-        WidgetManager.enable('sticky-note', { id: 'sticky-note-test', data: { notes: { '#7ec8a0': 'Hello Green' }, activeColor: '#7ec8a0' } });
+    it('should render from the shared slot entry (text and color)', function() {
+        // v4 model: content lives in stickysync (desktop-config), keyed by
+        // the slot name; widget data only carries per-view layout.
+        var cfgEl = document.getElementById('desktop-config');
+        var cfg = JSON.parse(cfgEl.textContent || '{}');
+        cfg.stickysync = { 'sticky-note-test': { notes: { '#7ec8a0': 'Hello Green' }, activeColor: '#7ec8a0' } };
+        cfgEl.textContent = JSON.stringify(cfg);
+        WidgetManager.enable('sticky-note', { id: 'sticky-note-test' });
         var inst = WidgetManager.instances['sticky-note-test'];
         assert.ok(inst, 'instance created');
         var body = inst.el.querySelector('.sticky-body');
-        assert.contains(body.textContent || '', 'Hello Green', 'custom text rendered');
+        assert.contains(body.textContent || '', 'Hello Green', 'custom text rendered from shared entry');
         var sel = inst.el.querySelector('.sticky-color');
         assert.equal(sel.value, '#7ec8a0', 'custom color selected');
         WidgetManager.disable('sticky-note-test');
@@ -336,27 +343,35 @@ describe('Feature: Sticky Note widget', function() {
         ids.forEach(function(iid) { WidgetManager.disable(iid); });
     });
 
-    it('close button should disable instance, preserving config', function() {
-        WidgetManager.enable('sticky-note', { id: 'sticky-note-X1', data: { notes: { '#f9e74a': 'keep me' }, activeColor: '#f9e74a' } });
+    it('close button disables + marks the shared entry closed (content kept)', function() {
+        var cfgEl = document.getElementById('desktop-config');
+        var cfg = JSON.parse(cfgEl.textContent || '{}');
+        cfg.stickysync = { 'sticky-note-X1': { notes: { '#f9e74a': 'keep me' }, activeColor: '#f9e74a' } };
+        cfgEl.textContent = JSON.stringify(cfg);
+        WidgetManager.enable('sticky-note', { id: 'sticky-note-X1' });
         var inst = WidgetManager.instances['sticky-note-X1'];
         var closeBtn = inst.el.querySelector('.sticky-del');
         assert.ok(closeBtn, 'close button exists');
         closeBtn.click();
         assert.ok(!WidgetManager.instances['sticky-note-X1'], 'instance removed');
         assert.ok(WidgetManager._preservedConfigs['sticky-note-X1'], 'config preserved');
-        assert.equal(WidgetManager._preservedConfigs['sticky-note-X1'].data.notes['#f9e74a'], 'keep me', 'data preserved');
+        var after = JSON.parse(cfgEl.textContent).stickysync['sticky-note-X1'];
+        assert.equal(after.closed, true, 'entry marked closed');
+        assert.equal(after.notes['#f9e74a'], 'keep me', 'content preserved');
     });
 
-    it('re-enable restores from preserved config', function() {
-        WidgetManager._preservedConfigs['sticky-note-Y1'] = {
-            id: 'sticky-note-Y1', typeId: 'sticky-note',
-            x: 60, y: 120, opacity: 0.88, clickThrough: false, scale: 1,
-            data: { notes: { '#f9e74a': 'restored' }, activeColor: '#f9e74a' }
-        };
+    it('re-enable restores content and clears the closed marker', function() {
+        var cfgEl = document.getElementById('desktop-config');
+        var cfg = JSON.parse(cfgEl.textContent || '{}');
+        cfg.stickysync = { 'sticky-note-Y1': { notes: { '#f9e74a': 'restored' }, activeColor: '#f9e74a', closed: true } };
+        cfgEl.textContent = JSON.stringify(cfg);
         WidgetManager.enable('sticky-note', { id: 'sticky-note-Y1' });
         var inst = WidgetManager.instances['sticky-note-Y1'];
         assert.ok(inst, 're-enabled');
-        assert.equal(inst.data.notes['#f9e74a'], 'restored', 'data restored');
+        var body = inst.el.querySelector('.sticky-body');
+        assert.contains(body.textContent || '', 'restored', 'content restored from shared entry');
+        var after = JSON.parse(cfgEl.textContent).stickysync['sticky-note-Y1'];
+        assert.ok(!after.closed, 'closed marker cleared on re-enable');
         WidgetManager.disable('sticky-note-Y1');
     });
 });
