@@ -406,6 +406,9 @@ msgstr "未保存的配置"
 msgid "No password set!"
 msgstr "未设置密码！"
 
+msgid "Go to password configuration..."
+msgstr "前往密码配置..."
+
 msgid "Password"
 msgstr "密码"
 
