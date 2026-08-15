@@ -53,8 +53,11 @@ define Package/luci-theme-$(THEME_NAME)/install
 	# Shared sticky-note store: a plain JSON file (NOT UCI). Sticky notes
 	# write on every keystroke; UCI would rewrite the whole desktop config
 	# and fight quoting. File writes are atomic (tmp+rename) and cheap.
+	# NOTE: no INSTALL_DATA here — the file is created by the controller on
+	# first write. Installing an empty file would clobber user data on
+	# every upgrade (opkg keeps conffiles, but only once the package's own
+	# installed md5 is known; a data file owned by the runtime is safer).
 	$(INSTALL_DIR) $(1)/etc/luci-theme-desktop
-	$(INSTALL_DATA) ./files/etc/luci-theme-desktop/stickysync.json $(1)/etc/luci-theme-desktop/stickysync.json
 endef
 
 define Package/luci-theme-$(THEME_NAME)/postinst
