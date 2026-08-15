@@ -60,6 +60,10 @@
         multi: true,
         maxInstances: 3,   // 3 fixed slots — the product design
         clearable: true,
+        // Style fields that live in the SHARED stickysync entry (every
+        // view shows the same opacity/clickThrough). Size (w/h), scale
+        // and position (x/y) stay per-view.
+        sharedKeys: ['opacity', 'clickThrough'],
         defaults: {
             x: 60, y: 120,
             opacity: 0.88,
@@ -113,6 +117,17 @@
                 'border-radius:4px;box-shadow:2px 2px 8px rgba(0,0,0,0.3);' +
                 'padding:0;overflow:hidden;' +
                 'font:13px/1.4 sans-serif;color:#222;cursor:default;';
+
+            // Shared style (opacity/clickThrough live in the stickysync
+            // entry, not in the per-view config): apply here so a note
+            // rendered on ANY view looks the same.
+            if (entry.opacity !== undefined) {
+                el.style.setProperty('--widget-bg-alpha', entry.opacity);
+                el.setAttribute('data-opacity', entry.opacity);
+            }
+            if (entry.clickThrough !== undefined) {
+                el.style.pointerEvents = entry.clickThrough ? 'none' : 'auto';
+            }
 
             el.innerHTML =
                 '<div class="sticky-header" style="display:flex;align-items:center;gap:4px;padding:4px 6px;' +
@@ -276,6 +291,35 @@
                 delete map[cfg.id];
                 writeSyncMap(map);
             }
+        },
+        restoreShared: function(inst) {
+            // Pull shared style (opacity/clickThrough) from the stickysync
+            // entry into this instance BEFORE render — every view must show
+            // the same style even when the note was last styled elsewhere.
+            if (!inst || !inst.id) return;
+            var map = getSyncMap();
+            var e = map[inst.id];
+            if (!e) return;
+            if (e.opacity !== undefined && inst.opacity !== e.opacity) {
+                inst.opacity = e.opacity;
+                inst.el.style.setProperty('--widget-bg-alpha', e.opacity);
+                inst.el.setAttribute('data-opacity', e.opacity);
+            }
+            if (e.clickThrough !== undefined && inst.clickThrough !== e.clickThrough) {
+                inst.clickThrough = e.clickThrough;
+                inst.el.style.pointerEvents = e.clickThrough ? 'none' : 'auto';
+            }
+        },
+        onStyleChange: function(inst, key, value) {
+            // Forward a shared style change (setOpacity/setClickThrough)
+            // into the stickysync entry so all views agree.
+            if (!inst || !inst.id) return;
+            var map = getSyncMap();
+            var e = map[inst.id];
+            if (!e) { e = newEntry(); map[inst.id] = e; }
+            e[key] = value;
+            map[inst.id] = e;
+            writeSyncMap(map);
         }
     });
 

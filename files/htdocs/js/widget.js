@@ -83,7 +83,12 @@
                 // widget keeps its content-sized box.
                 resizable: def.resizable === true,
                 updateInterval: def.updateInterval || (def.defaults && def.defaults.updateInterval) || null,  // top-level, legacy defaults compatible; stored cfg wins
-                options: def.options || null              // config schema → settings panel controls
+                options: def.options || null,              // config schema → settings panel controls
+                // Shared-style plumbing: keys a widget keeps in its own
+                // shared store (not per-view config) + hooks to sync them.
+                sharedKeys: def.sharedKeys || null,
+                restoreShared: def.restoreShared || null,
+                onStyleChange: def.onStyleChange || null
             };
         },
 
@@ -224,6 +229,10 @@
             // restore (_skipSave) is not a re-open — it must respect the
             // global closed flag, which render's closed check enforces.
             if (def && def.onEnable && !_skipSave) { def.onEnable.call(def, inst); }
+            // Shared style store (sharedKeys): pull the current values in
+            // BEFORE render so the freshly created instance shows the same
+            // opacity/clickThrough as every other view.
+            if (def && def.sharedKeys && def.restoreShared) { def.restoreShared.call(def, inst); }
             this._render(def, el, inst.data, inst._api);
 
             if (def.update) {
@@ -410,11 +419,12 @@
         },
 
         _buildConfig: function(inst, active) {
+            var def = this.registry[inst.typeId];
             var extra = {};
             for (var k in inst.data) {
                 if (inst.data.hasOwnProperty(k) && k !== 'mode') extra[k] = inst.data[k];
             }
-            return {
+            var cfg = {
                 id: inst.id,
                 typeId: inst.typeId,
                 x: inst.x, y: inst.y,
@@ -424,6 +434,16 @@
                 data: extra,
                 active: active !== false
             };
+            // sharedKeys: style fields owned by the widget's SHARED store
+            // (e.g. sticky-note's opacity/clickThrough live in the
+            // stickysync entry, not in the per-view config). Drop them
+            // from the per-view copy so views can't diverge.
+            if (def && def.sharedKeys) {
+                for (var i = 0; i < def.sharedKeys.length; i++) {
+                    delete cfg[def.sharedKeys[i]];
+                }
+            }
+            return cfg;
         },
 
         clearPreserved: function(instanceId) {
@@ -456,6 +476,12 @@
             // transparent widget when the "hide at 0%" preference is on.
             inst.el.setAttribute('data-opacity', inst.opacity);
             this.saveConfig();
+            // Widgets with a SHARED style store (sharedKeys) forward the
+            // change there so every view sees the same value.
+            var def = this.registry[inst.typeId];
+            if (def && def.sharedKeys && def.onStyleChange) {
+                def.onStyleChange.call(def, inst, 'opacity', inst.opacity);
+            }
         },
         setClickThrough: function(instanceId, bool) {
             var inst = this.instances[instanceId];
@@ -463,6 +489,10 @@
             inst.clickThrough = !!bool;
             inst.el.style.pointerEvents = inst.clickThrough ? 'none' : 'auto';
             this.saveConfig();
+            var def = this.registry[inst.typeId];
+            if (def && def.sharedKeys && def.onStyleChange) {
+                def.onStyleChange.call(def, inst, 'clickThrough', inst.clickThrough);
+            }
         },
         setMode: function(instanceId, mode) {
             var inst = this.instances[instanceId];
