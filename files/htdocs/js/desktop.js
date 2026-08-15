@@ -25,10 +25,8 @@
         return LuCIDesktop.isMobile() ? 'mobile_' + base : base;
     }
     function loadConfig() {
-        var cfgEl = document.getElementById('desktop-config');
-        if (!cfgEl) return;
         try {
-            var c = JSON.parse(cfgEl.textContent);
+            var c = LuCIDesktop.getConfig();
             if (LuCIDesktop.isMobile()) {
                 if (c.mobile_pins) pinnedItems = c.mobile_pins;
                 if (c.mobile_hidden) hiddenIcons = c.mobile_hidden;
@@ -44,17 +42,12 @@
     }
 
     function saveHidden() {
+        // Update in-page config immediately (DOM only — backend POST below)
+        try {
+            if (LuCIDesktop.isMobile()) LuCIDesktop.setSectionLocal('mobile_hidden', hiddenIcons);
+            else LuCIDesktop.setSectionLocal('hidden_icons', hiddenIcons);
+        } catch(e) {}
         LuCIDesktop.saveDesktopSection(configSection('hidden'), hiddenIcons);
-        // Also update in-page config immediately
-        var el = document.getElementById('desktop-config');
-        if (el) {
-            try {
-                var c = JSON.parse(el.textContent);
-                if (LuCIDesktop.isMobile()) c.mobile_hidden = hiddenIcons;
-                else c.hidden_icons = hiddenIcons;
-                el.textContent = JSON.stringify(c);
-            } catch(e) {}
-        }
     }
 
     // ===== Desktop Module =====
