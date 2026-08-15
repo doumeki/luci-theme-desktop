@@ -219,8 +219,11 @@
             inst._api = this._makeApi(inst);
             // onEnable BEFORE render: a re-opened note must clear its global
             // closed marker first, otherwise render's closed check would
-            // immediately disable the fresh instance again.
-            if (def && def.onEnable) { def.onEnable.call(def, inst); }
+            // immediately disable the fresh instance again. But only for a
+            // USER re-open (settings toggle / switcher): a loadConfig
+            // restore (_skipSave) is not a re-open — it must respect the
+            // global closed flag, which render's closed check enforces.
+            if (def && def.onEnable && !_skipSave) { def.onEnable.call(def, inst); }
             this._render(def, el, inst.data, inst._api);
 
             if (def.update) {
