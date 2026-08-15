@@ -243,13 +243,19 @@ window.LuCIDesktop = (function() {
         // pending work); otherwise the current notifications pop for
         // review. force=true keeps a permanent-dismissed compat warning
         // re-showable via the bell.
-        // Replay the current notifications (bell click + mobile app-switcher
-        // bell). With toasts on screen, a click closes them all; otherwise
-        // the pending changes / no-password / platform warnings re-pop for
-        // review (forced, so an earlier dismiss can be overridden).
-        self.replayNotifications = function() {
+        // Replay the current notifications (desktop bell + mobile
+        // app-switcher bell). Desktop bell = Win10-style toggle: with toasts
+        // on screen one click closes them all; otherwise the pending
+        // changes / no-password / platform warnings re-pop for review.
+        // forceReview (mobile switcher bell — the ONLY notification entry on
+        // mobile, the tray bell is hidden there) = ALWAYS review: re-pop
+        // forcibly instead of closing, so the toasts the user came to read
+        // never just vanish (bugfix 2026-08-15: first tap hid the stale
+        // on-screen toast and showed nothing — "notification closes too
+        // fast, need a second tap").
+        self.replayNotifications = function(forceReview) {
             var onScreen = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
-            if (onScreen > 0) {
+            if (!forceReview && onScreen > 0) {
                 if (window.TrayManager) TrayManager.dismissAll();
                 return;
             }
