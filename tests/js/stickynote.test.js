@@ -87,4 +87,117 @@ describe('Sticky note: 7-color page model', function() {
         assert.contains(noteBody(WidgetManager.instances['sn-P5']).textContent || '', 'keep me', 'content restored');
     });
 });
+
+/* Sticky note store (P2): debounced, serialized writes + pagehide flush.
+ * DOM stays the per-tab source of truth (updated immediately); only the
+ * backend POST is coalesced. Tests stub XMLHttpRequest and drive the
+ * store through the __stickynoteStore test hook. Note: WidgetManager
+ * enable/disable POSTs the widgets section itself — assertions count
+ * only section=stickysync POSTs. */
+describe('Sticky note store: debounced writes', function() {
+    var origXHR, posts;
+
+    // complete=true: POSTs finish synchronously (onload fired in send).
+    function stubXHR(complete) {
+        window.XMLHttpRequest = function() {
+            var self = this;
+            this.open = function(m, u, async) { self.async = async; };
+            this.setRequestHeader = function() {};
+            this.send = function(body) {
+                posts.push({ body: body, xhr: self, async: self.async });
+                if (complete && self.onload) self.onload();
+            };
+        };
+    }
+
+    function stickyPosts() {
+        // Tolerate stray no-body GETs (e.g. probePlatform's delayed
+        // fire-and-forget from another suite's boot()) — count only
+        // stickysync POSTs.
+        return posts.filter(function(p) { return p.body && p.body.indexOf('section=stickysync') !== -1; });
+    }
+
+    function decodedBody(p) { return decodeURIComponent(p.body); }
+
+    function wait(ms) { return new Promise(function(res) { setTimeout(res, ms); }); }
+
+    beforeEach(function() {
+        origXHR = window.XMLHttpRequest;
+        posts = [];
+        window.__stickynoteStore.setDebounce(30);
+        window.__stickynoteStore.reset();
+    });
+
+    afterEach(function() {
+        WidgetManager._instancesOf('sticky-note').forEach(function(iid) {
+            WidgetManager.disable(iid);
+        });
+        window.__stickynoteStore.reset();
+        window.__stickynoteStore.setDebounce(500);
+        window.XMLHttpRequest = origXHR;
+    });
+
+    it('coalesces a burst of inputs into ONE backend POST (latest content wins)', function() {
+        stubXHR(true);
+        stickyConfig({ 'sn-T1': { notes: { '#f9e74a': '' }, activeColor: '#f9e74a' } });
+        WidgetManager.enable('sticky-note', { id: 'sn-T1' });
+        var inst = WidgetManager.instances['sn-T1'];
+        ['v0', 'v1', 'v2'].forEach(function(v) {
+            noteBody(inst).textContent = v;
+            noteBody(inst).dispatchEvent(new Event('input'));
+        });
+        assert.equal(stickyPosts().length, 0, 'nothing POSTed yet (debounced)');
+        return wait(120).then(function() {
+            assert.equal(stickyPosts().length, 1, 'exactly one POST for the burst');
+            assert.contains(decodedBody(stickyPosts()[0]), 'v2', 'latest content wins');
+        });
+    });
+
+    it('flush sends the pending write immediately and synchronously', function() {
+        stubXHR(true);
+        // legacy entry → enable() migrates it → schedules a write
+        stickyConfig({ 'sn-T2': { content: 'legacy', activeColor: '#f9e74a' } });
+        WidgetManager.enable('sticky-note', { id: 'sn-T2' });
+        var inst = WidgetManager.instances['sn-T2'];
+        window.__stickynoteStore.flush();
+        assert.equal(stickyPosts().length, 1, 'enable-time migration write flushed');
+        noteBody(inst).textContent = 'flush me';
+        noteBody(inst).dispatchEvent(new Event('input'));
+        var before = stickyPosts().length;
+        window.__stickynoteStore.flush();
+        var after = stickyPosts();
+        assert.equal(after.length, before + 1, 'flush POSTs immediately');
+        assert.contains(decodedBody(after[after.length - 1]), 'flush me', 'pending content sent');
+        assert.equal(after[after.length - 1].async, false, 'flush is synchronous');
+    });
+
+    it('writes during an in-flight POST are re-sent after it completes (no out-of-order overwrite)', function() {
+        stubXHR(false);   // POSTs complete manually
+        stickyConfig({ 'sn-T3': { content: 'legacy', activeColor: '#f9e74a' } });
+        WidgetManager.enable('sticky-note', { id: 'sn-T3' });
+        return wait(120).then(function() {
+            var first = stickyPosts();
+            assert.equal(first.length, 1, 'first POST in flight');
+            var inst = WidgetManager.instances['sn-T3'];
+            noteBody(inst).textContent = 'after';
+            noteBody(inst).dispatchEvent(new Event('input'));
+            assert.equal(stickyPosts().length, 1, 'no new POST while in flight');
+            first[0].xhr.onload();   // first POST completes
+            var second = stickyPosts();
+            assert.equal(second.length, 2, 'latest write sent right after completion');
+            assert.contains(decodedBody(second[1]), 'after', 'latest map wins');
+        });
+    });
+
+    it('DOM is updated immediately even though the POST is deferred', function() {
+        stubXHR(true);
+        stickyConfig({ 'sn-T4': { notes: { '#f9e74a': '' }, activeColor: '#f9e74a' } });
+        WidgetManager.enable('sticky-note', { id: 'sn-T4' });
+        var inst = WidgetManager.instances['sn-T4'];
+        noteBody(inst).textContent = 'instant';
+        noteBody(inst).dispatchEvent(new Event('input'));
+        var e = afterSync('sn-T4');
+        assert.equal(e.notes['#f9e74a'], 'instant', 'DOM reflects the write before any POST');
+    });
+});
 })();

@@ -19,28 +19,77 @@
     var COLOR_LABELS = ['Yellow', 'Coral', 'Green', 'Blue', 'Purple', 'Pink', 'White'];
     var DEFAULT_COLOR = '#f9e74a';
 
-    // ===== Shared store (desktop.stickysync.config): { slot: {notes, activeColor, closed} }
+    // ===== Shared store (desktop.stickysync): { slot: {notes, activeColor, closed} }
+    // P1: reads go through LuCIDesktop.getSection (single parse + fault
+    // tolerance). P2: writes update the tab's config immediately (the DOM
+    // script tag is the per-tab source of truth, so other widgets/views
+    // see the change at once) but coalesce the backend POST: debounced,
+    // serialized (the latest map always wins — no out-of-order overwrite
+    // from concurrent requests), with a synchronous flush on pagehide so
+    // a fast close/refresh never loses the last keystroke.
+    var DEBOUNCE_MS = 500;
+    var _pending = null;     // latest map not yet POSTed
+    var _lastSent = null;    // map of the in-flight POST (flush fallback)
+    var _timer = null;
+    var _inFlight = false;
+
     function getSyncMap() {
-        try {
-            var el = document.getElementById('desktop-config');
-            if (!el) return {};
-            var c = JSON.parse(el.textContent);
-            return (c && typeof c.stickysync === 'object' && c.stickysync) ? c.stickysync : {};
-        } catch (e) { return {}; }
+        return LuCIDesktop.getSection('stickysync');
     }
 
     function writeSyncMap(map) {
-        if (window.LuCIDesktop && typeof LuCIDesktop.saveDesktopSection === 'function') {
-            LuCIDesktop.saveDesktopSection('stickysync', map);
-        }
-        var el = document.getElementById('desktop-config');
-        if (el) {
-            try {
-                var c = JSON.parse(el.textContent);
-                c.stickysync = map;
-                el.textContent = JSON.stringify(c);
-            } catch (e) {}
-        }
+        LuCIDesktop.setSectionLocal('stickysync', map);
+        scheduleWrite(map);
+    }
+
+    function scheduleWrite(map) {
+        _pending = map;
+        if (_timer) return;            // already debouncing — latest map wins
+        if (_inFlight) return;         // done() re-fires with the latest map
+        _timer = setTimeout(fire, DEBOUNCE_MS);
+    }
+
+    function fire() {
+        _timer = null;
+        if (!_pending || _inFlight) return;
+        var map = _pending;
+        _pending = null;
+        _lastSent = map;
+        _inFlight = true;
+        try {
+            var xhr = LuCIDesktop.saveDesktopSection('stickysync', map);
+            if (xhr) { xhr.onload = done; xhr.onerror = done; }
+            else done();
+        } catch (e) { done(); }
+    }
+
+    function done() {
+        _inFlight = false;
+        if (_pending) fire();          // writes during flight — send latest now
+    }
+
+    function flush() {
+        if (_timer) { clearTimeout(_timer); _timer = null; }
+        var map = _pending || (_inFlight ? _lastSent : null);
+        if (!map) return;
+        _pending = null;
+        try { LuCIDesktop.saveDesktopSection('stickysync', map, true); } catch (e) {}
+    }
+
+    if (typeof window !== 'undefined') {
+        // Fast close/refresh must not lose the debounced write.
+        window.addEventListener('pagehide', flush);
+        window.addEventListener('beforeunload', flush);
+        // Test hook: force-flush pending writes (tests/js/stickynote.test.js).
+        window.__stickynoteStore = {
+            flush: flush,
+            pending: function() { return !!_pending || _inFlight; },
+            setDebounce: function(ms) { DEBOUNCE_MS = ms; },
+            reset: function() {
+                if (_timer) { clearTimeout(_timer); _timer = null; }
+                _pending = null; _lastSent = null; _inFlight = false;
+            }
+        };
     }
 
     // 7 color-keyed note pages per slot.

@@ -11,7 +11,7 @@ THEME_TITLE:=Desktop
 
 PKG_NAME:=luci-theme-$(THEME_NAME)
 PKG_VERSION:=0.1.0
-PKG_RELEASE:=101
+PKG_RELEASE:=102
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -19,7 +19,7 @@ define Package/luci-theme-$(THEME_NAME)
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=4. Themes
-  DEPENDS:=+libc
+  DEPENDS:=+libc +curl
   TITLE:=Desktop Theme - iframe shell
   URL:=http://example.com/root/luci-theme-desktop
   PKGARCH:=all
