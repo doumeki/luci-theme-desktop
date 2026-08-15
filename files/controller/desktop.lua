@@ -875,8 +875,8 @@ function action_delete_wallpaper()
     luci.http.write('{"ok":true}')
 end
 
--- Platform probe: capabilities the theme depends on (COMPATIBILITY.md
--- Part A). Frontend alerts on degradation and logs this at boot for
+-- Platform probe: capabilities the theme depends on (theme-compat-doc
+-- Part A，记忆库). Frontend alerts on degradation and logs this at boot for
 -- post-release debugging.
 function action_platform()
     luci.http.prepare_content("application/json")
