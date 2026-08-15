@@ -200,4 +200,52 @@ describe('Sticky note store: debounced writes', function() {
         assert.equal(e.notes['#f9e74a'], 'instant', 'DOM reflects the write before any POST');
     });
 });
+
+/* Closed-slot resurrection guard (0.1.0-89/90 regression: a note closed on
+ * one view popped back as a fresh instance on the other view's reload).
+ * The two enable paths differ ON PURPOSE:
+ *   - loadConfig/syncSlots pass _skipSave=true  → closed marker RESPECTED
+ *   - a plain enable() (user re-open)          → closed marker CLEARED
+ */
+describe('Sticky note: closed-slot resurrection guard', function() {
+    afterEach(function() {
+        WidgetManager._instancesOf('sticky-note').forEach(function(iid) {
+            WidgetManager.disable(iid);
+        });
+        window.__stickynoteStore.reset();
+    });
+
+    it('loadConfig restores a closed-slot config as inactive (no resurrection)', function() {
+        // 真实回归场景：widgets 配置里 closed 槽是 inactive 实例（保存时的
+        // active=false），loadConfig 必须 preserve 它而不是 enable 复活
+        var cfgEl = document.getElementById('desktop-config');
+        var cfg = JSON.parse(cfgEl.textContent || '{}');
+        cfg.stickysync = { 'sn-L1': { notes: { '#f9e74a': 'gone' }, activeColor: '#f9e74a', closed: true } };
+        cfg.widgets = { instances: [
+            { id: 'sn-L1', typeId: 'sticky-note', active: false }
+        ] };
+        cfgEl.textContent = JSON.stringify(cfg);
+        WidgetManager.loadConfig();
+        assert.ok(!WidgetManager.instances['sn-L1'], 'closed slot not resurrected by loadConfig');
+        assert.ok(WidgetManager._preservedConfigs['sn-L1'], 'restored as preserved inactive config');
+    });
+
+    it('user re-open (plain enable) clears the closed marker and resurrects', function() {
+        stickyConfig({ 'sn-G2': { notes: { '#f9e74a': 'back' }, activeColor: '#f9e74a', closed: true } });
+        WidgetManager.enable('sticky-note', { id: 'sn-G2' });
+        var inst = WidgetManager.instances['sn-G2'];
+        assert.ok(inst, 'user re-open creates the instance');
+        assert.contains(inst.el.querySelector('.sticky-body').textContent || '', 'back', 'content restored');
+        var e = afterSync('sn-G2');
+        assert.ok(!e.closed, 'closed marker cleared on re-open');
+    });
+
+    it('load path on an OPEN slot creates the instance (existence sync)', function() {
+        stickyConfig({ 'sn-G3': { notes: { '#f9e74a': 'open' }, activeColor: '#f9e74a' } });
+        WidgetManager.enable('sticky-note', { id: 'sn-G3' }, true);
+        var inst = WidgetManager.instances['sn-G3'];
+        assert.ok(inst, 'open slot created on load');
+        assert.contains(inst.el.querySelector('.sticky-body').textContent || '', 'open', 'content rendered');
+    });
+});
 })();

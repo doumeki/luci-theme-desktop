@@ -199,6 +199,26 @@ function i18nConsistencyCheck() {
         problems.push('footer missing __DESKTOP_BOOT_APP__ injection — direct non-landing visits must open as app windows:\n  → ' + footerRels.join(', '));
     }
 
+    // Runtime-identity contract (dev-branch 0.1.0-125): the footer must
+    // inject window.__LUCI_RUNTIME__ ('ucode'|'lua') — desktop.js resolves
+    // the Terminal shortcut path from it. A missing injection silently
+    // falls back to the Lua path on the ucode track → ttyd 404.
+    let anyRuntimeInjection = false;
+    for (const rel of footerRels) {
+        let src = '';
+        try { src = readFile(rel); } catch (e) { continue; }
+        if (src.includes('__LUCI_RUNTIME__')) anyRuntimeInjection = true;
+    }
+    if (!anyRuntimeInjection) {
+        problems.push('footer missing __LUCI_RUNTIME__ injection — Terminal shortcut path breaks on one track:\n  → ' + footerRels.join(', '));
+    }
+    try {
+        const desktopSrc = readFile('files/htdocs/js/desktop.js');
+        if (!desktopSrc.includes('__LUCI_RUNTIME__')) {
+            problems.push('desktop.js must consume __LUCI_RUNTIME__ for the runtime-specific Terminal path:\n  → files/htdocs/js/desktop.js');
+        }
+    } catch (e) {}
+
     // Boot-app handling in the front end: shell.js must consume the
     // injected path (open it via WM) — otherwise the header's injection
     // is dead weight.
@@ -216,6 +236,34 @@ function i18nConsistencyCheck() {
     console.log('✅ i18n consistency: dict=' + dict.size + ' pot=' + pot.size + ' po=' + po.size + ' aligned');
 }
 
+// ===== runtime.lua 双格式规范化单测（tests/lua/test-runtime.lua） =====
+// uci:changes() 的数组/dict 格式规范化是历史最高频 bug 区（0.1.0-84 等），
+// Lua 侧此前零自动化覆盖。本地 lua5.1 可跑（staging hostpkg 或系统 lua5.1）。
+function runLuaRuntimeTests() {
+    const { spawnSync } = require('child_process');
+    const fs = require('fs');
+    const candidates = [
+        process.env.LEDE_ROOT + '/staging_dir/hostpkg/bin/lua5.1',
+        '/usr/bin/lua5.1', '/usr/bin/lua'
+    ];
+    let lua = null;
+    for (const c of candidates) {
+        if (c && fs.existsSync(c)) { lua = c; break; }
+    }
+    if (!lua) {
+        console.log('⚠ lua5.1 not found — skipping tests/lua/test-runtime.lua (set LEDE_ROOT to enable)');
+        return;
+    }
+    const r = spawnSync(lua, ['tests/lua/test-runtime.lua', process.cwd()], { encoding: 'utf8', timeout: 20000 });
+    const out = (r.stdout || '') + (r.stderr || '');
+    if (r.status === 0) {
+        console.log('✅ ' + out.trim().split('\n').pop());
+    } else {
+        console.log('❌ tests/lua/test-runtime.lua failed (lua=' + lua + '):\n' + out.slice(0, 800));
+        process.exit(1);
+    }
+}
+
 // ===== Run =====
 // process.exit() skips finally, so every exit path calls cleanup() first.
 let sessionId = null;
@@ -227,6 +275,7 @@ function cleanup() {
 (async () => {
     try {
         i18nConsistencyCheck();
+        runLuaRuntimeTests();
         killAll();
         await new Promise(res => server.listen(HPORT, '127.0.0.1', res));
         console.log('verdict sink on http://127.0.0.1:' + HPORT);
