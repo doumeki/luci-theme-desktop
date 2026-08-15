@@ -60,6 +60,14 @@ if echo "$HTML" | grep -q '/luci-static/bootstrap'; then
     FAIL=1
 fi
 
+# ===== 1b. favicon: 页面 head 必须引用 favorit.png =====
+if echo "$HTML" | grep -q 'rel="icon"[^>]*favorit.png'; then
+    say "OK   favicon = favorit.png"
+else
+    say "FAIL favicon link 缺失（期望 favorit.png）"
+    FAIL=1
+fi
+
 # ===== 2. changes apply/revert 端点返回 JSON =====
 for EP in revert apply; do
     R=$(curl -s -b "$COOKIE_FILE" -X POST "http://$HOST/cgi-bin/luci/admin/desktop/changes/$EP")
