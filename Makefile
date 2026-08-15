@@ -46,6 +46,8 @@ define Package/luci-theme-$(THEME_NAME)/install
 	$(CP) -a ./files/usr/share/ucode/luci/template/themes/$(THEME_NAME)/* $(1)/usr/share/ucode/luci/template/themes/$(THEME_NAME)/ 2>/dev/null || true
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/controller
 	$(CP) -a ./files/controller/* $(1)/usr/lib/lua/luci/controller/ 2>/dev/null || true
+	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/desktop
+	$(CP) -a ./files/root/usr/lib/lua/luci/desktop/* $(1)/usr/lib/lua/luci/desktop/ 2>/dev/null || true
 	$(INSTALL_DIR) $(1)/usr/libexec/desktop
 	$(INSTALL_BIN) ./files/libexec/online_wallpaper $(1)/usr/libexec/desktop/online_wallpaper
 	# Shared sticky-note store: a plain JSON file (NOT UCI). Sticky notes
