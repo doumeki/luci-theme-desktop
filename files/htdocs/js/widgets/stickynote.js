@@ -2,10 +2,13 @@
  *
  * Simple model: 3 FIXED SLOTS (sticky-note-1/2/3) whose identity is the
  * slot name — shared across views. The shared store (desktop.stickysync)
- * holds each slot's 7 color-keyed notes + active color + closed flag;
- * widget configs (widgets / mobile_widgets) hold only the per-view layout
- * (x/y/w/h/mobileHidden). Closing marks the entry closed (content kept) so
- * other views hide it; re-opening clears the marker.
+ * holds each slot's ONE content + the SHOW color + closed flag:
+ *   { content, activeColor, closed, opacity, clickThrough }
+ * The color picker only changes which color the note is displayed in —
+ * the content is never split across colors. Widget configs
+ * (widgets / mobile_widgets) hold only the per-view layout
+ * (x/y/w/h/mobileHidden). Closing marks the entry closed (content kept)
+ * so other views hide it; re-opening clears the marker.
  */
 (function() {
     'use strict';
@@ -14,7 +17,7 @@
     var COLOR_LABELS = ['Yellow', 'Coral', 'Green', 'Blue', 'Purple', 'Pink', 'White'];
     var DEFAULT_COLOR = '#f9e74a';
 
-    // ===== Shared store (desktop.stickysync.config): { slot: {notes, activeColor, closed} }
+    // ===== Shared store (desktop.stickysync.config): { slot: {content, activeColor, closed} }
     function getSyncMap() {
         try {
             var el = document.getElementById('desktop-config');
@@ -38,10 +41,30 @@
         }
     }
 
+    // One content + one show color per slot.
     function newEntry() {
-        var notes = {};
-        COLORS.forEach(function(c) { notes[c] = ''; });
-        return { notes: notes, activeColor: DEFAULT_COLOR };
+        return { content: '', activeColor: DEFAULT_COLOR };
+    }
+
+    // Legacy migration: v3/v4 stored 7 color-keyed note pages
+    // (notes: {color: text}) and the color picker SWITCHED pages. The
+    // simple model keeps ONE content; the color only styles it. If an old
+    // entry is found, keep the content of the color that was showing.
+    function migrateEntry(e) {
+        if (e && e.notes && !e.content) {
+            var text = '';
+            if (e.activeColor && e.notes[e.activeColor] != null) {
+                text = e.notes[e.activeColor];
+            } else {
+                for (var i = 0; i < COLORS.length && !text; i++) {
+                    if (e.notes[COLORS[i]]) text = e.notes[COLORS[i]];
+                }
+            }
+            e.content = text;
+            delete e.notes;
+            return true;
+        }
+        return false;
     }
 
     // Ensure the slot has a shared entry (idempotent).
@@ -49,6 +72,8 @@
         var map = getSyncMap();
         if (!map[slot]) {
             map[slot] = newEntry();
+            writeSyncMap(map);
+        } else if (migrateEntry(map[slot])) {
             writeSyncMap(map);
         }
         return map[slot];
@@ -105,7 +130,7 @@
 
             var entry = ensureEntry(slot, api);
             var c = entry.activeColor || DEFAULT_COLOR;
-            var text = (entry.notes && entry.notes[c]) || '';
+            var text = entry.content || '';
 
             var num = (slot || '').replace('sticky-note-', '') || '1';
             var title = _('Sticky ') + num;
@@ -145,14 +170,13 @@
                 'cursor:nwse-resize;opacity:0.3;' +
                 'background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,0.4) 50%);"></div>';
 
-            // ===== Save helper (writes the current color's shared note) =====
+            // ===== Save helper (writes the slot's ONE shared content) =====
             var body = el.querySelector('.sticky-body');
             var save = function() {
                 if (!body) return;
                 var map = getSyncMap();
                 var e = map[slot] || newEntry();
-                if (!e.notes) e.notes = {};
-                e.notes[e.activeColor || DEFAULT_COLOR] = body.textContent || '';
+                e.content = body.textContent || '';
                 map[slot] = e;
                 writeSyncMap(map);
             };
@@ -175,7 +199,8 @@
                 });
             }
 
-            // ===== Color picker: SWITCHES between the 7 notes =====
+            // ===== Color picker: only changes the SHOW color — the note's
+            // content stays untouched (one content per slot) =====
             var sel = el.querySelector('.sticky-color');
             if (sel) {
                 sel.value = c;
@@ -183,8 +208,7 @@
                     e.stopPropagation();
                     var map = getSyncMap();
                     var en = map[slot] || newEntry();
-                    if (!en.notes) en.notes = {};
-                    if (body) en.notes[en.activeColor || DEFAULT_COLOR] = body.textContent || '';
+                    en.content = (body && body.textContent) || en.content || '';
                     en.activeColor = sel.value;
                     map[slot] = en;
                     writeSyncMap(map);
@@ -250,11 +274,9 @@
             var map = getSyncMap();
             var entry = map[api.instanceId];
             if (!entry) return;
-            if (!entry.notes) entry.notes = {};
-            var key = entry.activeColor || DEFAULT_COLOR;
             var current = body.textContent || '';
-            if (current !== (entry.notes[key] || '')) {
-                entry.notes[key] = current;
+            if (current !== (entry.content || '')) {
+                entry.content = current;
                 map[api.instanceId] = entry;
                 writeSyncMap(map);
             }
