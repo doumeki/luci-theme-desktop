@@ -1,6 +1,10 @@
 -- Desktop Theme API controller
 module("luci.controller.desktop", package.seeall)
 
+-- Runtime abstraction (Lua track vs ucode track): cookie name, apply/revert
+-- mechanism, uci_changes format, rollback support — see memory theme-dev-branch.
+local Runtime = require "luci.desktop.runtime"
+
 -- Shared sticky-note store lives in a plain JSON file (NOT UCI): notes
 -- write on every keystroke, and UCI would rewrite the whole desktop
 -- config each time (flash wear + quoting pitfalls). Atomic write:
@@ -67,8 +71,11 @@ function index()
 
     -- Unsaved-changes viewer (tray notification → window) + server-side
     -- apply/confirm/revert. Self-contained HTML page, no LuCI framework.
+    -- leaf=true only on the ucode track: the Lua runtime dispatcher breaks at
+    -- the first leaf node and would shadow the apply/confirm/revert children
+    -- (ucode runtime descends into children first — see Runtime.isUcode).
     local changes_page = entry({"admin", "desktop", "changes"}, call("action_changes"))
-    changes_page.leaf = true
+    if Runtime.isUcode() then changes_page.leaf = true end
     changes_page.sysauth = false
 
     local changes_apply = entry({"admin", "desktop", "changes", "apply"}, call("action_changes_apply"))
@@ -114,19 +121,8 @@ local function json_escape(s)
     return s:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n"):gsub("\r", "\\r"):gsub("\t", "\\t")
 end
 function action_uci_changes()
-    local count = 0
-    local list = {}
-    local uci = require("luci.model.uci").cursor()
-    for cfg, secs in pairs(uci:changes()) do
-        for s, o in pairs(secs) do
-            count = count + 1
-            list[#list + 1] = { cfg = cfg, sec = o[2] or "", opt = o[3] or "", val = o[4] or "", type = o[1] or "" }
-        end
-    end
-    table.sort(list, function(a, b)
-        if a.cfg == b.cfg then return tostring(a.sec) < tostring(b.sec) end
-        return a.cfg < b.cfg
-    end)
+    local rows = Runtime.getChanges()
+    local count = #rows
 
     local no_password = false
     pcall(function()
@@ -139,7 +135,7 @@ function action_uci_changes()
 
     luci.http.prepare_content("application/json")
     local parts = {}
-    for _, e in ipairs(list) do
+    for _, e in ipairs(rows) do
         parts[#parts + 1] = '{"cfg":"' .. json_escape(e.cfg) .. '","sec":"' .. json_escape(e.sec)
             .. '","opt":"' .. json_escape(e.opt) .. '","val":"' .. json_escape(e.val)
             .. '","type":"' .. json_escape(e.type) .. '"}'
@@ -741,6 +737,10 @@ function action_platform()
     info.version = vf and vf:read("*l") or "unknown"
     if vf then vf:close() end
 
+    -- LuCI runtime identity (Runtime.isUcode — abstraction layer probe;
+    -- also lets the frontend/platform log tell the tracks apart).
+    info.runtime = Runtime.isUcode() and "ucode" or "lua"
+
     luci.http.write_json(info)
 end
 
@@ -772,22 +772,8 @@ end
 -- action_changes' page JS (rowHtml), fed by action_uci_changes' "list" field
 -- — see the comment there about iframe cookie partitioning.
 
--- Run a ubus CLI call; returns (ok, raw_output). Command strings are built
--- from sanitized values only (hex / [%w_]) — see callers.
-local function ubus_cli(args_json)
-    local p = io.popen("ubus call " .. args_json .. " 2>&1")
-    local out = p and p:read("*a") or ""
-    if p then p:close() end
-    return out
-end
-
--- Validate the LuCI session cookie: must resolve to a real session with a
--- token (same shape the dispatcher requires for logged-in pages).
-local function session_valid(sid)
-    if not sid or #sid < 16 then return false end
-    local raw = ubus_cli("session get '{\"ubus_rpc_session\":\"" .. sid .. "\"}'")
-    return raw:find('"token"%s*:%s*"') ~= nil
-end
+-- ubus_cli / session_valid moved to luci.desktop.runtime (Runtime.ubusCli /
+-- Runtime.sessionValid) — identical on both tracks, single source now.
 
 -- GET /admin/desktop/changes — standalone HTML page listing pending changes
 function action_changes()
@@ -973,80 +959,50 @@ button:disabled{opacity:.5;cursor:default}
 </html>]])
 end
 
--- POST /admin/desktop/changes/apply — uci apply with 90s rollback window
+-- POST /admin/desktop/changes/apply — uci apply (ucode: 90s rollback window;
+-- Lua track: cursor commit + luci-reload). Mechanism lives in Runtime.apply.
 function action_changes_apply()
-    local sid = (luci.http.getcookie("sysauth_http") or ""):gsub("[^%x]", "")
+    local sid = (luci.http.getcookie(Runtime.cookieName()) or ""):gsub("[^%x]", "")
     luci.http.prepare_content("application/json")
-    if not session_valid(sid) then
+    if not Runtime.sessionValid(sid) then
         luci.http.status(401)
         luci.http.write('{"ok":false,"msg":"auth"}')
         return
     end
 
-    local json = ubus_cli("uci apply '{\"ubus_rpc_session\":\"" .. sid .. "\",\"timeout\":90,\"rollback\":true}'")
-    -- ubus CLI prints an error object (non-empty JSON) on failure; a
-    -- successful apply prints nothing.
-    local jsonc = luci.jsonc or luci.json
-    local ok_parse, parsed = pcall(jsonc.parse, json)
-    local ok = (json == "" or (ok_parse and type(parsed) ~= "table"))
-
-    if not ok then
+    local r = Runtime.apply(sid)
+    if not r.ok then
         luci.http.write('{"ok":false}')
         return
     end
-
-    -- Register the rollback token (same shape as official uci.uc) so the
-    -- confirm endpoint can validate within the 90s window. os.time() keeps
-    -- it unique even when math.random isn't seeded per-request.
-    local token = string.format("%08x%08x", os.time(), math.random(0x7fffffff))
-    ubus_cli("session set '{\"ubus_rpc_session\":\"00000000000000000000000000000000\",\"values\":{\"rollback\":{\"token\":\""
-        .. token .. "\",\"session\":\"" .. sid .. "\",\"timeout\":" .. (os.time() + 90) .. "}}}'")
-    luci.http.write('{"ok":true,"token":"' .. token .. '"}')
+    if r.token then
+        luci.http.write('{"ok":true,"token":"' .. r.token .. '"}')
+    else
+        luci.http.write('{"ok":true}')
+    end
 end
 
 -- POST /admin/desktop/changes/confirm?token=... — validate + uci confirm
+-- (rollback token only exists on the ucode track; Lua track never gets here
+-- because apply returns no token — the frontend skips confirm).
 function action_changes_confirm()
     local token = (luci.http.formvalue("token") or ""):gsub("[^%x]", "")
     luci.http.prepare_content("application/json")
-    local raw = ubus_cli("session get '{\"ubus_rpc_session\":\"00000000000000000000000000000000\",\"keys\":[\"rollback\"]}'")
-    local ok = false
-    local rt = raw:match('"token"%s*:%s*"([%x]+)"')
-    local rs = raw:match('"session"%s*:%s*"([%x]+)"')
-    local rto = raw:match('"timeout"%s*:%s*(%d+)')
-    if rt and rt == token and rs and rto and tonumber(rto) > os.time() then
-        local out = ubus_cli("uci confirm '{\"ubus_rpc_session\":\"" .. rs .. "\"}'")
-        ok = (out == "")
-        if ok then
-            ubus_cli("session set '{\"ubus_rpc_session\":\"00000000000000000000000000000000\",\"values\":{\"rollback\":{}}}'")
-        end
-    end
+    local ok = Runtime.confirm(token)
     luci.http.write(ok and '{"ok":true}' or '{"ok":false}')
 end
 
 -- POST /admin/desktop/changes/revert — revert every config with changes
+-- (mechanism lives in Runtime.revert).
 function action_changes_revert()
-    local sid = (luci.http.getcookie("sysauth_http") or ""):gsub("[^%x]", "")
+    local sid = (luci.http.getcookie(Runtime.cookieName()) or ""):gsub("[^%x]", "")
     luci.http.prepare_content("application/json")
-    if not session_valid(sid) then
+    if not Runtime.sessionValid(sid) then
         luci.http.status(401)
         luci.http.write('{"ok":false,"msg":"auth"}')
         return
     end
 
-    -- Use the ubus client directly: the CLI's pretty-printed JSON puts a
-    -- newline between the array brackets, and Lua patterns can't span the
-    -- two "[" reliably — string-scanning that output silently matched
-    -- nothing, so revert did nothing while reporting ok:true.
-    local util = require("luci.util")
-    local ret = util.ubus("uci", "changes", { ubus_rpc_session = sid })
-    local ok = true
-    if type(ret) == "table" and type(ret.changes) == "table" then
-        for cfg in pairs(ret.changes) do
-            -- Success comes back as a bare nil; a failure carries an errno
-            -- in the second return value (ubus_return in luci.util).
-            local _, err = util.ubus("uci", "revert", { ubus_rpc_session = sid, config = cfg })
-            if err then ok = false end
-        end
-    end
-    luci.http.write(ok and '{"ok":true}' or '{"ok":false}')
+    local r = Runtime.revert(sid)
+    luci.http.write(r.ok and '{"ok":true}' or '{"ok":false}')
 end
