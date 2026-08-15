@@ -10,12 +10,10 @@
     // Server-side mobile verdict (authoritative for isMobile(); the JS
     // side only falls back to viewport/touch heuristics when this is
     // absent). Matches phones/tablets — touch laptops stay desktop.
-    let _ua = (http.getenv("HTTP_USER_AGENT") ?? "").to_lower();
-    let is_mobile_ua =
-        (_ua.index("android") != null || _ua.index("iphone") != null ||
-         _ua.index("ipod") != null || _ua.index("ipad") != null ||
-         _ua.index("mobile") != null || _ua.index("windows phone") != null ||
-         _ua.index("opera mini") != null);
+    // ucode has no string methods; use match() with a case-insensitive
+    // regex on the raw UA (same pattern as the Lua footer.htm).
+    let _ua = http.getenv("HTTP_USER_AGENT") ?? "";
+    let is_mobile_ua = match(_ua, /android|iphone|ipod|ipad|mobile|windows phone|opera mini/i) != null;
 %}
 
 {% if (!is_embedded): %}
