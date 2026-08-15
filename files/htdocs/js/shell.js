@@ -235,7 +235,11 @@ window.LuCIDesktop = (function() {
         // pending work); otherwise the current notifications pop for
         // review. force=true keeps a permanent-dismissed compat warning
         // re-showable via the bell.
-        btn.addEventListener('click', function() {
+        // Replay the current notifications (bell click + mobile app-switcher
+        // bell). With toasts on screen, a click closes them all; otherwise
+        // the pending changes / no-password / platform warnings re-pop for
+        // review (forced, so an earlier dismiss can be overridden).
+        self.replayNotifications = function() {
             var onScreen = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
             if (onScreen > 0) {
                 if (window.TrayManager) TrayManager.dismissAll();
@@ -254,7 +258,8 @@ window.LuCIDesktop = (function() {
                     dismissKey: 'desktop.compat_toast_dismissed'
                 });
             }
-        });
+        };
+        btn.addEventListener('click', self.replayNotifications);
 
         // Toasts appear/disappear outside the uci poll — refresh the badge
         // immediately when the tray changes (tray.js dispatches it).
