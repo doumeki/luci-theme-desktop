@@ -199,30 +199,55 @@
             }
 
             // ===== Resize handle (size stays per-device) =====
+            // Mouse AND touch (mobile: fingers must resize the note too).
             var resizeHandle = el.querySelector('.sticky-resize');
             if (resizeHandle) {
                 var resizeState = null;
-                resizeHandle.addEventListener('mousedown', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    resizeState = { startX: e.clientX, startY: e.clientY, startW: data.w, startH: data.h };
+                var beginResize = function(cx, cy) {
+                    resizeState = { startX: cx, startY: cy, startW: data.w, startH: data.h };
                     el.style.pointerEvents = 'auto';
-                });
-                document.addEventListener('mousemove', function(e) {
+                };
+                var moveResize = function(cx, cy) {
                     if (!resizeState) return;
-                    var dw = e.clientX - resizeState.startX;
-                    var dh = e.clientY - resizeState.startY;
+                    var dw = cx - resizeState.startX;
+                    var dh = cy - resizeState.startY;
                     data.w = Math.max(140, resizeState.startW + dw);
                     data.h = Math.max(100, resizeState.startH + dh);
                     el.style.width = data.w + 'px';
                     el.style.minHeight = data.h + 'px';
-                });
-                document.addEventListener('mouseup', function() {
+                };
+                var endResize = function() {
                     if (!resizeState) return;
                     resizeState = null;
                     if (data.clickThrough) el.style.pointerEvents = 'none';
                     if (api && api.saveConfig) api.saveConfig();
+                };
+                resizeHandle.addEventListener('mousedown', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    beginResize(e.clientX, e.clientY);
+                    var onMove = function(ev) { moveResize(ev.clientX, ev.clientY); };
+                    var onUp = function() {
+                        document.removeEventListener('mousemove', onMove);
+                        document.removeEventListener('mouseup', onUp);
+                        endResize();
+                    };
+                    document.addEventListener('mousemove', onMove);
+                    document.addEventListener('mouseup', onUp);
                 });
+                resizeHandle.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.touches.length !== 1) return;
+                    beginResize(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: false });
+                resizeHandle.addEventListener('touchmove', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    moveResize(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: false });
+                resizeHandle.addEventListener('touchend', endResize);
+                resizeHandle.addEventListener('touchcancel', endResize);
             }
         },
         update: function(el, data, api) {
