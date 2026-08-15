@@ -3477,3 +3477,21 @@ div.commandbox {
 #indicators [data-indicator="poll-status"] {
   display: none !important;
 }
+
+/* appfilter user_status (table/card user list): the app hides its
+   .view-toggle below 768px and force-cards the list with !important.
+   Restore the toggle and let the theme's JS (iframe-bridge
+   appfilterView) switch views via body[data-appfilter-view]: the
+   attribute-selector rule out-specifies the app's bare #id rules, and
+   the initial/absent state keeps the app's card default. */
+@media (max-width: 768px) {
+  .view-toggle {
+    display: flex !important;
+  }
+  body[data-appfilter-view="table"] #tableViewWrapper {
+    display: block !important;
+  }
+  body[data-appfilter-view="table"] #cardViewWrapper {
+    display: none !important;
+  }
+}
