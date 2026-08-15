@@ -25,6 +25,12 @@ define Package/luci-theme-$(THEME_NAME)
   PKGARCH:=all
 endef
 
+# stickysync.json holds user sticky-note data — never overwrite on
+# upgrade (opkg keeps the existing file when a conffile changed).
+define Package/luci-theme-$(THEME_NAME)/conffiles
+/etc/luci-theme-desktop/stickysync.json
+endef
+
 define Build/Configure
 endef
 
