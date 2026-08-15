@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="files/htdocs/css/taskbar.css">
 <link rel="stylesheet" href="files/htdocs/css/startmenu.css">
 <link rel="stylesheet" href="files/htdocs/css/widget.css">
+<link rel="stylesheet" href="files/htdocs/css/mobile.css">
 
 <style>
 /* Dev mode banner */
@@ -95,12 +96,14 @@
     </div>
     <div id="taskbar-windows"></div>
     <div id="taskbar-tray">
+        <button id="btn-switcher" title="Recent Apps" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.7;font-size:14px;cursor:pointer;padding:0 8px;line-height:1;">▣</button>
         <span id="taskbar-clock"></span>
         <button id="btn-show-desktop" title="Show Desktop">▌</button>
     </div>
 </div>
 
-<!-- JS (same as router) -->
+<!-- JS (same as router) — i18n first (defines _) -->
+<script src="files/htdocs/js/i18n.js"></script>
 <script src="files/htdocs/js/shell.js"></script>
 <script src="files/htdocs/js/wm.js"></script>
 <script src="files/htdocs/js/iframe-bridge.js"></script>
@@ -109,11 +112,18 @@
 <script src="files/htdocs/js/desktop.js"></script>
 <script src="files/htdocs/js/widget.js"></script>
 <script src="files/htdocs/js/tray.js"></script>
+<script src="files/htdocs/js/mobile.js"></script>
 <script src="files/htdocs/js/widgets/clock.js"></script>
 <script src="files/htdocs/js/widgets/system-info.js"></script>
 
 <!-- Dev-time mock overrides -->
 <script>
+// ===== Mobile demo mode: ?mobile=1 (loaded inside phone-frame iframe) =====
+if (location.search.indexOf('mobile=1') !== -1) {
+    document.documentElement.classList.add('touch');
+    window.__IS_MOBILE__ = true;
+    document.title = 'Mobile Demo — Desktop Theme';
+}
 // ===== Stub: iframe loading without real backend =====
 var _origOpen = WM.open;
 WM.open = function(url, title, icon) {
