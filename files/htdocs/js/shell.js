@@ -770,13 +770,68 @@ window.LuCIDesktop = (function() {
         }, 5000);
     };
 
-    // Unified UCI persistence — POST section + JSON data to single endpoint
-    self.saveDesktopSection = function(section, data) {
+    // ===== Unified config access layer (P1) =====
+    // #desktop-config (template-injected JSON) is the per-tab source of
+    // truth. Reads go through getConfig(): one parse, cached, re-parsed
+    // only when the DOM text changed (external DOM writers such as the
+    // settings panels keep taking effect); a parse failure degrades to {}
+    // instead of throwing into every consumer.
+    // NOTE: getConfig/getSection return the LIVE cached object — consumers
+    // that mutate it must write back via setSection/setSectionLocal.
+    var _configCache = null;
+    var _configText = null;
+
+    self.getConfig = function() {
+        var el = document.getElementById('desktop-config');
+        if (!el) return {};
+        var t = el.textContent;
+        if (_configText !== t) {
+            _configText = t;
+            try {
+                var c = JSON.parse(t);
+                _configCache = (c && typeof c === 'object') ? c : {};
+            } catch (e) {
+                _configCache = {};
+                console.log('[config] desktop-config parse failed — using {}');
+            }
+        }
+        return _configCache;
+    };
+
+    self.getSection = function(name) {
+        var c = self.getConfig();
+        return (c && typeof c[name] === 'object' && c[name]) ? c[name] : {};
+    };
+
+    // DOM-only write: updates the tab's config (and cache) immediately,
+    // no backend POST. Used by writers that coalesce their own saves
+    // (sticky-note store debounce).
+    self.setSectionLocal = function(name, data) {
+        var c = self.getConfig();
+        c[name] = data;
+        var el = document.getElementById('desktop-config');
+        if (el) {
+            el.textContent = JSON.stringify(c);
+            _configText = el.textContent;   // our own write — keep cache identity
+        }
+    };
+
+    // DOM + immediate backend POST (single endpoint).
+    self.setSection = function(name, data) {
+        self.setSectionLocal(name, data);
+        self.saveDesktopSection(name, data);
+    };
+
+    // Unified UCI persistence — POST section + JSON data to single endpoint.
+    // Returns the XHR (callers may attach onload/onerror to serialize);
+    // sync=true performs a blocking send for page-unload flushes.
+    self.saveDesktopSection = function(section, data, sync) {
         var xhr = new XMLHttpRequest();
-        xhr.open('POST', '/cgi-bin/luci/admin/desktop/save', true);
+        xhr.open('POST', '/cgi-bin/luci/admin/desktop/save', !sync);
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
         xhr.send('section=' + encodeURIComponent(section) +
                  '&data=' + encodeURIComponent(JSON.stringify(data)));
+        return xhr;
     };
 
     return self;
