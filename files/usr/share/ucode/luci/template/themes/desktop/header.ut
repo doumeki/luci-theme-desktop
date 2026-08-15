@@ -321,6 +321,7 @@
     <link rel="stylesheet" href="{{ media }}/css/startmenu.css?v={{ theme_ver }}">
     <link rel="stylesheet" href="{{ media }}/css/widget.css?v={{ theme_ver }}">
     <link rel="stylesheet" href="{{ media }}/css/mobile.css?v={{ theme_ver }}">
+    <link rel="icon" type="image/png" href="{{ media }}/favorit.png">
     <link rel="shortcut icon" href="{{ media }}/favicon.ico">
 
     {# Apply argon-config settings as CSS variables #}
@@ -477,6 +478,7 @@
     {% endif %}
     <link rel="stylesheet" href="{{ media }}/css/embedded.css?v={{ theme_ver }}">
     <script src="{{ media }}/js/color_calc-argon.js?v={{ theme_ver }}"></script>
+    <link rel="icon" type="image/png" href="{{ media }}/favorit.png">
     <link rel="shortcut icon" href="{{ media }}/favicon.ico">
     {% if (dispatched?.css): %}
         <link rel="stylesheet" href="{{ resource }}/{{ dispatched.css }}">
