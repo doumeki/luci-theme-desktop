@@ -11,7 +11,7 @@ THEME_TITLE:=Desktop
 
 PKG_NAME:=luci-theme-$(THEME_NAME)
 PKG_VERSION:=0.1.0
-PKG_RELEASE:=93
+PKG_RELEASE:=114
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -36,10 +36,12 @@ define Package/luci-theme-$(THEME_NAME)/install
 	$(INSTALL_BIN) ./files/30_luci-theme-$(THEME_NAME) $(1)/etc/uci-defaults/luci-theme-$(THEME_NAME)
 	$(INSTALL_DIR) $(1)/www/luci-static/$(THEME_NAME)
 	$(CP) -a ./files/htdocs/* $(1)/www/luci-static/$(THEME_NAME)/ 2>/dev/null || true
-	$(INSTALL_DIR) $(1)/usr/share/ucode/luci/template/themes/$(THEME_NAME)
-	$(CP) -a ./files/usr/share/ucode/luci/template/themes/$(THEME_NAME)/* $(1)/usr/share/ucode/luci/template/themes/$(THEME_NAME)/ 2>/dev/null || true
+	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/view/themes/$(THEME_NAME)
+	$(CP) -a ./files/templates/* $(1)/usr/lib/lua/luci/view/themes/$(THEME_NAME)/ 2>/dev/null || true
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/controller
 	$(CP) -a ./files/controller/* $(1)/usr/lib/lua/luci/controller/ 2>/dev/null || true
+	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/desktop
+	$(CP) -a ./files/root/usr/lib/lua/luci/desktop/* $(1)/usr/lib/lua/luci/desktop/ 2>/dev/null || true
 	$(INSTALL_DIR) $(1)/usr/libexec/desktop
 	$(INSTALL_BIN) ./files/libexec/online_wallpaper $(1)/usr/libexec/desktop/online_wallpaper
 	# Shared sticky-note store: a plain JSON file (NOT UCI). Sticky notes
@@ -56,9 +58,7 @@ if [ -z "$${IPKG_INSTROOT}" ]; then
 		( . /etc/uci-defaults/luci-theme-$(THEME_NAME) ) && \
 		rm -f /etc/uci-defaults/luci-theme-$(THEME_NAME)
 	fi
-	# No trailing newline: ucode has no string trim(), templates read the
-	# version via sprintf() and a newline would corrupt the ?v= URLs.
-	printf "0.1.0-$(PKG_RELEASE)" > /www/luci-static/desktop/version.txt
+	echo "0.1.0-$(PKG_RELEASE)" > /www/luci-static/desktop/version.txt
 	rm -rf /tmp/luci-indexcache /tmp/luci-modulecache
 	# Lua templates are cached in the uhttpd process (luci.template
 	# memory cache) — restart to pick up updated theme templates.
