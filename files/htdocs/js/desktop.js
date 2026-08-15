@@ -9,15 +9,29 @@
     var pinnedItems = [];
     var hiddenIcons = [];
 
-    // Default desktop shortcuts. Terminal points at the ttyd page — LuCI 26
-    // dropped admin/system/terminal. probeDefaultShortcuts() hides entries
-    // whose page is not installed/reachable.
+    // Default desktop shortcuts. Terminal's path differs per LuCI runtime:
+    // LuCI 26 (ucode) serves ttyd under /admin/system/ttyd/ttyd; the Lua
+    // track keeps the legacy /admin/system/terminal. The footer injects
+    // window.__LUCI_RUNTIME__ = 'ucode'|'lua' AFTER this module loads, so
+    // resolve lazily via runtimeTerminalUrl() (dev-branch unification).
+    function runtimeTerminalUrl() {
+        return (window.__LUCI_RUNTIME__ === 'ucode')
+            ? '/cgi-bin/luci/admin/system/ttyd/ttyd'
+            : '/cgi-bin/luci/admin/system/terminal';
+    }
     var DEFAULT_SHORTCUTS = [
         { title: _('Status'), url: '/cgi-bin/luci/admin/status/overview' },
-        { title: _('Terminal'), url: '/cgi-bin/luci/admin/system/ttyd/ttyd' },
+        { title: _('Terminal'), url: '/cgi-bin/luci/admin/system/ttyd/ttyd', _runtimePath: true },
         { title: _('System'), url: '/cgi-bin/luci/admin/system/system' },
         { title: _('Firewall'), url: '/cgi-bin/luci/admin/network/firewall' }
     ];
+    // Runtime-dependent entries (Terminal) resolved at consume time — the
+    // footer injects __LUCI_RUNTIME__ after this module loads.
+    function effectiveDefaults() {
+        return DEFAULT_SHORTCUTS.map(function(d) {
+            return d._runtimePath ? { title: d.title, url: runtimeTerminalUrl() } : d;
+        });
+    }
 
     // ===== Config (all UCI-based, no localStorage) =====
     // Mobile and desktop keep SEPARATE pin/widget configs (mobile_pins etc.)
@@ -93,7 +107,7 @@
             if (this._unavailable) return;
             this._unavailable = {};
 
-            DEFAULT_SHORTCUTS.forEach(function(item) {
+            effectiveDefaults().forEach(function(item) {
                 if (menuUrls[item.url]) return;   // registered → available
                 // Absent from the tree: probe for real. HEAD avoids
                 // rendering the full page body.
@@ -178,7 +192,7 @@
 
             // Filter default shortcuts whose availability probe failed
             // (e.g. Terminal when luci-app-ttyd is not installed).
-            var defaults = DEFAULT_SHORTCUTS.filter(function(d) {
+            var defaults = effectiveDefaults().filter(function(d) {
                 return !(this._unavailable || {})[d.url];
             }, this);
 

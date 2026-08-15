@@ -34,6 +34,7 @@
         var luciLocation = {{ sprintf('%J', ctx.request_path) }};
         window.__DESKTOP_THEME_VERSION__ = '0.1.0';
         window.__IS_MOBILE__ = {{ is_mobile_ua ? 'true' : 'false' }};
+        window.__LUCI_RUNTIME__ = 'ucode';
         window.__DESKTOP_BOOT_APP__ = {{ boot_app == "" ? 'null' : sprintf('%J', boot_app) }};
         if (window.LuCIDesktop && window.LuCIDesktop.boot) {
             LuCIDesktop.boot();

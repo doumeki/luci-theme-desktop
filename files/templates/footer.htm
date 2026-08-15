@@ -32,6 +32,7 @@
         var luciLocation = <%= luci.http.write_json(luci.dispatcher.context.path) %>;
         window.__DESKTOP_THEME_VERSION__ = '0.1.0';
         window.__IS_MOBILE__ = <%= is_mobile_ua and "true" or "false" %>;
+        window.__LUCI_RUNTIME__ = 'lua';
         // Boot the desktop shell after DOM is ready
         if (window.LuCIDesktop && window.LuCIDesktop.boot) {
             LuCIDesktop.boot();
