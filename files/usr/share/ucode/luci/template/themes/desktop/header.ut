@@ -201,11 +201,17 @@
         if (h && h != '' && h != '[]') hidden_json = json(h);
     } catch (e) {}
 
-    // Shared sticky-note content map (device-independent)
+    // Shared sticky-note content map (device-independent). Stored as a
+    // JSON file (keystroke-frequency writes; see controller). Fall back to
+    // the legacy UCI option so a pre-file install keeps its notes.
     let stickysync_json = {};
     try {
-        let ss = uci.get('desktop', 'stickysync', 'config');
+        let ss = readfile('/etc/luci-theme-desktop/stickysync.json');
         if (ss && ss != '' && ss != '{}') stickysync_json = json(ss);
+        else {
+            let su = uci.get('desktop', 'stickysync', 'config');
+            if (su && su != '' && su != '{}') stickysync_json = json(su);
+        }
     } catch (e) {}
 
     // Desktop wallpaper (server collects URLs, client picks randomly via crypto.getRandomValues)

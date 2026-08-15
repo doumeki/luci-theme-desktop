@@ -42,6 +42,11 @@ define Package/luci-theme-$(THEME_NAME)/install
 	$(CP) -a ./files/controller/* $(1)/usr/lib/lua/luci/controller/ 2>/dev/null || true
 	$(INSTALL_DIR) $(1)/usr/libexec/desktop
 	$(INSTALL_BIN) ./files/libexec/online_wallpaper $(1)/usr/libexec/desktop/online_wallpaper
+	# Shared sticky-note store: a plain JSON file (NOT UCI). Sticky notes
+	# write on every keystroke; UCI would rewrite the whole desktop config
+	# and fight quoting. File writes are atomic (tmp+rename) and cheap.
+	$(INSTALL_DIR) $(1)/etc/luci-theme-desktop
+	$(INSTALL_DATA) ./files/etc/luci-theme-desktop/stickysync.json $(1)/etc/luci-theme-desktop/stickysync.json
 endef
 
 define Package/luci-theme-$(THEME_NAME)/postinst
