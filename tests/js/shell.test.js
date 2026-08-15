@@ -172,7 +172,7 @@ describe('LuCIDesktop drag overlay', function() {
 });
 
 // ===== isMobile() =====
-// Rule (COMPATIBILITY.md B2): server UA verdict (__IS_MOBILE__) wins;
+// Rule (theme-compat-doc B2，记忆库): server UA verdict (__IS_MOBILE__) wins;
 // fallback = narrow viewport OR touch-only (coarse pointer without fine).
 describe('LuCIDesktop.isMobile', function() {
 

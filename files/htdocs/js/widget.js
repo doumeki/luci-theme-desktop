@@ -6,7 +6,7 @@
  * Lifecycle: register → enable → render → (update*) → disable → destroy
  * Disable preserves config in _preservedConfigs so data survives close/toggle-off.
  *
- * Widget API (see docs/WIDGET-API.md):
+ * Widget API (see theme-widget-api，记忆库):
  *   register({ id, name, multi, maxInstances, updateInterval, clearable,
  *              modes, data, defaults, options, render(el,data,api),
  *              update(el,data,api), destroy(el,data,api) })
