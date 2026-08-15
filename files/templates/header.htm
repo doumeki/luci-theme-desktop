@@ -27,16 +27,8 @@
     end)
     if _double then return end
 
-    -- Embed mode detection. The desktop SHELL only wraps the landing page
-    -- (empty path, e.g. /cgi-bin/luci/). Every other LuCI page must render
-    -- embedded — a direct visit (bookmark, URL bar) to e.g. the status
-    -- overview should show the page content like argon, NOT the desktop
-    -- shell covering it. WM app windows already pass ?embed=1, so this
-    -- only affects direct navigation.
+    -- Embed mode detection
     local is_embedded = (http.formvalue("embed") or "") == "1"
-    if not is_embedded and #request > 0 then
-        is_embedded = true
-    end
 
     -- Not logged in → skip desktop shell, let LuCI render login form
     local is_authed = luci.dispatcher.context.authsession
