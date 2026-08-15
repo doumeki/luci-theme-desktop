@@ -306,11 +306,8 @@
 
         _readSetting: function(key, def) {
             try {
-                var el = document.getElementById('desktop-config');
-                if (el) {
-                    var c = JSON.parse(el.textContent);
-                    if (c.theme && c.theme[key] !== undefined) return c.theme[key] === '1' || c.theme[key] === true;
-                }
+                var t = LuCIDesktop.getSection('theme');
+                if (t && t[key] !== undefined) return t[key] === '1' || t[key] === true;
             } catch(e) {}
             return def;
         }

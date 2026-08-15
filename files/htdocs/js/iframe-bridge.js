@@ -224,12 +224,9 @@
         // Read current auto-refresh state from desktop-config
         getAutoRefresh: function() {
             try {
-                var el = document.getElementById('desktop-config');
-                if (el) {
-                    var c = JSON.parse(el.textContent);
-                    if (c.theme && c.theme.auto_refresh !== undefined) {
-                        return c.theme.auto_refresh === '1' || c.theme.auto_refresh === true;
-                    }
+                var t = LuCIDesktop.getSection('theme');
+                if (t && t.auto_refresh !== undefined) {
+                    return t.auto_refresh === '1' || t.auto_refresh === true;
                 }
             } catch(e) {}
             return true;
