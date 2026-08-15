@@ -19,13 +19,23 @@
         (window.matchMedia && (window.matchMedia('(max-width: 768px)').matches ||
             (window.matchMedia('(pointer: coarse)').matches &&
              !window.matchMedia('(pointer: fine)').matches)));
-    // Expose the API even on desktop (no-op bindings) so tests can drive
-    // the switcher code paths without forcing a mobile viewport.
-    DESKTOP.mobile = {
-        openSwitcher: function() {},
-        closeSwitcher: function() {}
-    };
-    if (!IS_MOBILE) return;
+
+    // ===== initMobile(forceMobile) — the whole module body =====
+    // Extracted so tests can re-run the bindings with a forced mobile
+    // verdict (the page itself loads in a desktop viewport). Production
+    // calls it once with the natural IS_MOBILE verdict; force overrides
+    // it for re-binding on demand.
+    function initMobile(forceMobile) {
+        var mobile = !!forceMobile || IS_MOBILE;
+        // Expose the API in both modes (real impl when mobile, no-op
+        // surface otherwise) so callers/tests never see an undefined one.
+        if (!mobile) {
+            DESKTOP.mobile = {
+                openSwitcher: function() {},
+                closeSwitcher: function() {}
+            };
+            return;
+        }
 
     var switcher = null;
     var scrollEl = null;
@@ -296,6 +306,19 @@
         }
     });
 
-    DESKTOP.mobile = { openSwitcher: openSwitcher, closeSwitcher: closeSwitcher };
+        DESKTOP.mobile = { openSwitcher: openSwitcher, closeSwitcher: closeSwitcher };
+    }
+
+    // Boot once with the natural verdict. reinit re-runs initMobile and
+    // re-attaches ITSELF afterwards — a no-op (desktop) pass replaces the
+    // mobile object, so the hook must survive that swap.
+    function makeReinit() {
+        return function(force) {
+            initMobile(force);
+            if (DESKTOP.mobile) DESKTOP.mobile.reinit = makeReinit();
+        };
+    }
+    initMobile(false);
+    DESKTOP.mobile.reinit = makeReinit();
 })();
 

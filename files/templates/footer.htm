@@ -9,6 +9,7 @@
 <%
     local ver = require "luci.version"
     local http = require "luci.http"
+    local disp = require "luci.dispatcher"
     local is_embedded = (http.formvalue("embed") or "") == "1"
     -- Server-side mobile verdict (authoritative for isMobile(); the JS
     -- side only falls back to viewport/touch heuristics when this is
@@ -20,6 +21,14 @@
         (_ua:find("android") or _ua:find("iphone") or _ua:find("ipod") or
          _ua:find("ipad") or _ua:find("mobile") or _ua:find("windows phone") or
          _ua:find("opera mini")) ~= nil
+    -- Direct visit to a non-landing page (already authenticated): render
+    -- the shell AND auto-open that path as an app window. Desktop and
+    -- mobile alike. Landing page (empty path) → no boot app.
+    local req_path = disp.context.path or {}
+    local boot_app = ""
+    if not is_embedded and luci.dispatcher.context.authsession and #req_path > 0 then
+        boot_app = "/cgi-bin/luci/" .. table.concat(req_path, "/")
+    end
 %>
 
 <% if not is_embedded then %>
@@ -32,6 +41,7 @@
         var luciLocation = <%= luci.http.write_json(luci.dispatcher.context.path) %>;
         window.__DESKTOP_THEME_VERSION__ = '0.1.0';
         window.__IS_MOBILE__ = <%= is_mobile_ua and "true" or "false" %>;
+        window.__DESKTOP_BOOT_APP__ = <%= boot_app == "" and "null" or luci.http.write_json(boot_app) %>;
         // Boot the desktop shell after DOM is ready
         if (window.LuCIDesktop && window.LuCIDesktop.boot) {
             LuCIDesktop.boot();
