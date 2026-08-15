@@ -406,6 +406,9 @@ msgstr ""
 msgid "No password set!"
 msgstr ""
 
+msgid "Go to password configuration..."
+msgstr ""
+
 msgid "Password"
 msgstr ""
 

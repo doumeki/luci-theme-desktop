@@ -36,6 +36,22 @@
         is_embedded = true  -- force minimal mode so login page renders
     end
 
+    -- No-password security warning (ucode header.ut parity: show an alert
+    -- when root has no password set — argon master convention)
+    local no_pw = false
+    pcall(function()
+        local f = io.open("/etc/shadow", "r")
+        if f then
+            for line in f:lines() do
+                if line:match("^root:") then
+                    if line:match("^root:([^:]*)") == "" then no_pw = true end
+                    break
+                end
+            end
+            f:close()
+        end
+    end)
+
     -- Embedded theme: read individual UCI keys for app colors
     local embed_dark_attr = ''
     local embed_primary_light = ''
@@ -363,6 +379,16 @@
         write(',"wallpaper":' .. wallpaper_json .. '}')
     %>
     </script>
+
+    <% if no_pw then %>
+    <!-- No-password security banner (argon master convention).
+         Session-level dismiss via click; re-appears after reload
+         until a root password is set. -->
+    <div id="desktop-pw-alert" onclick="this.style.display='none'">
+        <span><%:No password set!%></span>
+        <a class="pw-alert-btn" href="<%=luci.dispatcher.build_url("admin/system/admin")%>"><%:Go to password configuration...%></a>
+    </div>
+    <% end %>
 
     <!-- Desktop background -->
     <div id="desktop">
