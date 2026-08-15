@@ -396,11 +396,19 @@
             }
             if (def.options.accent) {
                 // Accent color: title and values follow --widget-accent.
-                // A value still equal to the declared default counts as
-                // "not customized" — it follows the (derived) foreground
-                // instead of pinning e.g. white onto a light card.
-                if (data.accent && data.accent !== def.options.accent.default) {
-                    el.style.setProperty('--widget-accent', data.accent);
+                // Empty data applies the declared default — the settings
+                // panel swatch shows (val || default), so the card must
+                // render the same color (parity). A value EQUAL to the
+                // declared default counts as "not customized" and follows
+                // the (derived) foreground instead.
+                if (data.accent) {
+                    if (data.accent !== def.options.accent.default) {
+                        el.style.setProperty('--widget-accent', data.accent);
+                    } else {
+                        el.style.removeProperty('--widget-accent');
+                    }
+                } else if (def.options.accent.default) {
+                    el.style.setProperty('--widget-accent', def.options.accent.default);
                 } else {
                     el.style.removeProperty('--widget-accent');
                 }
