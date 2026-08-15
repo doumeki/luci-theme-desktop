@@ -10,10 +10,9 @@
 # 流程: make compile（当前 checkout 分支!）→ 找最新 ipk → scp → md5 对比(防中断)
 #       → opkg install --force-reinstall → 清 Lua 模板缓存(仅 253) → 确认版本
 #
-# ⚠️ 分支分工（本脚本不自动切分支，构建的是 theme git 当前 checkout 的分支）:
-#   1.1  只装 ucode-native 分支构建的包（ucode track）
-#   2.253 只装 master 分支构建的包（Lua track）
-#   部署前确认: git -C <LEDE>/package/custom/luci-theme-desktop branch --show-current
+# ⚠️ 分支分工（2026-08-15 合并后）: 单包双轨 —— 同一 ipk 同时含 Lua(.htm) 与
+#   ucode(.ut) 模板 + runtime.lua 抽象层，1.1 与 2.253 都装合并分支（dev-branch）
+#   构建的同一包。历史: 合并前 1.1 只装 ucode-native、2.253 只装 master。
 LEDE_ROOT="/media/cry/a62b1c0f-a5d0-465d-b6ea-61df65da43b8/branch/5.4LEDE"
 
 usage() {
@@ -31,21 +30,9 @@ case "$TARGET" in
 esac
 [ "$HOST" = "192.0.2.1" ] && KEY="$HOME/.ssh/id_ed253"
 
-# 分支防呆：装错 track 的坑（曾误发 ucode 包到 2.253）
+# 合并后单包双机，无需分支防呆（历史: 装错 track 曾导致主题不兼容）
 THEME_GIT="$LEDE_ROOT/package/custom/luci-theme-desktop"
-BRANCH="$(git -C "$THEME_GIT" branch --show-current 2>/dev/null)"
-echo "== 当前 theme 分支: ${BRANCH:-?}"
-if [ "$HOST" = "192.0.2.1" ] && [ "$BRANCH" != "master" ]; then
-    echo "!! ⚠️  2.253 只装 master 分支构建的包（Lua track），当前分支是 '$BRANCH'！"
-    echo "   若继续将装错 track。如需部署 master: git -C \"$THEME_GIT\" checkout master"
-    read -r -p "   仍要继续? [y/N] " ans
-    [ "$ans" = "y" ] || { echo "!! 已取消"; exit 1; }
-fi
-if [ "$HOST" = "192.0.2.1" ] && [ "$BRANCH" = "master" ]; then
-    echo "!! ⚠️  1.1 只装 ucode-native 分支构建的包（ucode track），当前分支是 'master'！"
-    read -r -p "   仍要继续? [y/N] " ans
-    [ "$ans" = "y" ] || { echo "!! 已取消"; exit 1; }
-fi
+echo "== 当前 theme 分支: $(git -C "$THEME_GIT" branch --show-current 2>/dev/null)（单包双轨，双机通吃）"
 
 echo "== 编译 luci-theme-desktop =="
 make -C "$LEDE_ROOT" package/custom/luci-theme-desktop/compile V=s >/tmp/deploy-theme-build.log 2>&1 || {
