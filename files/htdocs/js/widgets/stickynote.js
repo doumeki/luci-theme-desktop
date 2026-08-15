@@ -112,6 +112,13 @@
 
             var map = ensureSync(data, api);
             var entry = map[data.sharedId] || newEntry();
+            // Re-opening a closed note clears the global closed marker so
+            // other views reconcile it back.
+            if (entry.closed) {
+                delete entry.closed;
+                map[data.sharedId] = entry;
+                writeSyncMap(map);
+            }
             var c = entry.activeColor || DEFAULT_COLOR;
             var text = (entry.notes && entry.notes[c]) || '';
 
@@ -271,7 +278,13 @@
         onDisable: function(inst) {
             // ✕ / toggle-off preserves the note's content (original design:
             // "X closes, data preserved") — re-enabling restores it. The
-            // shared entry stays so the other view keeps seeing the note.
+            // entry stays, but marked closed so OTHER views (e.g. the
+            // mobile view of the same router) reconcile it away instead of
+            // popping a "closed" note back.
+            if (!inst || !inst.data || !inst.data.sharedId) return;
+            var map = getSyncMap();
+            var e = map[inst.data.sharedId];
+            if (e) { e.closed = true; map[inst.data.sharedId] = e; writeSyncMap(map); }
         },
         onClear: function(cfg) {
             // The ONLY way to permanently delete a note: removes its shared
@@ -332,6 +345,7 @@
         var order = 0;
         Object.keys(map).forEach(function(sid) {
             if (have[sid]) return;
+            if (map[sid] && map[sid].closed) return;       // closed globally
             if (Object.keys(have).length >= max) return;   // slots full
             var entry = map[sid] || {};
             // enable() reads instance fields from cfg.data (not the top
