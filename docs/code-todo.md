@@ -6,19 +6,28 @@
 
 **问题**：`#desktop-config` 是全局状态注入点，但被 10 个文件各自 `JSON.parse(document.getElementById('desktop-config'))` 直接读取（widget.js、stickynote.js、taskbar.js、desktop.js、startmenu.js、shell.js、iframe-bridge.js、theme-config.js、themesettings.js、wallpaper-settings.js），无统一访问层。
 
-**建议**：在 shell.js 的 LuCIDesktop 暴露 `LuCIDesktop.getConfig()` / `getSection(name)` / `setSection(name, data)` 单一入口，各文件改为调用它；同时可在 getConfig 内做解析容错（坏 JSON 返回 {}）和变更通知。
+**进展（0.1.0-102/124）**：访问层已落地 —— shell.js 暴露
+`LuCIDesktop.getConfig()`（单次 parse + 缓存 + DOM 文本变化自动重解析 + 坏 JSON 容错为 {}）、
+`getSection(name)`、`setSectionLocal(name,data)`（仅 DOM）、`setSection(name,data)`（DOM+POST）、
+`saveDesktopSection(section,data,sync)`（返回 XHR，支持同步发送）。
+首个迁移完成：stickynote.js（22 处调用点全收敛到 getSection/setSectionLocal）。
 
-## P2 — widget.js 1268 行单体
+**⚠️ 语义**：getConfig/getSection 返回**活对象**——消费者改值必须经 setSection/setSectionLocal 写回。
+
+**剩余**：widget.js（543/606）、taskbar.js、desktop.js、startmenu.js、shell.js（自身 3 处）、
+iframe-bridge.js、theme-config.js、themesettings.js、wallpaper-settings.js 仍直读 DOM。
+注意 wallpaper-settings/themesettings 的 snapshot-restore 语义（DOM 即缓存），迁移时要保序。
+
+## P2 — ~~widget.js 1268 行单体~~（未做，见下）
 
 **问题**：WidgetManager 一个对象承载注册/生命周期/配置持久化/设置面板 UI/拖拽/缩放全部逻辑（`_buildSettingsHTML` ~130 行、`_bindSettingsEvents` ~160 行、`_makeDraggable`/`_makeResizable` 各 ~50 行），render 无关的 UI 代码与核心生命周期混在一起。
 
 **建议**：拆 `settings-panel.js`（面板 HTML/事件/选项表单）与 `widget-resize.js`（拖拽/缩放），WidgetManager 只留注册/生命周期/持久化。
+**代价**：新脚本文件要进两分支 FORKED header 模板的 script 列表 + test-runner.html；模板错一步即 bootstrap 回退。暂缓。
 
-## P2 — stickynote 的存储访问散落 22 处
+## ~~P2 — stickynote 的存储访问散落 22 处~~ 已完成（0.1.0-102/124）
 
-**问题**：stickynote.js 内 `getSyncMap()/writeSyncMap()` 直接调用 22 次，每次都要 `JSON.parse(el.textContent)` + `saveDesktopSection`，且 XHR 是 fire-and-forget（快速关页可能丢最后一次写入——已知测试时序 caveat，也是真实风险）。
-
-**建议**：收敛为一个小 store 模块（读缓存 + 写防抖 + beforeunload flush）；或至少统一到 P1 的 getSection/setSection。
+**方案落地**：stickynote.js 内收敛为 store（读走 `LuCIDesktop.getSection`；写 = setSectionLocal 即时更新 DOM + **500ms 防抖** + **串行化**（在途 POST 完成后补发最新 map，杜绝乱序覆盖）+ **pagehide/beforeunload 同步 flush**，快速关页不再丢最后一次输入）。测试钩子 `window.__stickynoteStore`（flush/pending/setDebounce/reset）。新增 4 个 store 行为测试（合并、flush、在途重发、DOM 即时性）。
 
 ## P3 — theme-config.js 与 themesettings.js 职责重叠
 
