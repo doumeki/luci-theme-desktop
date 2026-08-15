@@ -1,6 +1,24 @@
 -- Desktop Theme API controller
 module("luci.controller.desktop", package.seeall)
 
+-- Shared sticky-note store lives in a plain JSON file (NOT UCI): notes
+-- write on every keystroke, and UCI would rewrite the whole desktop
+-- config each time (flash wear + quoting pitfalls). Atomic write:
+-- tmp file + rename, so a crash never leaves a half-written JSON.
+local STICKYSYNC_FILE = "/etc/luci-theme-desktop/stickysync.json"
+
+local function stickysync_write(data)
+    local ok = pcall(function()
+        local tmp = STICKYSYNC_FILE .. ".tmp"
+        local f = io.open(tmp, "w")
+        if not f then return end
+        f:write(data)
+        f:close()
+        os.rename(tmp, STICKYSYNC_FILE)
+    end)
+    return ok
+end
+
 function index()
     local page = entry({"admin", "desktop"}, firstchild(), "Desktop", 99)
     page.hidden = true
@@ -578,14 +596,13 @@ function action_save()
         end
         uci:set("desktop", "hidden", "items", data)
     elseif section == "stickysync" then
-        -- Shared sticky-note content/style map: { sharedId: {notes, activeColor} }
+        -- Shared sticky-note content/style map: { slot: {notes, activeColor, closed, opacity, clickThrough} }
         -- device-independent — both desktop and mobile read/write this so a
         -- note's text and look follow the user across views (position and
-        -- size stay per-device in the widget config).
-        if not uci:get("desktop", "stickysync") then
-            uci:set("desktop", "stickysync", "stickysync")
-        end
-        uci:set("desktop", "stickysync", "config", data)
+        -- size stay per-view in the widget config). Stored as a JSON FILE,
+        -- not UCI — keystroke-frequency writes must not rewrite the whole
+        -- desktop config. Atomic tmp+rename above.
+        stickysync_write(data)
     elseif section == "mobile_widgets" then
         if not uci:get("desktop", "mobile_widgets") then
             uci:set("desktop", "mobile_widgets", "mobile_widgets")

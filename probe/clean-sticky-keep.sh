@@ -30,7 +30,11 @@ json.dump(d, open('/tmp/cs.json', 'w'))
 PYEOF
     uci set desktop.\$SEC.config=\"\$(cat /tmp/cs.json)\" 2>/dev/null
 done
-uci get desktop.stickysync.config > /tmp/sy.json 2>/dev/null || echo '{}' > /tmp/sy.json
+# stickysync 现在存 JSON 文件（/etc/luci-theme-desktop/stickysync.json），
+# 先迁旧 UCI（若还在）再清文件里的空槽。
+cat /etc/luci-theme-desktop/stickysync.json 2>/dev/null > /tmp/sy.json || {
+    uci get desktop.stickysync.config > /tmp/sy.json 2>/dev/null || echo '{}' > /tmp/sy.json
+}
 python3 - <<'PYEOF'
 import json
 d = json.load(open('/tmp/sy.json'))
@@ -43,9 +47,11 @@ if isinstance(d, dict):
             del d[k]          # 空槽（无内容）→ 删
 json.dump(d, open('/tmp/sy.json', 'w'))
 PYEOF
-uci set desktop.stickysync.config=\"\$(cat /tmp/sy.json)\" 2>/dev/null
+mkdir -p /etc/luci-theme-desktop
+cat /tmp/sy.json > /etc/luci-theme-desktop/stickysync.json
+uci delete desktop.stickysync 2>/dev/null
 uci commit desktop
 echo \"widgets sticky: \$(uci get desktop.widgets.config 2>/dev/null | grep -c sticky-note || true)\"
 echo \"mobile sticky: \$(uci get desktop.mobile_widgets.config 2>/dev/null | grep -c sticky-note || true)\"
-echo \"sync slots: \$(uci get desktop.stickysync.config 2>/dev/null | python3 -c 'import json,sys; print(list(json.load(sys.stdin).keys()))' 2>/dev/null)\""
+echo \"sync slots: \$(cat /etc/luci-theme-desktop/stickysync.json | python3 -c 'import json,sys; print(list(json.load(sys.stdin).keys()))' 2>/dev/null)\""
 echo "== $HOST 便笺已清理（保留有内容的槽）"
