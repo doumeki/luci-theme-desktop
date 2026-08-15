@@ -1,6 +1,15 @@
 -- Desktop Theme API controller
 module("luci.controller.desktop", package.seeall)
 
+-- Runtime abstraction (Lua track vs ucode track): cookie name, apply/revert
+-- mechanism, uci_changes format, rollback support — see memory theme-dev-branch.
+-- NOTE: required INSIDE each function (require is idempotent via
+-- package.loaded), NOT as a module-level local: on 253 (luci-lua-runtime)
+-- the modulecache bytecode round-trip made a module-level local come back
+-- nil inside the loaded chunk (2026-08-15: Runtime=nil crash at index()).
+-- Function-body locals are created per call and are immune to that.
+-- (KEEP THE TWO BRANCHES IN SYNC on this pattern.)
+
 -- Shared sticky-note store lives in a plain JSON file (NOT UCI): notes
 -- write on every keystroke, and UCI would rewrite the whole desktop
 -- config each time (flash wear + quoting pitfalls). Atomic write:
@@ -20,6 +29,7 @@ local function stickysync_write(data)
 end
 
 function index()
+    local Runtime = require "luci.desktop.runtime"
     local page = entry({"admin", "desktop"}, firstchild(), "Desktop", 99)
     page.hidden = true
 
@@ -67,11 +77,13 @@ function index()
 
     -- Unsaved-changes viewer (tray notification → window) + server-side
     -- apply/revert. Self-contained page: unlike /admin/uci/changes it does
-    -- not need a live host LuCI page, so it works inside a WM iframe.
-    -- NOTE: no leaf=true here — the Lua runtime dispatcher breaks at the
-    -- first leaf node, which would shadow the apply/confirm/revert children
-    -- (the ucode runtime descends into children first, so ucode keeps it).
+    -- Self-contained page (works inside a WM iframe, no live host LuCI
+    -- page needed). No leaf=true on the Lua track: its dispatcher breaks at
+    -- the first leaf node and would shadow the apply/revert children; the
+    -- ucode runtime descends into children first, so it keeps leaf — the
+    -- decision now lives in Runtime.isUcode() (dev-branch abstraction).
     local changes_page = entry({"admin", "desktop", "changes"}, call("action_changes"))
+    if Runtime.isUcode() then changes_page.leaf = true end
     changes_page.sysauth = false
 
     local changes_apply = entry({"admin", "desktop", "changes", "apply"}, call("action_changes_apply"))
@@ -112,52 +124,12 @@ end
 -- here so the page JS (rowHtml) stays runtime-agnostic; the tray count and
 -- the window list therefore always agree.
 function action_uci_changes()
-    local count = 0
-    local list = {}
-    local uci = require("luci.model.uci").cursor()
-    local function add_row(cfg, sec, opt, val, typ)
-        count = count + 1
-        list[#list + 1] = { cfg = cfg, sec = sec, opt = opt, val = val, type = typ }
-    end
-    for cfg, secs in pairs(uci:changes()) do
-        -- ucode runtime (ubus backend): secs = { {type,sec,opt,val}, ... }
-        if type(next(secs)) == "number" then
-            for _, o in ipairs(secs) do
-                add_row(cfg, o[2] or "", o[3] or "", o[4] or "", o[1] or "")
-            end
-        else
-            -- Lua runtime (libuci delta files): secs = { [sec] = {opt=val,...} }
-            for sec, opts in pairs(secs) do
-                if type(opts) ~= "table" then
-                    add_row(cfg, sec, "", tostring(opts), "set")
-                else
-                    local stype = opts['.type']
-                    if stype and stype ~= "" then
-                        add_row(cfg, sec, "", stype, "add")          -- section added
-                    elseif stype == "" then
-                        add_row(cfg, sec, "", "", "remove")          -- section deleted
-                    end
-                    for opt, v in pairs(opts) do
-                        if opt:sub(1, 1) ~= "." then                 -- skip .type/.name
-                            if type(v) == "table" then
-                                for _, item in ipairs(v) do
-                                    add_row(cfg, sec, opt, item, "list-add")
-                                end
-                            elseif v == "" then
-                                add_row(cfg, sec, opt, "", "remove") -- option deleted
-                            else
-                                add_row(cfg, sec, opt, v, "set")
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-    table.sort(list, function(a, b)
-        if a.cfg == b.cfg then return tostring(a.sec) < tostring(b.sec) end
-        return a.cfg < b.cfg
-    end)
+    local Runtime = require "luci.desktop.runtime"
+    -- Both runtime formats (ucode array rows / Lua nested dicts) are
+    -- normalized to {cfg,sec,opt,val,type} rows inside Runtime.getChanges —
+    -- same behavior as the previous in-controller normalization (0.1.0-84).
+    local list = Runtime.getChanges()
+    local count = #list
 
     local no_password = false
     pcall(function()
@@ -196,22 +168,8 @@ end
 -- action_changes' page JS (rowHtml), fed by action_uci_changes' "list" field
 -- — see the comment there about iframe cookie partitioning.
 
--- Run a ubus CLI call; returns (ok, raw_output). Command strings are built
--- from sanitized values only (hex / [%w_]) — see callers.
-local function ubus_cli(args_json)
-    local p = io.popen("ubus call " .. args_json .. " 2>&1")
-    local out = p and p:read("*a") or ""
-    if p then p:close() end
-    return out
-end
-
--- Validate the LuCI session cookie: must resolve to a real session with a
--- token (same shape the dispatcher requires for logged-in pages).
-local function session_valid(sid)
-    if not sid or #sid < 16 then return false end
-    local raw = ubus_cli("session get '{\"ubus_rpc_session\":\"" .. sid .. "\"}'")
-    return raw:find('"token"%s*:%s*"') ~= nil
-end
+-- ubus_cli / session_valid moved to luci.desktop.runtime (Runtime.ubusCli /
+-- Runtime.sessionValid) — identical on both tracks, single source now.
 
 function action_changes()
     local i18n = require("luci.i18n")
@@ -384,50 +342,38 @@ end
 -- we follow the official LuCI flow: commit via the Lua cursor, then
 -- /sbin/luci-reload (the same script luci.model.uci.Cursor.apply invokes).
 function action_changes_apply()
-    local sid = (luci.http.getcookie("sysauth") or ""):gsub("[^%x]", "")
+    local Runtime = require "luci.desktop.runtime"
+    local sid = (luci.http.getcookie(Runtime.cookieName()) or ""):gsub("[^%x]", "")
     luci.http.prepare_content("application/json")
-    if not session_valid(sid) then
+    if not Runtime.sessionValid(sid) then
         luci.http.status(401)
         luci.http.write('{"ok":false,"msg":"auth"}')
         return
     end
 
-    local uci = require("luci.model.uci").cursor()
-    local reload = {}
-    for cfg in pairs(uci:changes()) do
-        reload[#reload + 1] = cfg
-        uci:load(cfg)
-        uci:commit(cfg)
-        uci:unload(cfg)
-    end
-    if #reload > 0 then
-        os.execute("/sbin/luci-reload " .. table.concat(reload, " ") .. " >/dev/null 2>&1")
-    end
-    luci.http.write('{"ok":true}')
+    -- Lua track: cursor commit + /sbin/luci-reload (official LuCI flow —
+    -- this router's old uci build has no working ubus apply/rollback).
+    -- Mechanism lives in Runtime.apply; on the ucode track it returns a
+    -- rollback token, here it never does.
+    local r = Runtime.apply(sid)
+    luci.http.write(r.ok and '{"ok":true}' or '{"ok":false}')
 end
 
 -- POST /admin/desktop/changes/revert — revert every config with changes
--- (same primitives as the official LuCI uci page's action_revert).
+-- (same primitives as the official LuCI uci page's action_revert;
+-- mechanism lives in Runtime.revert).
 function action_changes_revert()
-    local sid = (luci.http.getcookie("sysauth") or ""):gsub("[^%x]", "")
+    local Runtime = require "luci.desktop.runtime"
+    local sid = (luci.http.getcookie(Runtime.cookieName()) or ""):gsub("[^%x]", "")
     luci.http.prepare_content("application/json")
-    if not session_valid(sid) then
+    if not Runtime.sessionValid(sid) then
         luci.http.status(401)
         luci.http.write('{"ok":false,"msg":"auth"}')
         return
     end
 
-    local uci = require("luci.model.uci").cursor()
-    local ok = true
-    for cfg in pairs(uci:changes()) do
-        local r = pcall(function()
-            uci:load(cfg)
-            uci:revert(cfg)
-            uci:unload(cfg)
-        end)
-        if not r then ok = false end
-    end
-    luci.http.write(ok and '{"ok":true}' or '{"ok":false}')
+    local r = Runtime.revert(sid)
+    luci.http.write(r.ok and '{"ok":true}' or '{"ok":false}')
 end
 
 -- Widget data: CPU/memory/temperature/uptime for the system-info widget.
@@ -879,6 +825,7 @@ end
 -- Part A，记忆库). Frontend alerts on degradation and logs this at boot for
 -- post-release debugging.
 function action_platform()
+    local Runtime = require "luci.desktop.runtime"
     luci.http.prepare_content("application/json")
     local sys = require "luci.sys"
     local info = {}
@@ -915,6 +862,10 @@ function action_platform()
     local vf = io.open("/www/luci-static/desktop/version.txt", "r")
     info.version = vf and vf:read("*l") or "unknown"
     if vf then vf:close() end
+
+    -- LuCI runtime identity (Runtime.isUcode — abstraction layer probe;
+    -- also lets the frontend/platform log tell the tracks apart).
+    info.runtime = Runtime.isUcode() and "ucode" or "lua"
 
     luci.http.write_json(info)
 end
