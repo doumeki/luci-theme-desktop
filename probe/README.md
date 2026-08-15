@@ -39,6 +39,7 @@ node probe/<script>.js
 
 - `lib.js` — 公共库：启动 geckodriver（带重试）、登录、导航、断言主题、finish 清理
 - `sticky-v4.js` — 便笺 v4（槽位身份模型）全场景 6 步验证：桌面/移动端加载 1+3 槽、关闭传播、**重载后 closed 存活**、重开同步
+- `sticky-store-probe.js` — 便笺写路径真机验证（0.1.0-102/124）：防抖窗口内**快速刷新**靠 pagehide flush 保住写入；随后精确还原用户内容（可重复跑，不破坏数据）
 - `clean-sticky.sh` — 便笺测试污染全清（stickysync + widgets/mobile_widgets 的 sticky-note 实例）
 - `clean-sticky-keep.sh` — 保留有内容槽的清理：删 v3 残留 sticky-note 实例（布局缓存）+ 空槽条目，内容（便1/便3）不丢
 - 各验证脚本 — 一次验证一个行为（badge-toast / bell-toggle / widget-colors / net-traffic-live / diag-master78 等）
