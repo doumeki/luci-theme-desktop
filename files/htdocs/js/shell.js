@@ -158,10 +158,10 @@ window.LuCIDesktop = (function() {
     };
 
     // Poll server for uncommitted UCI changes and root password state.
-    // ▲ tray button shows badge/highlight; notifications pop actively:
-    // on new uncommitted changes, after save/apply (count → 0), and
-    // once per session when root has no password. Clicking ▲ re-pops
-    // the current toasts for review.
+    // The tray bell icon shows a count badge/highlight; notifications
+    // pop actively: on new uncommitted changes, after save/apply
+    // (count → 0), and once per session when root has no password.
+    // Clicking the bell re-pops the current toasts for review.
     self._initUciIndicator = function() {
         var btn = document.getElementById('btn-notifications');
         if (!btn) return;
@@ -179,16 +179,21 @@ window.LuCIDesktop = (function() {
         // a self-contained page (controller/desktop.lua) with Apply/Revert
         // buttons; WM.open is single-instance per URL, so repeated clicks
         // just focus the existing window.
-        var changesUrl = '/cgi-bin/luci/admin/desktop/changes';
+        var sendShowChanges = function() {
+            WM.open('/cgi-bin/luci/admin/desktop/changes', _('Unsaved Changes'));
+        };
 
+        // force: bell clicks are an explicit "show me my notifications" —
+        // re-pop even when a copy is already on screen (TrayManager
+        // dismisses the old one first). Passive triggers (boot, state
+        // transitions) stay deduped.
         var notifyChanges = function(force) {
             if (window.TrayManager) {
                 TrayManager.notify(_('Unsaved Changes') + ': ' + _count,
                     { title: _('Unsaved Changes'), icon: '⚙️', type: 'warn',
-                      key: 'changes',   // no duration: stays until dismissed
-                      force: force,     // bell replay replaces an on-screen copy
+                      key: 'changes', force: force,  // no duration: stays until dismissed
                       action: { label: _('View'), onClick: function() {
-                          WM.open(changesUrl, _('Unsaved Changes'));
+                          sendShowChanges();
                       } } });
             }
         };
@@ -196,26 +201,30 @@ window.LuCIDesktop = (function() {
             if (window.TrayManager) {
                 TrayManager.notify(_('No password set!'),
                     { title: _('Security'), icon: '⚠️', type: 'error',
-                      key: 'password',  // no duration: stays until dismissed
-                      force: force,
+                      key: 'password', force: force,  // no duration: stays until dismissed
                       action: { label: _('Set password'), onClick: function() {
                           WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
                       } } });
             }
         };
 
+        // Badge number shared by the desktop bell and the mobile
+        // app-switcher bell: max(on-screen toast count, unsaved-changes
+        // count). Toasts give the bell its "N notifications" number; the
+        // changes count rides along so replaying one changes toast (bell
+        // click) doesn't drop the badge from 5 to 1. With a clear screen
+        // it shows the changes count alone.
+        self.notificationCount = function() {
+            var toasts = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
+            return toasts > _count ? toasts : _count;
+        };
+
         var updateBtn = function() {
             btn.classList.toggle('has-changes', _count > 0);
             btn.classList.toggle('has-warning', _noPw);
-            // Badge = max(on-screen toast count, unsaved-changes count).
-            // Toasts give the bell its "N notifications" number; the
-            // changes count rides along so replaying one changes toast
-            // (bell click) doesn't drop the badge from 5 to 1. With a
-            // clear screen it shows the changes count alone.
-            var toasts = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
             var badge = document.getElementById('btn-notifications-badge');
             if (badge) {
-                var n = toasts > _count ? toasts : _count;
+                var n = self.notificationCount();
                 badge.textContent = n > 0 ? String(n) : '';
                 badge.hidden = n === 0;
             }
@@ -225,16 +234,12 @@ window.LuCIDesktop = (function() {
             btn.title = t.join(' · ') || _('Notifications');
         };
 
-        // Toasts appear/disappear outside the uci poll — refresh the badge
-        // immediately when the tray changes (tray.js dispatches it).
-        document.addEventListener('desktop:toast-count', updateBtn);
-
-        // Bell toggle (Win10 notification-center semantics): with toasts
-        // on screen, clicking dismisses them all (dismissAll never
-        // persists dismissKeys — they re-appear on the next replay).
-        // Otherwise the current notifications pop for review: pending
-        // changes, no-password, and the platform compatibility warnings
-        // (forced, so an earlier dismiss can be overridden by the bell).
+        // Bell = toggle, Windows notification-center style: if any toast is
+        // on screen, one click closes them all (the badge falls back to the
+        // uncommitted-changes count — the orange glow still advertises
+        // pending work); otherwise the current notifications pop for
+        // review. force=true keeps a permanent-dismissed compat warning
+        // re-showable via the bell.
         // Replay the current notifications (bell click + mobile app-switcher
         // bell). With toasts on screen, a click closes them all; otherwise
         // the pending changes / no-password / platform warnings re-pop for
@@ -260,6 +265,10 @@ window.LuCIDesktop = (function() {
             }
         };
         btn.addEventListener('click', self.replayNotifications);
+
+        // Toasts appear/disappear outside the uci poll — refresh the badge
+        // immediately when the tray changes (tray.js dispatches it).
+        document.addEventListener('desktop:toast-count', updateBtn);
 
         var check = function() {
             var xhr = new XMLHttpRequest();
