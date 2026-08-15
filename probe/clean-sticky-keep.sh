@@ -30,8 +30,8 @@ json.dump(d, open('/tmp/cs.json', 'w'))
 PYEOF
     uci set desktop.\$SEC.config=\"\$(cat /tmp/cs.json)\" 2>/dev/null
 done
-# stickysync 现在存 JSON 文件（/etc/luci-theme-desktop/stickysync.json），
-# 先迁旧 UCI（若还在）再清文件里的空槽。
+# stickysync 现在存 JSON 文件（/etc/luci-theme-desktop/stickysync.json）；
+# 旧 UCI 数据（若有）先迁出来再统一处理。
 cat /etc/luci-theme-desktop/stickysync.json 2>/dev/null > /tmp/sy.json || {
     uci get desktop.stickysync.config > /tmp/sy.json 2>/dev/null || echo '{}' > /tmp/sy.json
 }
@@ -41,9 +41,12 @@ d = json.load(open('/tmp/sy.json'))
 if isinstance(d, dict):
     for k in list(d.keys()):
         e = d[k]
-        notes = (e or {}).get('notes') or {}
-        has = any(str(v).strip() for v in notes.values())
-        if not has:
+        # Simple model: one `content` per slot (legacy `notes` migrated).
+        content = (e or {}).get('content')
+        if content is None:
+            notes = (e or {}).get('notes') or {}
+            content = next((str(v) for v in notes.values() if str(v).strip()), '')
+        if not str(content).strip():
             del d[k]          # 空槽（无内容）→ 删
 json.dump(d, open('/tmp/sy.json', 'w'))
 PYEOF
