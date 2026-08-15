@@ -67,6 +67,7 @@
                 update: def.update || null,
                 destroy: def.destroy || null,
                 onDisable: def.onDisable || null,
+                onClear: def.onClear || null,
                 data: def.data || null,
                 modes: def.modes || null,
                 // "Clear data" only for widgets that hold user content
@@ -418,6 +419,14 @@
         },
 
         clearPreserved: function(instanceId) {
+            var cfg = this._preservedConfigs[instanceId];
+            if (cfg) {
+                var def = this.registry[cfg.typeId];
+                // Clear is the ONLY way to permanently delete widget data
+                // (disable/toggle-off preserves it). Widgets holding shared
+                // store entries (sticky-note) hook here to delete them.
+                if (def && def.onClear) { def.onClear.call(def, cfg); }
+            }
             delete this._preservedConfigs[instanceId];
             this.saveConfig();
             console.log('[widget] clearPreserved ' + instanceId);
