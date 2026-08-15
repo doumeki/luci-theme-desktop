@@ -92,6 +92,21 @@
         font-weight: 700;
         letter-spacing: 0.5px;
     }
+    /* 🔔 Notifications replay — the tray bell is hidden on mobile, so the
+       switcher header is the entry point. Top-right, out of the title way. */
+    #app-switcher .switcher-bell {
+        position: absolute;
+        top: 14px; right: 16px;
+        background: transparent;
+        border: none;
+        color: #fff;
+        font-size: 20px;
+        line-height: 1;
+        padding: 6px;
+        cursor: pointer;
+        opacity: 0.85;
+    }
+    #app-switcher .switcher-bell:active { opacity: 1; transform: scale(0.92); }
     /* Close-all button: floats bottom-center, above the taskbar (48px).
        Big touch target — it's a thumb-reach zone. */
     #app-switcher .switcher-close {

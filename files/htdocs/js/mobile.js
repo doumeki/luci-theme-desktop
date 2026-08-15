@@ -63,11 +63,21 @@
         switcher.innerHTML =
             '<div class="switcher-header">' +
             '  <span class="switcher-title">' + (_('Recent Apps') || 'Recent Apps') + '</span>' +
+            '  <button class="switcher-bell" title="' + (_('Notifications') || 'Notifications') + '">🔔</button>' +
             '</div>' +
             '<div class="switcher-scroll"></div>' +
             '<button class="switcher-close" title="Close">✕</button>';
         document.body.appendChild(switcher);
         scrollEl = switcher.querySelector('.switcher-scroll');
+
+        // 🔔: replay the current notifications (same as the desktop bell —
+        // the tray bell is hidden on mobile, so the switcher is the entry).
+        switcher.querySelector('.switcher-bell').addEventListener('click', function() {
+            closeSwitcher();
+            if (window.LuCIDesktop && typeof LuCIDesktop.replayNotifications === 'function') {
+                LuCIDesktop.replayNotifications();
+            }
+        });
 
         // Top-right ✕: close ALL open apps, then exit the switcher
         switcher.querySelector('.switcher-close').addEventListener('click', function() {

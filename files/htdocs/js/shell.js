@@ -235,7 +235,11 @@ window.LuCIDesktop = (function() {
         // Otherwise the current notifications pop for review: pending
         // changes, no-password, and the platform compatibility warnings
         // (forced, so an earlier dismiss can be overridden by the bell).
-        btn.addEventListener('click', function() {
+        // Replay the current notifications (bell click + mobile app-switcher
+        // bell). With toasts on screen, a click closes them all; otherwise
+        // the pending changes / no-password / platform warnings re-pop for
+        // review (forced, so an earlier dismiss can be overridden).
+        self.replayNotifications = function() {
             var onScreen = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
             if (onScreen > 0) {
                 if (window.TrayManager) TrayManager.dismissAll();
@@ -254,7 +258,8 @@ window.LuCIDesktop = (function() {
                     dismissKey: 'desktop.compat_toast_dismissed'
                 });
             }
-        });
+        };
+        btn.addEventListener('click', self.replayNotifications);
 
         var check = function() {
             var xhr = new XMLHttpRequest();
