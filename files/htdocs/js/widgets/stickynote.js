@@ -67,7 +67,12 @@
         id: 'sticky-note',
         name: _('Sticky Note'),
         multi: true,
-        maxInstances: 3,
+        // Instance count follows the shared store, not a fixed slot limit:
+        // existence syncs across devices (a note created on the other
+        // view/device appears here via reconcile), so a hard cap of 3
+        // silently swallowed reconcile-created instances (enable() just
+        // returns). 99 is effectively unbounded for notes.
+        maxInstances: 99,
         // Holds user content — the only widget that keeps a "Clear data"
         // button (WM's default is clearable:false, opt-in here)
         clearable: true,
