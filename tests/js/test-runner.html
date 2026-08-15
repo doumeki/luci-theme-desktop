@@ -195,6 +195,19 @@ var testRunner = {
 
         // Headless/CI: expose results via global variable + DOM for run-headless.js
         window.__TEST_RESULTS__ = { passed: this.passed, total: this.passed + this.failed, failed: this.failed, failures: failedNames, details: failedDetails };
+
+        // When served over http (the headless runner), fire the verdict to
+        // the runner as an async POST — the runner reads this instead of
+        // probing the DOM through marionette (whose execute channel can
+        // wedge after a cold-start Navigate). Under file:// this is skipped.
+        if (location.protocol === 'http:') {
+            try {
+                var x = new XMLHttpRequest();
+                x.open('POST', '/__results__', true);
+                x.setRequestHeader('Content-Type', 'application/json');
+                x.send(JSON.stringify(window.__TEST_RESULTS__));
+            } catch (e) {}
+        }
         document.body.setAttribute('data-test-passed', this.passed);
         document.body.setAttribute('data-test-failed', this.failed);
         document.body.setAttribute('data-test-total', this.passed + this.failed);

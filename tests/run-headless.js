@@ -1,91 +1,109 @@
 #!/usr/bin/env node
-/* Desktop Theme — Headless Test Runner (Marionette)
+/* Desktop Theme — Headless Test Runner (geckodriver + HTTP verdict)
  *
- * Drives plain `firefox --headless --marionette` with a file:// test page.
- * Simple: kill stale firefox (abort if it can't be killed), start fresh,
- * poll the page for results, done. No warm-up, no retries.
+ * Drives plain `firefox --headless` through geckodriver — the official
+ * WebDriver layer, which owns the firefox lifecycle (fresh temp profile,
+ * session state machine, reliable navigate/execute). The test page is
+ * served over loopback http (snap's sandbox can refuse file:// reads
+ * outside the profile dir), and the page POSTs its verdict to the runner,
+ * so the runner never has to execute anything inside the page.
  */
 const { spawn, execSync } = require('child_process');
-const net = require('net');
+const http = require('http');
 const path = require('path');
 const fs = require('fs');
 
-// Kill all firefox; throw if anything survives — a half-dead instance
-// holding :2828 would make the fresh spawn hang. Abort instead.
-function killFirefox() {
-    try { execSync('pkill -9 -x firefox 2>/dev/null; true'); } catch(e) {}
+const THEME_DIR = path.resolve(__dirname, '..');
+const GPORT = 4444;   // geckodriver (W3C WebDriver over http)
+const HPORT = 8891;   // test page + verdict sink
+
+// ===== Process hygiene =====
+// Kill stale *headless* firefox and stray geckodrivers — a leftover
+// instance would otherwise shadow our fresh ones. Bracket trick so the
+// pattern doesn't match this process's own command line.
+function killAll() {
+    for (const pat of ['[f]irefox.*--headless', '[g]eckodriver --port']) {
+        try { execSync(`pkill -9 -f '${pat}' 2>/dev/null; true`); } catch(e) {}
+    }
     const deadline = Date.now() + 5000;
     while (Date.now() < deadline) {
-        try { execSync('pkill -0 -x firefox 2>/dev/null'); } catch(e) { return; }
+        let any = false;
+        for (const pat of ['[f]irefox.*--headless', '[g]eckodriver --port']) {
+            try { execSync(`pgrep -f '${pat}' 2>/dev/null`); any = true; } catch(e) {}
+        }
+        // No trailing "; true" — pgrep's exit code IS the signal:
+        // no match (rc=1) means nothing stale is left, so return.
+        if (!any) return;
+        for (const pat of ['[f]irefox.*--headless', '[g]eckodriver --port']) {
+            try { execSync(`pkill -9 -f '${pat}' 2>/dev/null; true`); } catch(e) {}
+        }
         execSync('sleep 0.2');
     }
-    throw new Error('firefox cannot be killed, aborting');
+    throw new Error('stale firefox/geckodriver cannot be killed, aborting');
 }
 
-const THEME_DIR = path.resolve(__dirname, '..');
-const URL = 'file://' + path.join(THEME_DIR, 'tests/js/test-runner.html');
-const MPORT = 2828;
+// ===== Static server + verdict sink =====
+// GET /<rel> serves files under the theme dir; POST /__results__ stores the
+// page's JSON verdict — the runner waits for this instead of polling the DOM.
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+               '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png' };
+let results = null;
 
-// ===== Marionette client =====
-let nextId = 1;
-const pending = {};
-
-function sendCmd(sock, method, params, timeoutMs) {
-    const id = nextId++;
-    const msg = JSON.stringify([0, id, method, params || {}]);
-    sock.write(msg.length + ':' + msg);
-    return new Promise((resolve, reject) => {
-        pending[id] = { resolve, reject };
-        setTimeout(() => { if (pending[id]) { delete pending[id]; reject(new Error('cmd timeout: ' + method)); } }, timeoutMs || 40000);
-    });
-}
-
-function connect() {
-    return new Promise((resolve, reject) => {
-        const sock = net.createConnection({ port: MPORT, host: '127.0.0.1' });
-        let buf = '';
-        sock.on('connect', () => {
-            sock.setTimeout(0);
-            sock.on('data', d => {
-                buf += d.toString();
-                let idx;
-                while ((idx = buf.indexOf(':')) !== -1) {
-                    const len = parseInt(buf.slice(0, idx), 10);
-                    if (buf.length < idx + 1 + len) break;
-                    const body = buf.slice(idx + 1, idx + 1 + len);
-                    buf = buf.slice(idx + 1 + len);
-                    try {
-                        const msg = JSON.parse(body);
-                        const p = pending[msg[1]];
-                        if (p) { delete pending[msg[1]]; p.resolve(msg); }
-                    } catch(e) {}
-                }
-            });
-            sock.on('timeout', () => sock.destroy());
-            sock.on('error', () => {});
-            sock.on('close', () => {
-                Object.keys(pending).forEach(id => { pending[id].reject(new Error('socket closed')); delete pending[id]; });
-            });
-            resolve(sock);
+const server = http.createServer((req, res) => {
+    if (req.method === 'POST' && req.url === '/__results__') {
+        let body = '';
+        req.on('data', d => { body += d; if (body.length > 4e6) req.destroy(); });
+        req.on('end', () => {
+            try { results = JSON.parse(body); } catch (e) { results = { parseError: body.slice(0, 200) }; }
+            res.writeHead(204); res.end();
         });
-        sock.on('error', reject);
+        return;
+    }
+    if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
+    const rel = decodeURIComponent(req.url.split('?')[0].replace(/^\/+/, ''));
+    const file = path.normalize(path.join(THEME_DIR, rel));
+    if (!file.startsWith(THEME_DIR)) { res.writeHead(403); res.end(); return; }
+    fs.readFile(file, (err, data) => {
+        if (err) { res.writeHead(404); res.end('not found'); return; }
+        res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+        res.end(data);
+    });
+});
+
+// ===== Minimal WebDriver client (http to geckodriver) =====
+function wd(method, urlPath, body, timeoutMs) {
+    return new Promise((resolve, reject) => {
+        const data = body ? JSON.stringify(body) : null;
+        const req = http.request({
+            host: '127.0.0.1', port: GPORT, path: urlPath, method,
+            headers: { 'Content-Type': 'application/json' },
+        }, res => {
+            let b = '';
+            res.on('data', d => b += d);
+            res.on('end', () => resolve({ status: res.statusCode, body: b }));
+        });
+        req.setTimeout(timeoutMs || 30000, () => { req.destroy(new Error('wd timeout: ' + method + ' ' + urlPath)); });
+        req.on('error', reject);
+        if (data) req.write(data);
+        req.end();
     });
 }
 
-async function waitForMarionette() {
-    // Cold starts can take a while — wait generously.
-    for (let i = 0; i < 90; i++) {
-        try { return await connect(); } catch(e) { await new Promise(r => setTimeout(r, 1000)); }
+async function newSession() {
+    const r = await wd('POST', '/session', {
+        capabilities: { alwaysMatch: {
+            pageLoadStrategy: 'none',   // don't wait for load — verdict arrives via POST
+            'moz:firefoxOptions': { args: ['--headless'] },   // geckodriver spawns firefox itself
+        } },
+    }, 90000);
+    let v;
+    try { v = JSON.parse(r.body); } catch (e) { v = null; }
+    if (r.status !== 200 || !v || !v.value || !v.value.sessionId) {
+        const msg = v && v.value && v.value.message ? v.value.message : r.body.slice(0, 200);
+        throw new Error('geckodriver session failed: ' + msg);
     }
-    throw new Error('cannot connect to marionette on :' + MPORT);
+    return v.value.sessionId;
 }
-
-// Single-statement scripts ONLY. Multi-statement scripts (or anything
-// touching .test.fail textContent) hang marionette's ExecuteScript on a
-// cold start — probe-verified 12/12 single-statement queries succeed while
-// the multi-statement POLL_SCRIPT timed out every single time.
-const Q_TOTAL = 'return document.body.getAttribute("data-test-total")';
-const Q_TITLE = 'return document.title';   // finish() writes "N/N passed | FAIL: ..."
 
 // ===== i18n consistency check (dict ↔ template.pot ↔ zh_Hans.po) =====
 // Every user-visible msgid must be registered in all three files: the
@@ -145,83 +163,84 @@ function i18nConsistencyCheck() {
 }
 
 // ===== Run =====
+// process.exit() skips finally, so every exit path calls cleanup() first.
+let sessionId = null;
+function cleanup() {
+    if (sessionId) { try { wd('DELETE', '/session/' + sessionId, null, 10000).catch(() => {}); } catch(e) {} }
+    try { server.close(); } catch(e) {}
+    try { killAll(); } catch(e) {}
+}
 (async () => {
-    let sock = null;
     try {
         i18nConsistencyCheck();
-        killFirefox();
-        // Spawn about:blank, NOT the test URL directly: when the test page is
-        // passed on the command line it starts loading before the marionette
-        // session exists; the later Navigate races the in-flight initial
-        // load, wedging the navigation state machine so every ExecuteScript
-        // afterwards times out. Starting blank and letting the session drive
-        // all navigation avoids the race (probe-verified).
-        spawn('firefox', ['--headless', '--marionette', '--no-remote', '--new-instance', 'about:blank'],
-            { stdio: 'ignore' });
-        console.log('firefox started (marionette :' + MPORT + ')');
+        killAll();
+        await new Promise(res => server.listen(HPORT, '127.0.0.1', res));
+        console.log('verdict sink on http://127.0.0.1:' + HPORT);
 
-        sock = await waitForMarionette();
-        await sendCmd(sock, 'WebDriver:NewSession', {});
-        await new Promise(r => setTimeout(r, 2000));   // let the browser settle
-        // Navigate can lose its response on a cold start while the
-        // navigation itself completes fine (probe-verified: the execute
-        // right after a timed-out Navigate still works). Don't treat it as
-        // fatal — the poll loop reads page state directly and picks up
-        // results whenever the page is ready.
-        try {
-            await sendCmd(sock, 'WebDriver:Navigate', { url: URL }, 30000);
-        } catch(e) {
-            console.log('navigate timeout — continuing to poll (page loads anyway)');
-        }
-        console.log('page loaded, polling results...');
-
-        async function exec1(script) {
-            const res = await sendCmd(sock, 'WebDriver:ExecuteScript', { script }, 8000);
-            return res[3].value;
-        }
-
-        // All test IIFEs are synchronous — the page finishes within seconds.
-        for (let i = 0; i < 30; i++) {
-            await new Promise(r => setTimeout(r, 2500));
-            let total = null;
+        // geckodriver spawns headless firefox itself (fresh temp profile).
+        spawn('geckodriver', ['--port', String(GPORT)], { stdio: 'ignore' });
+        // Wait until the driver is ready.
+        let ready = false;
+        for (let i = 0; i < 30 && !ready; i++) {
             try {
-                total = await exec1(Q_TOTAL);
-            } catch(e) {
-                console.log('  poll tick stuck: ' + e.message);
-                continue;
-            }
-            if (total !== null) {
-                // Race: right after navigation the total attribute can be
-                // visible while finish() hasn't updated the title yet (it
-                // sets title before the attributes). Title is the source of
-                // truth — keep polling until it contains " passed".
-                let title = '';
-                try { title = (await exec1(Q_TITLE)) || ''; } catch(e) { continue; }
-                if (title.indexOf(' passed') === -1) continue;
-                if (title.indexOf('FAIL:') !== -1) {
-                    console.log('❌ Tests: ' + title);
-                    // Surface the failing assertions' messages (they live in
-                    // the results DOM — the title only carries counts).
-                    try {
-                        const det = await exec1(
-                            "return JSON.stringify(window.__TEST_RESULTS__ ? window.__TEST_RESULTS__.details : [])"
-                        );
-                        if (det && det !== '[]') console.log('FAIL detail: ' + det);
-                    } catch(e) {}
-                    process.exit(1);
-                }
-                console.log('✅ Tests: ' + title);
-                process.exit(0);
-            }
-            if (i > 0 && i % 8 === 0) console.log('  waiting for page... (total=' + total + ')');
+                const r = await wd('GET', '/status', null, 3000);
+                if (r.status === 200) ready = true;
+            } catch(e) {}
+            if (!ready) await new Promise(r => setTimeout(r, 500));
         }
-        console.log('⚠ Incomplete results — page never finished');
-        process.exit(1);
+        if (!ready) throw new Error('geckodriver never became ready on :' + GPORT);
+        sessionId = await newSession();
+        console.log('firefox session ok (geckodriver, headless)');
+
+        // Navigate with retry: a lost response is harmless — the page's
+        // verdict arrives via POST, so we just navigate again if it stays
+        // silent for a while.
+        const URL = 'http://127.0.0.1:' + HPORT + '/tests/js/test-runner.html';
+        const deadline = Date.now() + 180000;
+        let lastNavAt = 0;
+        let navigations = 0;
+        while (Date.now() < deadline && !results) {
+            if (navigations === 0 || Date.now() - lastNavAt > 12000) {
+                lastNavAt = Date.now();
+                navigations++;
+                try {
+                    await wd('POST', '/session/' + sessionId + '/url', { url: URL }, 30000);
+                } catch(e) {
+                    console.log('  navigate attempt ' + navigations + ' lost its response — will retry');
+                }
+            }
+            await new Promise(r => setTimeout(r, 2000));
+        }
+
+        if (!results) {
+            // Final diagnostic: see what the page actually shows.
+            try {
+                const d = await wd('POST', '/session/' + sessionId + '/execute/sync',
+                    { script: 'return document.title + " | " + (document.body ? document.body.innerText : "").substring(0, 200)', args: [] }, 8000);
+                const v = JSON.parse(d.body);
+                console.log('⚠ page state: ' + String(v.value).substring(0, 300));
+            } catch(e) { console.log('⚠ (diagnostic execute also failed: ' + e.message + ')'); }
+            console.log('⚠ Tests never reported (navigations=' + navigations + ')');
+            cleanup();
+            process.exit(1);
+        }
+
+        const r = results;
+        const label = r.passed + '/' + r.total + ' passed' + (r.failed ? ' | FAIL: ' + (r.failures || []).join(', ') : '');
+        if (r.failed) {
+            console.log('❌ Tests: ' + label);
+            (r.details || []).forEach(d => console.log('• ' + d.name + ' => ' + d.msg));
+            cleanup();
+            process.exit(1);
+        }
+        console.log('✅ Tests: ' + label);
+        cleanup();
+        process.exit(0);
     } catch(e) {
         console.log('⚠ Runner error: ' + e.message);
+        cleanup();
         process.exit(1);
     } finally {
-        if (sock) { try { sock.destroy(); } catch(e) {} }
-        try { killFirefox(); } catch(e) {}
+        cleanup();
     }
 })();

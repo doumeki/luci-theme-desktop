@@ -166,6 +166,7 @@
             // ===== uci indicator =====
             'Unsaved Changes': '未保存的配置',
             'No password set!': '未设置密码！',
+            'Go to password configuration...': '前往密码配置...',
 
             // ===== platform compatibility probe (shell.js) =====
             'Platform compatibility': '平台兼容性提示',
