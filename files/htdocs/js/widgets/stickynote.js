@@ -255,4 +255,65 @@
         d.textContent = s;
         return d.innerHTML;
     }
+
+    // ===== Cross-device instance reconcile =====
+    // Existence syncs too (plan A): every shared entry gets a local
+    // instance here (auto-created with a default position), and a local
+    // instance whose shared entry vanished (deleted on the other device)
+    // is removed. Position/size of auto-created notes are defaults — the
+    // user arranges them per device.
+    function reconcileSync() {
+        if (!window.WidgetManager || !WidgetManager.registry['sticky-note']) return false;
+        var map = getSyncMap();
+        var have = {};
+        WidgetManager._instancesOf('sticky-note').forEach(function(iid) {
+            var inst = WidgetManager.instances[iid];
+            if (inst && inst.data && inst.data.sharedId) have[inst.data.sharedId] = iid;
+        });
+        var changed = false;
+        // 1) shared entries without a local instance → create one
+        var order = 0;
+        Object.keys(map).forEach(function(sid) {
+            if (have[sid]) return;
+            var entry = map[sid] || {};
+            var cfg = {
+                sharedId: sid,
+                w: entry.w || 200,
+                h: entry.h || 160,
+                x: 60 + order * 24,
+                y: 120 + order * 24
+            };
+            try {
+                WidgetManager.enable('sticky-note', cfg, false);
+                have[sid] = true;
+                changed = true;
+            } catch (e) {}
+            order++;
+        });
+        // 2) local instances whose shared entry is gone → remove (the
+        //    note was deleted on the other device)
+        WidgetManager._instancesOf('sticky-note').forEach(function(iid) {
+            var inst = WidgetManager.instances[iid];
+            if (inst && inst.data && inst.data.sharedId && !map[inst.data.sharedId]) {
+                try { WidgetManager.disable(iid); changed = true; } catch (e) {}
+            }
+        });
+        return changed;
+    }
+
+    // Run after the widget config has loaded (DOMContentLoaded + a beat);
+    // retry briefly in case the page is still booting the widget layer.
+    var _attempts = 0;
+    function tryReconcile() {
+        if (!window.WidgetManager || !WidgetManager.instances) {
+            if (++_attempts < 20) setTimeout(tryReconcile, 500);
+            return;
+        }
+        reconcileSync();
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() { setTimeout(tryReconcile, 2500); });
+    } else {
+        setTimeout(tryReconcile, 2500);
+    }
 })();
