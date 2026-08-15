@@ -77,7 +77,7 @@ local function render_lua(category)
     local parts = {}
     for _, r in ipairs(childs) do
         local nnode = tree.nodes[r]
-        if nnode.title and nnode.title ~= "" and r ~= "logout" and r ~= "desktop" then
+        if nnode.title and nnode.title ~= "" and r ~= "logout" then
             local entry = {
                 title = json_escape(tr(nnode.title)),
                 id    = json_escape(r),
@@ -122,6 +122,11 @@ end
 local function render_ucode(category)
     local tree = disp.menu_json()
 
+    -- Drill into the category path segment (e.g. "admin")
+    if tree.children and tree.children[category] then
+        tree = tree.children[category]
+    end
+
     local function sorted_children(node)
         if not node.children then return {} end
         local items = {}
@@ -136,29 +141,11 @@ local function render_ucode(category)
         return items
     end
 
-    -- Drill into the category path segment (e.g. "admin")
-    local cat_name = category
-    if tree.children and tree.children[category] then
-        tree = tree.children[category]
-    else
-        -- Root page (login redirect lands on /cgi-bin/luci/ with an empty
-        -- path): the lookup misses. Flattening the whole tree degenerates
-        -- the menu into one flat "admin" category and leaks the logout
-        -- entry past its name filter. Drill into the single top-level
-        -- node (normally "admin"), mirroring render_lua below; cat_name
-        -- follows so generated URLs keep the admin segment.
-        local top = sorted_children(tree)
-        if #top == 1 then
-            tree = top[1].node
-            cat_name = top[1].name
-        end
-    end
-
     local parts = {}
     local top_items = sorted_children(tree)
 
     for _, item in ipairs(top_items) do
-        if item.name ~= "logout" and item.name ~= "desktop" then
+        if item.name ~= "logout" then
             local node = item.node
             local entry = {
                 title = json_escape(tr(node.title)),
@@ -202,7 +189,7 @@ local function render_ucode(category)
             if #sub_items > 0 then
                 local subs = {}
                 for _, si in ipairs(sub_items) do
-                    local entry = build_entry(cat_name, item.name, si.name, si.node)
+                    local entry = build_entry(category, item.name, si.name, si.node)
                     if entry then
                         subs[#subs + 1] = entry
                     end
@@ -210,10 +197,10 @@ local function render_ucode(category)
                 if #subs > 0 then
                     entry.subs = "[" .. table.concat(subs, ",") .. "]"
                 else
-                    entry.href = json_escape(tree_url(cat_name, item.name, nil, node) or "")
+                    entry.href = json_escape(tree_url(category, item.name, nil, node) or "")
                 end
             else
-                local href = tree_url(cat_name, item.name, nil, node)
+                local href = tree_url(category, item.name, nil, node)
                 if href then
                     entry.href = json_escape(href)
                 end

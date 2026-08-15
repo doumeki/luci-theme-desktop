@@ -36,6 +36,22 @@
         is_embedded = true  -- force minimal mode so login page renders
     end
 
+    -- No-password security warning (ucode header.ut parity: show an alert
+    -- when root has no password set — argon master convention)
+    local no_pw = false
+    pcall(function()
+        local f = io.open("/etc/shadow", "r")
+        if f then
+            for line in f:lines() do
+                if line:match("^root:") then
+                    if line:match("^root:([^:]*)") == "" then no_pw = true end
+                    break
+                end
+            end
+            f:close()
+        end
+    end)
+
     -- Embedded theme: read individual UCI keys for app colors
     local embed_dark_attr = ''
     local embed_primary_light = ''
@@ -95,7 +111,7 @@
 <head>
     <meta charset="utf-8">
     <title><%=striptags(node and node.title and translate(node.title) or boardinfo.hostname or "OpenWrt")%></title>
-    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <meta name="format-detection" content="telephone=no, email=no"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -137,6 +153,8 @@
     <link rel="stylesheet" href="<%=media%>/css/taskbar.css">
     <link rel="stylesheet" href="<%=media%>/css/startmenu.css">
     <link rel="stylesheet" href="<%=media%>/css/widget.css">
+    <link rel="stylesheet" href="<%=media%>/css/mobile.css">
+    <link rel="icon" type="image/png" href="<%=media%>/favorit.png">
     <link rel="shortcut icon" href="<%=media%>/favicon.ico">
 
     <%# Apply argon-config settings as CSS variables %>
@@ -161,6 +179,18 @@
     </script>
 </head>
 <body class="lang_<%=luci.i18n.context.lang%> shell <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
+    <!-- Poll status indicator. Old LuCI apps (wrtbwmon, the legacy
+         interface overview, ...) bind to $('xhr_poll_status').onclick and
+         xhr.js flips it while polling; without the element their inline JS
+         dies (TypeError on null) and polling never starts. Must exist in
+         BOTH branches: shell mode (direct URL access renders the app
+         inline here) and embedded mode (WM iframe pages, below). It is
+         visually hidden by embedded.css. -->
+    <span id="xhr_poll_status" style="display:none"
+        onclick="XHR.running() ? XHR.halt() : XHR.run()">
+        <span class="label success" id="xhr_poll_status_on"><span class="mobile-hide"><%:Auto Refresh%></span> <%:on%></span>
+        <span class="label" id="xhr_poll_status_off" style="display:none"><span class="mobile-hide"><%:Auto Refresh%></span> <%:off%></span>
+    </span>
 
     <!-- Menu data for start menu -->
     <script id="menu-data" type="application/json">
@@ -194,6 +224,10 @@
         local widget_json = '{}'
         local pins_json = '[]'
         local hidden_json = '[]'
+        local mobile_widget_json = '{}'
+        local mobile_pins_json = '[]'
+        local mobile_hidden_json = '[]'
+        local stickysync_json = '{}'
         local wallpaper_json = 'null'
 
         -- Read all individual UCI keys at once
@@ -218,6 +252,23 @@
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then pins_json = v end end
             f = io.popen("uci get desktop.hidden.items 2>/dev/null")
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then hidden_json = v end end
+            f = io.popen("uci get desktop.mobile_widgets.config 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="{}" then mobile_widget_json = v end end
+            f = io.popen("uci get desktop.mobile_pins.items 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then mobile_pins_json = v end end
+            f = io.popen("uci get desktop.mobile_hidden.items 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then mobile_hidden_json = v end end
+            -- Stickysync lives in a JSON FILE (keystroke-frequency writes;
+            -- see controller). Fall back to the legacy UCI option so a
+            -- pre-file install keeps its notes until the first save.
+            local sf = io.open("/etc/luci-theme-desktop/stickysync.json", "r")
+            if sf then
+                local v = sf:read("*a"):gsub("%s+",""); sf:close()
+                if v and v ~= "" and v ~= "{}" then stickysync_json = v end
+            else
+                f = io.popen("uci get desktop.stickysync.config 2>/dev/null")
+                if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="{}" then stickysync_json = v end end
+            end
         end)
 
         -- Build theme JSON from individual keys
@@ -321,11 +372,23 @@
         end
 
         local wallpaper_json = '{"mode":"' .. wp_mode .. '","url":' .. wp_url .. ',"builtin":' .. wp_builtin .. ',"builtin_disabled":' .. builtin_disabled_json .. '}'
-        write('{"widgets":' .. widget_json .. ',"pins":' .. pins_json .. ',"hidden_icons":' .. hidden_json .. ',"theme":')
+        write('{"widgets":' .. widget_json .. ',"pins":' .. pins_json .. ',"hidden_icons":' .. hidden_json ..
+              ',"mobile_widgets":' .. mobile_widget_json .. ',"mobile_pins":' .. mobile_pins_json .. ',"mobile_hidden":' .. mobile_hidden_json ..
+              ',"stickysync":' .. stickysync_json .. ',"theme":')
         theme_json()
         write(',"wallpaper":' .. wallpaper_json .. '}')
     %>
     </script>
+
+    <% if no_pw then %>
+    <!-- No-password security banner (argon master convention).
+         Session-level dismiss via click; re-appears after reload
+         until a root password is set. -->
+    <div id="desktop-pw-alert" onclick="this.style.display='none'">
+        <span><%:No password set!%></span>
+        <a class="pw-alert-btn" href="<%=luci.dispatcher.build_url("admin/system/admin")%>"><%:Go to password configuration...%></a>
+    </div>
+    <% end %>
 
     <!-- Desktop background -->
     <div id="desktop">
@@ -341,7 +404,7 @@
     <div id="window-container"></div>
 
     <!-- Start menu (hidden by default) -->
-    <div id="start-menu" style="display:none;" data-version="0.1.0"></div>
+    <div id="start-menu" style="display:none;"></div>
 
     <!-- Taskbar -->
     <div id="taskbar">
@@ -349,8 +412,10 @@
             <button id="btn-start" title="<%:Start%>">●</button>
         </div>
         <div id="taskbar-windows"></div>
+        <button id="btn-home" title="Home" style="display:none;background:none;border:none;color:var(--taskbar-fg);font-size:15px;cursor:pointer;padding:0 10px;line-height:1;">&#8962;</button>
         <div id="taskbar-tray">
-            <button id="btn-notifications" title="Notifications" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.5;font-size:12px;cursor:pointer;padding:0 6px;line-height:1;">▲</button>
+            <button id="btn-switcher" title="Recent Apps" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.7;font-size:14px;cursor:pointer;padding:0 8px;line-height:1;">▣</button>
+            <button id="btn-notifications" title="Notifications" style="background:none;border:none;color:var(--taskbar-fg);opacity:0.5;font-size:12px;cursor:pointer;padding:0 6px;line-height:1;"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2 2.5A1.5 1.5 0 0 1 3.5 1h9A1.5 1.5 0 0 1 14 2.5v7A1.5 1.5 0 0 1 12.5 11H7.3L4.1 13.7a.5.5 0 0 1-.8-.4V11h-.1A1.5 1.5 0 0 1 2 9.5v-7z"/><rect x="4.5" y="4" width="7" height="1" rx="0.5"/><rect x="4.5" y="6.2" width="7" height="1" rx="0.5"/><rect x="4.5" y="8.4" width="4.5" height="1" rx="0.5"/></svg><span id="btn-notifications-badge" class="notif-badge" hidden></span></button>
             <span id="taskbar-clock"></span>
             <button id="btn-auto-refresh" class="toggle-switch on" title="Auto Refresh"></button>
             <button id="btn-show-desktop" title="<%:Show Desktop%>">▌</button>
@@ -371,6 +436,7 @@
     <script src="<%=media%>/js/widgets/system-info.js"></script>
     <script src="<%=media%>/js/widgets/net-traffic.js"></script>
     <script src="<%=media%>/js/tray.js"></script>
+    <script src="<%=media%>/js/mobile.js"></script>
     <script src="<%=media%>/js/theme-config.js"></script>
     <script src="<%=media%>/js/panel-helper.js"></script>
     <script src="<%=media%>/js/themesettings.js"></script>
@@ -418,6 +484,7 @@
     %>
     <link rel="stylesheet" href="<%=media%>/css/embedded.css">
     <script src="<%=media%>/js/color_calc-argon.js"></script>
+    <link rel="icon" type="image/png" href="<%=media%>/favorit.png">
     <link rel="shortcut icon" href="<%=media%>/favicon.ico">
     <% if node and node.css then %>
         <link rel="stylesheet" href="<%=resource%>/<%=node.css%>">
@@ -426,6 +493,7 @@
         <style title="text/css"><%= css %></style>
     <% end -%>
     <script src="<%=media%>/js/i18n.js"></script>
+    <script src="<%=media%>/js/iframe-bridge.js"></script>
     <!-- LuCI ucode compat: globals normally defined by cbi.js -->
     <script>
     if(!String.prototype.format)String.prototype.format=function(){var a=[].slice.call(arguments);return this.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};

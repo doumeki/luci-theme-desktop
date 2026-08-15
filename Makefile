@@ -11,7 +11,8 @@ THEME_TITLE:=Desktop
 
 PKG_NAME:=luci-theme-$(THEME_NAME)
 PKG_VERSION:=0.1.0
-PKG_RELEASE:=102
+# 125 = merged branch (Lua track + ucode track unified, 2026-08-15)
+PKG_RELEASE:=125
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -55,8 +56,10 @@ define Package/luci-theme-$(THEME_NAME)/install
 	# Shared sticky-note store: a plain JSON file (NOT UCI). Sticky notes
 	# write on every keystroke; UCI would rewrite the whole desktop config
 	# and fight quoting. File writes are atomic (tmp+rename) and cheap.
-	# NOTE: no INSTALL_DATA — the file is created by the controller on
-	# first write, so upgrades never clobber user data.
+	# NOTE: no INSTALL_DATA here — the file is created by the controller on
+	# first write. Installing an empty file would clobber user data on
+	# every upgrade (opkg keeps conffiles, but only once the package's own
+	# installed md5 is known; a data file owned by the runtime is safer).
 	$(INSTALL_DIR) $(1)/etc/luci-theme-desktop
 endef
 
@@ -68,7 +71,8 @@ if [ -z "$${IPKG_INSTROOT}" ]; then
 		rm -f /etc/uci-defaults/luci-theme-$(THEME_NAME)
 	fi
 	# No trailing newline: ucode has no string trim(), templates read the
-	# version via sprintf() and a newline would corrupt the ?v= URLs.
+	# version via sprintf() and a newline would corrupt the ?v= URLs
+	# (the Lua track's template copes either way — one write serves both).
 	printf "0.1.0-$(PKG_RELEASE)" > /www/luci-static/desktop/version.txt
 	rm -rf /tmp/luci-indexcache /tmp/luci-modulecache
 	# Lua templates are cached in the uhttpd process (luci.template
