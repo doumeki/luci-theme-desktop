@@ -255,13 +255,15 @@ describe('Feature: Sticky Note widget', function() {
         assert.ok(def.render, 'has render function');
     });
 
-    it('should have 7 note slots in data.notes', function() {
+    it('should have shared-sync + per-device fields in data', function() {
         var def = WidgetManager.registry['sticky-note'];
         assert.equal(def.defaults.clickThrough, false, 'clickThrough false (editable)');
         assert.equal(def.defaults.updateInterval, 3000, '3s periodic save');
-        assert.ok(def.data.notes, 'has notes object');
-        assert.equal(typeof def.data.notes, 'object', 'notes is object');
-        assert.equal(def.data.activeColor, '#f9e74a', 'default active color yellow');
+        assert.ok('sharedId' in def.data, 'sharedId link into the shared store');
+        assert.equal(def.data.w, 200, 'default width');
+        assert.equal(def.data.mobileHidden, false, 'mobile-hidden default off');
+        assert.ok(def.options.mobileHidden, 'hide-on-mobile option declared');
+        assert.equal(typeof def.onDisable, 'function', 'onDisable cleans the shared entry');
     });
 
     it('should have update for periodic save', function() {

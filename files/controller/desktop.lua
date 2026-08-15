@@ -300,6 +300,15 @@ function action_save()
             uci:set("desktop", "hidden", "hidden")
         end
         uci:set("desktop", "hidden", "items", data)
+    elseif section == "stickysync" then
+        -- Shared sticky-note content/style map: { sharedId: {content, color} }
+        -- device-independent — both desktop and mobile read/write this so a
+        -- note's text and look follow the user across devices (position and
+        -- size stay per-device in the widget config).
+        if not uci:get("desktop", "stickysync") then
+            uci:set("desktop", "stickysync", "stickysync")
+        end
+        uci:set("desktop", "stickysync", "config", data)
     end
 
     uci:commit("desktop")

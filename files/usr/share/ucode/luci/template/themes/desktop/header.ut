@@ -201,6 +201,13 @@
         if (h && h != '' && h != '[]') hidden_json = json(h);
     } catch (e) {}
 
+    // Shared sticky-note content map (device-independent)
+    let stickysync_json = {};
+    try {
+        let ss = uci.get('desktop', 'stickysync', 'config');
+        if (ss && ss != '' && ss != '{}') stickysync_json = json(ss);
+    } catch (e) {}
+
     // Desktop wallpaper (server collects URLs, client picks randomly via crypto.getRandomValues)
     let wp_mode = theme["desktop_wallpaper"] ?? "gradient";
     let wp_url = null;
@@ -365,6 +372,7 @@
         widgets: widget_json,
         pins: pins_json,
         hidden_icons: hidden_json,
+        stickysync: stickysync_json,
         theme: theme,
         wallpaper: {
             mode: wp_mode,

@@ -66,6 +66,7 @@
                 render: def.render,
                 update: def.update || null,
                 destroy: def.destroy || null,
+                onDisable: def.onDisable || null,
                 data: def.data || null,
                 modes: def.modes || null,
                 // "Clear data" only for widgets that hold user content
@@ -252,6 +253,7 @@
 
             if (inst._timer) { clearInterval(inst._timer); inst._timer = null; }
             if (def && def.destroy) { def.destroy.call(def, inst.el, inst.data, inst._api); }
+            if (def && def.onDisable) { def.onDisable.call(def, inst); }
             if (inst.el && inst.el.parentNode) { inst.el.parentNode.removeChild(inst.el); }
 
             // Preserve config before removing instance (mark inactive)
