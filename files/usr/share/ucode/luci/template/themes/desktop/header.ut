@@ -18,8 +18,15 @@
     let request_path = ctx.request_path ?? [];
     let category = request_path[0] ?? '';
 
-    // Embed mode detection
+    // Embed mode detection. The desktop SHELL only wraps the landing page
+    // (empty path, e.g. /cgi-bin/luci/). Every other LuCI page must render
+    // embedded — a direct visit (bookmark, URL bar) to e.g. the status
+    // overview should show the page content like argon, NOT the desktop
+    // shell covering it. WM app windows already pass ?embed=1, so this
+    // only affects direct navigation.
     let is_embedded = (http.formvalue("embed") ?? "") == "1";
+    if (!is_embedded && length(request_path) > 0)
+        is_embedded = true;
 
     // Not logged in → skip desktop shell, let LuCI render login form
     if (!ctx.authsession && !is_embedded)
