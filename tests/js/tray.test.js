@@ -172,6 +172,64 @@ describe('Notification (toast)', function() {
     });
 });
 
+// ===== Toast suppression via dismissKey (notification categories) =====
+// Theme-level categories (platform-compat, event) carry a shared
+// dismissKey: ✕ persists the key → the category stops auto-popping;
+// force (bell click) bypasses the suppression. System warnings
+// (changes/password) have NO dismissKey — always re-pop.
+describe('Toast suppression (dismissKey)', function() {
+    var SUPPRESS = 'desktop.toast_suppress_event';
+    beforeEach(function() {
+        try { localStorage.removeItem(SUPPRESS); } catch(e) {}
+        document.querySelectorAll('.desktop-toast').forEach(function(t) { t.remove(); });
+    });
+    afterEach(function() {
+        try { localStorage.removeItem(SUPPRESS); } catch(e) {}
+        document.querySelectorAll('.desktop-toast').forEach(function(t) { t.remove(); });
+    });
+
+    it('✕ persists the shared suppression key', function() {
+        TrayManager.notify('Refresh failed', { dismissKey: SUPPRESS });
+        var t = document.querySelector('.desktop-toast');
+        assert.ok(t, 'toast shown');
+        t.querySelector('.toast-close').click();
+        assert.equal(localStorage.getItem(SUPPRESS), '1', 'dismissKey persisted on ✕');
+    });
+
+    it('a suppressed category stops auto-popping (non-force)', function() {
+        localStorage.setItem(SUPPRESS, '1');
+        TrayManager.notify('Silent now', { dismissKey: SUPPRESS });
+        assert.ok(!document.querySelector('.desktop-toast'), 'suppressed category does not pop');
+    });
+
+    it('force bypasses the suppression (bell review)', function() {
+        localStorage.setItem(SUPPRESS, '1');
+        TrayManager.notify('Show me', { dismissKey: SUPPRESS, force: true });
+        var t = document.querySelector('.desktop-toast');
+        assert.ok(t, 'force re-shows the suppressed category');
+        assert.contains(t.textContent, 'Show me', 'message shown');
+    });
+
+    it('system warnings without dismissKey are never suppressed (✕ closes only the toast)', function() {
+        TrayManager.notify('No password set!', { key: 'password', type: 'error' });
+        var t = document.querySelector('.desktop-toast');
+        assert.ok(t, 'toast shown');
+        t.querySelector('.toast-close').click();
+        assert.ok(!localStorage.getItem('desktop.password_toast_dismissed'),
+            'no suppression key written for system warnings');
+        TrayManager.notify('No password set!', { key: 'password', type: 'error' });
+        assert.ok(document.querySelector('.desktop-toast'), 're-pops immediately (not suppressed)');
+    });
+
+    it('feedback toasts (duration>0) carry no suppression key', function() {
+        TrayManager.notify('Preview ready', { duration: 4000 });
+        var t = document.querySelector('.desktop-toast');
+        assert.ok(t, 'feedback toast shown');
+        t.querySelector('.toast-close').click();
+        assert.ok(!localStorage.getItem(SUPPRESS), 'no suppression persisted for feedback');
+    });
+});
+
 describe('Keyboard shortcuts', function() {
     it('should register a shortcut', function() {
         var fired = false;

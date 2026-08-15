@@ -408,37 +408,25 @@ describe('LuCIDesktop.replayNotifications', function() {
         }).then(teardown, function(e) { teardown(); throw e; });
     });
 
-    it('password warning: ✕ persists a suppression; force review bypasses it', function() {
+    it('system warnings (password) are NOT suppressible — ✕ closes only for this session', function() {
         setup(0, true);   // no_password → password toast auto-pops
         return wait(60).then(function() {
             var t = document.querySelector('.desktop-toast[data-key="password"]:not(.toast-hiding)');
             assert.ok(t, 'password toast on screen');
-            t.querySelector('.toast-close').click();   // ✕ → 持久抑制
+            t.querySelector('.toast-close').click();   // ✕ 仅本次关闭
             return wait(30).then(function() {
-                assert.equal(localStorage.getItem('desktop.password_toast_dismissed'), '1',
-                    'dismissKey persisted on ✕');
+                assert.ok(!localStorage.getItem('desktop.password_toast_dismissed'),
+                    'system warning has NO persistent suppression key');
                 document.querySelectorAll('.desktop-toast').forEach(function(x) { x.remove(); });
-                // 自动路径（无 force）应被抑制：新会话闭包重弹 password —— 用
-                // replayNotifications 无参时 onScreen=0 → notifyPassword(true) 是
-                // force（绕过）——所以直接验证非 force 的 notify 被 dismissKey 拦截：
-                // 再触发一次自动弹（check onload 的 notifyPassword 无 force）——
-                // 通过重跑 setup 模拟"下次刷新"（新闭包 _pwNotified 重置）
-                localStorage.setItem('desktop.password_toast_dismissed', '1');  // 确保已抑制
+                // 新会话（重建闭包）仍自动弹——系统级警告不可抑制
                 teardown();
                 setup(0, true);
                 return wait(60).then(function() {
-                    assert.ok(!document.querySelector('.desktop-toast[data-key="password"]:not(.toast-hiding)'),
-                        'auto path suppressed after ✕ (new session)');
-                    // bell force-review 绕过抑制
-                    DESKTOP.replayNotifications(true);
-                    return wait(30).then(function() {
-                        assert.ok(document.querySelector('.desktop-toast[data-key="password"]:not(.toast-hiding)'),
-                            'force review bypasses the suppression');
-                    });
+                    assert.ok(document.querySelector('.desktop-toast[data-key="password"]:not(.toast-hiding)'),
+                        'system warning re-pops on the next session');
                 });
             });
-        }).then(function() { localStorage.removeItem('desktop.password_toast_dismissed'); teardown(); },
-               function(e) { localStorage.removeItem('desktop.password_toast_dismissed'); teardown(); throw e; });
+        }).then(teardown, function(e) { teardown(); throw e; });
     });
 });
 
