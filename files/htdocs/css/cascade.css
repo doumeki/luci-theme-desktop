@@ -3362,7 +3362,11 @@ div.commandbox {
   input {
     box-sizing: border-box;
   }
-  .cbi-value > .cbi-value-field > div > input {
+  /* Text-ish inputs stretch to the field width on small screens for easy
+     touch; checkboxes/radios/color/range/submit keep their natural size
+     (a bare `input` selector here stretched the checkbox too — reported
+     as "checkbox became very wide" in F12 mobile emulation). */
+  .cbi-value > .cbi-value-field > div > input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="submit"]):not([type="button"]) {
     width: calc(100% - 1.5rem) !important;
   }
   .cbi-value > .cbi-value-field {
