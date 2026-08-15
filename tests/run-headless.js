@@ -155,6 +155,21 @@ function i18nConsistencyCheck() {
     report(diff(po, pot), 'in zh_Hans.po but missing from template.pot', 'po/template.pot');
     report(diff(pot, po), 'in template.pot but missing from zh_Hans.po', 'po/zh_Hans/luci-theme-desktop.po');
 
+    // UA-injection contract: the footer must set window.__IS_MOBILE__
+    // server-side — mobile.js gates on it (falls back to viewport
+    // heuristics only when absent). A footer without the injection leaves
+    // the mobile shell dead on touch laptops / embedded contexts.
+    // Each branch ships ONE footer (Lua footer.htm on master, ucode
+    // footer.ut on ucode-native) — check whichever exists.
+    for (const rel of ['files/templates/footer.htm',
+                       'files/usr/share/ucode/luci/template/themes/desktop/footer.ut']) {
+        let src = '';
+        try { src = readFile(rel); } catch (e) { continue; }   // branch-specific file
+        if (!src.includes('__IS_MOBILE__')) {
+            problems.push('footer template missing __IS_MOBILE__ injection (mobile shell dead):\n  → ' + rel);
+        }
+    }
+
     if (problems.length) {
         console.log('❌ i18n consistency failed:\n\n' + problems.join('\n\n'));
         process.exit(1);
