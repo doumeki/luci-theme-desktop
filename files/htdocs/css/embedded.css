@@ -116,3 +116,37 @@ body.modal-overlay-active { overflow: hidden; height: 100vh; }
 .uci-change-legend { color: #888; font-size: 12px; }
 .uci-change-legend-label { display: inline-flex; align-items: center; margin-right: 12px; }
 .uci-change-legend-label ins, .uci-change-legend-label del { padding: 0 4px; margin: 0; display: inline; }
+
+/* LuCI 26 status-page progress bars (memory / storage / swap). argon's
+ * cascade.css styles .cbi-progressbar; desktop ships no such rules, so
+ * the bars rendered 0px high and transparent — "no memory data" on the
+ * status overview. Mirror argon's layout with desktop's palette. */
+.cbi-progressbar {
+  position: relative;
+  display: flex;
+  width: 100%;
+  font-size: 0.75rem;
+  background-color: #e9ecef;
+  border-radius: 0.5rem;
+  height: 1rem;
+  overflow: hidden;
+}
+.cbi-progressbar > div {
+  display: block;
+  position: absolute;
+  height: 100%;
+  background-color: var(--primary, #286d31);
+  border-radius: 0.5rem;
+  transition: width 0.3s;
+}
+.cbi-progressbar::after {
+  content: attr(title);
+  position: absolute;
+  font-size: 0.75rem;
+  color: #333;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  line-height: 1rem;
+  z-index: 2;
+}
