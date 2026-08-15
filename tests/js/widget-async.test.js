@@ -97,30 +97,38 @@ describe('Widget API: async update runtime', function() {
         });
     });
 
-    it('net-traffic update renders rates from luci-bwc samples', function() {
+    it('net-traffic update renders rates from the desktop bandwidth endpoint', function() {
         var origFetch = window.fetch;
         var lastUrl = null;
+        var sample = { rx: 1000, tx: 200, phy: true };
         window.fetch = function(url) {
-            // Real luci-bwc output: unix-seconds timestamps (1s apart) and a
-            // trailing comma per row — the widget must strip it before parse.
+            // New protocol: /desktop/bandwidth returns cumulative per-iface
+            // bytes { iface: { rx, tx, phy } }; the widget diffs samples.
             lastUrl = url;
-            return Promise.resolve({ text: function() {
-                return Promise.resolve('[ [1000, 100000, 10, 50000, 5], [1001, 101000, 11, 50200, 6], ]');
-            } });
+            return Promise.resolve({ json: function() { return Promise.resolve({ eth0: sample }); } });
         };
         WidgetManager.enable('net-traffic', { data: { iface: 'eth0' } });
         var inst = WidgetManager.instances['net-traffic-1'];
         var d = WidgetManager.registry['net-traffic'];
-        return d.update.call(d, inst.el, inst.data, inst._api).then(function() {
-            // bandwidth_status is a LuCI call() handler — iface must ride in
-            // the URL path, not a query string (query never reaches the
-            // function arg, luci-bwc gets nil and returns "[]").
-            assert.equal(lastUrl,
-                '/cgi-bin/luci/admin/nlbw/realtime/bandwidth_status/eth0',
-                'iface passed as path arg');
-            // rx: 1000 B/s → 8000 b/s = '8 kb/s'; tx: 200 B/s → 1600 b/s = '2 kb/s'
-            assert.equal(inst.el.querySelector('.nt-rx').textContent, '8 kb/s');
-            assert.equal(inst.el.querySelector('.nt-tx').textContent, '2 kb/s');
+        var first = d.update.call(d, inst.el, inst.data, inst._api);
+        return first.then(function() {
+            assert.equal(lastUrl, '/cgi-bin/luci/admin/desktop/bandwidth',
+                'rates come from the theme bandwidth endpoint');
+            assert.equal(inst.el.querySelector('.nt-rx').textContent, '--', 'first tick is baseline');
+            assert.equal(inst.el.querySelector('.nt-tx').textContent, '--', 'first tick is baseline');
+            // Second tick after a real time gap: bytes grew by 1000 rx /
+            // 200 tx over ~1s → ≈8 kb/s / ≈2 kb/s. (selfDiff needs dt > 0;
+            // the exact figure wobbles with the sleep duration, so match
+            // the unit-level value, not an exact string.)
+            return sleep(1100).then(function() {
+                sample = { rx: 2000, tx: 400, phy: true };
+                return d.update.call(d, inst.el, inst.data, inst._api);
+            });
+        }).then(function() {
+            assert.ok(/^\d+ kb\/s$/.test(inst.el.querySelector('.nt-rx').textContent),
+                'rx rate rendered (got ' + inst.el.querySelector('.nt-rx').textContent + ')');
+            assert.ok(/^\d+ kb\/s$/.test(inst.el.querySelector('.nt-tx').textContent),
+                'tx rate rendered (got ' + inst.el.querySelector('.nt-tx').textContent + ')');
         }).then(function() {
             window.fetch = origFetch;
         }, function(e) {
@@ -156,7 +164,11 @@ describe('Widget API: async update runtime', function() {
                 return Promise.resolve({ json: function() { return Promise.resolve(['pppoe-wan', 'br-lan']); } });
             }
             bwCalls++;
-            return Promise.resolve({ text: function() { return Promise.resolve('[ ]'); } });
+            // New protocol: cumulative bytes per iface. 'wan' is missing
+            // (the placeholder), pppoe-wan carries traffic → auto-adopt.
+            return Promise.resolve({ json: function() {
+                return Promise.resolve({ 'pppoe-wan': { rx: 5000000, tx: 1000000, phy: true } });
+            } });
         };
         WidgetManager.enable('net-traffic', { data: { iface: 'wan' } });   // default, not on device
         var inst = WidgetManager.instances['net-traffic-1'];
@@ -176,7 +188,13 @@ describe('Widget API: async update runtime', function() {
 
     it('loadOptions fills the settings select after the panel opens', function() {
         var origFetch = window.fetch;
-        window.fetch = function() {
+        window.fetch = function(url) {
+            if (url.indexOf('/desktop/bandwidth') !== -1) {
+                // loadIfaceList asks bandwidth FIRST (sorted by traffic);
+                // this stub has no bandwidth data → falls back to the
+                // plain interfaces list below.
+                return Promise.reject(new Error('no bandwidth'));
+            }
             // GET /cgi-bin/luci/admin/desktop/interfaces → [...]
             return Promise.resolve({ json: function() {
                 return Promise.resolve(['br-lan', 'eth0', 'wlan0']);
