@@ -3,7 +3,12 @@ module("luci.controller.desktop", package.seeall)
 
 -- Runtime abstraction (Lua track vs ucode track): cookie name, apply/revert
 -- mechanism, uci_changes format, rollback support — see memory theme-dev-branch.
-local Runtime = require "luci.desktop.runtime"
+-- NOTE: required INSIDE each function (require is idempotent via
+-- package.loaded), NOT as a module-level local: on 253 (luci-lua-runtime)
+-- the modulecache bytecode round-trip made a module-level local come back
+-- nil inside the loaded chunk (2026-08-15: Runtime=nil crash at index()).
+-- Function-body locals are created per call and are immune to that.
+-- (KEEP THE TWO BRANCHES IN SYNC on this pattern.)
 
 -- Shared sticky-note store lives in a plain JSON file (NOT UCI): notes
 -- write on every keystroke, and UCI would rewrite the whole desktop
@@ -24,6 +29,7 @@ local function stickysync_write(data)
 end
 
 function index()
+    local Runtime = require "luci.desktop.runtime"
     local page = entry({"admin", "desktop"}, firstchild(), "Desktop", 99)
     page.hidden = true
 
@@ -121,6 +127,7 @@ local function json_escape(s)
     return s:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n"):gsub("\r", "\\r"):gsub("\t", "\\t")
 end
 function action_uci_changes()
+    local Runtime = require "luci.desktop.runtime"
     local rows = Runtime.getChanges()
     local count = #rows
 
@@ -700,6 +707,7 @@ end
 -- The frontend alerts on degraded dependencies and logs the picture once per
 -- session (theme-compat-doc Part A，记忆库，见 notes §0).
 function action_platform()
+    local Runtime = require "luci.desktop.runtime"
     luci.http.prepare_content("application/json")
     local sys = require "luci.sys"
     local info = {}
@@ -962,6 +970,7 @@ end
 -- POST /admin/desktop/changes/apply — uci apply (ucode: 90s rollback window;
 -- Lua track: cursor commit + luci-reload). Mechanism lives in Runtime.apply.
 function action_changes_apply()
+    local Runtime = require "luci.desktop.runtime"
     local sid = (luci.http.getcookie(Runtime.cookieName()) or ""):gsub("[^%x]", "")
     luci.http.prepare_content("application/json")
     if not Runtime.sessionValid(sid) then
@@ -986,6 +995,7 @@ end
 -- (rollback token only exists on the ucode track; Lua track never gets here
 -- because apply returns no token — the frontend skips confirm).
 function action_changes_confirm()
+    local Runtime = require "luci.desktop.runtime"
     local token = (luci.http.formvalue("token") or ""):gsub("[^%x]", "")
     luci.http.prepare_content("application/json")
     local ok = Runtime.confirm(token)
@@ -995,6 +1005,7 @@ end
 -- POST /admin/desktop/changes/revert — revert every config with changes
 -- (mechanism lives in Runtime.revert).
 function action_changes_revert()
+    local Runtime = require "luci.desktop.runtime"
     local sid = (luci.http.getcookie(Runtime.cookieName()) or ""):gsub("[^%x]", "")
     luci.http.prepare_content("application/json")
     if not Runtime.sessionValid(sid) then
