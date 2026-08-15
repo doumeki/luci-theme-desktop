@@ -359,4 +359,10 @@
 
     /* ===== Drag overlay never appears on mobile ===== */
     #__desktop-drag-overlay { display: none !important; }
+
+    /* ===== No-password banner: desktop-only =====
+     * On mobile the password toast + switcher bell already surface the
+     * warning, and a fixed top banner would cover the single fullscreen
+     * app window (user report 2026-08-15: banner on top of mobile view). */
+    #desktop-pw-alert { display: none !important; }
 }
