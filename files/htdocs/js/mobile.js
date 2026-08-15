@@ -1,6 +1,6 @@
 /* Desktop Theme — Mobile module
  *
- * Mobile-only features (spec: MOBILE-SPEC.md):
+ * Mobile-only features (spec: theme-mobile-spec，记忆库):
  *   - App switcher: fullscreen "recent apps" view with live thumbnails
  *     (iOS style) — tap a card to switch, ✕ to close.
  *

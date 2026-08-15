@@ -3,7 +3,7 @@
  * Shows CPU load, memory usage, temperature and uptime on the desktop.
  * Polls LuCI status API when on router, shows mock data in dev mode.
  *
- * Reference widget for the formal Widget API (docs/WIDGET-API.md):
+ * Reference widget for the formal Widget API (theme-widget-api，记忆库):
  *   - options schema (checkbox re-renders, color re-renders,
  *     number with apply:false stores only and throttles fetches)
  *   - async update returning a Promise (WM prevents overlap)

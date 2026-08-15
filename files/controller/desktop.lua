@@ -702,7 +702,7 @@ end
 
 -- Platform probe: binary availability + thermal zones + top format + version.
 -- The frontend alerts on degraded dependencies and logs the picture once per
--- session (COMPATIBILITY.md Part A).
+-- session (theme-compat-doc Part A，记忆库，见 notes §0).
 function action_platform()
     luci.http.prepare_content("application/json")
     local sys = require "luci.sys"

@@ -6,7 +6,7 @@
  * Design: mobile = single fullscreen window, bottom taskbar,
  * fullscreen start menu drawer, fullscreen settings sheets,
  * app switcher with live thumbnails.
- * See MOBILE-SPEC.md.
+ * See theme-mobile-spec（记忆库）.
  */
 
 /* App switcher button: mobile-only (hidden by default on desktop) */
