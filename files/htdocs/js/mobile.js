@@ -19,6 +19,12 @@
         (window.matchMedia && (window.matchMedia('(max-width: 768px)').matches ||
             (window.matchMedia('(pointer: coarse)').matches &&
              !window.matchMedia('(pointer: fine)').matches)));
+    // Expose the API even on desktop (no-op bindings) so tests can drive
+    // the switcher code paths without forcing a mobile viewport.
+    DESKTOP.mobile = {
+        openSwitcher: function() {},
+        closeSwitcher: function() {}
+    };
     if (!IS_MOBILE) return;
 
     var switcher = null;
@@ -292,3 +298,4 @@
 
     DESKTOP.mobile = { openSwitcher: openSwitcher, closeSwitcher: closeSwitcher };
 })();
+

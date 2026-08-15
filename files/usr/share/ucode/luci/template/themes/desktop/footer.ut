@@ -6,6 +6,16 @@
 
 {%
     let is_embedded = (http.formvalue("embed") ?? "") == "1";
+
+    // Server-side mobile verdict (authoritative for isMobile(); the JS
+    // side only falls back to viewport/touch heuristics when this is
+    // absent). Matches phones/tablets — touch laptops stay desktop.
+    let _ua = (http.getenv("HTTP_USER_AGENT") ?? "").to_lower();
+    let is_mobile_ua =
+        (_ua.index("android") != null || _ua.index("iphone") != null ||
+         _ua.index("ipod") != null || _ua.index("ipad") != null ||
+         _ua.index("mobile") != null || _ua.index("windows phone") != null ||
+         _ua.index("opera mini") != null);
 %}
 
 {% if (!is_embedded): %}
@@ -17,6 +27,7 @@
     <script>
         var luciLocation = {{ sprintf('%J', ctx.request_path) }};
         window.__DESKTOP_THEME_VERSION__ = '0.1.0';
+        window.__IS_MOBILE__ = {{ is_mobile_ua ? 'true' : 'false' }};
         if (window.LuCIDesktop && window.LuCIDesktop.boot) {
             LuCIDesktop.boot();
         }
