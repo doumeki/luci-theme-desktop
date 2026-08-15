@@ -281,10 +281,16 @@
         Object.keys(map).forEach(function(sid) {
             if (have[sid]) return;
             var entry = map[sid] || {};
+            // enable() reads instance fields from cfg.data (not the top
+            // level) — a top-level sharedId silently vanished, the new
+            // instance re-migrated into a FRESH sharedId on render, and
+            // the entry count grew forever without ever matching.
             var cfg = {
-                sharedId: sid,
-                w: entry.w || 200,
-                h: entry.h || 160,
+                data: {
+                    sharedId: sid,
+                    w: entry.w || 200,
+                    h: entry.h || 160
+                },
                 x: 60 + order * 24,
                 y: 120 + order * 24
             };
