@@ -82,4 +82,13 @@ if [ "$HOST" = "192.0.2.1" ]; then
 fi
 
 ssh "${OPT[@]}" "root@$HOST" "echo '-- version.txt:' && cat /www/luci-static/desktop/version.txt" 2>/dev/null
+
+# ===== 部署后自动冒烟（deploy-smoke.sh）=====
+# 抓两类历史事故：主题回退（模板编译失败→bootstrap/argon）与 changes 端点
+# 变 HTML（controller 分叉被覆盖→leaf 遮蔽）。FAIL 则整体退出非零。
+echo "== 部署后冒烟验证 =="
+if ! bash "$(dirname "$0")/deploy-smoke.sh" "$TARGET"; then
+    echo "!! ⚠️  冒烟未通过——部署可能有问题，请检查后重新验证"
+    exit 1
+fi
 echo "== $HOST 完成"
