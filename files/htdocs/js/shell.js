@@ -22,7 +22,7 @@ window.LuCIDesktop = (function() {
     // authoritative; without it (embed mode, dev, tests) fall back to
     // narrow viewport OR touch-only device. A touchscreen laptop / AIO
     // reports (pointer: coarse) but ALSO (pointer: fine) when a mouse is
-    // present — that combination must stay desktop (COMPATIBILITY.md B2).
+    // present — that combination must stay desktop (theme-compat-doc B2，记忆库).
     self.isMobile = function() {
         if (window.__IS_MOBILE__ === true) return true;
         return window.matchMedia &&
@@ -43,7 +43,7 @@ window.LuCIDesktop = (function() {
     };
 
     // Boot probe: fetch platform capabilities once per session. Degraded
-    // dependencies (COMPATIBILITY.md Part A) get one toast notification;
+    // dependencies (theme-compat-doc Part A，记忆库) get one toast notification;
     // the full picture goes to the server log for post-release debugging.
     self.probePlatform = function() {
         try {
