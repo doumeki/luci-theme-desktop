@@ -1,11 +1,12 @@
 /* Widget: Sticky Note
  *
- * Multi-instance (max 3) notes with a color picker per note.
- * CONTENT + COLOR are device-independent: each note has a sharedId that
- * maps into the shared "stickysync" store (desktop.stickysync.config),
- * so a note's text and look follow the user across desktop and mobile.
- * POSITION + SIZE + mobileHidden stay per-device in the widget config.
- * The old per-device data.notes map is migrated into the shared store on
+ * 3 slots, each holding 7 color-independent notes (the color picker SWITCHES
+ * notes — switching color never loses the other colors' content).
+ * CONTENT (all 7 notes) + ACTIVE COLOR are device-independent: each slot
+ * links via data.sharedId into the shared "stickysync" store
+ * (desktop.stickysync.config), so the notes follow the user across desktop
+ * and mobile views of the same router. POSITION + SIZE + mobileHidden stay
+ * per-device. Legacy per-device data.notes migrate into the shared store on
  * first render (idempotent — data.sharedId is the migration marker).
  */
 (function() {
@@ -13,8 +14,9 @@
 
     var COLORS = ['#f9e74a', '#f78b6e', '#7ec8a0', '#6eb5f7', '#c49bdb', '#f5a3c7', '#ffffff'];
     var COLOR_LABELS = ['Yellow', 'Coral', 'Green', 'Blue', 'Purple', 'Pink', 'White'];
+    var DEFAULT_COLOR = '#f9e74a';
 
-    // ===== Shared store (device-independent content + color) =====
+    // ===== Shared store (device-independent notes + active color) =====
     function getSyncMap() {
         try {
             var el = document.getElementById('desktop-config');
@@ -40,24 +42,32 @@
         }
     }
 
+    // Fresh shared entry: 7 color-keyed notes + active color.
+    function newEntry(legacyNotes, legacyColor) {
+        var notes = {};
+        COLORS.forEach(function(c) {
+            notes[c] = (legacyNotes && legacyNotes[c]) ? legacyNotes[c] : '';
+        });
+        return {
+            notes: notes,
+            activeColor: legacyColor || DEFAULT_COLOR
+        };
+    }
+
     // Ensure the instance has a sharedId + shared entry; migrate the legacy
-    // per-device notes on first sight (idempotent).
+    // per-device notes (all 7 colors) on first sight (idempotent).
     function ensureSync(data, api) {
         var map = getSyncMap();
         if (!data.sharedId) {
             data.sharedId = 'sn-' + Date.now().toString(36) + '-' +
                             Math.random().toString(36).slice(2, 8);
-            var legacy = (data.notes && data.activeColor) ? (data.notes[data.activeColor] || '') : '';
-            map[data.sharedId] = {
-                content: legacy,
-                color: data.activeColor || '#f9e74a'
-            };
+            map[data.sharedId] = newEntry(data.notes, data.activeColor);
             writeSyncMap(map);
             if (api && api.saveConfig) api.saveConfig();   // persist sharedId
         } else if (!map[data.sharedId]) {
             // Shared entry vanished (e.g. removed on the other device but
             // this instance survived) — re-seed it so the note isn't empty.
-            map[data.sharedId] = { content: '', color: '#f9e74a' };
+            map[data.sharedId] = newEntry();
             writeSyncMap(map);
         }
         return map;
@@ -67,12 +77,10 @@
         id: 'sticky-note',
         name: _('Sticky Note'),
         multi: true,
-        // Instance count follows the shared store, not a fixed slot limit:
-        // existence syncs across devices (a note created on the other
-        // view/device appears here via reconcile), so a hard cap of 3
-        // silently swallowed reconcile-created instances (enable() just
-        // returns). 99 is effectively unbounded for notes.
-        maxInstances: 99,
+        // 3 slots — the product design (3 x 7 color notes is plenty); the
+        // reconcile never exceeds this: a full slot list just skips extra
+        // shared entries until a slot frees up.
+        maxInstances: 3,
         // Holds user content — the only widget that keeps a "Clear data"
         // button (WM's default is clearable:false, opt-in here)
         clearable: true,
@@ -108,9 +116,9 @@
             el.style.display = '';
 
             var map = ensureSync(data, api);
-            var entry = map[data.sharedId] || { content: '', color: '#f9e74a' };
-            var c = entry.color || '#f9e74a';
-            var text = entry.content || '';
+            var entry = map[data.sharedId] || newEntry();
+            var c = entry.activeColor || DEFAULT_COLOR;
+            var text = (entry.notes && entry.notes[c]) || '';
 
             // Instance label from the api context (e.g. sticky-note-2 → "Sticky 2")
             var num = (api.instanceId || '').replace('sticky-note-', '') || '1';
@@ -141,13 +149,15 @@
                 'cursor:nwse-resize;opacity:0.3;' +
                 'background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,0.4) 50%);"></div>';
 
-            // ===== Save helper (writes the SHARED entry) =====
+            // ===== Save helper (writes the current color's SHARED note) =====
             var body = el.querySelector('.sticky-body');
             var save = function() {
                 if (!body) return;
                 var map2 = getSyncMap();
-                map2[data.sharedId] = map2[data.sharedId] || { content: '', color: c };
-                map2[data.sharedId].content = body.textContent || '';
+                var e2 = map2[data.sharedId] || newEntry();
+                if (!e2.notes) e2.notes = {};
+                e2.notes[e2.activeColor || DEFAULT_COLOR] = body.textContent || '';
+                map2[data.sharedId] = e2;
                 writeSyncMap(map2);
             };
 
@@ -171,15 +181,20 @@
                 });
             }
 
-            // ===== Color picker (color is shared too) =====
+            // ===== Color picker: SWITCHES between the 7 notes =====
+            // (each color keeps its own text; the active color is shared)
             var sel = el.querySelector('.sticky-color');
             if (sel) {
                 sel.value = c;
                 sel.addEventListener('change', function(e) {
                     e.stopPropagation();
+                    // stash the current color's text before switching
                     var map3 = getSyncMap();
-                    map3[data.sharedId] = map3[data.sharedId] || { content: '', color: c };
-                    map3[data.sharedId].color = sel.value;
+                    var e3 = map3[data.sharedId] || newEntry();
+                    if (!e3.notes) e3.notes = {};
+                    if (body) e3.notes[e3.activeColor || DEFAULT_COLOR] = body.textContent || '';
+                    e3.activeColor = sel.value;
+                    map3[data.sharedId] = e3;
                     writeSyncMap(map3);
                     // Re-render through the official API — not a registry
                     // self-lookup (widgets never hardcode their own typeId)
@@ -221,9 +236,11 @@
             var map = getSyncMap();
             var entry = map[data.sharedId];
             if (!entry) return;
+            if (!entry.notes) entry.notes = {};
+            var key = entry.activeColor || DEFAULT_COLOR;
             var current = body.textContent || '';
-            if (current !== (entry.content || '')) {
-                entry.content = current;
+            if (current !== (entry.notes[key] || '')) {
+                entry.notes[key] = current;
                 writeSyncMap(map);
             }
         },
@@ -262,11 +279,10 @@
     }
 
     // ===== Cross-device instance reconcile =====
-    // Existence syncs too (plan A): every shared entry gets a local
-    // instance here (auto-created with a default position), and a local
-    // instance whose shared entry vanished (deleted on the other device)
-    // is removed. Position/size of auto-created notes are defaults — the
-    // user arranges them per device.
+    // Shared entries get a local instance here (auto-created with a default
+    // position), capped at maxInstances (3 slots — a full list skips extra
+    // entries until a slot frees up); a local instance whose shared entry
+    // vanished (deleted on the other device) is removed.
     function reconcileSync() {
         if (!window.WidgetManager || !WidgetManager.registry['sticky-note']) return false;
         var map = getSyncMap();
@@ -276,10 +292,14 @@
             if (inst && inst.data && inst.data.sharedId) have[inst.data.sharedId] = iid;
         });
         var changed = false;
-        // 1) shared entries without a local instance → create one
+        var def = WidgetManager.registry['sticky-note'];
+        var max = def.maxInstances || 3;
+        // 1) shared entries without a local instance → create one, up to
+        //    the 3-slot cap
         var order = 0;
         Object.keys(map).forEach(function(sid) {
             if (have[sid]) return;
+            if (Object.keys(have).length >= max) return;   // slots full
             var entry = map[sid] || {};
             // enable() reads instance fields from cfg.data (not the top
             // level) — a top-level sharedId silently vanished, the new
@@ -288,8 +308,8 @@
             var cfg = {
                 data: {
                     sharedId: sid,
-                    w: entry.w || 200,
-                    h: entry.h || 160
+                    w: (entry.w || 200),
+                    h: (entry.h || 160)
                 },
                 x: 60 + order * 24,
                 y: 120 + order * 24
