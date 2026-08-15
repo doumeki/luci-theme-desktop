@@ -289,4 +289,55 @@ describe('Cascade positioning', function() {
     });
 });
 
+// ===== Window height ceiling (0.1.0-69/86 regression) =====
+// maxWindowHeight(top) = min(700, innerHeight - taskbar - 12, avail - top).
+// A window's bottom edge must never cross the taskbar — even on small
+// viewports (simulated here by a tall taskbar) or when opened low on
+// screen (cascade slot y is accounted for).
+describe('WM window height ceiling', function() {
+    beforeEach(function() {
+        // 清掉前面 suite 可能残留的窗口（cascade 计数基于可见窗口数）
+        Object.keys(window.LuCIDesktop.windows).forEach(function(id) { WM.close(id); });
+        document.querySelectorAll('.window').forEach(function(w) { w.remove(); });
+        var tb = document.getElementById('taskbar');
+        if (tb) { tb.style.display = ''; tb.style.height = ''; }
+    });
+    afterEach(function() {
+        Object.keys(window.LuCIDesktop.windows).forEach(function(id) { WM.close(id); });
+        document.querySelectorAll('.window').forEach(function(w) { w.remove(); });
+        var tb = document.getElementById('taskbar');
+        if (tb) { tb.style.display = ''; tb.style.height = ''; }
+    });
+
+    function winH(id) { return parseInt(window.LuCIDesktop.windows[id].el.style.height, 10); }
+
+    it('tall viewport: window opens at min(700, viewport - taskbar - gap)', function() {
+        var id = WM.open('/cgi-bin/luci/admin/status', 'H1');
+        // 实际 taskbar 高度（runner 视口可能触发 mobile 样式）+ 第 1 窗 slotY=40
+        var tb = document.getElementById('taskbar');
+        var avail = Math.min(700, window.innerHeight - tb.offsetHeight - 12);
+        assert.equal(winH(id), Math.min(avail, avail - 40), 'height: min(700, avail, avail-top)');
+    });
+
+    it('small viewport (tall taskbar): height capped by available space', function() {
+        var tb = document.getElementById('taskbar');
+        tb.style.display = 'block';
+        tb.style.height = '300px';   // simulate little vertical room
+        var id = WM.open('/cgi-bin/luci/admin/status', 'H2');
+        var avail = Math.min(700, window.innerHeight - 300 - 12);
+        assert.equal(winH(id), Math.min(avail, avail - 40), 'height: min(700, avail, avail-top=40)');
+    });
+
+    it('window opened lower on screen gets a smaller ceiling (cascade top accounted)', function() {
+        var tb = document.getElementById('taskbar');
+        tb.style.display = 'block';
+        tb.style.height = '300px';
+        var ids = [];
+        for (var i = 0; i < 4; i++) ids.push(WM.open('/cgi-bin/luci/admin/status', 'S' + i));
+        // 第 4 窗 level=3 → top = 40 + 3*30 = 130 → ceiling = avail - 130
+        var avail = Math.min(700, window.innerHeight - 300 - 12);
+        assert.equal(winH(ids[3]), Math.max(200, avail - 130), 'top offset reduces the ceiling (floored at MIN_HEIGHT)');
+    });
+});
+
 })();
