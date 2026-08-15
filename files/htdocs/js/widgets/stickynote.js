@@ -296,4 +296,49 @@
         d.textContent = s;
         return d.innerHTML;
     }
+
+    // ===== Lightweight view sync (replaces the v3 reconcile) =====
+    // Fixed 3 slots; the shared entry's closed flag IS the global open
+    // state. On view load: create instances for OPEN slots missing here,
+    // remove instances whose slot is CLOSED globally.
+    function syncSlots() {
+        if (!window.WidgetManager || !WidgetManager.registry['sticky-note']) return false;
+        var map = getSyncMap();
+        var changed = false;
+        for (var n = 1; n <= 3; n++) {
+            var iid = 'sticky-note-' + n;
+            var entry = map[iid];
+            var inst = WidgetManager.instances[iid];
+            if (entry && entry.closed && inst) {
+                try { WidgetManager.disable(iid); changed = true; } catch (e) {}
+            } else if (entry && !entry.closed && !inst &&
+                       !(WidgetManager._preservedConfigs && WidgetManager._preservedConfigs[iid])) {
+                // open elsewhere but absent here → create with default layout
+                try {
+                    WidgetManager.enable('sticky-note', {
+                        id: iid,
+                        data: { w: 200, h: 160 },
+                        x: 60 + (n - 1) * 40,
+                        y: 120 + (n - 1) * 40
+                    }, false);
+                    changed = true;
+                } catch (e) {}
+            }
+        }
+        return changed;
+    }
+
+    var _attempts = 0;
+    function trySync() {
+        if (!window.WidgetManager || !WidgetManager.instances) {
+            if (++_attempts < 20) setTimeout(trySync, 500);
+            return;
+        }
+        syncSlots();
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() { setTimeout(trySync, 2500); });
+    } else {
+        setTimeout(trySync, 2500);
+    }
 })();
