@@ -63,7 +63,7 @@
         switcher.innerHTML =
             '<div class="switcher-header">' +
             '  <span class="switcher-title">' + (_('Recent Apps') || 'Recent Apps') + '</span>' +
-            '  <button class="switcher-bell" title="' + (_('Notifications') || 'Notifications') + '">🔔</button>' +
+            '  <button class="switcher-bell" title="' + (_('Notifications') || 'Notifications') + '">🔔<span class="switcher-bell-badge" hidden></span></button>' +
             '</div>' +
             '<div class="switcher-scroll"></div>' +
             '<button class="switcher-close" title="Close">✕</button>';
@@ -183,9 +183,23 @@
         });
     }
 
+    // 🔔 badge: same number as the desktop tray bell (max of on-screen
+    // toasts and the unsaved-changes count), refreshed on open and while
+    // the switcher is up (toast adds/dismissals dispatch desktop:toast-count).
+    function updateBellBadge() {
+        var badge = document.querySelector('.switcher-bell-badge');
+        if (!badge) return;
+        var n = (window.LuCIDesktop && typeof LuCIDesktop.notificationCount === 'function')
+            ? LuCIDesktop.notificationCount() : 0;
+        badge.textContent = n > 0 ? String(n) : '';
+        badge.hidden = n === 0;
+    }
+    document.addEventListener('desktop:toast-count', updateBellBadge);
+
     function openSwitcher() {
         buildSwitcher();
         renderCards();
+        updateBellBadge();
         switcher.style.display = '';
         document.documentElement.classList.add('switcher-open');
         // Snap to the active card once layout settles

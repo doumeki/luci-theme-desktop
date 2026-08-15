@@ -208,18 +208,23 @@ window.LuCIDesktop = (function() {
             }
         };
 
+        // Badge number shared by the desktop bell and the mobile
+        // app-switcher bell: max(on-screen toast count, unsaved-changes
+        // count). Toasts give the bell its "N notifications" number; the
+        // changes count rides along so replaying one changes toast (bell
+        // click) doesn't drop the badge from 5 to 1. With a clear screen
+        // it shows the changes count alone.
+        self.notificationCount = function() {
+            var toasts = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
+            return toasts > _count ? toasts : _count;
+        };
+
         var updateBtn = function() {
             btn.classList.toggle('has-changes', _count > 0);
             btn.classList.toggle('has-warning', _noPw);
-            // Badge = max(on-screen toast count, unsaved-changes count).
-            // Toasts give the bell its "N notifications" number; the
-            // changes count rides along so replaying one changes toast
-            // (bell click) doesn't drop the badge from 5 to 1. With a
-            // clear screen it shows the changes count alone.
-            var toasts = document.querySelectorAll('.desktop-toast:not(.toast-hiding)').length;
             var badge = document.getElementById('btn-notifications-badge');
             if (badge) {
-                var n = toasts > _count ? toasts : _count;
+                var n = self.notificationCount();
                 badge.textContent = n > 0 ? String(n) : '';
                 badge.hidden = n === 0;
             }
