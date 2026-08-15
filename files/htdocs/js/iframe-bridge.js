@@ -148,7 +148,7 @@
                 try {
                     var t = e.target;
                     if (!t || !t.closest) return;
-                    if (!t.closest('button.cbi-button-save, input.cbi-button-save')) return;  // legacy LuCI renders the save control as input[type=submit]
+                    if (!t.closest('button.cbi-button-save')) return;
                     window.parent.postMessage({
                         type: 'desktop-app-save',
                         submitType: 'save',
@@ -356,6 +356,30 @@
             } catch(e) {}
         }
         return null;
+    }
+
+    // appfilter user_status: the app force-cards the user list below 768px
+    // (.view-toggle hidden, #tableViewWrapper display:none !important) so
+    // its own switchView() can't win either. On small screens take over the
+    // toggle: drive body[data-appfilter-view] (cascade.css has matching
+    // higher-specificity rules) and keep the original switchView calls for
+    // its side effects. Desktop (>768px) is untouched.
+    function initAppfilterView() {
+        if (window.innerWidth > 768) return;
+        var btnTable = document.getElementById('btnTableView');
+        var btnCard = document.getElementById('btnCardView');
+        if (!btnTable || !btnCard) return;
+        var setView = function(v) {
+            document.body.setAttribute('data-appfilter-view', v);
+        };
+        btnTable.addEventListener('click', function() { setView('table'); });
+        btnCard.addEventListener('click', function() { setView('card'); });
+        setView('card');   // app's mobile default
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAppfilterView);
+    } else {
+        initAppfilterView();
     }
 
     DESKTOP.register('iframe-bridge', IframeBridge);
