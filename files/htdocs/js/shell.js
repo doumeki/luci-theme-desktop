@@ -151,11 +151,17 @@ window.LuCIDesktop = (function() {
         // Toast events from any subsystem → Win10-style notifications.
         // duration 0 (default) = stays until dismissed; pass a positive
         // value for transient feedback (download progress etc).
+        // Theme-level persistent toasts (no duration) are suppressible:
+        // ✕ persists the shared suppression key, so a noisy category
+        // (e.g. wallpaper refresh failures) can be silenced — unlike the
+        // system warnings (changes/password) which always re-pop.
         self.on('toast', function(d) {
             if (!d || !d.msg || !window.TrayManager) return;
+            var persistent = !(typeof d.duration === 'number' && d.duration > 0);
             TrayManager.notify(d.msg, {
                 type: d.type || 'info',
-                duration: (typeof d.duration === 'number') ? d.duration : 0
+                duration: (typeof d.duration === 'number') ? d.duration : 0,
+                dismissKey: persistent ? 'desktop.toast_suppress_event' : null
             });
         });
     };
@@ -201,20 +207,17 @@ window.LuCIDesktop = (function() {
             }
         };
         // ===== Notification categories (toast suppression model) =====
-        // key 即类别，可抑制性如下（✕ = 持久抑制，bell 点击 force 可随时查看）:
-        //   security (password)    → 可抑制（dismissKey）——空密码是部分设备的刻意配置
-        //   platform (platform-compat) → 可抑制（dismissKey）
-        //   changes (changes)      → 核心功能，不抑制
-        //   feedback (saved 等)    → duration 自动消失，不抑制
-        //   event (emit('toast'))  → 事件性，不抑制
+        // key 即类别；✕ = 持久抑制该类（bell 点击 force 可绕过查看）:
+        //   security (password)      → 系统级，不可抑制（每次会话必弹）
+        //   changes (changes)        → 系统级，不可抑制（核心功能）
+        //   platform (platform-compat) → 主题级，可抑制（dismissKey）
+        //   event (emit('toast') 常驻) → 主题级，可抑制（共享 dismissKey）
+        //   feedback (duration>0)    → 自动消失，不抑制
         var notifyPassword = function(force) {
             if (window.TrayManager) {
                 TrayManager.notify(_('No password set!'),
                     { title: _('Security'), icon: '⚠️', type: 'error',
                       key: 'password', force: force,  // no duration: stays until dismissed
-                      // ✕ 持久抑制（同 platform-compat 模式）：root 空密码
-                      // 不应每次刷新都打扰；bell 点击（force）绕过抑制可查看
-                      dismissKey: 'desktop.password_toast_dismissed',
                       action: { label: _('Set password'), onClick: function() {
                           WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
                       } } });
