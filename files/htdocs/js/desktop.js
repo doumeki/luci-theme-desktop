@@ -14,7 +14,7 @@
     // whose page is not installed/reachable.
     var DEFAULT_SHORTCUTS = [
         { title: _('Status'), url: '/cgi-bin/luci/admin/status/overview' },
-        { title: _('Terminal'), url: '/cgi-bin/luci/admin/system/terminal' },  // legacy LuCI path (253); ucode track keeps /admin/system/ttyd/ttyd
+        { title: _('Terminal'), url: '/cgi-bin/luci/admin/system/ttyd/ttyd' },
         { title: _('System'), url: '/cgi-bin/luci/admin/system/system' },
         { title: _('Firewall'), url: '/cgi-bin/luci/admin/network/firewall' }
     ];

@@ -607,6 +607,13 @@ td.cbi-value-field var,
   background-color: #333333;
 }
 
+/* error alerts keep a warm fill in dark mode (argon uses #784f00 too) */
+.alert-message.error {
+  background-color: #784f00;
+  color: #fff;
+  font-weight: bold;
+}
+
 .cbi-input-find,
 .cbi-input-save,
 .cbi-button-add,
