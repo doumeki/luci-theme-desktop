@@ -200,11 +200,21 @@ window.LuCIDesktop = (function() {
                       } } });
             }
         };
+        // ===== Notification categories (toast suppression model) =====
+        // key 即类别，可抑制性如下（✕ = 持久抑制，bell 点击 force 可随时查看）:
+        //   security (password)    → 可抑制（dismissKey）——空密码是部分设备的刻意配置
+        //   platform (platform-compat) → 可抑制（dismissKey）
+        //   changes (changes)      → 核心功能，不抑制
+        //   feedback (saved 等)    → duration 自动消失，不抑制
+        //   event (emit('toast'))  → 事件性，不抑制
         var notifyPassword = function(force) {
             if (window.TrayManager) {
                 TrayManager.notify(_('No password set!'),
                     { title: _('Security'), icon: '⚠️', type: 'error',
                       key: 'password', force: force,  // no duration: stays until dismissed
+                      // ✕ 持久抑制（同 platform-compat 模式）：root 空密码
+                      // 不应每次刷新都打扰；bell 点击（force）绕过抑制可查看
+                      dismissKey: 'desktop.password_toast_dismissed',
                       action: { label: _('Set password'), onClick: function() {
                           WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
                       } } });
