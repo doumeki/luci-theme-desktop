@@ -16,7 +16,7 @@ const { sleep, exec, nav, startGecko, login, finish } = lib;
 const SYNC_FILE = '/etc/luci-theme-desktop/stickysync.json';
 function wd(m, p, b, t) { return new Promise((res, rej) => { const d = b ? JSON.stringify(b) : null; const r = http.request({ host: '127.0.0.1', port: 4444, path: p, method: m, headers: { 'Content-Type': 'application/json' } }, s => { let x = ''; s.on('data', c => x += c); s.on('end', () => res({ status: s.statusCode, body: x })); }); r.setTimeout(t || 30000, () => r.destroy(new Error('t'))); r.on('error', rej); if (d) r.write(d); r.end(); }); }
 async function open(w, h) { const rs = await wd('POST', '/session', { capabilities: { alwaysMatch: { pageLoadStrategy: 'none', 'moz:firefoxOptions': { args: ['--headless', '--width=' + w, '--height=' + h] } } } }, 90000); const s = JSON.parse(rs.body).value.sessionId; await login(s); await nav(s, 'http://' + lib.ROUTER + '/cgi-bin/luci/'); await sleep(13000); return s; }
-const fileState = () => execSync(`ssh -i ~/.ssh/id_ed253 root@192.0.2.1 'cat ${SYNC_FILE}'`, { encoding: 'utf8' }).trim();
+const fileState = () => execSync(`ssh -o ConnectTimeout=10 root@${process.env.SYNC_HOST || '192.0.2.1'} 'cat ${SYNC_FILE}'`, { encoding: 'utf8' }).trim();
 const snap = (s, slot) => exec(s, `return (function(){
     var el = document.querySelector('.widget-sticky-note[data-widget-id="${slot}"]');
     if (!el) return 'NO-EL';
