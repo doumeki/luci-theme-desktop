@@ -1,14 +1,67 @@
 /* Widget: Sticky Note
  *
- * 3 sticky note slots (1/2/3), each with 7 colored independent notes.
- * Color picker switches between notes. X closes, data preserved.
- * Free-form resize by dragging bottom-right corner.
+ * Multi-instance (max 3) notes with a color picker per note.
+ * CONTENT + COLOR are device-independent: each note has a sharedId that
+ * maps into the shared "stickysync" store (desktop.stickysync.config),
+ * so a note's text and look follow the user across desktop and mobile.
+ * POSITION + SIZE + mobileHidden stay per-device in the widget config.
+ * The old per-device data.notes map is migrated into the shared store on
+ * first render (idempotent — data.sharedId is the migration marker).
  */
 (function() {
     'use strict';
 
     var COLORS = ['#f9e74a', '#f78b6e', '#7ec8a0', '#6eb5f7', '#c49bdb', '#f5a3c7', '#ffffff'];
     var COLOR_LABELS = ['Yellow', 'Coral', 'Green', 'Blue', 'Purple', 'Pink', 'White'];
+
+    // ===== Shared store (device-independent content + color) =====
+    function getSyncMap() {
+        try {
+            var el = document.getElementById('desktop-config');
+            if (!el) return {};
+            var c = JSON.parse(el.textContent);
+            return (c && typeof c.stickysync === 'object' && c.stickysync) ? c.stickysync : {};
+        } catch (e) { return {}; }
+    }
+
+    function writeSyncMap(map) {
+        if (window.LuCIDesktop && typeof LuCIDesktop.saveDesktopSection === 'function') {
+            LuCIDesktop.saveDesktopSection('stickysync', map);
+        }
+        // Keep the in-page config in sync so this session sees the change
+        // immediately (a full reload would pick it up from UCI anyway).
+        var el = document.getElementById('desktop-config');
+        if (el) {
+            try {
+                var c = JSON.parse(el.textContent);
+                c.stickysync = map;
+                el.textContent = JSON.stringify(c);
+            } catch (e) {}
+        }
+    }
+
+    // Ensure the instance has a sharedId + shared entry; migrate the legacy
+    // per-device notes on first sight (idempotent).
+    function ensureSync(data, api) {
+        var map = getSyncMap();
+        if (!data.sharedId) {
+            data.sharedId = 'sn-' + Date.now().toString(36) + '-' +
+                            Math.random().toString(36).slice(2, 8);
+            var legacy = (data.notes && data.activeColor) ? (data.notes[data.activeColor] || '') : '';
+            map[data.sharedId] = {
+                content: legacy,
+                color: data.activeColor || '#f9e74a'
+            };
+            writeSyncMap(map);
+            if (api && api.saveConfig) api.saveConfig();   // persist sharedId
+        } else if (!map[data.sharedId]) {
+            // Shared entry vanished (e.g. removed on the other device but
+            // this instance survived) — re-seed it so the note isn't empty.
+            map[data.sharedId] = { content: '', color: '#f9e74a' };
+            writeSyncMap(map);
+        }
+        return map;
+    }
 
     WidgetManager.register({
         id: 'sticky-note',
@@ -26,18 +79,33 @@
             updateInterval: 3000   // legacy field (normalized to top-level by register)
         },
         data: {
-            notes: {},
-            activeColor: '#f9e74a',
+            sharedId: null,   // link into the shared stickysync store
             w: 200,
-            h: 160
+            h: 160,
+            mobileHidden: false   // per-device: hide on small screens only
+        },
+        options: {
+            mobileHidden: { label: _('Hide on mobile'), type: 'checkbox', default: false }
         },
         render: function(el, data, api) {
-            if (!data.notes) data.notes = {};
-            if (!data.activeColor) data.activeColor = '#f9e74a';
-            if (!data.w) data.w = 200;
-            if (!data.h) data.h = 160;
-            var c = data.activeColor;
-            var text = data.notes[c] || '';
+            if (data.w === undefined) data.w = 200;
+            if (data.h === undefined) data.h = 160;
+            if (data.mobileHidden === undefined) data.mobileHidden = false;
+
+            // Hide-on-mobile is a per-device flag: the note stays fully
+            // functional and visible on the other device.
+            if (LuCIDesktop && typeof LuCIDesktop.isMobile === 'function' &&
+                LuCIDesktop.isMobile() && data.mobileHidden) {
+                el.style.display = 'none';
+                el.innerHTML = '';
+                return;
+            }
+            el.style.display = '';
+
+            var map = ensureSync(data, api);
+            var entry = map[data.sharedId] || { content: '', color: '#f9e74a' };
+            var c = entry.color || '#f9e74a';
+            var text = entry.content || '';
 
             // Instance label from the api context (e.g. sticky-note-2 → "Sticky 2")
             var num = (api.instanceId || '').replace('sticky-note-', '') || '1';
@@ -68,11 +136,14 @@
                 'cursor:nwse-resize;opacity:0.3;' +
                 'background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,0.4) 50%);"></div>';
 
-            // ===== Save helper =====
+            // ===== Save helper (writes the SHARED entry) =====
             var body = el.querySelector('.sticky-body');
             var save = function() {
-                if (body) data.notes[data.activeColor] = body.textContent || '';
-                api.saveConfig();
+                if (!body) return;
+                var map2 = getSyncMap();
+                map2[data.sharedId] = map2[data.sharedId] || { content: '', color: c };
+                map2[data.sharedId].content = body.textContent || '';
+                writeSyncMap(map2);
             };
 
             if (body) {
@@ -86,7 +157,7 @@
                 });
             }
 
-            // ===== Close button =====
+            // ===== Close button (deletes the shared entry via onDisable) =====
             var delBtn = el.querySelector('.sticky-del');
             if (delBtn) {
                 delBtn.addEventListener('click', function(e) {
@@ -95,14 +166,16 @@
                 });
             }
 
-            // ===== Color picker =====
+            // ===== Color picker (color is shared too) =====
             var sel = el.querySelector('.sticky-color');
             if (sel) {
-                sel.value = data.activeColor;
+                sel.value = c;
                 sel.addEventListener('change', function(e) {
                     e.stopPropagation();
-                    if (body) data.notes[data.activeColor] = body.textContent || '';
-                    data.activeColor = sel.value;
+                    var map3 = getSyncMap();
+                    map3[data.sharedId] = map3[data.sharedId] || { content: '', color: c };
+                    map3[data.sharedId].color = sel.value;
+                    writeSyncMap(map3);
                     // Re-render through the official API — not a registry
                     // self-lookup (widgets never hardcode their own typeId)
                     api.rerender();
@@ -110,7 +183,7 @@
                 sel.addEventListener('mousedown', function(e) { e.stopPropagation(); });
             }
 
-            // ===== Resize handle =====
+            // ===== Resize handle (size stays per-device) =====
             var resizeHandle = el.querySelector('.sticky-resize');
             if (resizeHandle) {
                 var resizeState = null;
@@ -133,23 +206,35 @@
                     if (!resizeState) return;
                     resizeState = null;
                     if (data.clickThrough) el.style.pointerEvents = 'none';
-                    save();
+                    if (api && api.saveConfig) api.saveConfig();
                 });
             }
         },
         update: function(el, data, api) {
             var body = el.querySelector('.sticky-body');
-            if (!body) return;
+            if (!body || !data.sharedId) return;
+            var map = getSyncMap();
+            var entry = map[data.sharedId];
+            if (!entry) return;
             var current = body.textContent || '';
-            var saved = data.notes[data.activeColor] || '';
-            if (current !== saved) {
-                data.notes[data.activeColor] = current;
-                api.saveConfig();
+            if (current !== (entry.content || '')) {
+                entry.content = current;
+                writeSyncMap(map);
             }
         },
         destroy: function(el, data, api) {
-            var body = el.querySelector('.sticky-body');
-            if (body) data.notes[data.activeColor] = body.textContent || '';
+            // Content is written to the shared store on every input/blur —
+            // nothing to flush here.
+        },
+        onDisable: function(inst) {
+            // Deleting the note removes its shared entry too — the note is
+            // gone on every device (content sync = instance sync).
+            if (!inst || !inst.data || !inst.data.sharedId) return;
+            var map = getSyncMap();
+            if (map[inst.data.sharedId]) {
+                delete map[inst.data.sharedId];
+                writeSyncMap(map);
+            }
         }
     });
 
