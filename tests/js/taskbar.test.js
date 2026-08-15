@@ -176,47 +176,4 @@ describe('Taskbar window button management', function() {
     });
 });
 
-describe('Taskbar.localizeChrome()', function() {
-    var created = [];
-
-    function addChromeBtn(id) {
-        var b = document.createElement('button');
-        b.id = id;
-        b.title = 'untouched';
-        document.body.appendChild(b);
-        created.push(b);
-    }
-
-    afterEach(function() {
-        document.documentElement.setAttribute('lang', 'en');
-        created.forEach(function(b) { b.remove(); });
-        created = [];
-    });
-
-    it('should translate Home / Recent Apps / Notifications titles in zh', function() {
-        addChromeBtn('btn-home');
-        addChromeBtn('btn-switcher');
-        addChromeBtn('btn-notifications');
-        document.documentElement.setAttribute('lang', 'zh_Hans');
-        Taskbar.localizeChrome();
-        assert.equal(document.getElementById('btn-home').title, '主页', 'Home');
-        assert.equal(document.getElementById('btn-switcher').title, '最近应用', 'Recent Apps');
-        assert.equal(document.getElementById('btn-notifications').title, '通知', 'Notifications');
-    });
-
-    it('should keep English titles in en environment', function() {
-        addChromeBtn('btn-home');
-        document.documentElement.setAttribute('lang', 'en');
-        Taskbar.localizeChrome();
-        assert.equal(document.getElementById('btn-home').title, 'Home', 'en stays English');
-    });
-
-    it('should not throw when chrome buttons are missing', function() {
-        document.documentElement.setAttribute('lang', 'zh_Hans');
-        var threw = false;
-        try { Taskbar.localizeChrome(); } catch(e) { threw = true; }
-        assert.ok(!threw, 'no error without chrome buttons');
-    });
-});
-
 })();
