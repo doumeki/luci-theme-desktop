@@ -113,33 +113,37 @@
             if (e.target === switcher || e.target.classList.contains('switcher-scroll')) closeSwitcher();
         });
 
-        // ===== Auto-refresh toggle (mobile entry — the taskbar button is
-        // hidden on mobile, so the switcher owns the switch) =====
-        // SESSION-LEVEL switch (user decision 2026-08-16): the state is NOT
-        // persisted — every page load starts with auto-refresh ON (the
-        // default), a temporary toggle only affects the current session and
-        // broadcasts to open iframes. F5/reload always restores ON.
-        var arToggle = switcher.querySelector('.switcher-ar-toggle');
-        if (arToggle) {
-            arToggle.addEventListener('click', function() {
-                var isOn = !arToggle.classList.contains('on');
-                arToggle.classList.toggle('on', isOn);
-                setAutoRefresh(isOn);
-            });
-        }
+    // ===== Auto-refresh toggle (mobile entry — the taskbar button is
+    // hidden on mobile, so the switcher owns the switch) =====
+    // SESSION-LEVEL switch (user decision 2026-08-16): the state is NOT
+    // persisted — every page LOAD starts with auto-refresh ON (the
+    // default). Within the page the state is kept in a module variable so
+    // reopening the switcher (or any in-page view) does NOT reset it —
+    // only an F5 / re-login (fresh JS context) restores the default ON.
+    var arToggle = switcher.querySelector('.switcher-ar-toggle');
+    if (arToggle) {
+        arToggle.addEventListener('click', function() {
+            var isOn = !arToggle.classList.contains('on');
+            arToggle.classList.toggle('on', isOn);
+            setAutoRefresh(isOn);
+        });
+    }
     }
 
-    // Session-level default: auto-refresh is ON on every page load — the
-    // toggle state is intentionally NOT read back from UCI (user decision
-    // 2026-08-16: "自动刷新状态不需要保持").
+    // In-page auto-refresh state. Module-level so it survives switcher
+    // reopen/reinit within the page, but resets to the default ON on every
+    // page load (F5 / re-login = fresh JS context).
+    var _arOn = true;
+
     function readAutoRefresh() {
-        return true;
+        return _arOn;
     }
 
-    // Session-level set: broadcast the new state to open iframes (so
-    // already-open pages react immediately) but do NOT persist to UCI —
-    // a reload restores the default ON.
+    // Session-level set: remember the in-page state + broadcast to open
+    // iframes (so already-open pages react immediately). NOT persisted to
+    // UCI — an F5/re-login restores the default ON.
     function setAutoRefresh(on) {
+        _arOn = !!on;
         DESKTOP.emit('auto-refresh-toggled', { on: on });
     }
 
