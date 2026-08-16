@@ -275,6 +275,49 @@
             } catch (e) {}
         },
 
+        // Tag passwall node-list tables with 'pw-node-table' (2026-08-16).
+        // User report: on 253 (passwall2) the ping/tcping/urltest columns
+        // wrap on a real phone (390px) while 1.1 (passwall v1) is fine —
+        // auto table layout squeezes the columns. The fix is
+        // table-layout:fixed, but ONLY for passwall node lists: scoping
+        // the CSS to table.cbi-section-table globally would reshape every
+        // other LuCI table page. The embedded Firefox is too old for
+        // :has(), so any cbi table carrying a pw-* cell class is tagged
+        // from JS and embedded.css targets table.cbi-section-table.pw-node-table.
+        // passwall2/passwall inject the node tables AFTER the iframe load
+        // event (observed on 253: 0 tables at load, 4 by +2s), so on
+        // passwall pages a MutationObserver re-runs the scan when tables
+        // arrive later.
+        tagPwNodeTables: function(doc, path) {
+            try {
+                var scan = function() {
+                    var tables = doc.querySelectorAll('table.cbi-section-table');
+                    for (var i = 0; i < tables.length; i++) {
+                        var t = tables[i];
+                        if (t.className.indexOf('pw-node-table') !== -1) continue;
+                        if (t.querySelector('td.pw-remark, td.pw-ping, td.pw-tcping, td.pw-urltest')) {
+                            t.className += (t.className ? ' ' : '') + 'pw-node-table';
+                        }
+                    }
+                };
+                scan();
+                if (path && path.indexOf('passwall') !== -1 && !doc.__pwObserver) {
+                    try {
+                        var timer = null;
+                        var observer = new MutationObserver(function() {
+                            if (timer) return;   // debounce bursts
+                            timer = setTimeout(function() {
+                                timer = null;
+                                scan();
+                            }, 50);
+                        });
+                        observer.observe(doc, { childList: true, subtree: true });
+                        doc.__pwObserver = observer;
+                    } catch (e) {}
+                }
+            } catch (e) {}
+        },
+
         // Handle all iframe setup when an iframe loads
         onIframeLoad: function(iframe, winId) {
             try {
@@ -308,6 +351,11 @@
                 // ttyd terminal: size the app iframe to fill the window
                 // (user report 2026-08-16: empty band below the shell).
                 this.fitTtydIframe(doc);
+                // passwall node lists: tag cbi tables carrying pw-* cells so
+                // embedded.css can apply table-layout:fixed without touching
+                // every other LuCI table page. The tables are often injected
+                // after load, so passwall pages get a MutationObserver.
+                this.tagPwNodeTables(doc, loc ? loc.pathname : '');
 
                 // Apply current auto-refresh state to this iframe only
                 var arOn = this.getAutoRefresh();

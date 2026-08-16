@@ -550,4 +550,122 @@ describe('IframeBridge.fitTtydIframe', function() {
         assert.ok(!otherIframe.style.height, 'non-ttyd iframe untouched');
     });
 });
+
+// ===== passwall node-list table tagging (2026-08-16) =====
+// User report: on 253 (passwall2) the ping/tcping/urltest columns wrap on
+// a real phone (390px) while 1.1 (passwall v1) is fine — auto table
+// layout squeezes the columns. The fix is table-layout:fixed, but ONLY
+// for passwall node lists: scoping the CSS to table.cbi-section-table
+// globally would reshape every other LuCI table page. The embedded
+// Firefox is too old for :has(), so tagPwNodeTables() marks a cbi table
+// carrying pw-* cell classes with 'pw-node-table' from JS.
+describe('IframeBridge.tagPwNodeTables', function() {
+    function makeTable(innerHtml) {
+        var t = document.createElement('table');
+        t.className = 'cbi-section-table';
+        t.innerHTML = innerHtml || '<tr><td>x</td></tr>';
+        return t;
+    }
+
+    it('tags a cbi table containing td.pw-remark', function() {
+        var t = makeTable('<tr><td class="cbi-value-field pw-remark">remark</td><td class="pw-ping">50ms</td></tr>');
+        IframeBridge.tagPwNodeTables({ querySelectorAll: function() { return [t]; } });
+        assert.ok(t.className.indexOf('pw-node-table') !== -1, 'remark table tagged');
+    });
+
+    it('tags a cbi table containing only test columns (no remark)', function() {
+        var t = makeTable('<tr><td class="pw-ping">50ms</td><td class="pw-tcping">100ms</td></tr>');
+        IframeBridge.tagPwNodeTables({ querySelectorAll: function() { return [t]; } });
+        assert.ok(t.className.indexOf('pw-node-table') !== -1, 'test-col table tagged');
+    });
+
+    it('does NOT tag a plain cbi table (other LuCI pages untouched)', function() {
+        var t = makeTable('<tr><td>hello</td></tr>');
+        IframeBridge.tagPwNodeTables({ querySelectorAll: function() { return [t]; } });
+        assert.ok(t.className.indexOf('pw-node-table') === -1, 'plain table untagged');
+    });
+
+    it('tags only the matching tables among several', function() {
+        var plain = makeTable('<tr><td>x</td></tr>');
+        var pw = makeTable('<tr><td class="pw-remark">r</td></tr>');
+        var other = makeTable('<tr><td>y</td></tr>');
+        IframeBridge.tagPwNodeTables({ querySelectorAll: function() { return [plain, pw, other]; } });
+        assert.ok(plain.className.indexOf('pw-node-table') === -1, 'plain untagged');
+        assert.ok(pw.className.indexOf('pw-node-table') !== -1, 'pw tagged');
+        assert.ok(other.className.indexOf('pw-node-table') === -1, 'other untagged');
+    });
+
+    it('is idempotent (re-running does not duplicate the class)', function() {
+        var t = makeTable('<tr><td class="pw-ping">1ms</td></tr>');
+        var doc = { querySelectorAll: function() { return [t]; } };
+        IframeBridge.tagPwNodeTables(doc);
+        IframeBridge.tagPwNodeTables(doc);
+        var count = t.className.split(/\s+/).filter(function(c) { return c === 'pw-node-table'; }).length;
+        assert.equal(count, 1, 'class appears exactly once');
+    });
+
+    // passwall2/passwall inject the node tables AFTER the iframe load
+    // event — onIframeLoad's initial scan runs on an empty skeleton
+    // (observed on 253: 0 tables at load, 4 by +2s). On passwall pages
+    // tagPwNodeTables must watch the document and re-tag tables that
+    // arrive later (2026-08-16).
+    it('installs a re-tag observer on passwall pages only', function() {
+        var container = document.createElement('div');
+        container.innerHTML = '<table class="cbi-section-table"><tr><td class="pw-ping">1ms</td></tr></table>';
+        IframeBridge.tagPwNodeTables(container, '/admin/services/passwall2/node_list');
+        assert.ok(container.__pwObserver, 'observer installed on passwall path');
+        container.__pwObserver.disconnect();
+
+        var plain = document.createElement('div');
+        plain.innerHTML = '<table class="cbi-section-table"><tr><td class="pw-ping">1ms</td></tr></table>';
+        IframeBridge.tagPwNodeTables(plain, '/admin/system/package-manager');
+        assert.ok(!plain.__pwObserver, 'no observer on non-passwall path');
+
+        var noPath = document.createElement('div');
+        noPath.innerHTML = '<table class="cbi-section-table"><tr><td class="pw-ping">1ms</td></tr></table>';
+        IframeBridge.tagPwNodeTables(noPath);
+        assert.ok(!noPath.__pwObserver, 'no observer without a path');
+    });
+
+    it('re-tags tables injected after the initial scan (async render)', function() {
+        var container = document.createElement('div');
+        container.innerHTML = '<table class="cbi-section-table"><tr><td class="pw-ping">1ms</td></tr></table>';
+        IframeBridge.tagPwNodeTables(container, '/admin/services/passwall2/node_list');
+        var first = container.querySelector('table.cbi-section-table');
+        assert.ok(first.className.indexOf('pw-node-table') !== -1, 'initial table tagged');
+
+        // passwall2 replaces the table DOM after load — add a NEW table now
+        var late = document.createElement('table');
+        late.className = 'cbi-section-table';
+        late.innerHTML = '<tr><td class="pw-remark">late</td></tr>';
+        container.appendChild(late);
+        assert.ok(late.className.indexOf('pw-node-table') === -1, 'late table untagged right after injection');
+
+        return new Promise(function(resolve, reject) {
+            setTimeout(function() {
+                try {
+                    assert.ok(late.className.indexOf('pw-node-table') !== -1, 'late table tagged by observer');
+                    resolve();
+                } catch (e) {
+                    reject(e);
+                } finally {
+                    container.__pwObserver.disconnect();
+                }
+            }, 200);
+        });
+    });
+
+    it('does not install duplicate observers on repeated calls', function() {
+        var container = document.createElement('div');
+        container.innerHTML = '<table class="cbi-section-table"><tr><td class="pw-ping">1ms</td></tr></table>';
+        IframeBridge.tagPwNodeTables(container, '/admin/services/passwall2/node_list');
+        IframeBridge.tagPwNodeTables(container, '/admin/services/passwall2/node_list');
+        assert.ok(container.__pwObserver, 'observer present');
+        // second call must not replace it with a new one (same reference)
+        var obs = container.__pwObserver;
+        IframeBridge.tagPwNodeTables(container, '/admin/services/passwall2/node_list');
+        assert.equal(container.__pwObserver, obs, 'observer reference unchanged');
+        container.__pwObserver.disconnect();
+    });
+});
 })();
