@@ -21,7 +21,8 @@ window.LuCIDesktop = (function() {
     // ===== Notification registry (categories + per-notice suppression) =====
     // key → { category: 'system'|'theme'|'feedback', suppressible, label }
     // suppressible notices get a "Do not show again" checkbox on the toast
-    // AND a per-key toggle in the settings panel "Notifications" tab.
+    // (per-key, permanent — restore by deleting the localStorage key in
+    // devtools; the settings panel tab was removed 2026-08 as unnecessary).
     // Each suppressible notice is toggled SEPARATELY (per key — not per
     // category). System warnings (changes/password) are never suppressible;
     // feedback toasts (duration>0) auto-dismiss and need no toggle.
@@ -860,7 +861,17 @@ window.LuCIDesktop = (function() {
     // Unified UCI persistence — POST section + JSON data to single endpoint.
     // Returns the XHR (callers may attach onload/onerror to serialize);
     // sync=true performs a blocking send for page-unload flushes.
+    // PENDING-FLUSH: every async save also records its LATEST payload per
+    // section; on pagehide/beforeunload the pending payload is re-sent
+    // SYNCHRONOUSLY. Without this a fire-and-forget POST that hasn't left
+    // the browser yet is killed by the unload — the UCI never sees the
+    // change (widgets vanishing after a quick refresh, auto-refresh toggle
+    // reverting). The latest payload per section wins, so rapid successive
+    // saves (drag/resize/typing) flush exactly one final state. 2026-08.
+    var _pendingFlush = {};   // section -> latest data not yet flushed
+
     self.saveDesktopSection = function(section, data, sync) {
+        if (!sync) _pendingFlush[section] = data;
         var xhr = new XMLHttpRequest();
         xhr.open('POST', '/cgi-bin/luci/admin/desktop/save', !sync);
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -868,6 +879,26 @@ window.LuCIDesktop = (function() {
                  '&data=' + encodeURIComponent(JSON.stringify(data)));
         return xhr;
     };
+
+    function flushPendingSaves() {
+        for (var s in _pendingFlush) {
+            var d = _pendingFlush[s];
+            delete _pendingFlush[s];
+            try {
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', '/cgi-bin/luci/admin/desktop/save', false);  // sync
+                xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                xhr.send('section=' + encodeURIComponent(s) +
+                         '&data=' + encodeURIComponent(JSON.stringify(d)));
+            } catch(e) {}
+        }
+    }
+    if (typeof window !== 'undefined') {
+        window.addEventListener('pagehide', flushPendingSaves);
+        window.addEventListener('beforeunload', flushPendingSaves);
+        // Test hook: force-flush pending saves (tests/js/shell.test.js).
+        self.flushPendingSaves = flushPendingSaves;
+    }
 
     return self;
 })();

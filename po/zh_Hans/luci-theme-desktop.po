@@ -9,9 +9,6 @@ msgstr "不再提醒"
 msgid "Max instances warning"
 msgstr "实例数量上限提示"
 
-msgid "No suppressible notifications"
-msgstr "没有可抑制的通知"
-
 msgid "Online wallpaper unavailable (curl missing)"
 msgstr "在线壁纸不可用（缺少 curl）"
 msgid "Physical RAM shown as estimate (dmidecode missing)"

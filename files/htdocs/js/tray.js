@@ -353,7 +353,8 @@
     // ===== Init =====
     document.addEventListener('keydown', TrayManager._handleKeydown);
 
-    // Suppression management API (settings panel "Notifications" tab):
+    // Suppression API (read/manage per-key state; used by the toast
+    // checkbox — the settings panel tab was removed 2026-08):
     // TrayManager.suppressed(key) / setSuppressed(key, bool).
     TrayManager.suppressed = isSuppressed;
     TrayManager.setSuppressed = setSuppressed;

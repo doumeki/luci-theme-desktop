@@ -549,10 +549,14 @@
             if (!data || !data.instances) return;
 
             var self = this;
+            var failed = 0;   // restore failures — see saveConfig guard below
             data.instances.forEach(function(cfg) {
-                if (!self.registry[cfg.typeId] && !self.registry[cfg.id]) return;
+                // Unregistered type (script failed to load / legacy type):
+                // count as a restore failure so the write-back below does
+                // NOT overwrite the UCI config and erase the widget.
+                if (!self.registry[cfg.typeId] && !self.registry[cfg.id]) { failed++; return; }
                 var typeId = cfg.typeId || cfg.id;  // backward compat: old format had typeId == id
-                if (!self.registry[typeId]) return;
+                if (!self.registry[typeId]) { failed++; return; }
 
                 // Normalize: ensure cfg has typeId and unique id
                 if (!cfg.typeId) cfg.typeId = typeId;
@@ -568,17 +572,25 @@
                 if (cfg.active !== false) {
                     try { self.enable(typeId, cfg, true); } catch(e) {
                         console.log('[widget] loadConfig error for ' + cfg.id + ': ' + e.message);
+                        failed++;
                     }
                 } else {
                     self._preservedConfigs[cfg.id] = cfg;
                 }
             });
 
-            // Save once after loading all instances (prevents XHR race on rapid refresh)
-            this.saveConfig();
+            // Save once after loading all instances (prevents XHR race on
+            // rapid refresh). CRITICAL: skip the write-back when a restore
+            // FAILED — otherwise the in-memory list (missing the failed
+            // instance) would overwrite the UCI config and permanently
+            // delete the widget. The failed instance stays in UCI until the
+            // underlying error is fixed (bugfix 2026-08: net-traffic /
+            // system-info vanished on mobile after refresh).
+            if (failed === 0) this.saveConfig();
 
             console.log('[widget] loadConfig: ' + Object.keys(self.instances).length + ' active, ' +
-                        Object.keys(self._preservedConfigs).length + ' preserved');
+                        Object.keys(self._preservedConfigs).length + ' preserved' +
+                        (failed ? ', ' + failed + ' restore FAILED (config kept)' : ''));
         },
 
         _saveToUCI: function() {
@@ -601,6 +613,9 @@
 
             // Update in-page config + POST via the unified access layer
             // (setSection = setSectionLocal DOM write + saveDesktopSection).
+            // Single POST only — setSection already persists; the extra
+            // saveDesktopSection below was a redundant duplicate (removed
+            // 2026-08) that fired two fire-and-forget XHRs per save.
             var key = (LuCIDesktop.isMobile() ? 'mobile_widgets' : 'widgets');
             try {
                 LuCIDesktop.setSection(key, data);
@@ -611,9 +626,6 @@
 
             console.log('[widget] _saveToUCI: ' + data.instances.length + ' total (active=' +
                         Object.keys(this.instances).length + ' preserved=' + Object.keys(this._preservedConfigs).length + ')');
-
-            LuCIDesktop.saveDesktopSection(
-                (LuCIDesktop.isMobile() ? 'mobile_widgets' : 'widgets'), data);
         },
 
         // ===== Settings panel =====

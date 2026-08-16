@@ -247,6 +247,50 @@ describe('Widget config persistence', function() {
         assert.ok(WidgetManager.instances['persist-test-1'], 'instance restored');
         assert.equal(WidgetManager.instances['persist-test-1'].opacity, 0.3, 'opacity restored');
     });
+
+    it('loadConfig does NOT overwrite UCI when a restore fails (regression)', function() {
+        // Config contains an instance whose type is NOT registered
+        // (simulates a widget whose script failed to load). The old code
+        // skipped it, then saveConfig() overwrote UCI without it — the
+        // widget was permanently deleted on next refresh.
+        var cfgEl = document.getElementById('desktop-config');
+        var cfg = JSON.parse(cfgEl.textContent);
+        cfg.widgets = { instances: [
+            { id: 'ghost-1', typeId: 'ghost', x: 1, y: 2, active: true },
+            { id: 'persist-test-1', typeId: 'persist-test', x: 5, y: 10, opacity: 0.8, clickThrough: false, active: true }
+        ] };
+        cfgEl.textContent = JSON.stringify(cfg);
+
+        WidgetManager.instances = {};
+        document.getElementById('widget-layer').innerHTML = '';
+        // Spy on _saveToUCI: must NOT run (guard) — the failed restore must
+        // keep the UCI copy intact.
+        var saved = 0;
+        var origSave = WidgetManager._saveToUCI;
+        WidgetManager._saveToUCI = function() { saved++; };
+        WidgetManager.loadConfig();
+        WidgetManager._saveToUCI = origSave;
+
+        assert.ok(WidgetManager.instances['persist-test-1'], 'registered instance restored');
+        assert.equal(saved, 0, 'saveConfig skipped when a restore failed');
+    });
+
+    it('_saveToUCI posts exactly once per save (no duplicate XHR)', function() {
+        WidgetManager.enable('persist-test');
+        var posts = [];
+        var origXHR = window.XMLHttpRequest;
+        window.XMLHttpRequest = function() {
+            this.open = function() {};
+            this.setRequestHeader = function() {};
+            this.send = function(body) { posts.push(body); };
+        };
+        WidgetManager.saveConfig();
+        window.XMLHttpRequest = origXHR;
+        // setSection posts once (access layer); the old code added a second
+        // fire-and-forget POST per save.
+        assert.equal(posts.length, 1, 'single POST per save');
+        assert.contains(posts[0], 'section=widgets', 'widgets section');
+    });
 });
 
 describe('Widget drag to reposition', function() {

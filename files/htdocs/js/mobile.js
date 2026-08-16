@@ -81,6 +81,10 @@
             '  <span class="switcher-title">' + (_('Recent Apps') || 'Recent Apps') + '</span>' +
             '  <button class="switcher-bell" title="' + (_('Notifications') || 'Notifications') + '">🔔<span class="switcher-bell-badge" hidden></span></button>' +
             '</div>' +
+            '<div class="switcher-options">' +
+            '  <span class="switcher-opt-label">' + (_('Auto Refresh') || 'Auto Refresh') + '</span>' +
+            '  <button class="switcher-ar-toggle" title="' + (_('Auto Refresh') || 'Auto Refresh') + '"></button>' +
+            '</div>' +
             '<div class="switcher-scroll"></div>' +
             '<button class="switcher-close" title="Close">✕</button>';
         document.body.appendChild(switcher);
@@ -108,6 +112,43 @@
         switcher.addEventListener('click', function(e) {
             if (e.target === switcher || e.target.classList.contains('switcher-scroll')) closeSwitcher();
         });
+
+        // ===== Auto-refresh toggle (mobile entry — the taskbar button is
+        // hidden on mobile, so the switcher owns the switch) =====
+        // State + persistence are the SAME UCI key as the desktop toggle
+        // (theme.auto_refresh), written through the unified access layer
+        // (async POST + pagehide flush — survives a quick refresh).
+        var arToggle = switcher.querySelector('.switcher-ar-toggle');
+        if (arToggle) {
+            arToggle.addEventListener('click', function() {
+                var isOn = !arToggle.classList.contains('on');
+                arToggle.classList.toggle('on', isOn);
+                setAutoRefresh(isOn);
+            });
+        }
+    }
+
+    // Read auto_refresh from the in-page config (theme section).
+    // '1'/true = ON (default ON — the desktop toggle's default).
+    function readAutoRefresh() {
+        try {
+            var t = LuCIDesktop.getSection('theme');
+            if (t && t.auto_refresh !== undefined) {
+                return t.auto_refresh === '1' || t.auto_refresh === true;
+            }
+        } catch(e) {}
+        return true;
+    }
+
+    // Persist auto_refresh: update in-page config + POST via the unified
+    // endpoint (same path as Taskbar._saveAutoRefresh on desktop).
+    function setAutoRefresh(on) {
+        try {
+            LuCIDesktop.setSectionLocal('theme', Object.assign({}, LuCIDesktop.getSection('theme'),
+                { auto_refresh: on ? '1' : '0' }));
+        } catch(e) {}
+        LuCIDesktop.saveDesktopSection('settings', { auto_refresh: on ? '1' : '0' });
+        DESKTOP.emit('auto-refresh-toggled', { on: on });
     }
 
     // ===== iOS-style parallax: cards scale/fade with distance from center =====
@@ -219,6 +260,10 @@
         buildSwitcher();
         renderCards();
         updateBellBadge();
+        // Sync auto-refresh toggle state from config each open (a change
+        // made in the settings panel or another tab must be reflected).
+        var arToggle = switcher.querySelector('.switcher-ar-toggle');
+        if (arToggle) arToggle.classList.toggle('on', readAutoRefresh());
         switcher.style.display = '';
         document.documentElement.classList.add('switcher-open');
         // Snap to the active card once layout settles

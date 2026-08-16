@@ -330,6 +330,58 @@ describe('LuCIDesktop config access layer', function() {
         DESKTOP.saveDesktopSection('settings', {a: 1}, true);
         assert.equal(asyncFlag, false, 'sync flag honored');
     });
+
+    // ===== Pending-flush: async saves survive a quick refresh =====
+    // Regression for "widgets vanish / auto-refresh toggle reverts after
+    // refresh" on mobile: a fire-and-forget POST that hasn't left the browser
+    // yet is killed by page unload. flushPendingSaves() re-sends the LATEST
+    // payload per section synchronously (bugfix 2026-08).
+    it('flushPendingSaves re-sends the latest payload per section synchronously', function() {
+        var sent = [];
+        var asyncFlags = [];
+        window.XMLHttpRequest = function() {
+            this.open = function(m, u, async) { asyncFlags.push(async); };
+            this.setRequestHeader = function() {};
+            this.send = function(body) { sent.push(body); };
+        };
+        // Clear any pending map entries left by earlier tests in this suite.
+        DESKTOP.flushPendingSaves();
+        sent.length = 0;
+        // Simulate rapid successive saves: only the latest must survive.
+        DESKTOP.saveDesktopSection('widgets', {v: 1});
+        DESKTOP.saveDesktopSection('widgets', {v: 2});
+        DESKTOP.saveDesktopSection('settings', {auto_refresh: '0'});
+        sent.length = 0;   // ignore the async sends, focus on the flush
+        var preFlushFlags = asyncFlags.length;
+        DESKTOP.flushPendingSaves();
+        assert.equal(sent.length, 2, 'one flush POST per section');
+        var widgetsPost = sent.filter(function(b) { return b.indexOf('section=widgets') !== -1; });
+        assert.equal(widgetsPost.length, 1, 'widgets flushed once');
+        assert.contains(widgetsPost[0], encodeURIComponent(JSON.stringify({v: 2})), 'latest widgets payload');
+        assert.ok(sent.some(function(b) { return b.indexOf('section=settings') !== -1 && b.indexOf('auto_refresh') !== -1; }),
+            'settings payload');
+        asyncFlags.slice(preFlushFlags).forEach(function(f) { assert.equal(f, false, 'flush is synchronous'); });
+        // Flushing clears the pending map — a second flush sends nothing.
+        sent.length = 0;
+        DESKTOP.flushPendingSaves();
+        assert.equal(sent.length, 0, 'pending cleared after flush');
+    });
+
+    it('pagehide triggers the pending flush automatically', function() {
+        var sent = [];
+        var asyncFlags = [];
+        window.XMLHttpRequest = function() {
+            this.open = function(m, u, async) { asyncFlags.push(async); };
+            this.setRequestHeader = function() {};
+            this.send = function(body) { sent.push(body); };
+        };
+        DESKTOP.flushPendingSaves();          // clear leftovers
+        DESKTOP.saveDesktopSection('settings', {x: 1});
+        sent.length = 0;
+        window.dispatchEvent(new Event('pagehide'));
+        assert.ok(sent.length >= 1, 'pagehide flushed the pending save');
+        assert.equal(asyncFlags[asyncFlags.length - 1], false, 'flush POST is synchronous');
+    });
 });
 
 // ===== replayNotifications: desktop toggle vs mobile force-review =====

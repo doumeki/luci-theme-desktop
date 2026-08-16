@@ -107,6 +107,46 @@
         opacity: 0.85;
     }
     #app-switcher .switcher-bell:active { opacity: 1; transform: scale(0.92); }
+
+    /* ===== Auto-refresh toggle (mobile entry in the switcher) =====
+       Same visual language as the desktop #btn-auto-refresh switch —
+       the desktop button is hidden on mobile, so the switcher row is
+       the only place to control auto-refresh on a phone. */
+    #app-switcher .switcher-options {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 20px 10px;
+        color: rgba(255,255,255,0.85);
+        font-size: 13px;
+    }
+    #app-switcher .switcher-ar-toggle {
+        width: 40px; height: 22px;
+        border-radius: 11px;
+        border: none;
+        background: rgba(255,255,255,0.2);
+        cursor: pointer;
+        position: relative;
+        padding: 0;
+        flex-shrink: 0;
+        transition: background 0.2s;
+        -webkit-tap-highlight-color: transparent;
+    }
+    #app-switcher .switcher-ar-toggle.on {
+        background: rgba(0, 255, 4, 0.64);
+    }
+    #app-switcher .switcher-ar-toggle::after {
+        content: '';
+        position: absolute;
+        top: 2px; left: 2px;
+        width: 18px; height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        transition: left 0.2s;
+    }
+    #app-switcher .switcher-ar-toggle.on::after {
+        left: 20px;
+    }
     /* Notification count badge on the 🔔 (same number as the desktop tray
        bell: max of on-screen toasts and unsaved-changes count). */
     #app-switcher .switcher-bell-badge {
