@@ -240,21 +240,35 @@
 
         // Fit the ttyd terminal iframe to the .main-right viewport
         // remainder. The ttyd page ships the app iframe with inline
-        // min-height:500px which never fills the window — a large empty
-        // band below the shell input (user report 2026-08-16). Sized via
-        // JS (not CSS :has()/flex — the embedded Firefox is too old for
-        // :has(), and flex collapses the iframe). No-op on regular pages.
+        // min-height:500px (ImmortalWrt: inside #view; legacy
+        // LuCI: directly in .main-right, ~380px) which never fills the
+        // window — a large empty band below the shell input (user report
+        // 2026-08-16). Sized via JS (not CSS :has()/flex — the embedded
+        // Firefox is too old for :has(), and flex collapses the iframe).
+        // No-op on regular pages.
         fitTtydIframe: function(doc) {
             try {
                 var iframe = doc.querySelector('#view iframe');
-                if (!iframe) return;
-                var view = doc.querySelector('#view');
+                var view = iframe ? doc.querySelector('#view') : null;
                 var mr = doc.querySelector('.main-right');
-                if (!view || !mr) return;
+                if (!mr) return;
+                if (!iframe) {
+                    // Legacy ttyd (legacy): iframe sits directly in .main-right
+                    // and points at the ttyd port (7681).
+                    var cands = mr.querySelectorAll('iframe');
+                    for (var i = 0; i < cands.length; i++) {
+                        if ((cands[i].src || '').indexOf(':7681') !== -1) {
+                            iframe = cands[i];
+                            break;
+                        }
+                    }
+                    if (!iframe) return;
+                }
                 var mrBottom = mr.getBoundingClientRect().bottom;
-                var viewTop = view.getBoundingClientRect().top;
-                if (!(mrBottom > 0) || !(viewTop >= 0)) return;
-                var targetH = mrBottom - viewTop - 4;
+                var top = view ? view.getBoundingClientRect().top
+                               : iframe.getBoundingClientRect().top;
+                if (!(mrBottom > 0) || !(top >= 0)) return;
+                var targetH = mrBottom - top - 4;
                 if (targetH < 100) return;   // sanity: page not laid out yet
                 iframe.style.height = targetH + 'px';
                 iframe.style.minHeight = targetH + 'px';
