@@ -188,9 +188,19 @@
             }, true);
         },
 
-        // Broadcast auto-refresh on/off to all open iframes.
+        // Session-level auto-refresh state (user decision 2026-08-16): the
+        // state is NOT persisted — every page load starts ON. Within the
+        // page, _arOn tracks the CURRENT toggle state (updated by every
+        // broadcast) so a NEWLY opened iframe inherits the user's in-page
+        // choice instead of always starting ON (bugfix 0.1.0-133: "先关
+        // autofresh 再开 app, 发现是 refresh 的").
+        _arOn: true,
+
+        // Broadcast auto-refresh on/off to all open iframes AND remember
+        // it for iframes opened later (onIframeLoad → getAutoRefresh).
         // Called by taskbar toggle AND onIframeLoad (to apply initial state).
         broadcastAutoRefresh: function(on) {
+            this._arOn = !!on;
             var iframes = document.querySelectorAll('iframe');
             for (var i = 0; i < iframes.length; i++) {
                 try {
@@ -221,11 +231,11 @@
             }
         },
 
-        // Session-level auto-refresh state (user decision 2026-08-16):
-        // always ON on page load — the toggle is not persisted, so there
-        // is no stored value to read back.
+        // Current in-page auto-refresh state — the toggle's live value,
+        // NOT a persisted default (user decision 2026-08-16: state is not
+        // kept across page loads; F5/re-login resets to ON via fresh JS).
         getAutoRefresh: function() {
-            return true;
+            return this._arOn;
         },
 
         // Handle all iframe setup when an iframe loads

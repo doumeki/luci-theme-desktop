@@ -344,15 +344,28 @@ describe('IframeBridge auto-refresh control', function() {
         assert.equal(IframeBridge.getAutoRefresh(), true, 'defaults to true');
     });
 
-    it('getAutoRefresh: always true (session-level, no persisted state)', function() {
-        // User decision 2026-08-16: auto-refresh is NOT persisted — every
-        // page load starts ON. A stored '0' (legacy UCI value) must NOT
-        // turn iframes off.
-        var el = document.getElementById('desktop-config');
-        var old = el.textContent;
-        el.textContent = '{"theme":{"auto_refresh":"0"}}';
-        assert.equal(IframeBridge.getAutoRefresh(), true, 'starts ON regardless of stored value');
-        el.textContent = old;
+    it('getAutoRefresh: follows the in-page toggle state, starts ON by default', function() {
+        // User decision 2026-08-16: state is NOT persisted — page load
+        // starts ON, and the CURRENT in-page toggle value governs newly
+        // opened iframes (bugfix 0.1.0-133: closing auto-refresh then
+        // opening an app must not start it refreshing).
+        var origOn = IframeBridge._arOn;
+        IframeBridge._arOn = true;
+        assert.equal(IframeBridge.getAutoRefresh(), true, 'starts ON by default');
+        IframeBridge._arOn = false;
+        assert.equal(IframeBridge.getAutoRefresh(), false, 'follows in-page OFF');
+        IframeBridge._arOn = origOn;
+    });
+
+    it('broadcastAutoRefresh updates the state for later-opened iframes', function() {
+        // A toggle broadcast must be remembered: an iframe opened AFTER
+        // the toggle (onIframeLoad → getAutoRefresh) inherits it.
+        var origOn = IframeBridge._arOn;
+        IframeBridge.broadcastAutoRefresh(false);
+        assert.equal(IframeBridge.getAutoRefresh(), false, 'new iframes inherit OFF');
+        IframeBridge.broadcastAutoRefresh(true);
+        assert.equal(IframeBridge.getAutoRefresh(), true, 'back ON after toggle');
+        IframeBridge._arOn = origOn;
     });
 
     // Helper: create a test iframe with mocked contentWindow
