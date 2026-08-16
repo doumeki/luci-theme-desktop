@@ -430,4 +430,28 @@ describe('LuCIDesktop.replayNotifications', function() {
     });
 });
 
+// ===== Notification registry (categories + per-notice suppression) =====
+describe('LuCIDesktop.notificationRegistry', function() {
+    it('defines per-notice suppression flags', function() {
+        var reg = DESKTOP.notificationRegistry;
+        assert.ok(reg, 'registry defined');
+        assert.equal(reg['password'].suppressible, false, 'system warning (password) NOT suppressible');
+        assert.equal(reg['changes'].suppressible, false, 'system warning (changes) NOT suppressible');
+        assert.equal(reg['platform-compat'].suppressible, true, 'platform-compat suppressible');
+        assert.equal(reg['wp-refresh-failed'].suppressible, true, 'wp-refresh-failed suppressible');
+        assert.equal(reg['wp-picsum-unreachable'].suppressible, true, 'wp-picsum-unreachable suppressible');
+        assert.equal(reg['wp-saved'].suppressible, true, 'wp-saved suppressible');
+        assert.equal(reg['widget-max'].suppressible, true, 'widget-max suppressible');
+    });
+
+    it('every suppressible notice has a human label (settings panel)', function() {
+        var reg = DESKTOP.notificationRegistry;
+        Object.keys(reg).forEach(function(key) {
+            if (reg[key].suppressible) {
+                assert.ok(reg[key].label && reg[key].label.length > 0, key + ' has a label');
+            }
+        });
+    });
+});
+
 })();

@@ -131,7 +131,9 @@
             var action = opts.action || null;   // {label, onClick}
             var title = opts.title || null;     // Win10/11 style: small title above message
             var icon = opts.icon || null;       // emoji / svg string
-            var dismissKey = opts.dismissKey || null;
+            var dismissKey = opts.dismissKey || null;   // legacy per-notice persistence (✕)
+            var suppressible = !!opts.suppressible;     // theme-level notice: per-key "do not
+                                                        // show again" checkbox (suppression)
             var force = !!opts.force;
             // persistDismiss: closing the toast stores this localStorage key,
             // so the toast never shows again on later page loads (used by the
@@ -141,6 +143,10 @@
             if (dismissKey && !force) {
                 try { if (localStorage.getItem(dismissKey) === '1') return; } catch(e) {}
             }
+            // Per-key suppression ("Do not show again" checkbox): theme-level
+            // notices only, keyed individually (NOT per category — each
+            // suppressible notice is toggled separately). force bypasses.
+            if (suppressible && opts.key && !force && isSuppressed(opts.key)) return;
 
             // Dedupe: skip if a toast with the same key is still on screen.
             // An explicit re-show (bell click, opts.force) drops the
@@ -165,6 +171,13 @@
             if (title) html += '<div class="toast-title">' + escapeHTML(title) + '</div>';
             html += '<div class="toast-msg">' + escapeHTML(message) + '</div>';
             if (action) html += '<div class="toast-action-row"><button class="toast-action">' + escapeHTML(action.label) + '</button></div>';
+            // Theme-level notices get a per-key "Do not show again" checkbox —
+            // checked = suppress THIS notice only (localStorage per key).
+            if (suppressible && opts.key) {
+                html += '<label class="toast-snooze">' +
+                    '<input type="checkbox" class="toast-sup-cb"' + (isSuppressed(opts.key) ? ' checked' : '') + '> ' +
+                    _('Do not show again') + '</label>';
+            }
             html += '</div>';
             html += '<button class="toast-close">✕</button>';
             toast.innerHTML = html;
@@ -188,6 +201,22 @@
                 if (dismissKey) { try { localStorage.setItem(dismissKey, '1'); } catch(e2) {} }
                 _dismissToast(toast);
             });
+
+            // "Do not show again" checkbox: checking suppresses THIS notice
+            // (per-key, NOT the whole category) and closes the current
+            // toast; unchecking (visible when force-shown) restores it.
+            // Click must not bubble into the card's action handler.
+            var snoozeLabel = toast.querySelector('.toast-snooze');
+            if (snoozeLabel) {
+                snoozeLabel.addEventListener('click', function(e) { e.stopPropagation(); });
+                snoozeLabel.querySelector('.toast-sup-cb').addEventListener('change', function(e) {
+                    e.stopPropagation();
+                    if (opts.key) {
+                        setSuppressed(opts.key, this.checked);
+                        if (this.checked) _dismissToast(toast);
+                    }
+                });
+            }
 
             // The action button AND the whole card open the related window —
             // the card is styled cursor:pointer, so clicking it must do
@@ -298,8 +327,36 @@
         return div.innerHTML;
     }
 
+    // ===== Per-key suppression ("Do not show again") =====
+    // Each suppressible notice stores its own key — NOT per category, so
+    // e.g. "Wallpaper refresh failed" can stay silenced while "Picsum
+    // unreachable" keeps popping. Legacy compat: the old shared key
+    // desktop.compat_toast_dismissed (platform-compat ✕) still counts.
+    function suppressKey(key) {
+        return 'desktop.toast_suppressed_' + key;
+    }
+    function isSuppressed(key) {
+        try {
+            if (localStorage.getItem(suppressKey(key)) === '1') return true;
+            if (key === 'platform-compat' &&
+                localStorage.getItem('desktop.compat_toast_dismissed') === '1') return true; // legacy
+        } catch(e) {}
+        return false;
+    }
+    function setSuppressed(key, on) {
+        try {
+            if (on) localStorage.setItem(suppressKey(key), '1');
+            else localStorage.removeItem(suppressKey(key));
+        } catch(e) {}
+    }
+
     // ===== Init =====
     document.addEventListener('keydown', TrayManager._handleKeydown);
+
+    // Suppression management API (settings panel "Notifications" tab):
+    // TrayManager.suppressed(key) / setSuppressed(key, bool).
+    TrayManager.suppressed = isSuppressed;
+    TrayManager.setSuppressed = setSuppressed;
 
     DESKTOP.register('tray', TrayManager);
     window.TrayManager = TrayManager;

@@ -158,7 +158,7 @@
             if (def.multi && activeCount >= max && !(overrides && overrides.id && this._preservedConfigs[overrides.id])) {
                 console.log('[widget] enable ' + typeId + ' — max ' + max + ' instances reached');
                 if (window.LuCIDesktop && LuCIDesktop.emit) {
-                    LuCIDesktop.emit('toast', {msg: _('Max ') + max + _(' instances of ') + _(def.name), type: 'warn'});
+                    LuCIDesktop.emit('toast', {msg: _('Max ') + max + _(' instances of ') + _(def.name), type: 'warn', key: 'widget-max'});
                 }
                 return;
             }

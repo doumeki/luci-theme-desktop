@@ -1326,4 +1326,49 @@ function fireLastXHR(status, body) {
     });
 });
 
+// ===== Notifications tab: per-notice suppression toggles =====
+describe('Settings panel Notifications tab', function() {
+    beforeEach(setupDOM);
+    afterEach(function() {
+        var p = document.getElementById('theme-settings-panel');
+        if (p) p.remove();
+        document.querySelectorAll('.desktop-toast').forEach(function(t) { t.remove(); });
+        if (window.TrayManager) {
+            Object.keys(window.LuCIDesktop.notificationRegistry || {}).forEach(function(key) {
+                if (window.LuCIDesktop.notificationRegistry[key].suppressible) {
+                    TrayManager.setSuppressed(key, false);
+                }
+            });
+        }
+    });
+
+    it('renders a per-notice toggle for every suppressible notice', function() {
+        var p = openPanel();
+        var tabBtn = p.querySelector('.ts-tab[data-tab="notify"]');
+        assert.ok(tabBtn, 'Notifications tab exists');
+        tabBtn.click();
+        var cbs = p.querySelectorAll('.ts-notify-cb');
+        var suppressible = 0;
+        Object.keys(window.LuCIDesktop.notificationRegistry).forEach(function(key) {
+            if (window.LuCIDesktop.notificationRegistry[key].suppressible) suppressible++;
+        });
+        assert.ok(suppressible > 0, 'registry has suppressible notices');
+        assert.equal(cbs.length, suppressible, 'one toggle per suppressible notice');
+    });
+
+    it('toggle applies the per-key suppression immediately', function() {
+        var p = openPanel();
+        p.querySelector('.ts-tab[data-tab="notify"]').click();
+        var cb = p.querySelector('.ts-notify-cb');
+        assert.ok(cb, 'first toggle present');
+        var key = cb.getAttribute('data-notify-key');
+        cb.checked = true;
+        cb.dispatchEvent(new Event('change'));
+        assert.ok(TrayManager.suppressed(key), 'suppression active for ' + key);
+        cb.checked = false;
+        cb.dispatchEvent(new Event('change'));
+        assert.ok(!TrayManager.suppressed(key), 'unsuppressed again');
+    });
+});
+
 })();

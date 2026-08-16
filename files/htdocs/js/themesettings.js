@@ -101,8 +101,30 @@
         { id: 'theme',  label: _('Theme'),  fields: C.layout.theme },
         { id: 'colors', label: _('Colors'), fields: C.layout.main },
         { id: 'fonts',  label: _('Fonts'),  fields: C.layout.fonts },
-        { id: 'bg',     label: _('Bg'),     fields: C.layout.bg }
+        { id: 'bg',     label: _('Bg'),     fields: C.layout.bg },
+        { id: 'notify', label: _('Notifications'), fields: [] }
     ];
+
+    // "Notifications" tab: per-key suppression toggles for theme-level
+    // notices (registry suppressible items). Each notice toggles SEPARATELY;
+    // system warnings (changes/password) never appear here.
+    function buildNotifyHtml() {
+        var reg = (window.LuCIDesktop && LuCIDesktop.notificationRegistry) || {};
+        var rows = [];
+        Object.keys(reg).forEach(function(key) {
+            var item = reg[key];
+            if (!item || !item.suppressible) return;
+            var checked = window.TrayManager && TrayManager.suppressed(key);
+            rows.push('<label style="display:flex;align-items:center;gap:6px;padding:5px 0;font-size:12px;cursor:pointer;">' +
+                '<input type="checkbox" class="ts-notify-cb" data-notify-key="' + key + '"' + (checked ? ' checked' : '') + '> ' +
+                (item.label || key) + '</label>');
+        });
+        if (!rows.length) {
+            return '<div style="font-size:12px;color:var(--theme-panel-muted);padding:8px 0;">' +
+                _('No suppressible notifications') + '</div>';
+        }
+        return '<div style="padding:4px 0;">' + rows.join('') + '</div>';
+    }
 
     function switchTab(panel, tabId) {
         panel.querySelectorAll('.ts-tab').forEach(function(btn) {
@@ -325,7 +347,7 @@
             var bodiesHtml = '';
             TABS.forEach(function(tab, i) {
                 var display = i === 0 ? '' : 'display:none;';
-                var extra = (tab.id === 'bg') ? bgPreviewHtml : '';
+                var extra = (tab.id === 'bg') ? bgPreviewHtml : (tab.id === 'notify') ? buildNotifyHtml() : '';
                 bodiesHtml += '<div class="ts-tab-body" data-tab="' + tab.id + '" style="' + display + '">' +
                     renderFields(tab.fields, vals) + extra + '</div>';
             });
@@ -397,6 +419,15 @@
             p.querySelectorAll('.ts-tab').forEach(function(btn) {
                 btn.addEventListener('click', function() {
                     switchTab(p, btn.getAttribute('data-tab'));
+                });
+            });
+
+            // Notification suppression toggles (per-key, applied immediately)
+            p.querySelectorAll('.ts-notify-cb').forEach(function(cb) {
+                cb.addEventListener('change', function() {
+                    if (window.TrayManager) {
+                        TrayManager.setSuppressed(cb.getAttribute('data-notify-key'), cb.checked);
+                    }
                 });
             });
 
@@ -482,7 +513,7 @@
                         try {
                             if (xhr.status !== 200) {
                                 console.log('[refresh] XHR failed: ' + xhr.status);
-                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Refresh failed (server error)'), type: 'warn'});
+                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Refresh failed (server error)'), type: 'warn', key: 'wp-refresh-failed'});
                                 return;
                             }
                             var r = JSON.parse(xhr.responseText);
@@ -491,7 +522,7 @@
                             // Detect server-side download failure (network issue with picsum API)
                             if (r.debug && r.debug.indexOf('download=fail') !== -1) {
                                 console.log('[refresh] server download failed, using cached image');
-                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Picsum unreachable, showing cached image'), type: 'warn'});
+                                if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', {msg: _('Picsum unreachable, showing cached image'), type: 'warn', key: 'wp-picsum-unreachable'});
                             }
                             // Update preview only — desktop-config untouched (Apply/OK handles it)
                             _previewWallpaper(mode, r.url);
@@ -550,7 +581,7 @@
                                     }
                                 }
                                 if (window.LuCIDesktop && LuCIDesktop.emit) {
-                                    LuCIDesktop.emit('toast', {msg: _('Saved: ') + r.name, type: 'info'});
+                                    LuCIDesktop.emit('toast', {msg: _('Saved: ') + r.name, type: 'info', key: 'wp-saved'});
                                 }
                             } else {
                                 // Server returned failure — keep disabled, let user retry via mode switch
