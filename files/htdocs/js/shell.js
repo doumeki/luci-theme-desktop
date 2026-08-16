@@ -216,7 +216,8 @@ window.LuCIDesktop = (function() {
         // force: bell clicks are an explicit "show me my notifications" —
         // re-pop even when a copy is already on screen (TrayManager
         // dismisses the old one first). Passive triggers (boot, state
-        // transitions) stay deduped.
+        // transitions) stay deduped. NOTE: force does NOT bypass per-notice
+        // suppression — "Do not show again" is permanent (2026-08).
         var notifyChanges = function(force) {
             if (window.TrayManager) {
                 TrayManager.notify(_('Unsaved Changes') + ': ' + _count,
@@ -228,11 +229,12 @@ window.LuCIDesktop = (function() {
             }
         };
         // ===== Notification categories (toast suppression model) =====
-        // key 即类别；✕ = 持久抑制该类（bell 点击 force 可绕过查看）:
+        // key 即类别；可抑制项 = toast 内 "Do not show again" checkbox（per-key，
+        // 永久——bell force 不绕过，恢复 = devtools 删 localStorage key）:
         //   security (password)      → 系统级，不可抑制（每次会话必弹）
         //   changes (changes)        → 系统级，不可抑制（核心功能）
-        //   platform (platform-compat) → 主题级，可抑制（dismissKey）
-        //   event (emit('toast') 常驻) → 主题级，可抑制（共享 dismissKey）
+        //   platform (platform-compat) → 主题级，可抑制（per-key checkbox）
+        //   event (emit('toast') 常驻) → 主题级，可抑制（per-key checkbox）
         //   feedback (duration>0)    → 自动消失，不抑制
         var notifyPassword = function(force) {
             if (window.TrayManager) {

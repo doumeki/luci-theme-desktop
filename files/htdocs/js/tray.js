@@ -137,16 +137,18 @@
             var force = !!opts.force;
             // persistDismiss: closing the toast stores this localStorage key,
             // so the toast never shows again on later page loads (used by the
-            // boot platform-compat warning). force (bell click — an explicit
-            // review request) bypasses the dismissal: the user can always
-            // look the notification up manually, it just never auto-nags.
-            if (dismissKey && !force) {
+            // boot platform-compat warning). Suppression is PERMANENT — the
+            // bell (force) does NOT bypass it: "do not show again" means
+            // exactly that (user decision 2026-08, was force-bypassable).
+            if (dismissKey) {
                 try { if (localStorage.getItem(dismissKey) === '1') return; } catch(e) {}
             }
             // Per-key suppression ("Do not show again" checkbox): theme-level
             // notices only, keyed individually (NOT per category — each
-            // suppressible notice is toggled separately). force bypasses.
-            if (suppressible && opts.key && !force && isSuppressed(opts.key)) return;
+            // suppressible notice is toggled separately). PERMANENT: force
+            // (bell) does not re-show a suppressed notice — the only way to
+            // see it again is removing the localStorage key in devtools.
+            if (suppressible && opts.key && isSuppressed(opts.key)) return;
 
             // Dedupe: skip if a toast with the same key is still on screen.
             // An explicit re-show (bell click, opts.force) drops the
