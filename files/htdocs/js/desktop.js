@@ -108,22 +108,43 @@
             if (this._unavailable) return;
             this._unavailable = {};
 
+            var probed = 0;
             effectiveDefaults().forEach(function(item) {
                 if (menuUrls[item.url]) return;   // registered → available
                 // Absent from the tree: probe for real. HEAD avoids
                 // rendering the full page body.
+                probed++;
                 fetch(item.url, { method: 'HEAD', credentials: 'same-origin' })
                     .then(function(r) {
-                        if (r.ok) return;
-                        self._unavailable[item.url] = true;
-                        console.log('[probe] hiding default shortcut 404: ' + item.url);
-                        self.renderShortcuts();
+                        if (!r.ok) {
+                            self._unavailable[item.url] = true;
+                            console.log('[probe] hiding default shortcut 404: ' + item.url);
+                        }
+                        self._finishProbeRender();
                     })
                     .catch(function() {
                         self._unavailable[item.url] = true;
-                        self.renderShortcuts();
+                        self._finishProbeRender();
                     });
             });
+            // Nothing to probe — still re-render once: Desktop.init renders
+            // BEFORE the footer injects __LUCI_RUNTIME__ (runtime-dependent
+            // URLs resolved to the Lua path). By the time this runs the
+            // runtime IS injected, so a re-render fixes the Terminal icon
+            // URL (bugfix 0.1.0-137: icon stayed on the 404 Lua path).
+            if (probed === 0) {
+                this._finishProbeRender();
+            }
+        },
+
+        // Re-render after the availability probe settles. ALWAYS re-render
+        // (even when everything is available): init's early render used the
+        // pre-injection runtime resolution, and this runs with the real
+        // __LUCI_RUNTIME__ available (probeDefaultShortcuts is called from
+        // shell.js boot(), after the footer injected it).
+        _finishProbeRender: function() {
+            var self = this;
+            setTimeout(function() { self.renderShortcuts(); }, 0);
         },
 
         // Remove pins/hidden entries whose URL no longer exists in the menu tree.
