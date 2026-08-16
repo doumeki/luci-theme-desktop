@@ -172,63 +172,6 @@ describe('Notification (toast)', function() {
     });
 });
 
-// ===== Toast suppression via dismissKey (legacy ✕ persistence) =====
-// Theme-level notices may carry a dismissKey: ✕ persists the key → the
-// notice stops popping. Suppression is PERMANENT — force (bell click)
-// does NOT bypass it (user decision 2026-08). System warnings
-// (changes/password) have NO dismissKey — always re-pop.
-describe('Toast suppression (dismissKey)', function() {
-    var SUPPRESS = 'desktop.toast_suppress_event';
-    beforeEach(function() {
-        try { localStorage.removeItem(SUPPRESS); } catch(e) {}
-        document.querySelectorAll('.desktop-toast').forEach(function(t) { t.remove(); });
-    });
-    afterEach(function() {
-        try { localStorage.removeItem(SUPPRESS); } catch(e) {}
-        document.querySelectorAll('.desktop-toast').forEach(function(t) { t.remove(); });
-    });
-
-    it('✕ persists the shared suppression key', function() {
-        TrayManager.notify('Refresh failed', { dismissKey: SUPPRESS });
-        var t = document.querySelector('.desktop-toast');
-        assert.ok(t, 'toast shown');
-        t.querySelector('.toast-close').click();
-        assert.equal(localStorage.getItem(SUPPRESS), '1', 'dismissKey persisted on ✕');
-    });
-
-    it('a suppressed category stops auto-popping (non-force)', function() {
-        localStorage.setItem(SUPPRESS, '1');
-        TrayManager.notify('Silent now', { dismissKey: SUPPRESS });
-        assert.ok(!document.querySelector('.desktop-toast'), 'suppressed category does not pop');
-    });
-
-    it('force does NOT re-show a suppressed notice (permanent)', function() {
-        localStorage.setItem(SUPPRESS, '1');
-        TrayManager.notify('Show me', { dismissKey: SUPPRESS, force: true });
-        assert.ok(!document.querySelector('.desktop-toast:not(.toast-hiding)'),
-            'suppressed notice stays hidden even via force (bell)');
-    });
-
-    it('system warnings without dismissKey are never suppressed (✕ closes only the toast)', function() {
-        TrayManager.notify('No password set!', { key: 'password', type: 'error' });
-        var t = document.querySelector('.desktop-toast');
-        assert.ok(t, 'toast shown');
-        t.querySelector('.toast-close').click();
-        assert.ok(!localStorage.getItem('desktop.password_toast_dismissed'),
-            'no suppression key written for system warnings');
-        TrayManager.notify('No password set!', { key: 'password', type: 'error' });
-        assert.ok(document.querySelector('.desktop-toast'), 're-pops immediately (not suppressed)');
-    });
-
-    it('feedback toasts (duration>0) carry no suppression key', function() {
-        TrayManager.notify('Preview ready', { duration: 4000 });
-        var t = document.querySelector('.desktop-toast');
-        assert.ok(t, 'feedback toast shown');
-        t.querySelector('.toast-close').click();
-        assert.ok(!localStorage.getItem(SUPPRESS), 'no suppression persisted for feedback');
-    });
-});
-
 // ===== Per-notice suppression ("Do not show again" checkbox) =====
 // Theme-level notices carry suppressible:true — the toast renders a
 // checkbox; checking suppresses THIS notice ONLY (per key, not per

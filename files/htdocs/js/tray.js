@@ -131,18 +131,9 @@
             var action = opts.action || null;   // {label, onClick}
             var title = opts.title || null;     // Win10/11 style: small title above message
             var icon = opts.icon || null;       // emoji / svg string
-            var dismissKey = opts.dismissKey || null;   // legacy per-notice persistence (✕)
             var suppressible = !!opts.suppressible;     // theme-level notice: per-key "do not
                                                         // show again" checkbox (suppression)
             var force = !!opts.force;
-            // persistDismiss: closing the toast stores this localStorage key,
-            // so the toast never shows again on later page loads (used by the
-            // boot platform-compat warning). Suppression is PERMANENT — the
-            // bell (force) does NOT bypass it: "do not show again" means
-            // exactly that (user decision 2026-08, was force-bypassable).
-            if (dismissKey) {
-                try { if (localStorage.getItem(dismissKey) === '1') return; } catch(e) {}
-            }
             // Per-key suppression ("Do not show again" checkbox): theme-level
             // notices only, keyed individually (NOT per category — each
             // suppressible notice is toggled separately). PERMANENT: force
@@ -196,11 +187,9 @@
                 toast.classList.add('toast-visible');
             });
 
-            // Close button (top-right, does not trigger action). For
-            // dismissKey toasts this also persists the dismissal.
+            // Close button (top-right, does not trigger action).
             toast.querySelector('.toast-close').addEventListener('click', function(e) {
                 e.stopPropagation();
-                if (dismissKey) { try { localStorage.setItem(dismissKey, '1'); } catch(e2) {} }
                 _dismissToast(toast);
             });
 
@@ -266,9 +255,8 @@
         },
 
         // Dismiss every toast currently on screen — the tray bell's
-        // toggle-off. Unlike the ✕ button this never persists a dismissKey,
-        // so a permanently-dismissed toast still auto-nags on the next
-        // boot; the bell just closes what's showing right now.
+        // toggle-off. Suppressed notices stay suppressed (localStorage is
+        // untouched); the bell just closes what's showing right now.
         dismissAll: function() {
             document.querySelectorAll('.desktop-toast:not(.toast-hiding)')
                 .forEach(function(t) { _dismissToast(t); });

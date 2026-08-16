@@ -58,7 +58,6 @@
         {id:'bg_angle',  label:_('Angle'), type:'range', min:'0', max:'359', step:'1', def:'135', unit:'deg'},
         // Misc
         {id:'menu_hover_mode', label:_('Menu Hover'), type:'checkbox', def:true},
-        {id:'auto_refresh', label:_('Auto Refresh'), type:'checkbox', def:true},
         {id:'picsum_auto_refresh', label:_('Picsum Auto Refresh'), type:'hidden', def:'0'}
     ];
 
