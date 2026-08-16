@@ -340,4 +340,42 @@ describe('WM window height ceiling', function() {
     });
 });
 
+// ===== Browser tab title follows the opened app (2026-08-16) =====
+// User report: the browser tab shows LuCI's internal page title ("概况")
+// instead of the app name the user opened (argon shows the menu name).
+// WM.open must set document.title to the app title; closing the last
+// window restores the default shell title.
+describe('WM document.title', function() {
+    var origTitle;
+
+    beforeEach(function() {
+        setupDOM();
+        origTitle = document.title;
+    });
+    afterEach(function() {
+        Object.keys(LuCIDesktop.windows || {}).forEach(function(id) { WM.close(id); });
+        document.title = origTitle;
+    });
+
+    it('WM.open sets document.title to the app title', function() {
+        WM.open('/cgi-bin/luci/admin/status', 'Status');
+        assert.equal(document.title, 'Status', 'tab title = opened app name');
+    });
+
+    it('opening a second window updates the tab title to the focused app', function() {
+        WM.open('/cgi-bin/luci/admin/status', 'Status');
+        WM.open('/cgi-bin/luci/admin/system', 'System');
+        assert.equal(document.title, 'System', 'tab title follows the newest/focused window');
+    });
+
+    it('closing the last window restores the default shell title', function() {
+        var id = WM.open('/cgi-bin/luci/admin/status', 'Status');
+        WM.close(id);
+        // finish animation then check
+        var w = document.querySelector('.window');
+        if (w) finishAnimation(w);
+        assert.ok(document.title !== 'Status', 'tab title no longer the closed app');
+    });
+});
+
 })();
