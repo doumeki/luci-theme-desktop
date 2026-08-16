@@ -376,6 +376,15 @@
     // Fixed 3 slots; the shared entry's closed flag IS the global open
     // state. On view load: create instances for OPEN slots missing here,
     // remove instances whose slot is CLOSED globally.
+    // IMPORTANT (0.1.0-128 bugfix): enable/disable here must NOT trigger a
+    // backend save (_skipSave=true / no-op). This runs ~2.5s after page
+    // load with the CURRENT in-memory instance list — if the freshly
+    // restored view is incomplete (a widget the user enabled before the
+    // F5 is still loading, or its UCI row raced the page render), the save
+    // would overwrite UCI with the stale list and PERMANENTLY delete the
+    // widget (real bug: net-traffic vanished on 1.1 after F5). Restoring a
+    // missing slot is idempotent layout work — the next real user action
+    // persists it.
     function syncSlots() {
         if (!window.WidgetManager || !WidgetManager.registry['sticky-note']) return false;
         var map = getSyncMap();
@@ -385,7 +394,7 @@
             var entry = map[iid];
             var inst = WidgetManager.instances[iid];
             if (entry && entry.closed && inst) {
-                try { WidgetManager.disable(iid); changed = true; } catch (e) {}
+                try { WidgetManager.disable(iid, true); changed = true; } catch (e) {}
             } else if (entry && !entry.closed && !inst) {
                 // Globally open but absent here → create. Local preserved
                 // config (if any) is only a layout cache: enable({id}) picks
@@ -397,7 +406,7 @@
                         data: { w: 200, h: 160 },
                         x: 60 + (n - 1) * 40,
                         y: 120 + (n - 1) * 40
-                    }, false);
+                    }, true);
                     changed = true;
                 } catch (e) {}
             }

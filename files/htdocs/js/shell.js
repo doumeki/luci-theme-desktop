@@ -854,10 +854,11 @@ window.LuCIDesktop = (function() {
         }
     };
 
-    // DOM + immediate backend POST (single endpoint).
+    // DOM + immediate backend POST (single endpoint). Returns the XHR so
+    // callers can serialize on it (widget _sendSave waits for onload).
     self.setSection = function(name, data) {
         self.setSectionLocal(name, data);
-        self.saveDesktopSection(name, data);
+        return self.saveDesktopSection(name, data);
     };
 
     // Unified UCI persistence — POST section + JSON data to single endpoint.

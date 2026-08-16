@@ -268,7 +268,7 @@
             console.log('[widget] enable ' + instanceId + ' total=' + this._instancesOf(typeId).length);
         },
 
-        disable: function(instanceId) {
+        disable: function(instanceId, _skipSave) {
             var inst = this.instances[instanceId];
             if (!inst) return;
             var def = this.registry[inst.typeId];
@@ -283,7 +283,10 @@
             console.log('[widget] disable ' + instanceId + ' — config preserved');
 
             delete this.instances[instanceId];
-            this.saveConfig();
+            // _skipSave: restore-time sync (stickynote syncSlots) must not
+            // persist — the in-memory list can be momentarily incomplete
+            // and would overwrite UCI (widget-vanishing bug, 0.1.0-128).
+            if (!_skipSave) this.saveConfig();
             DESKTOP.emit('widget-disabled', {id: instanceId, typeId: inst.typeId});
         },
 
@@ -579,15 +582,14 @@
                 }
             });
 
-            // Save once after loading all instances (prevents XHR race on
-            // rapid refresh). CRITICAL: skip the write-back when a restore
-            // FAILED — otherwise the in-memory list (missing the failed
-            // instance) would overwrite the UCI config and permanently
-            // delete the widget. The failed instance stays in UCI until the
-            // underlying error is fixed (bugfix 2026-08: net-traffic /
-            // system-info vanished on 1.1 after refresh).
-            if (failed === 0) this.saveConfig();
-
+            // NO write-back here (removed 2026-08): the old code saved the
+            // restored list right after boot, racing the user's own saves —
+            // the boot POST (STALE data, without the widget the user just
+            // enabled) could land on the server AFTER the user's POST and
+            // overwrite it, so a widget enabled then F5'd vanished from UCI
+            // (real bug on 1.1 mobile track, fixed by removing the write-
+            // back + serializing _saveToUCI). Normalization is idempotent
+            // and happens in memory on every load; nothing needs persisting.
             console.log('[widget] loadConfig: ' + Object.keys(self.instances).length + ' active, ' +
                         Object.keys(self._preservedConfigs).length + ' preserved' +
                         (failed ? ', ' + failed + ' restore FAILED (config kept)' : ''));
@@ -617,15 +619,43 @@
             // saveDesktopSection below was a redundant duplicate (removed
             // 2026-08) that fired two fire-and-forget XHRs per save.
             var key = (LuCIDesktop.isMobile() ? 'mobile_widgets' : 'widgets');
-            try {
-                LuCIDesktop.setSection(key, data);
-            } catch(e) {
-                // DOM write failed — still POST (original semantics)
-                LuCIDesktop.saveDesktopSection(key, data);
-            }
+            this._sendSave(key, data);
 
             console.log('[widget] _saveToUCI: ' + data.instances.length + ' total (active=' +
                         Object.keys(this.instances).length + ' preserved=' + Object.keys(this._preservedConfigs).length + ')');
+        },
+
+        // Serialized save (sticky-note pattern, 2026-08): per-view saves
+        // must not race each other. Without this, two fire-and-forget POSTs
+        // (e.g. boot restore write-back + user enable) could arrive out of
+        // order and the STALE one would win — the newer widget vanished
+        // from UCI on the next F5 (real bug on 1.1 mobile track). While a
+        // POST is in flight the latest data is parked and sent on done().
+        // The DOM write (setSectionLocal) ALWAYS happens synchronously —
+        // the desktop-config tag is the single-page source of truth, so a
+        // parked save must still be visible to loadConfig/re-renders; only
+        // the backend POST is serialized.
+        _sendSave: function(key, data) {
+            var self = this;
+            try { LuCIDesktop.setSectionLocal(key, data); } catch(e) {}
+            if (this._saveBusy) {
+                this._savePending = { key: key, data: data };
+                return;
+            }
+            this._saveBusy = true;
+            var done = function() {
+                self._saveBusy = false;
+                if (self._savePending) {
+                    var p = self._savePending;
+                    self._savePending = null;
+                    self._sendSave(p.key, p.data);
+                }
+            };
+            try {
+                var xhr = LuCIDesktop.saveDesktopSection(key, data);
+                if (xhr) { xhr.onload = done; xhr.onerror = done; }
+                else done();
+            } catch(e) { done(); }
         },
 
         // ===== Settings panel =====
