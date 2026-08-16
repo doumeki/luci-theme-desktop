@@ -64,29 +64,19 @@
             btn.title = on ? _('Auto Refresh: ON') : _('Auto Refresh: OFF');
         },
 
+        // SESSION-LEVEL switch (user decision 2026-08-16): auto-refresh is
+        // NOT persisted — every page load starts ON (the default), a
+        // temporary toggle only affects the current session (broadcast to
+        // open iframes). F5/reload always restores ON. No UCI write, no
+        // direct broadcast here — the emit below drives the single
+        // broadcast (see auto-refresh-toggled listener in bindEvents).
         _readAutoRefresh: function() {
-            try {
-                var t = LuCIDesktop.getSection('theme');
-                if (t && t.auto_refresh !== undefined) {
-                    return t.auto_refresh === '1' || t.auto_refresh === true;
-                }
-            } catch(e) {}
-            return true; // default ON
+            return true;
         },
 
         _saveAutoRefresh: function(on) {
-            // Update in-page config immediately (DOM only — backend save
-            // happens through ThemeConfig below)
-            try {
-                LuCIDesktop.setSectionLocal('theme', Object.assign({}, LuCIDesktop.getSection('theme'),
-                    { auto_refresh: on ? '1' : '0' }));
-            } catch(e) {}
-            // Save to UCI
-            if (window.ThemeConfig) {
-                var vals = ThemeConfig.readFromConfig();
-                vals.auto_refresh = on ? '1' : '0';
-                ThemeConfig.saveToConfig(vals);
-            }
+            // Session-level: nothing to persist. The click handler emits
+            // auto-refresh-toggled, which bindEvents forwards to iframes.
         },
 
         setupStartButton: function() {

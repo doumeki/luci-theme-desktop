@@ -344,11 +344,14 @@ describe('IframeBridge auto-refresh control', function() {
         assert.equal(IframeBridge.getAutoRefresh(), true, 'defaults to true');
     });
 
-    it('getAutoRefresh: should read from desktop-config', function() {
+    it('getAutoRefresh: always true (session-level, no persisted state)', function() {
+        // User decision 2026-08-16: auto-refresh is NOT persisted — every
+        // page load starts ON. A stored '0' (legacy UCI value) must NOT
+        // turn iframes off.
         var el = document.getElementById('desktop-config');
         var old = el.textContent;
         el.textContent = '{"theme":{"auto_refresh":"0"}}';
-        assert.equal(IframeBridge.getAutoRefresh(), false, 'reads "0" as false');
+        assert.equal(IframeBridge.getAutoRefresh(), true, 'starts ON regardless of stored value');
         el.textContent = old;
     });
 

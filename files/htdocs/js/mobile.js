@@ -115,9 +115,10 @@
 
         // ===== Auto-refresh toggle (mobile entry — the taskbar button is
         // hidden on mobile, so the switcher owns the switch) =====
-        // State + persistence are the SAME UCI key as the desktop toggle
-        // (theme.auto_refresh), written through the unified access layer
-        // (async POST + pagehide flush — survives a quick refresh).
+        // SESSION-LEVEL switch (user decision 2026-08-16): the state is NOT
+        // persisted — every page load starts with auto-refresh ON (the
+        // default), a temporary toggle only affects the current session and
+        // broadcasts to open iframes. F5/reload always restores ON.
         var arToggle = switcher.querySelector('.switcher-ar-toggle');
         if (arToggle) {
             arToggle.addEventListener('click', function() {
@@ -128,26 +129,17 @@
         }
     }
 
-    // Read auto_refresh from the in-page config (theme section).
-    // '1'/true = ON (default ON — the desktop toggle's default).
+    // Session-level default: auto-refresh is ON on every page load — the
+    // toggle state is intentionally NOT read back from UCI (user decision
+    // 2026-08-16: "自动刷新状态不需要保持").
     function readAutoRefresh() {
-        try {
-            var t = LuCIDesktop.getSection('theme');
-            if (t && t.auto_refresh !== undefined) {
-                return t.auto_refresh === '1' || t.auto_refresh === true;
-            }
-        } catch(e) {}
         return true;
     }
 
-    // Persist auto_refresh: update in-page config + POST via the unified
-    // endpoint (same path as Taskbar._saveAutoRefresh on desktop).
+    // Session-level set: broadcast the new state to open iframes (so
+    // already-open pages react immediately) but do NOT persist to UCI —
+    // a reload restores the default ON.
     function setAutoRefresh(on) {
-        try {
-            LuCIDesktop.setSectionLocal('theme', Object.assign({}, LuCIDesktop.getSection('theme'),
-                { auto_refresh: on ? '1' : '0' }));
-        } catch(e) {}
-        LuCIDesktop.saveDesktopSection('settings', { auto_refresh: on ? '1' : '0' });
         DESKTOP.emit('auto-refresh-toggled', { on: on });
     }
 
