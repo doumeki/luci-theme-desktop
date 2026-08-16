@@ -72,11 +72,12 @@
             this.renderShortcuts();
             this.bindEvents();
             // Default shortcuts (Status/Terminal/System/Firewall) are baked
-            // into the theme, so cleanGhostApps never sees them. Probe the
-            // ones missing from the menu tree (e.g. Terminal when ttyd is
-            // not installed) and drop them from the desktop when the page
-            // actually 404s.
-            this.probeDefaultShortcuts();
+            // into the theme, so cleanGhostApps never sees them. The
+            // availability probe runs from shell.js boot() instead of here:
+            // the Terminal URL is runtime-dependent (__LUCI_RUNTIME__ is
+            // injected by the footer AFTER this module registers), so an
+            // early probe here would resolve the wrong path and never hide
+            // a missing ttyd on ucode (bugfix 2026-08-16, 1.1 ImmortalWrt).
         },
 
         // Build the set of URLs registered in the LuCI menu tree.

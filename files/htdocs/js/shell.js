@@ -139,6 +139,17 @@ window.LuCIDesktop = (function() {
         if (window.WidgetManager && WidgetManager._loadAll) {
             WidgetManager._loadAll();
         }
+        // Re-probe default shortcuts NOW: __LUCI_RUNTIME__ was injected by
+        // the footer immediately before boot(), but Desktop.init ran at
+        // module registration (before the injection) — the terminal's
+        // runtime-dependent URL was resolved wrongly there (ucode runtime
+        // fell back to the Lua path, so a missing ttyd was never hidden;
+        // bugfix 2026-08-16, 1.1 ImmortalWrt). Re-running with the real
+        // runtime probes the correct URL. probeDefaultShortcuts is
+        // idempotent (fetch + _unavailable map) and skips registered URLs.
+        if (window.Desktop && Desktop.probeDefaultShortcuts) {
+            Desktop.probeDefaultShortcuts();
+        }
         // Detect new session (login) vs same-session refresh (F5/Ctrl+R)
         self._isNewSession = !sessionStorage.getItem('_desktop_sid');
         if (self._isNewSession) sessionStorage.setItem('_desktop_sid', '1');
