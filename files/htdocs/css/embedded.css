@@ -31,8 +31,9 @@ body { padding: 8px 12px; }
 
 /* passwall node list: long remarks (pw-remark, fixed 272px, nowrap +
    overflow visible) spill over the ping/tcping columns on narrow
-   viewports (user report 2026-08-16: 长 title 与后面重叠). First tried
-   ellipsis (0.1.0-143) — user wants the full text: wrap instead. */
+   viewports (user report 2026-08-16: 长 title 与后面重叠).
+   Final: wrap the remark (full text visible, cell grows in height —
+   user's choice over ellipsis and horizontal-scroll). */
 .pw-remark {
     white-space: normal !important;
     word-break: break-all !important;
