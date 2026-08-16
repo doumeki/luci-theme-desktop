@@ -172,10 +172,10 @@ describe('Notification (toast)', function() {
     });
 });
 
-// ===== Toast suppression via dismissKey (notification categories) =====
-// Theme-level categories (platform-compat, event) carry a shared
-// dismissKey: ✕ persists the key → the category stops auto-popping;
-// force (bell click) bypasses the suppression. System warnings
+// ===== Toast suppression via dismissKey (legacy ✕ persistence) =====
+// Theme-level notices may carry a dismissKey: ✕ persists the key → the
+// notice stops popping. Suppression is PERMANENT — force (bell click)
+// does NOT bypass it (user decision 2026-08). System warnings
 // (changes/password) have NO dismissKey — always re-pop.
 describe('Toast suppression (dismissKey)', function() {
     var SUPPRESS = 'desktop.toast_suppress_event';
@@ -202,12 +202,11 @@ describe('Toast suppression (dismissKey)', function() {
         assert.ok(!document.querySelector('.desktop-toast'), 'suppressed category does not pop');
     });
 
-    it('force bypasses the suppression (bell review)', function() {
+    it('force does NOT re-show a suppressed notice (permanent)', function() {
         localStorage.setItem(SUPPRESS, '1');
         TrayManager.notify('Show me', { dismissKey: SUPPRESS, force: true });
-        var t = document.querySelector('.desktop-toast');
-        assert.ok(t, 'force re-shows the suppressed category');
-        assert.contains(t.textContent, 'Show me', 'message shown');
+        assert.ok(!document.querySelector('.desktop-toast:not(.toast-hiding)'),
+            'suppressed notice stays hidden even via force (bell)');
     });
 
     it('system warnings without dismissKey are never suppressed (✕ closes only the toast)', function() {
@@ -273,10 +272,11 @@ describe('Per-notice suppression (suppressible)', function() {
         assert.contains(t.textContent, 'Picsum unreachable', 'its own message');
     });
 
-    it('force bypasses the per-notice suppression (bell review)', function() {
+    it('force does NOT re-show a suppressed notice (permanent, bell review)', function() {
         localStorage.setItem(K1, '1');
         TrayManager.notify('Refresh failed', { key: 'wp-refresh-failed', suppressible: true, force: true });
-        assert.ok(document.querySelector('.desktop-toast'), 'force re-shows the suppressed notice');
+        assert.ok(!document.querySelector('.desktop-toast:not(.toast-hiding)'),
+            'bell (force) cannot re-show a suppressed notice');
     });
 
     it('system warnings (no suppressible) never render the checkbox', function() {
