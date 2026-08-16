@@ -230,6 +230,66 @@ describe('Toast suppression (dismissKey)', function() {
     });
 });
 
+// ===== Per-notice suppression ("Do not show again" checkbox) =====
+// Theme-level notices carry suppressible:true — the toast renders a
+// checkbox; checking suppresses THIS notice ONLY (per key, not per
+// category). System warnings and feedback toasts never render it.
+describe('Per-notice suppression (suppressible)', function() {
+    var K1 = 'desktop.toast_suppressed_wp-refresh-failed';
+    var K2 = 'desktop.toast_suppressed_wp-picsum-unreachable';
+    beforeEach(function() {
+        try { localStorage.removeItem(K1); localStorage.removeItem(K2); } catch(e) {}
+        document.querySelectorAll('.desktop-toast').forEach(function(t) { t.remove(); });
+    });
+    afterEach(function() {
+        try { localStorage.removeItem(K1); localStorage.removeItem(K2); } catch(e) {}
+        document.querySelectorAll('.desktop-toast').forEach(function(t) { t.remove(); });
+    });
+
+    it('suppressible toast renders the "Do not show again" checkbox', function() {
+        TrayManager.notify('Refresh failed', { key: 'wp-refresh-failed', suppressible: true });
+        var cb = document.querySelector('.desktop-toast .toast-sup-cb');
+        assert.ok(cb, 'checkbox rendered');
+        assert.ok(!cb.checked, 'unchecked by default');
+    });
+
+    it('checking the box suppresses THIS notice and closes the toast', function() {
+        TrayManager.notify('Refresh failed', { key: 'wp-refresh-failed', suppressible: true });
+        var cb = document.querySelector('.desktop-toast .toast-sup-cb');
+        cb.checked = true;
+        cb.dispatchEvent(new Event('change'));
+        assert.equal(localStorage.getItem(K1), '1', 'per-key suppression persisted');
+        assert.ok(!document.querySelector('.desktop-toast:not(.toast-hiding)'), 'toast closed on check');
+        // 再次 notify（非 force）→ 被抑制不弹（旧的隐藏 toast 不算）
+        TrayManager.notify('Refresh failed again', { key: 'wp-refresh-failed', suppressible: true });
+        assert.ok(!document.querySelector('.desktop-toast:not(.toast-hiding)'), 'suppressed notice does not re-pop');
+    });
+
+    it('suppression is PER NOTICE — another key still pops', function() {
+        localStorage.setItem(K1, '1');
+        TrayManager.notify('Picsum unreachable', { key: 'wp-picsum-unreachable', suppressible: true });
+        var t = document.querySelector('.desktop-toast');
+        assert.ok(t, 'unrelated notice still pops');
+        assert.contains(t.textContent, 'Picsum unreachable', 'its own message');
+    });
+
+    it('force bypasses the per-notice suppression (bell review)', function() {
+        localStorage.setItem(K1, '1');
+        TrayManager.notify('Refresh failed', { key: 'wp-refresh-failed', suppressible: true, force: true });
+        assert.ok(document.querySelector('.desktop-toast'), 'force re-shows the suppressed notice');
+    });
+
+    it('system warnings (no suppressible) never render the checkbox', function() {
+        TrayManager.notify('No password set!', { key: 'password', type: 'error' });
+        assert.ok(!document.querySelector('.desktop-toast .toast-sup-cb'), 'no checkbox for system warnings');
+    });
+
+    it('feedback toasts (duration>0) never render the checkbox', function() {
+        TrayManager.notify('Preview ready', { key: 'wp-preview', duration: 4000 });
+        assert.ok(!document.querySelector('.desktop-toast .toast-sup-cb'), 'no checkbox for feedback');
+    });
+});
+
 describe('Keyboard shortcuts', function() {
     it('should register a shortcut', function() {
         var fired = false;

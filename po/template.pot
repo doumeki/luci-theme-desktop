@@ -3,10 +3,22 @@
 #
 msgid "CPU usage may be inaccurate on this build"
 msgstr ""
+msgid "Do not show again"
+msgstr ""
+
+msgid "Max instances warning"
+msgstr ""
+
+msgid "No suppressible notifications"
+msgstr ""
+
 msgid "Online wallpaper unavailable (curl missing)"
 msgstr ""
 msgid "Physical RAM shown as estimate (dmidecode missing)"
 msgstr ""
+msgid "Picsum unreachable"
+msgstr ""
+
 msgid "Platform compatibility"
 msgstr ""
 msgid ""
@@ -28,6 +40,9 @@ msgid "Hide background at 0% opacity"
 msgstr ""
 
 # theme-config.js — field labels
+msgid "Platform compatibility warnings"
+msgstr ""
+
 msgid "Titlebar (active)"
 msgstr ""
 
@@ -214,6 +229,12 @@ msgid "Error"
 msgstr ""
 
 msgid "Already in Built-in: "
+msgstr ""
+
+msgid "Wallpaper refresh failed"
+msgstr ""
+
+msgid "Wallpaper saved to built-in"
 msgstr ""
 
 msgid "✓ Saved"

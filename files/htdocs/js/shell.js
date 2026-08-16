@@ -18,6 +18,23 @@ window.LuCIDesktop = (function() {
         resizing: null
     };
 
+    // ===== Notification registry (categories + per-notice suppression) =====
+    // key → { category: 'system'|'theme'|'feedback', suppressible, label }
+    // suppressible notices get a "Do not show again" checkbox on the toast
+    // AND a per-key toggle in the settings panel "Notifications" tab.
+    // Each suppressible notice is toggled SEPARATELY (per key — not per
+    // category). System warnings (changes/password) are never suppressible;
+    // feedback toasts (duration>0) auto-dismiss and need no toggle.
+    self.notificationRegistry = {
+        'password':             { category: 'system', suppressible: false },
+        'changes':              { category: 'system', suppressible: false },
+        'platform-compat':      { category: 'theme', suppressible: true,  label: _('Platform compatibility warnings') },
+        'wp-refresh-failed':    { category: 'theme', suppressible: true,  label: _('Wallpaper refresh failed') },
+        'wp-picsum-unreachable':{ category: 'theme', suppressible: true,  label: _('Picsum unreachable') },
+        'wp-saved':             { category: 'theme', suppressible: true,  label: _('Wallpaper saved to built-in') },
+        'widget-max':           { category: 'theme', suppressible: true,  label: _('Max instances warning') }
+    };
+
     // Mobile detection: the server's UA verdict (footer.htm) is
     // authoritative; without it (embed mode, dev, tests) fall back to
     // narrow viewport OR touch-only device. A touchscreen laptop / AIO
@@ -63,15 +80,15 @@ window.LuCIDesktop = (function() {
                 // clicking the bell must be able to re-show it.
                 self._platformWarns = warns;
                 if (warns.length && window.TrayManager && TrayManager.notify) {
-                    // dismissKey: closing the toast (✕) persists the
-                    // dismissal in localStorage — the warning never nags
-                    // again on later loads (probePlatform still logs).
+                    // suppressible: theme-level notice — the toast carries a
+                    // per-key "Do not show again" checkbox (legacy ✕-dismissal
+                    // key still respected by TrayManager.isSuppressed).
                     TrayManager.notify(warns.join('；'), {
                         type: 'warn',
                         title: _('Platform compatibility'),
                         icon: '⚠️',
                         key: 'platform-compat',
-                        dismissKey: 'desktop.compat_toast_dismissed'
+                        suppressible: true
                     });
                 }
                 self.log('[platform] ver=' + (p.version || 'unknown') +
@@ -148,22 +165,25 @@ window.LuCIDesktop = (function() {
             setTimeout(self.probePlatform, 500);
         }
 
-        // Toast events from any subsystem → Win10-style notifications.
-        // duration 0 (default) = stays until dismissed; pass a positive
-        // value for transient feedback (download progress etc).
-        // Theme-level persistent toasts (no duration) are suppressible:
-        // ✕ persists the shared suppression key, so a noisy category
-        // (e.g. wallpaper refresh failures) can be silenced — unlike the
-        // system warnings (changes/password) which always re-pop.
-        self.on('toast', function(d) {
-            if (!d || !d.msg || !window.TrayManager) return;
-            var persistent = !(typeof d.duration === 'number' && d.duration > 0);
-            TrayManager.notify(d.msg, {
-                type: d.type || 'info',
-                duration: (typeof d.duration === 'number') ? d.duration : 0,
-                dismissKey: persistent ? 'desktop.toast_suppress_event' : null
-            });
+
+
+    // Toast events from any subsystem → Win10-style notifications.
+    // duration 0 (default) = stays until dismissed; pass a positive
+    // value for transient feedback (download progress etc).
+    // Theme-level persistent notices (registry suppressible && no duration)
+    // get a per-key "Do not show again" checkbox; feedback toasts
+    // (duration>0) and system warnings never do.
+    self.on('toast', function(d) {
+        if (!d || !d.msg || !window.TrayManager) return;
+        var reg = (d.key && self.notificationRegistry && self.notificationRegistry[d.key]) || null;
+        var persistent = !(typeof d.duration === 'number' && d.duration > 0);
+        TrayManager.notify(d.msg, {
+            type: d.type || 'info',
+            duration: (typeof d.duration === 'number') ? d.duration : 0,
+            key: d.key || undefined,
+            suppressible: !!(reg && reg.suppressible && persistent)
         });
+    });
     };
 
     // Poll server for uncommitted UCI changes and root password state.
@@ -282,7 +302,7 @@ window.LuCIDesktop = (function() {
                     icon: '⚠️',
                     key: 'platform-compat',
                     force: true,
-                    dismissKey: 'desktop.compat_toast_dismissed'
+                    suppressible: true
                 });
             }
         };

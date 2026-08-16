@@ -3,10 +3,22 @@
 #
 msgid "CPU usage may be inaccurate on this build"
 msgstr "此固件上 CPU 占用率可能不准"
+msgid "Do not show again"
+msgstr "不再提醒"
+
+msgid "Max instances warning"
+msgstr "实例数量上限提示"
+
+msgid "No suppressible notifications"
+msgstr "没有可抑制的通知"
+
 msgid "Online wallpaper unavailable (curl missing)"
 msgstr "在线壁纸不可用（缺少 curl）"
 msgid "Physical RAM shown as estimate (dmidecode missing)"
 msgstr "物理内存显示为估算值（缺少 dmidecode）"
+msgid "Picsum unreachable"
+msgstr "Picsum 无法访问"
+
 msgid "Platform compatibility"
 msgstr "平台兼容性提示"
 msgid ""
@@ -28,6 +40,9 @@ msgid "Hide background at 0% opacity"
 msgstr "透明度 0% 时隐藏背景"
 
 # theme-config.js — field labels
+msgid "Platform compatibility warnings"
+msgstr "平台兼容性警告"
+
 msgid "Titlebar (active)"
 msgstr "标题栏（活动）"
 
@@ -215,6 +230,12 @@ msgstr "错误"
 
 msgid "Already in Built-in: "
 msgstr "已在内置中: "
+
+msgid "Wallpaper refresh failed"
+msgstr "壁纸刷新失败"
+
+msgid "Wallpaper saved to built-in"
+msgstr "壁纸已保存到内置图库"
 
 msgid "✓ Saved"
 msgstr "✓ 已保存"
