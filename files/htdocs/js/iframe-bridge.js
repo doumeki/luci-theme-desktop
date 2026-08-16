@@ -238,6 +238,29 @@
             return this._arOn;
         },
 
+        // Fit the ttyd terminal iframe to the .main-right viewport
+        // remainder. The ttyd page ships the app iframe with inline
+        // min-height:500px which never fills the window — a large empty
+        // band below the shell input (user report 2026-08-16). Sized via
+        // JS (not CSS :has()/flex — the embedded Firefox is too old for
+        // :has(), and flex collapses the iframe). No-op on regular pages.
+        fitTtydIframe: function(doc) {
+            try {
+                var iframe = doc.querySelector('#view iframe');
+                if (!iframe) return;
+                var view = doc.querySelector('#view');
+                var mr = doc.querySelector('.main-right');
+                if (!view || !mr) return;
+                var mrBottom = mr.getBoundingClientRect().bottom;
+                var viewTop = view.getBoundingClientRect().top;
+                if (!(mrBottom > 0) || !(viewTop >= 0)) return;
+                var targetH = mrBottom - viewTop - 4;
+                if (targetH < 100) return;   // sanity: page not laid out yet
+                iframe.style.height = targetH + 'px';
+                iframe.style.minHeight = targetH + 'px';
+            } catch (e) {}
+        },
+
         // Handle all iframe setup when an iframe loads
         onIframeLoad: function(iframe, winId) {
             try {
@@ -268,6 +291,9 @@
                 this.injectFormInterceptor(doc);
                 this.injectFocusNotifier(doc, winId);
                 this.injectWindowOpenOverride(iframe.contentWindow, doc);
+                // ttyd terminal: size the app iframe to fill the window
+                // (user report 2026-08-16: empty band below the shell).
+                this.fitTtydIframe(doc);
 
                 // Apply current auto-refresh state to this iframe only
                 var arOn = this.getAutoRefresh();

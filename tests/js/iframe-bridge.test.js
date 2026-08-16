@@ -470,4 +470,51 @@ describe('IframeBridge URL helpers', function() {
     });
 });
 
+// ===== ttyd terminal iframe height fit (2026-08-16) =====
+// User report: on the ttyd terminal page the app iframe carries inline
+// min-height:500px and never fills the window — a large empty band below
+// the shell input. fitTtydIframe() sizes it to the .main-right viewport
+// remainder (container bottom − #view top).
+describe('IframeBridge.fitTtydIframe', function() {
+    function mockTtydDoc(mrBottom, viewTop, hasView) {
+        var iframe = {
+            style: {},
+            getBoundingClientRect: function() {
+                return { bottom: 0, height: 0, top: viewTop };
+            }
+        };
+        var view = {
+            getBoundingClientRect: function() { return { top: viewTop, bottom: viewTop + 500 }; },
+            querySelector: function() { return iframe; }
+        };
+        var mr = {
+            clientHeight: mrBottom - 8,
+            scrollHeight: 700,
+            getBoundingClientRect: function() { return { bottom: mrBottom, top: 8 }; }
+        };
+        var doc = {
+            querySelector: function(sel) {
+                if (sel === '#view iframe') return hasView ? iframe : null;
+                if (sel === '.main-right') return mr;
+                if (sel === '#view') return hasView ? view : null;
+                return null;
+            }
+        };
+        return { doc: doc, iframe: iframe, mr: mr };
+    }
+
+    it('sizes the ttyd iframe to fill the .main-right remainder', function() {
+        var m = mockTtydDoc(656, 180, true);
+        IframeBridge.fitTtydIframe(m.doc);
+        var expect = 656 - 180 - 4;
+        assert.equal(m.iframe.style.height, expect + 'px', 'iframe height = container bottom − view top − gap');
+        assert.equal(m.iframe.style.minHeight, expect + 'px', 'minHeight overrides inline 500px');
+    });
+
+    it('no-ops when there is no ttyd iframe (regular pages untouched)', function() {
+        var m = mockTtydDoc(656, 180, false);
+        IframeBridge.fitTtydIframe(m.doc);
+        assert.ok(!m.iframe.style.height, 'regular page iframe untouched');
+    });
+});
 })();
