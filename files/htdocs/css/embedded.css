@@ -43,22 +43,9 @@ body { padding: 8px 12px; }
 }
 /* Test-result columns (ping/tcping/urltest) are 50px fixed + nowrap —
    a value like "1000ms" spills out of the cell (user report 2026-08-16).
-   Widen the columns so full values fit; no ellipsis, no wrap.
-   table-layout:fixed pins every column to its min-width — on narrow
-   viewports (real phones ~390px < table ~464px) the auto layout would
-   squeeze columns and wrap their content; fixed layout keeps widths and
-   the fieldset container scrolls horizontally instead. The rules are
-   scoped to .pw-node-table — a class added by IframeBridge.tagPwNodeTables
-   only to cbi tables carrying pw-* cells — so other LuCI table pages are
-   not reshaped (:has() is unsupported in the embedded Firefox). */
-table.cbi-section-table.pw-node-table {
-    table-layout: fixed !important;
-}
-table.cbi-section-table.pw-node-table td.pw-ping,
-table.cbi-section-table.pw-node-table td.pw-tcping,
-table.cbi-section-table.pw-node-table td.pw-urltest {
+   Widen the columns so full values fit; no ellipsis, no wrap. */
+.pw-ping, .pw-tcping, .pw-urltest {
     min-width: 5rem !important;
-    max-width: 5rem !important;
     white-space: nowrap !important;
     text-align: center !important;
 }
