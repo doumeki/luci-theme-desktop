@@ -357,6 +357,18 @@ msgstr ""
 msgid "Hide"
 msgstr ""
 
+msgid "Install"
+msgstr ""
+
+msgid "Install failed"
+msgstr ""
+
+msgid "Installing Terminal…"
+msgstr ""
+
+msgid "Not installed"
+msgstr ""
+
 msgid "Hide this icon?"
 msgstr ""
 

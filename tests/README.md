@@ -107,6 +107,7 @@ PROBE_ROUTER=192.0.2.1 PROBE_SSH=192.0.2.1 PROBE_SSH_KEY=~/.ssh/id_ed253 node pr
 
 ## 测试缺口状态（2026-08-16）
 
-1. ✅ **probeDefaultShortcuts 时序**（已修 0.1.0-134）：探测移出 Desktop.init，由 shell.js boot() 在 footer 注入 `__LUCI_RUNTIME__` 后统一执行——ucode 上 ttyd 未装时图标正确隐藏。新增 `tests/js/desktop.test.js`（5 用例：ucode/lua 路径探测、菜单树命中跳过、boot 时序回归、init 不早探测）。真机验证：1.1 隐藏 / 253 显示，shortcuts-probe 双机 PASS。
-2. ⚠️ **本机无 lua5.1**：L2 自动跳过，靠路由器手动补（见上）。
-3. ⚠️ tests/ 下历史探针（probe*.js、e2e/ 等）未纳入本指南，待清理或归并。
+1. ✅ **probeDefaultShortcuts 时序**（0.1.0-134）：探测移出 Desktop.init，由 shell.js boot() 在 footer 注入 `__LUCI_RUNTIME__` 后统一执行。`tests/js/desktop.test.js` 5 用例（ucode/lua 路径探测、菜单树命中跳过、boot 时序回归、init 不早探测）。
+2. ✅ **installable 终端快捷方式**（0.1.0-135）：探测 404 的默认快捷方式不再隐藏——渲染为可安装态（`.installable` 半透明 + 绿色 `+` 角标），右键菜单 Install → 后台装 ttyd+luci-app-ttyd（apk/opkg 自适应，`action_install_ttyd` 会话校验 + nohup 后台 + `ttyd_status` 轮询 2s，装完自动重载）。desktop.test.js 追加 installable describe 5 用例；**253 已装态回归**（正常图标/无 Install/端点幂等 already）；1.1 真机全链路（未装态 → 安装 → 已装态）PASS。测试注意：firefox 的 `location.reload` 不可配置 → 用 `Desktop._reloadPage` 注入钩子。
+3. ⚠️ **本机无 lua5.1**：L2 自动跳过，靠路由器手动补（见上）。
+4. ⚠️ tests/ 下历史探针（probe*.js、e2e/ 等）未纳入本指南，待清理或归并。

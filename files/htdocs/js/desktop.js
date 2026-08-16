@@ -191,11 +191,16 @@
             var container = document.getElementById('desktop-icons');
             if (!container) return;
 
-            // Filter default shortcuts whose availability probe failed
-            // (e.g. Terminal when luci-app-ttyd is not installed).
-            var defaults = effectiveDefaults().filter(function(d) {
-                return !(this._unavailable || {})[d.url];
-            }, this);
+            // Default shortcuts whose availability probe failed (e.g.
+            // Terminal when luci-app-ttyd is not installed) are NOT hidden
+            // anymore — they render as INSTALLABLE (badge + Install in the
+            // context menu) so the user can install the component in place
+            // (2026-08-16).
+            var self = this;
+            var defaults = effectiveDefaults().map(function(d) {
+                var unavailable = !!(self._unavailable || {})[d.url];
+                return { title: d.title, url: d.url, installable: unavailable };
+            });
 
             var all = defaults.concat(pinnedItems.map(function(p, i) {
                 return { title: p.title, url: p.url, pinned: true, pinIndex: i };
@@ -219,13 +224,20 @@
                 var top = MARGIN_TOP + row * CELL_H;
                 var label = item.title.length > 10 ? item.title.substring(0, 9) + '..' : item.title;
 
-                html += '<div class="desktop-icon" data-url="' + esc(item.url) + '"';
-                html += ' style="left:' + left + 'px;top:' + top + 'px" title="' + esc(item.title) + '">';
+                html += '<div class="desktop-icon' + (item.installable ? ' installable' : '') +
+                    '" data-url="' + esc(item.url) + '"';
+                html += ' style="left:' + left + 'px;top:' + top + 'px" title="' + esc(item.title) +
+                    (item.installable ? ' (' + _('Not installed') + ')' : '') + '">';
                 html += '<div class="desktop-icon-img">';
                 html += '<svg width="40" height="40" viewBox="0 0 40 40">';
                 html += '<rect width="40" height="40" rx="6" fill="' + (item.pinned ? 'rgba(74,144,217,0.2)' : 'rgba(255,255,255,0.1)') + '"/>';
                 html += '<text x="20" y="26" text-anchor="middle" style="fill:var(--icon-text,currentColor)" font-size="18">' + esc(item.title.charAt(0)) + '</text>';
-                html += '</svg></div>';
+                html += '</svg>';
+                // Install badge: little "+" in the corner for installable items
+                if (item.installable) {
+                    html += '<span class="install-badge">+</span>';
+                }
+                html += '</div>';
                 html += '<div class="desktop-icon-label">' + esc(label) + '</div></div>';
             });
             container.innerHTML = html;
@@ -296,15 +308,25 @@
         _showDefaultIconMenu: function(x, y, url, title, iconEl) {
             var m = _makeMenu(x, y);
             m.id = 'icon-context-menu';
-            m.innerHTML =
-                '<div class="context-item" data-act="open">' + _('Open') + '</div>' +
-                '<div class="context-item" data-act="hide">' + _('Hide') + '</div>';
+            var installable = iconEl && iconEl.classList.contains('installable');
+            var html = '';
+            if (!installable) {
+                html += '<div class="context-item" data-act="open">' + _('Open') + '</div>';
+            } else {
+                // Not installed: offer Install instead of Open (Open would 404)
+                html += '<div class="context-item" data-act="install">' + _('Install') + '</div>';
+            }
+            html += '<div class="context-item" data-act="hide">' + _('Hide') + '</div>';
+            m.innerHTML = html;
             m.addEventListener('click', function(e) {
                 var act = e.target.closest('.context-item');
                 if (!act) return;
-                if (act.getAttribute('data-act') === 'open') {
+                var a = act.getAttribute('data-act');
+                if (a === 'open') {
                     WM.open(url, title);
-                } else if (act.getAttribute('data-act') === 'hide') {
+                } else if (a === 'install') {
+                    Desktop.installDefault(url);
+                } else if (a === 'hide') {
                     if (confirm(_('Hide this icon?'))) {
                         iconEl.style.display = 'none';
                         hiddenIcons.push(url);
@@ -313,6 +335,85 @@
                 }
                 m.remove();
             });
+        },
+
+        // Install a missing default component (currently: luci-app-ttyd for
+        // the Terminal shortcut). POSTs the install endpoint, then polls
+        // the status endpoint every 2s and reloads once installed.
+        installDefault: function(url) {
+            var self = this;
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/cgi-bin/luci/admin/desktop/install_ttyd', true);
+            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+            xhr.onload = function() {
+                try {
+                    var r = JSON.parse(xhr.responseText);
+                    if (r && r.ok && r.already) {
+                        // Already installed (menu tree may lag) — just reload
+                        self._reloadPage();
+                        return;
+                    }
+                    if (!r || !r.ok) {
+                        if (window.TrayManager) {
+                            TrayManager.notify(_('Install failed'), { type: 'error', duration: 5000 });
+                        }
+                        return;
+                    }
+                    // started — toast + poll
+                    if (window.TrayManager) {
+                        TrayManager.notify(_('Installing Terminal…'), { duration: 3000 });
+                    }
+                    self._installPoll();
+                } catch(e) {}
+            };
+            xhr.onerror = function() {
+                if (window.TrayManager) {
+                    TrayManager.notify(_('Install failed'), { type: 'error', duration: 5000 });
+                }
+            };
+            xhr.send('url=' + encodeURIComponent(url));
+        },
+
+        // Reload hook (stubbed in tests — location.reload is not
+        // configurable in firefox).
+        _reloadPage: function() {
+            location.reload();
+        },
+
+        // Single status check: GET ttyd_status; when installed, call done().
+        // Used by _installPoll (every 2s) and by tests.
+        checkInstallStatus: function(done) {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/cgi-bin/luci/admin/desktop/ttyd_status', true);
+            xhr.onload = function() {
+                try {
+                    var r = JSON.parse(xhr.responseText);
+                    if (r && r.installed) {
+                        if (done) done(true);
+                        return;
+                    }
+                    if (done) done(false);
+                } catch(e) {
+                    if (done) done(false);
+                }
+            };
+            xhr.onerror = function() { if (done) done(false); };
+            xhr.send();
+        },
+
+        // Poll the install status endpoint until ttyd exists, then reload.
+        _installPoll: function() {
+            var self = this;
+            if (this._installTimer) clearInterval(this._installTimer);
+            this._installTimer = setInterval(function() {
+                self.checkInstallStatus(function(installed) {
+                    if (installed) {
+                        clearInterval(self._installTimer);
+                        self._installTimer = null;
+                        self._reloadPage();
+                    }
+                });
+            }, 2000);
         },
 
         _showIconMenu: function(x, y, pinned) {
