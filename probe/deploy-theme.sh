@@ -58,9 +58,58 @@ if [ -z "$REMOTE_MD5" ] || [ "$LOCAL_MD5" != "$REMOTE_MD5" ]; then
 fi
 echo "== 传输完整 (md5 ok)"
 
-ssh "${OPT[@]}" "root@$HOST" \
-    "opkg install --force-reinstall /tmp/luci-theme-desktop.ipk 2>&1 | tail -2" || {
-    echo "!! $HOST 安装失败"; exit 1; }
+# 包管理器兼容（opkg 老固件 / apk 新固件如 ImmortalWrt 25.12+）
+# 优先 opkg（--force-reinstall 保证重装生效）；否则 apk（新固件不认 ipk，
+# 需先 ipk2apk 转换；本地静态 apk-tools 放 /tmp/apk.static，见 probe-README）
+PM=$(ssh "${OPT[@]}" "root@$HOST" "command -v opkg >/dev/null 2>&1 && echo opkg || (command -v apk >/dev/null 2>&1 && echo apk || echo none)")
+echo "== 包管理器: ${PM:-none}"
+case "$PM" in
+    opkg)
+        ssh "${OPT[@]}" "root@$HOST" \
+            "opkg install --force-reinstall /tmp/luci-theme-desktop.ipk 2>&1 | tail -2" || {
+            echo "!! $HOST 安装失败 (opkg)"; exit 1; }
+        ;;
+    apk)
+        # ipk2apk 转换（需本机 fakeroot + apk mkpkg；静态 apk 见 README）
+        CONV="${DEPLOY_IPK2APK:-/tmp/ipk2apk}"
+        if [ ! -x "$CONV" ]; then
+            echo "!! apk 固件需要 ipk2apk 转换器（$CONV 不存在）"
+            echo "   获取: curl -L -o /tmp/ipk2apk https://raw.githubusercontent.com/sbwml/ipk2apk/main/bin/ipk2apk && chmod +x /tmp/ipk2apk"
+            exit 1
+        fi
+        APK_DIR=$(mktemp -d)
+        # 转换器需要 PATH 里的 apk（mkpkg）+ fakeroot。本机无 apk-tools 时
+        # 用静态版（见 probe-README）: 放 /tmp/apk.static 或 /usr/local/bin/apk
+        APKTOOL="$(command -v apk 2>/dev/null || echo /tmp/apk.static)"
+        if [ "$APKTOOL" = "/tmp/apk.static" ] && [ ! -x "$APKTOOL" ]; then
+            echo "!! 需要静态 apk-tools: curl -L -o /tmp/apk.static https://github.com/sbwml/apk-tools/releases/download/v3.0.5-static/apk.static-x86_64 && chmod +x /tmp/apk.static"
+            exit 1
+        fi
+        if [ "$APKTOOL" = "/tmp/apk.static" ]; then
+            # 转换脚本调用的是 `apk`（不是 apk.static）——建个临时符号链接
+            APK_BIN_DIR=$(mktemp -d)
+            ln -sf /tmp/apk.static "$APK_BIN_DIR/apk"
+            export PATH="$APK_BIN_DIR:$PATH"
+        fi
+        if ! "$CONV" "$IPK" "$APK_DIR" >/tmp/ipk2apk.log 2>&1; then
+            echo "!! ipk2apk 转换失败，日志: /tmp/ipk2apk.log"; exit 1
+        fi
+        [ -n "${APK_BIN_DIR:-}" ] && rm -rf "$APK_BIN_DIR"
+        APK="$(ls "$APK_DIR"/*.apk 2>/dev/null | head -1)"
+        [ -z "$APK" ] && { echo "!! 转换无输出 apk"; exit 1; }
+        echo "== 转换: $(basename "$IPK") → $(basename "$APK")"
+        scp "${OPT[@]}" -q "$APK" "root@$HOST:/tmp/luci-theme-desktop.apk" || {
+            echo "!! $HOST scp apk 失败"; exit 1; }
+        rm -rf "$APK_DIR"
+        ssh "${OPT[@]}" "root@$HOST" \
+            "apk add --allow-untrusted --force-overwrite /tmp/luci-theme-desktop.apk 2>&1 | grep -vE 'WARNING|wget|unexpected|^ERROR: wget' | tail -4" || {
+            echo "!! $HOST 安装失败 (apk)"; exit 1; }
+        # apk 不自动执行 uci-defaults（post-install 已写主题/种子，通常无需；
+        # 若配置缺失可手动: for f in /etc/uci-defaults/*; do sh \$f; done）
+        ;;
+    *)
+        echo "!! $HOST 无 opkg/apk"; exit 1 ;;
+esac
 
 # Lua track 模板缓存：postinst 不清理，不清的话 header.htm 渲染旧版（JS 静态文件不受影响）
 if [ "$HOST" = "192.0.2.1" ]; then
