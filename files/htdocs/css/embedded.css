@@ -29,6 +29,17 @@ body { padding: 8px 12px; }
    tried but the embedded Firefox is too old for :has() and flex
    collapses the iframe; JS sizing is reliable. */
 
+/* passwall node list: long remarks (pw-remark, fixed 272px, nowrap +
+   overflow visible) spill over the ping/tcping columns on narrow
+   viewports (user report 2026-08-16: 长 title 与后面重叠). Ellipsize
+   instead of overlapping — table cell itself keeps its fixed width. */
+.pw-remark {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    max-width: 45vw !important;
+}
+
 /* Keep .main-left in layout flow (flex calc, adjacent selectors) */
 .main-left { width: 0 !important; min-width: 0 !important; overflow: hidden !important; visibility: hidden; }
 .main-right { margin-left: 0 !important; padding-left: 0 !important; width: 100% !important; max-width: 100% !important; }
