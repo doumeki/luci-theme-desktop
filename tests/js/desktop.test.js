@@ -294,6 +294,52 @@ describe('Desktop installable shortcut', function() {
         });
     });
 
+    it('regression: renderShortcuts re-renders with the injected runtime after probe', function() {
+        // 0.1.0-137 bug: Desktop.init renders shortcuts BEFORE the footer
+        // injects __LUCI_RUNTIME__ → Terminal icon URL resolved to the Lua
+        // path. boot() then re-probed with ucode (ttyd/ttyd reachable) and
+        // never re-rendered — the icon stayed on the 404 Lua path.
+        // Fix: probeDefaultShortcuts ALWAYS re-renders afterwards.
+        setupMenu(false);   // ttyd absent from menu tree → probe runs
+        var probed = [];
+        window.fetch = function(url, opts) {
+            probed.push(url);
+            return Promise.resolve({ ok: true, status: 200 });   // ttyd reachable
+        };
+        window.Desktop._unavailable = {};
+        // init 的早期渲染（runtime 未注入）
+        window.__LUCI_RUNTIME__ = undefined;
+        window.Desktop.renderShortcuts();
+        var earlyUrl = null;
+        document.querySelectorAll('#desktop-icons .desktop-icon').forEach(function(el){
+            var u = el.getAttribute('data-url') || '';
+            if (/ttyd|terminal/.test(u)) earlyUrl = u;
+        });
+        assert.equal(earlyUrl, '/cgi-bin/luci/admin/system/terminal',
+            'pre-injection render used lua path (hazard), got: ' + earlyUrl);
+        // boot 注入 runtime + probe → 必须重渲染为 ucode 路径
+        window.__LUCI_RUNTIME__ = 'ucode';
+        // 直接验证：设 ucode 后显式 render 应该出 ttyd/ttyd
+        window.Desktop.renderShortcuts();
+        var midUrl = null;
+        document.querySelectorAll('#desktop-icons .desktop-icon').forEach(function(el){
+            var u = el.getAttribute('data-url') || '';
+            if (/ttyd|terminal/.test(u)) midUrl = u;
+        });
+        window.__debugMid = midUrl;
+        window.Desktop.probeDefaultShortcuts();
+        // probe 异步（fetch promise + _finishProbeRender setTimeout(0)）
+        return new Promise(function(res) { setTimeout(res, 50); }).then(function() {
+            var afterUrl = null;
+            document.querySelectorAll('#desktop-icons .desktop-icon').forEach(function(el){
+                var u = el.getAttribute('data-url') || '';
+                if (/ttyd|terminal/.test(u)) afterUrl = u;
+            });
+            assert.equal(afterUrl, '/cgi-bin/luci/admin/system/ttyd/ttyd',
+                'post-probe re-render uses ucode path, got: ' + afterUrl + ' (mid=' + window.__debugMid + ')');
+        });
+    });
+
     it('polling reloads the page once ttyd is installed', function() {
         setupMenu(false);
         var statusCalls = 0;
