@@ -56,7 +56,6 @@
             'Go to password configuration...': '前往密码配置...',
             'Do not show again': '不再提醒',
             'Max instances warning': '实例数量上限提示',
-            'No suppressible notifications': '没有可抑制的通知',
             'Picsum unreachable': 'Picsum 无法访问',
             'Platform compatibility warnings': '平台兼容性警告',
             'Wallpaper refresh failed': '壁纸刷新失败',

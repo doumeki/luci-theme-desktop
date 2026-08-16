@@ -9,9 +9,6 @@ msgstr ""
 msgid "Max instances warning"
 msgstr ""
 
-msgid "No suppressible notifications"
-msgstr ""
-
 msgid "Online wallpaper unavailable (curl missing)"
 msgstr ""
 msgid "Physical RAM shown as estimate (dmidecode missing)"
