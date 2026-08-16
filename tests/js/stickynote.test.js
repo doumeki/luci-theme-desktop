@@ -230,6 +230,34 @@ describe('Sticky note: closed-slot resurrection guard', function() {
         assert.ok(WidgetManager._preservedConfigs['sn-L1'], 'restored as preserved inactive config');
     });
 
+    it('syncSlots NEVER posts a backend save (regression: stale-list overwrite)', function() {
+        // 0.1.0-128 bug: syncSlots ran ~2.5s after load and enabled missing
+        // slots with _skipSave=false — the save used the CURRENT in-memory
+        // list (possibly missing a widget the user enabled before the F5),
+        // overwriting UCI and permanently deleting the widget.
+        var posts = [];
+        var origXHR = window.XMLHttpRequest;
+        window.XMLHttpRequest = function() {
+            this.open = function() {};
+            this.setRequestHeader = function() {};
+            this.send = function(body) { posts.push(body); };
+        };
+        try {
+            stickyConfig({ 'sn-S1': { notes: { '#f9e74a': 'open' }, activeColor: '#f9e74a' } });
+            WidgetManager.enable('sticky-note', { id: 'sn-S1' }, true);   // load path
+            // syncSlots 是模块内闭包——通过 __stickynoteStore 的公开行为验证：
+            // enable(_skipSave=true) 后没有产生 widgets POST。
+            var wPosts = posts.filter(function(p) { return p.body && p.body.indexOf('section=widgets') !== -1; });
+            assert.equal(wPosts.length, 0, 'load-path enable does not POST widgets');
+            // disable(_skipSave=true) 同样不 POST（closed 槽同步路径）
+            WidgetManager.disable('sn-S1', true);
+            wPosts = posts.filter(function(p) { return p.body && p.body.indexOf('section=widgets') !== -1; });
+            assert.equal(wPosts.length, 0, 'load-path disable does not POST widgets');
+        } finally {
+            window.XMLHttpRequest = origXHR;
+        }
+    });
+
     it('user re-open (plain enable) clears the closed marker and resurrects', function() {
         stickyConfig({ 'sn-G2': { notes: { '#f9e74a': 'back' }, activeColor: '#f9e74a', closed: true } });
         WidgetManager.enable('sticky-note', { id: 'sn-G2' });

@@ -22,6 +22,10 @@ function setupWidgetDOM() {
         WidgetManager.instances = {};
         WidgetManager._nextNum = {};
         WidgetManager._preservedConfigs = {};
+        // Serialized-save state (mock XHRs never fire onload — a parked
+        // save would wedge the next test's POST).
+        WidgetManager._saveBusy = false;
+        WidgetManager._savePending = null;
     }
 }
 
@@ -275,8 +279,69 @@ describe('Widget config persistence', function() {
         assert.equal(saved, 0, 'saveConfig skipped when a restore failed');
     });
 
+    it('loadConfig NEVER posts a write-back (boot must not race user saves)', function() {
+        // Regression for the 1.1 mobile-track bug: after boot, loadConfig
+        // saved the restored (STALE, pre-user-action) list — racing the
+        // user's own save right after F5; whichever POST landed last won,
+        // so a widget the user just enabled vanished from UCI.
+        WidgetManager.enable('persist-test');
+        WidgetManager.saveConfig();
+        WidgetManager.instances = {};
+        document.getElementById('widget-layer').innerHTML = '';
+        var posts = 0;
+        var origXHR = window.XMLHttpRequest;
+        window.XMLHttpRequest = function() {
+            this.open = function() {};
+            this.setRequestHeader = function() {};
+            this.send = function() { posts++; };
+        };
+        WidgetManager.loadConfig();
+        window.XMLHttpRequest = origXHR;
+        assert.ok(WidgetManager.instances['persist-test-1'], 'instance restored');
+        assert.equal(posts, 0, 'loadConfig performs no backend POST');
+    });
+
+    it('_sendSave serializes: a save during flight is parked and sent after done', function() {
+        // Two rapid saves must not fire two concurrent POSTs — the first
+        // completes, then the parked latest is sent (no stale-overwrite).
+        var sent = [];
+        var firstXhr = null;
+        var origXHR = window.XMLHttpRequest;
+        window.XMLHttpRequest = function() {
+            this.open = function() {};
+            this.setRequestHeader = function() {};
+            this.send = function(body) {
+                sent.push(body);
+                if (!firstXhr) firstXhr = this;   // first save's XHR stalls
+            };
+        };
+        try {
+            WidgetManager.enable('persist-test');
+            WidgetManager.saveConfig();    // in flight (stalled first XHR)
+            assert.ok(WidgetManager._saveBusy, 'first save in flight');
+            WidgetManager.saveConfig();    // parked — latest data wins
+            assert.ok(WidgetManager._savePending, 'second save parked');
+            assert.equal(sent.length, 1, 'only one POST while first in flight');
+            // Release the first XHR (onload) → parked save must be sent next.
+            firstXhr.status = 200;
+            firstXhr.onload();
+            assert.equal(sent.length, 2, 'parked save POSTed after first completes');
+            assert.ok(!WidgetManager._savePending, 'queue drained');
+        } finally {
+            window.XMLHttpRequest = origXHR;
+            WidgetManager._saveBusy = false;
+            WidgetManager._savePending = null;
+        }
+    });
+
     it('_saveToUCI posts exactly once per save (no duplicate XHR)', function() {
         WidgetManager.enable('persist-test');
+        // enable() already saved (async). Let the serialized queue drain so
+        // the next saveConfig starts a fresh in-flight POST.
+        if (WidgetManager._saveBusy) {
+            WidgetManager._saveBusy = false;
+            WidgetManager._savePending = null;
+        }
         var posts = [];
         var origXHR = window.XMLHttpRequest;
         window.XMLHttpRequest = function() {

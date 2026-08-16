@@ -188,6 +188,9 @@
     let widget_json = {};
     let pins_json = [];
     let hidden_json = [];
+    let mobile_widget_json = {};
+    let mobile_pins_json = [];
+    let mobile_hidden_json = [];
 
     // Read all individual UCI keys at once
     // (.prefixed keys are uci cursor metadata — the Lua version's
@@ -210,6 +213,27 @@
     try {
         let h = uci.get('desktop', 'hidden', 'items');
         if (h && h != '' && h != '[]') hidden_json = json(h);
+    } catch (e) {}
+
+    // Mobile-view widget layout + pinned shortcuts + hidden icons —
+    // SEPARATE sections from the desktop ones (desktop/mobile layouts are
+    // incompatible by design). These were MISSING from the ucode template
+    // until 0.1.0-129: mobile widget saves went to UCI but the injected
+    // config had no mobile_widgets key, so loadConfig found nothing and a
+    // widget enabled on mobile VANISHED after F5 (real bug, fixed 2026-08).
+    try {
+        let mw = uci.get('desktop', 'mobile_widgets', 'config');
+        if (mw && mw != '' && mw != '{}') mobile_widget_json = json(mw);
+    } catch (e) {}
+
+    try {
+        let mp = uci.get('desktop', 'mobile_pins', 'items');
+        if (mp && mp != '' && mp != '[]') mobile_pins_json = json(mp);
+    } catch (e) {}
+
+    try {
+        let mh = uci.get('desktop', 'mobile_hidden', 'items');
+        if (mh && mh != '' && mh != '[]') mobile_hidden_json = json(mh);
     } catch (e) {}
 
     // Shared sticky-note content map (device-independent). Stored as a
@@ -389,6 +413,9 @@
         widgets: widget_json,
         pins: pins_json,
         hidden_icons: hidden_json,
+        mobile_widgets: mobile_widget_json,
+        mobile_pins: mobile_pins_json,
+        mobile_hidden: mobile_hidden_json,
         stickysync: stickysync_json,
         theme: theme,
         wallpaper: {
