@@ -31,13 +31,14 @@ body { padding: 8px 12px; }
 
 /* passwall node list: long remarks (pw-remark, fixed 272px, nowrap +
    overflow visible) spill over the ping/tcping columns on narrow
-   viewports (user report 2026-08-16: 长 title 与后面重叠). Ellipsize
-   instead of overlapping — table cell itself keeps its fixed width. */
+   viewports (user report 2026-08-16: 长 title 与后面重叠). First tried
+   ellipsis (0.1.0-143) — user wants the full text: wrap instead. */
 .pw-remark {
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
+    white-space: normal !important;
+    word-break: break-all !important;
+    overflow-wrap: anywhere !important;
     max-width: 45vw !important;
+    line-height: 1.3 !important;
 }
 
 /* Keep .main-left in layout flow (flex calc, adjacent selectors) */
