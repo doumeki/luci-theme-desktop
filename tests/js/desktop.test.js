@@ -157,4 +157,173 @@ describe('Desktop terminal shortcut availability probe', function() {
         });
     });
 });
+
+// ===== Installable default shortcuts (2026-08-16) =====
+// A default shortcut that 404s (e.g. Terminal when ttyd is missing) is NOT
+// hidden anymore — it renders as "installable" (corner badge + Install in
+// the context menu) so the user can install the missing component in place.
+describe('Desktop installable shortcut', function() {
+    var origFetch, origRuntime, origUnavailable, origRender, origXHR, origReload;
+
+    function setupMenu(hasTerminal) {
+        window.LuCIMenuData = [{
+            href: '/cgi-bin/luci/admin/status/overview',
+            subs: [
+                { href: '/cgi-bin/luci/admin/system/system' }
+            ].concat(hasTerminal ? [{ href: '/cgi-bin/luci/admin/system/ttyd/ttyd' }] : [])
+        }];
+    }
+    // 404 探测 → 标记 unavailable
+    function probe404() {
+        window.fetch = function(url, opts) {
+            return Promise.resolve({ ok: false, status: 404 });
+        };
+        window.Desktop.probeDefaultShortcuts();
+        return Promise.resolve().then(function() {});
+    }
+
+    beforeEach(function() {
+        origFetch = window.fetch;
+        origRuntime = window.__LUCI_RUNTIME__;
+        origUnavailable = window.Desktop._unavailable;
+        origRender = window.Desktop.renderShortcuts;
+        origXHR = window.XMLHttpRequest;
+        origReload = window.Desktop._reloadPage;
+        window.__LUCI_RUNTIME__ = 'ucode';
+        window.Desktop._unavailable = null;
+        // 还原真实 render（要断言 DOM）
+        window.Desktop.renderShortcuts = origRender;
+        // stub reload hook
+        window.Desktop._reloadPage = function() { window.__reloaded = true; };
+        // 图标容器
+        var c = document.getElementById('desktop-icons');
+        if (!c) { c = document.createElement('div'); c.id = 'desktop-icons'; document.body.appendChild(c); }
+    });
+
+    afterEach(function() {
+        window.fetch = origFetch;
+        window.__LUCI_RUNTIME__ = origRuntime;
+        window.Desktop._unavailable = origUnavailable;
+        window.Desktop.renderShortcuts = origRender;
+        window.XMLHttpRequest = origXHR;
+        window.Desktop._reloadPage = origReload;
+        delete window.LuCIMenuData;
+        delete window.__reloaded;
+        document.getElementById('desktop-icons').innerHTML = '';
+    });
+
+    it('404 default shortcut renders as INSTALLABLE (icon kept, badge added)', function() {
+        setupMenu(false);
+        return probe404().then(function() {
+            window.Desktop.renderShortcuts();
+            var icons = document.querySelectorAll('#desktop-icons .desktop-icon');
+            var term = null;
+            icons.forEach(function(el) {
+                var u = el.getAttribute('data-url') || '';
+                if (/ttyd|terminal/.test(u)) term = el;
+            });
+            assert.ok(term, 'terminal icon still rendered (not hidden)');
+            assert.ok(term.classList.contains('installable'), 'icon marked installable');
+            assert.ok(term.querySelector('.install-badge'), 'install badge present');
+        });
+    });
+
+    it('installed shortcut (in menu tree) renders WITHOUT installable badge', function() {
+        setupMenu(true);
+        window.Desktop._unavailable = {};
+        window.Desktop.renderShortcuts();
+        var icons = document.querySelectorAll('#desktop-icons .desktop-icon');
+        var term = null;
+        icons.forEach(function(el) {
+            var u = el.getAttribute('data-url') || '';
+            if (/ttyd|terminal/.test(u)) term = el;
+        });
+        assert.ok(term, 'terminal icon rendered');
+        assert.ok(!term.classList.contains('installable'), 'no installable class when installed');
+        assert.ok(!term.querySelector('.install-badge'), 'no install badge when installed');
+    });
+
+    it('context menu of an installable icon contains Install', function() {
+        setupMenu(false);
+        return probe404().then(function() {
+            window.Desktop.renderShortcuts();
+            var icons = document.querySelectorAll('#desktop-icons .desktop-icon');
+            var term = null;
+            icons.forEach(function(el) {
+                var u = el.getAttribute('data-url') || '';
+                if (/ttyd|terminal/.test(u)) term = el;
+            });
+            // 触发 contextmenu → 菜单出现
+            var ev = new MouseEvent('contextmenu', { clientX: 10, clientY: 10, bubbles: true });
+            term.dispatchEvent(ev);
+            var menu = document.getElementById('icon-context-menu');
+            assert.ok(menu, 'context menu opened');
+            var items = Array.prototype.map.call(menu.querySelectorAll('.context-item'), function(i) {
+                return i.textContent;
+            });
+            assert.ok(items.indexOf('Install') !== -1, 'Install item present, got: ' + items.join(','));
+            assert.ok(items.indexOf('Open') === -1, 'no Open for installable (would 404), got: ' + items.join(','));
+        });
+    });
+
+    it('clicking Install POSTs the install endpoint and starts polling', function() {
+        setupMenu(false);
+        var posts = [];
+        window.XMLHttpRequest = function() {
+            this.open = function(m, u, async) { posts.push({ m: m, u: u }); };
+            this.setRequestHeader = function() {};
+            this.send = function() {
+                var self = this;
+                setTimeout(function() {
+                    self.status = 200;
+                    self.responseText = '{"ok":true,"started":true}';
+                    if (self.onload) self.onload();
+                }, 0);
+            };
+        };
+        return probe404().then(function() {
+            // 直接调用安装（避免依赖右键菜单 DOM）
+            window.Desktop.installDefault('/cgi-bin/luci/admin/system/ttyd/ttyd');
+            // 等异步 POST + 轮询启动
+            return new Promise(function(res) { setTimeout(res, 50); });
+        }).then(function() {
+            var installPost = posts.filter(function(p) {
+                return p.u.indexOf('/admin/desktop/install_ttyd') !== -1;
+            });
+            assert.ok(installPost.length > 0, 'install endpoint POSTed, got: ' + JSON.stringify(posts));
+        });
+    });
+
+    it('polling reloads the page once ttyd is installed', function() {
+        setupMenu(false);
+        var statusCalls = 0;
+        window.XMLHttpRequest = function() {
+            this.open = function(m, u, async) {};
+            this.setRequestHeader = function() {};
+            this.send = function() {
+                var self = this;
+                setTimeout(function() {
+                    self.status = 200;
+                    statusCalls++;
+                    self.responseText = statusCalls >= 2
+                        ? '{"installed":true}'
+                        : '{"installed":false}';
+                    if (self.onload) self.onload();
+                }, 0);
+            };
+        };
+        return probe404().then(function() {
+            // stub 安装完成立即轮询
+            window.Desktop._installPoll = function() {};   // 屏蔽真实轮询定时器
+            // 手动驱动一次状态检查
+            window.Desktop.checkInstallStatus(function(done) {
+                window.__reloaded = true;
+                done();
+            });
+            return new Promise(function(res) { setTimeout(res, 60); });
+        }).then(function() {
+            assert.ok(window.__reloaded, 'page reloaded once ttyd installed');
+        });
+    });
+});
 })();

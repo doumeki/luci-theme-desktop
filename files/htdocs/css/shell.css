@@ -548,6 +548,35 @@ html, body {
     line-height: 1.4;
 }
 
+/* ===== Installable (missing component, e.g. Terminal without ttyd) ===== */
+.desktop-icon.installable .desktop-icon-img {
+    opacity: 0.45;
+    filter: grayscale(0.7);
+}
+.desktop-icon.installable .desktop-icon-label {
+    opacity: 0.75;
+}
+/* Corner "+" badge */
+.desktop-icon.installable .desktop-icon-img {
+    position: relative;
+}
+.install-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #2dce89;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    pointer-events: none;
+}
+
 /* ===== Right-click context menu ===== */
 #desktop-context-menu,
 .context-menu {

@@ -71,6 +71,18 @@ function index()
     log_api.leaf = true
     log_api.sysauth = false
 
+    -- Terminal one-click install (installable shortcut, 2026-08-16):
+    -- POST install_ttyd starts a background apk/opkg install of ttyd +
+    -- luci-app-ttyd; GET ttyd_status reports whether ttyd is now present.
+    -- BOTH REQUIRE a valid session (root-level package management).
+    local inst_api = entry({"admin", "desktop", "install_ttyd"}, call("action_install_ttyd"))
+    inst_api.leaf = true
+    inst_api.sysauth = false
+
+    local ttyd_st = entry({"admin", "desktop", "ttyd_status"}, call("action_ttyd_status"))
+    ttyd_st.leaf = true
+    ttyd_st.sysauth = false
+
     local uci_changes_api = entry({"admin", "desktop", "uci_changes"}, call("action_uci_changes"))
     uci_changes_api.leaf = true
     uci_changes_api.sysauth = false
@@ -1030,4 +1042,67 @@ function action_changes_revert()
 
     local r = Runtime.revert(sid)
     luci.http.write(r.ok and '{"ok":true}' or '{"ok":false}')
+end
+
+-- ===== Terminal one-click install (installable shortcut, 2026-08-16) =====
+-- POST /admin/desktop/install_ttyd — start a BACKGROUND install of ttyd +
+-- luci-app-ttyd (the Terminal shortcut's runtime). apk (ImmortalWrt 25.12+)
+-- or opkg (legacy) based on the device. Returns started/already/failed.
+-- The install runs detached (nohup) because it downloads packages and can
+-- exceed the CGI timeout; the frontend polls ttyd_status.
+function action_install_ttyd()
+    local Runtime = require "luci.desktop.runtime"
+    local sid = (luci.http.getcookie(Runtime.cookieName()) or ""):gsub("[^%x]", "")
+    luci.http.prepare_content("application/json")
+    if not Runtime.sessionValid(sid) then
+        luci.http.status(401)
+        luci.http.write('{"ok":false,"msg":"auth"}')
+        return
+    end
+
+    -- Already installed? (menu tree may lag behind the package manager)
+    local present = false
+    pcall(function()
+        local f = io.open("/usr/bin/ttyd", "r")
+        if f then f:close() present = true end
+    end)
+    if present then
+        luci.http.write('{"ok":true,"already":true}')
+        return
+    end
+
+    -- Detect package manager and fire the install detached
+    local pm = "opkg"
+    pcall(function()
+        local f = io.popen("command -v apk 2>/dev/null")
+        if f then local v = f:read("*a"); f:close(); if v ~= "" then pm = "apk" end end
+    end)
+    local cmd
+    if pm == "apk" then
+        cmd = "apk add --allow-untrusted ttyd luci-app-ttyd >/tmp/ttyd-install.log 2>&1"
+    else
+        cmd = "opkg install ttyd luci-app-ttyd >/tmp/ttyd-install.log 2>&1"
+    end
+    local ok = os.execute("nohup sh -c '" .. cmd .. "' >/dev/null 2>&1 &")
+    luci.http.write(ok and '{"ok":true,"started":true}' or '{"ok":false}')
+end
+
+-- GET /admin/desktop/ttyd_status — is ttyd installed yet? Frontend polls
+-- this every 2s while an install is in flight, then reloads on success.
+function action_ttyd_status()
+    local Runtime = require "luci.desktop.runtime"
+    local sid = (luci.http.getcookie(Runtime.cookieName()) or ""):gsub("[^%x]", "")
+    luci.http.prepare_content("application/json")
+    if not Runtime.sessionValid(sid) then
+        luci.http.status(401)
+        luci.http.write('{"ok":false,"msg":"auth"}')
+        return
+    end
+
+    local present = false
+    pcall(function()
+        local f = io.open("/usr/bin/ttyd", "r")
+        if f then f:close() present = true end
+    end)
+    luci.http.write(present and '{"installed":true}' or '{"installed":false}')
 end

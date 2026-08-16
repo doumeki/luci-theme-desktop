@@ -357,6 +357,18 @@ msgstr "打开"
 msgid "Hide"
 msgstr "隐藏"
 
+msgid "Install"
+msgstr "安装"
+
+msgid "Install failed"
+msgstr "安装失败"
+
+msgid "Installing Terminal…"
+msgstr "正在安装终端…"
+
+msgid "Not installed"
+msgstr "未安装"
+
 msgid "Hide this icon?"
 msgstr "隐藏此图标？"
 
