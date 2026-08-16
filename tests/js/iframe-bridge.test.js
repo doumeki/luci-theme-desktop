@@ -516,5 +516,38 @@ describe('IframeBridge.fitTtydIframe', function() {
         IframeBridge.fitTtydIframe(m.doc);
         assert.ok(!m.iframe.style.height, 'regular page iframe untouched');
     });
+
+    it('legacy ttyd (253): iframe directly in .main-right, port 7681', function() {
+        // 253/Lua runtime terminal page has no #view — the ttyd iframe
+        // (src :7681) sits directly inside .main-right at ~380px, leaving
+        // a band below it. Must be fitted to the container bottom.
+        var ttydIframe = {
+            src: 'http://192.0.2.1:7681/',
+            style: {},
+            getBoundingClientRect: function() { return { top: 146, bottom: 526, height: 380 }; }
+        };
+        var otherIframe = {
+            src: 'http://192.0.2.1/cgi-bin/luci/admin/status',
+            style: {},
+            getBoundingClientRect: function() { return { top: 0, bottom: 100, height: 100 }; }
+        };
+        var mr = {
+            getBoundingClientRect: function() { return { bottom: 648, top: 8 }; },
+            querySelectorAll: function() { return [otherIframe, ttydIframe]; }
+        };
+        var doc = {
+            querySelector: function(sel) {
+                if (sel === '#view iframe') return null;
+                if (sel === '#view') return null;
+                if (sel === '.main-right') return mr;
+                return null;
+            }
+        };
+        IframeBridge.fitTtydIframe(doc);
+        var expect = 648 - 146 - 4;
+        assert.equal(ttydIframe.style.height, expect + 'px', 'legacy ttyd iframe fitted to container');
+        assert.equal(ttydIframe.style.minHeight, expect + 'px', 'minHeight set');
+        assert.ok(!otherIframe.style.height, 'non-ttyd iframe untouched');
+    });
 });
 })();
