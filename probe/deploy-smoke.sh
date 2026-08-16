@@ -69,13 +69,24 @@ else
 fi
 
 # ===== 2. changes apply/revert 端点返回 JSON =====
-for EP in revert apply; do
-    R=$(curl -s -b "$COOKIE_FILE" -X POST "http://$HOST/cgi-bin/luci/admin/desktop/changes/$EP")
-    case "$R" in
-        \{*) say "OK   changes/$EP → JSON ($(echo "$R" | head -c 40))" ;;
-        *)   say "FAIL changes/$EP 未返回 JSON: $(echo "$R" | head -c 60)"; FAIL=1 ;;
-    esac
-done
+# SAFETY (0.1.0-127+): apply/revert 是真实配置操作——ucode track 的 apply
+# 执行 ubus uci apply（90s rollback 窗口，冒烟不 confirm）。若设备上存在
+# pending changes（用户改了一半的配置），冒烟会真的应用它们并在 90 秒后
+# 自动回滚——用户会看到 LuCI 的"配置被回滚"警告（2026-08-16 真实发生）。
+# 因此有 pending changes 时跳过这两个端点的冒烟（端点存在性由页面引用
+# 与 index 冒烟覆盖；controller 未挂载时 revert/apply 也会 404 于下）。
+PENDING=$(ssh "${OPT[@]}" "root@$HOST" "uci changes 2>/dev/null | wc -l" 2>/dev/null)
+if [ "${PENDING:-0}" -gt 0 ]; then
+    say "SKIP changes apply/revert（设备有 $PENDING 条 pending changes，不动真格）"
+else
+    for EP in revert apply; do
+        R=$(curl -s -b "$COOKIE_FILE" -X POST "http://$HOST/cgi-bin/luci/admin/desktop/changes/$EP")
+        case "$R" in
+            \{*) say "OK   changes/$EP → JSON ($(echo "$R" | head -c 40))" ;;
+            *)   say "FAIL changes/$EP 未返回 JSON: $(echo "$R" | head -c 60)"; FAIL=1 ;;
+        esac
+    done
+fi
 
 # ===== 3. 版本 =====
 if [ -n "$EXPECT_VER" ]; then
