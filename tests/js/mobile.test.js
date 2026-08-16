@@ -113,7 +113,7 @@ describe('Mobile switcher auto-refresh toggle', function() {
         assert.ok(label && label.textContent.indexOf('Auto Refresh') !== -1, 'label mentions Auto Refresh');
     });
 
-    it('toggle starts ON on every open (session-level, no persisted state)', function() {
+    it('toggle starts ON on every page load (session-level, no persisted state)', function() {
         // Even if UCI (or the injected config) says '0', the session-level
         // switch must start ON — the state is not persisted (user decision
         // 2026-08-16: F5 always restores the default ON).
@@ -123,6 +123,39 @@ describe('Mobile switcher auto-refresh toggle', function() {
         var overlay = openSwitcher();
         var t = overlay.querySelector('.switcher-ar-toggle');
         assert.ok(t.classList.contains('on'), 'starts ON regardless of stored value');
+    });
+
+    // Reopen WITHOUT reinit (same-page close → open) — the in-page state
+    // must survive. forceMobile()/openSwitcher() re-run the module body
+    // (= new page load), which is exactly the F5 reset case.
+    it('reopening the switcher KEEPS the in-page state (no reset)', function() {
+        forceMobile();
+        document.getElementById('btn-switcher').click();
+        var overlay = document.getElementById('app-switcher');
+        var t = overlay.querySelector('.switcher-ar-toggle');
+        t.click();   // ON → OFF (in-page state)
+        assert.ok(!t.classList.contains('on'), 'turned OFF');
+        // Close then reopen within the SAME module instance (no reinit).
+        var sw = LuCIDesktop.mobile;
+        sw.closeSwitcher();
+        // closeSwitcher animates 170ms before display:none; force it now.
+        overlay.style.display = 'none';
+        document.getElementById('btn-switcher').click();
+        var reopened = document.getElementById('app-switcher');
+        var t2 = reopened.querySelector('.switcher-ar-toggle');
+        assert.ok(!t2.classList.contains('on'), 'still OFF after same-page reopen');
+    });
+
+    it('F5 / re-login (fresh module) resets the toggle to ON', function() {
+        // openSwitcher's forceMobile() re-runs initMobile — the module
+        // state resets exactly like a fresh page load.
+        var overlay = openSwitcher();
+        var t = overlay.querySelector('.switcher-ar-toggle');
+        t.click();   // ON → OFF
+        assert.ok(!t.classList.contains('on'), 'turned OFF');
+        var overlay2 = openSwitcher();   // forceMobile → fresh module
+        var t2 = overlay2.querySelector('.switcher-ar-toggle');
+        assert.ok(t2.classList.contains('on'), 'fresh page resets to default ON');
     });
 
     it('toggling broadcasts but does NOT persist (no POST, config untouched)', function() {
