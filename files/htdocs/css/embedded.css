@@ -8,6 +8,27 @@ body { padding: 8px 12px; }
 
 /* Remove sidebar spacing — there's no sidebar in embed mode */
 .main { display: block !important; }
+/* Fill the viewport: LuCI pages use html,body{height:100%} but .main is
+   natural-height — on short pages (system/firewall/etc.) the content
+   stops early and the rest of the iframe is blank (user report 2026-08-16:
+   "app 下面非常宽"). min-height:calc(100vh - body padding) stretches the
+   content container to the bottom so the page background fills the view. */
+.main { min-height: calc(100vh - 16px); }
+
+/* ttyd terminal page: the app iframe carries inline min-height:500px and
+   never fills the window — below it there is a large empty band (user
+   report 2026-08-16: "shell 输入框下面空白"). Make .main-right a flex
+   column so #view (and its iframe) flex-fill the remaining height after
+   the alert/tabs above — independent of whether the no-password alert is
+   present. */
+/* #view is only rendered by the ttyd terminal page (body carries no
+   node-specific class on LuCI 26 — it's "lang_zh-cn shell logged-in"),
+   so these selectors are scoped to #view alone. */
+/* ttyd terminal iframe height is fitted via JS
+   (IframeBridge.fitTtydIframe in onIframeLoad) — CSS :has()/flex were
+   tried but the embedded Firefox is too old for :has() and flex
+   collapses the iframe; JS sizing is reliable. */
+
 /* Keep .main-left in layout flow (flex calc, adjacent selectors) */
 .main-left { width: 0 !important; min-width: 0 !important; overflow: hidden !important; visibility: hidden; }
 .main-right { margin-left: 0 !important; padding-left: 0 !important; width: 100% !important; max-width: 100% !important; }
