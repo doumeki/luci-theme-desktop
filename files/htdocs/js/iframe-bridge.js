@@ -221,14 +221,10 @@
             }
         },
 
-        // Read current auto-refresh state from desktop-config
+        // Session-level auto-refresh state (user decision 2026-08-16):
+        // always ON on page load — the toggle is not persisted, so there
+        // is no stored value to read back.
         getAutoRefresh: function() {
-            try {
-                var t = LuCIDesktop.getSection('theme');
-                if (t && t.auto_refresh !== undefined) {
-                    return t.auto_refresh === '1' || t.auto_refresh === true;
-                }
-            } catch(e) {}
             return true;
         },
 

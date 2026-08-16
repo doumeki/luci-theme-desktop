@@ -79,8 +79,9 @@ describe('Mobile switcher behavior (forced mobile verdict)', function() {
 
 // ===== Auto-refresh toggle in the mobile switcher =====
 // Mobile entry for auto-refresh: the taskbar #btn-auto-refresh is hidden
-// on mobile, so the switcher row owns the switch. State + persistence use
-// the SAME UCI key as the desktop toggle (theme.auto_refresh).
+// on mobile, so the switcher row owns the switch. SESSION-LEVEL (user
+// decision 2026-08-16): the state is NOT persisted — every page load
+// starts ON, a toggle only affects the current session + broadcasts.
 describe('Mobile switcher auto-refresh toggle', function() {
     function forceMobile() {
         var old = document.getElementById('app-switcher');
@@ -112,37 +113,42 @@ describe('Mobile switcher auto-refresh toggle', function() {
         assert.ok(label && label.textContent.indexOf('Auto Refresh') !== -1, 'label mentions Auto Refresh');
     });
 
-    it('toggle reflects the stored auto_refresh value', function() {
+    it('toggle starts ON on every open (session-level, no persisted state)', function() {
+        // Even if UCI (or the injected config) says '0', the session-level
+        // switch must start ON — the state is not persisted (user decision
+        // 2026-08-16: F5 always restores the default ON).
         var c = LuCIDesktop.getConfig();
         c.theme.auto_refresh = '0';
         document.getElementById('desktop-config').textContent = JSON.stringify(c);
         var overlay = openSwitcher();
         var t = overlay.querySelector('.switcher-ar-toggle');
-        assert.ok(!t.classList.contains('on'), 'OFF when auto_refresh=0');
-        // Switch back to 1 and reopen (fresh overlay) — state must follow
-        // the config. closeSwitcher animates 170ms, so rebuild instead.
-        c.theme.auto_refresh = '1';
-        document.getElementById('desktop-config').textContent = JSON.stringify(c);
-        overlay = openSwitcher();
-        t = overlay.querySelector('.switcher-ar-toggle');
-        assert.ok(t.classList.contains('on'), 'ON when auto_refresh=1');
+        assert.ok(t.classList.contains('on'), 'starts ON regardless of stored value');
     });
 
-    it('toggling persists auto_refresh to the config + posts via access layer', function() {
+    it('toggling broadcasts but does NOT persist (no POST, config untouched)', function() {
         var posts = [];
+        var broadcast = null;
         var origXHR = window.XMLHttpRequest;
         window.XMLHttpRequest = function() {
             this.open = function() {};
             this.setRequestHeader = function() {};
             this.send = function(body) { posts.push(body); };
         };
+        // Spy the emit (LuCIDesktop event) → taskbar forwards to iframes.
+        var origOn = LuCIDesktop.on;
+        LuCIDesktop.on = function(ev, fn) {
+            if (ev === 'auto-refresh-toggled') { broadcast = fn; return; }
+            return origOn.apply(this, arguments);
+        };
         var overlay = openSwitcher();
         var t = overlay.querySelector('.switcher-ar-toggle');
+        var before = LuCIDesktop.getSection('theme').auto_refresh;
         t.click();   // ON → OFF
         var theme = LuCIDesktop.getSection('theme');
-        assert.equal(theme.auto_refresh, '0', 'config updated to OFF');
-        var found = posts.some(function(b) { return b.indexOf('section=settings') !== -1 && b.indexOf('auto_refresh') !== -1; });
-        assert.ok(found, 'settings POST with auto_refresh sent');
+        assert.equal(theme.auto_refresh, before, 'config NOT changed (no persistence)');
+        var found = posts.some(function(b) { return b.indexOf('auto_refresh') !== -1; });
+        assert.ok(!found, 'no settings POST with auto_refresh');
+        LuCIDesktop.on = origOn;
         window.XMLHttpRequest = origXHR;
     });
 });
