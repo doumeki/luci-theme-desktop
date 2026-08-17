@@ -46,7 +46,7 @@ See `tests/README.md` for the test levels:
 - **L2** — Lua runtime layer tests (optional, needs an OpenWrt device)
 - **L3** — device deployment/smoke probes (optional, machine-specific)
 
-## Credits
+## Reference
 
 Parts of the code are adapted from
 [luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon)
