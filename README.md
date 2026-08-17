@@ -10,9 +10,9 @@ Works on **both LuCI runtimes** from a single package:
 
 ## Tested on
 
-- Official OpenWrt
-- ImmortalWrt
-- LEDE
+- Official OpenWrt 25.12.5
+- ImmortalWrt 25.12
+- LEDE (OpenWrt 24.10)
 
 ## Features
 
