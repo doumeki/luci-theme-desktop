@@ -48,7 +48,7 @@ See `tests/README.md` for the test levels:
 
 ## Credits
 
-Design and implementation inspired by
+Parts of the code are adapted from
 [luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon)
 by jerrykuku.
 
