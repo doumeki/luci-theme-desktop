@@ -549,5 +549,56 @@ describe('IframeBridge.fitTtydIframe', function() {
         assert.equal(ttydIframe.style.minHeight, expect + 'px', 'minHeight set');
         assert.ok(!otherIframe.style.height, 'non-ttyd iframe untouched');
     });
+
+    // New luci-app-ttyd (26.x, OpenWrt 25.12) creates the :7681 iframe
+    // from JS AFTER the page load event — onIframeLoad's fit runs too
+    // early and finds nothing, leaving the terminal at inline 500px
+    // (user report 2026-08-17: terminal page). A #view container marks
+    // this as a ttyd page → schedule retries instead of giving up.
+    it('retries when #view exists but the ttyd iframe is injected late', function() {
+        var origSetTimeout = window.setTimeout;
+        var scheduled = [];
+        window.setTimeout = function(fn, ms) { scheduled.push(ms); return 1; };
+        try {
+            var view = { getBoundingClientRect: function() { return { top: 180, bottom: 680 }; } };
+            var mr = {
+                getBoundingClientRect: function() { return { bottom: 656, top: 8 }; },
+                querySelectorAll: function() { return []; }
+            };
+            var doc = {
+                querySelector: function(sel) {
+                    if (sel === '#view iframe') return null;
+                    if (sel === '.main-right') return mr;
+                    if (sel === '#view') return view;
+                    return null;
+                }
+            };
+            IframeBridge.fitTtydIframe(doc);
+            assert.ok(scheduled.length > 0, 'retry scheduled for late-injected ttyd iframe');
+        } finally {
+            window.setTimeout = origSetTimeout;
+        }
+    });
+
+    it('no retry on regular pages (no #view)', function() {
+        var origSetTimeout = window.setTimeout;
+        var scheduled = [];
+        window.setTimeout = function(fn, ms) { scheduled.push(ms); return 1; };
+        try {
+            var mr = { getBoundingClientRect: function() { return { bottom: 656, top: 8 }; } };
+            var doc = {
+                querySelector: function(sel) {
+                    if (sel === '#view iframe') return null;
+                    if (sel === '.main-right') return mr;
+                    if (sel === '#view') return null;
+                    return null;
+                }
+            };
+            IframeBridge.fitTtydIframe(doc);
+            assert.equal(scheduled.length, 0, 'no retry on non-ttyd pages');
+        } finally {
+            window.setTimeout = origSetTimeout;
+        }
+    });
 });
 })();

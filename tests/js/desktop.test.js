@@ -2,7 +2,7 @@
  *
  * Regression (2026-08-16, ImmortalWrt ucode runtime): the Terminal
  * default shortcut is runtime-dependent (_runtimePath) — ucode serves
- * /admin/system/ttyd/ttyd, Lua keeps /admin/system/terminal. The footer
+ * /admin/services/ttyd/ttyd, Lua keeps /admin/system/terminal. The footer
  * injects window.__LUCI_RUNTIME__ AFTER desktop.js is registered (and
  * Desktop.init ran), so probeDefaultShortcuts() resolved the path with
  * __LUCI_RUNTIME__ still undefined → fell back to the Lua path → the
@@ -18,7 +18,7 @@
 // Runtime resolution, mirroring desktop.js runtimeTerminalUrl().
 function terminalUrl() {
     return (window.__LUCI_RUNTIME__ === 'ucode')
-        ? '/cgi-bin/luci/admin/system/ttyd/ttyd'
+        ? '/cgi-bin/luci/admin/services/ttyd/ttyd'
         : '/cgi-bin/luci/admin/system/terminal';
 }
 
@@ -33,7 +33,7 @@ describe('Desktop terminal shortcut availability probe', function() {
             subs: [
                 { href: '/cgi-bin/luci/admin/system/system' },
                 { href: '/cgi-bin/luci/admin/network/firewall' }
-            ].concat(hasTerminal ? [{ href: '/cgi-bin/luci/admin/system/ttyd/ttyd' }] : [])
+            ].concat(hasTerminal ? [{ href: '/cgi-bin/luci/admin/services/ttyd/ttyd' }] : [])
         }];
     }
 
@@ -47,6 +47,7 @@ describe('Desktop terminal shortcut availability probe', function() {
         // fresh state
         window.Desktop._unavailable = null;
         window.Desktop._renderCount = 0;
+        window.Desktop._terminalUrl = undefined;
     });
 
     afterEach(function() {
@@ -57,9 +58,10 @@ describe('Desktop terminal shortcut availability probe', function() {
         delete window.LuCIMenuData;
     });
 
-    it('probes the UCODE terminal URL when __LUCI_RUNTIME__=ucode (regression)', function() {
+    it('probes ALL ucode terminal candidates when __LUCI_RUNTIME__=ucode (regression)', function() {
         // ttyd NOT installed, terminal absent from menu tree → must probe
-        // the ucode path /admin/system/ttyd/ttyd (not the Lua path).
+        // every known ucode path (new /admin/services/ttyd/ttyd first, then
+        // legacy /admin/system/ttyd/ttyd) and hide on total 404.
         setupMenu(false);
         window.__LUCI_RUNTIME__ = 'ucode';
         var probed = [];
@@ -68,14 +70,58 @@ describe('Desktop terminal shortcut availability probe', function() {
             return Promise.resolve({ ok: false, status: 404 });   // 404 → hide
         };
         window.Desktop.probeDefaultShortcuts();
-        // fetch is async; probe resolves after the microtask chain
-        return Promise.resolve().then(function() {
+        // fetch is async; the candidate chain spans several microtasks —
+        // wait a macrotask so the whole chain settles
+        return new Promise(function(res) { setTimeout(res, 20); }).then(function() {
+            assert.ok(probed.indexOf('/cgi-bin/luci/admin/services/ttyd/ttyd') !== -1,
+                'probed new ucode terminal path, got: ' + probed.join(','));
             assert.ok(probed.indexOf('/cgi-bin/luci/admin/system/ttyd/ttyd') !== -1,
-                'probed ucode terminal path, got: ' + probed.join(','));
+                'probed legacy ucode terminal path, got: ' + probed.join(','));
             assert.ok(probed.indexOf('/cgi-bin/luci/admin/system/terminal') === -1,
                 'did NOT probe the Lua path, got: ' + probed.join(','));
+            assert.ok(window.Desktop._unavailable['/cgi-bin/luci/admin/services/ttyd/ttyd'],
+                'new ucode terminal marked unavailable on 404');
             assert.ok(window.Desktop._unavailable['/cgi-bin/luci/admin/system/ttyd/ttyd'],
-                'ucode terminal marked unavailable on 404');
+                'legacy ucode terminal marked unavailable on 404');
+        });
+    });
+
+    it('ucode: legacy path used when the NEW path 404s (old luci-app-ttyd)', function() {
+        // Older ucode LuCI (e.g. ImmortalWrt 25.12) still serves ttyd at
+        // /admin/system/ttyd/ttyd — the probe must fall through to it.
+        setupMenu(false);
+        window.__LUCI_RUNTIME__ = 'ucode';
+        var probed = [];
+        window.fetch = function(url, opts) {
+            probed.push(url);
+            return Promise.resolve(
+                url.indexOf('/admin/services/ttyd/ttyd') !== -1
+                    ? { ok: false, status: 404 }
+                    : { ok: true, status: 200 });
+        };
+        window.Desktop.probeDefaultShortcuts();
+        return new Promise(function(res) { setTimeout(res, 20); }).then(function() {
+            assert.equal(window.Desktop._terminalUrl, '/cgi-bin/luci/admin/system/ttyd/ttyd',
+                'legacy ucode path resolved when new path 404s, got: ' + window.Desktop._terminalUrl);
+            assert.ok(!window.Desktop._unavailable['/cgi-bin/luci/admin/system/ttyd/ttyd'],
+                'resolved path not marked unavailable');
+        });
+    });
+
+    it('ucode: stops probing after the first candidate resolves 200', function() {
+        setupMenu(false);
+        window.__LUCI_RUNTIME__ = 'ucode';
+        var probed = [];
+        window.fetch = function(url, opts) {
+            probed.push(url);
+            return Promise.resolve({ ok: true, status: 200 });
+        };
+        window.Desktop.probeDefaultShortcuts();
+        return new Promise(function(res) { setTimeout(res, 20); }).then(function() {
+            assert.equal(window.Desktop._terminalUrl, '/cgi-bin/luci/admin/services/ttyd/ttyd',
+                'new path wins when available');
+            assert.ok(probed.indexOf('/cgi-bin/luci/admin/system/ttyd/ttyd') === -1,
+                'legacy path not probed after new path resolved, got: ' + probed.join(','));
         });
     });
 
@@ -106,9 +152,9 @@ describe('Desktop terminal shortcut availability probe', function() {
         };
         window.Desktop.probeDefaultShortcuts();
         return Promise.resolve().then(function() {
-            assert.ok(probed.indexOf('/cgi-bin/luci/admin/system/ttyd/ttyd') === -1,
+            assert.ok(probed.indexOf('/cgi-bin/luci/admin/services/ttyd/ttyd') === -1,
                 'no probe when menu tree has the terminal');
-            assert.ok(!window.Desktop._unavailable['/cgi-bin/luci/admin/system/ttyd/ttyd'],
+            assert.ok(!window.Desktop._unavailable['/cgi-bin/luci/admin/services/ttyd/ttyd'],
                 'terminal not marked unavailable when in menu tree');
         });
     });
@@ -130,9 +176,9 @@ describe('Desktop terminal shortcut availability probe', function() {
             return Promise.resolve({ ok: false, status: 404 });
         };
         window.Desktop.probeDefaultShortcuts();
-        return Promise.resolve().then(function() {
-            var ucodeProbed = probed.indexOf('/cgi-bin/luci/admin/system/ttyd/ttyd') !== -1;
-            var hidden = !!(window.Desktop._unavailable || {})['/cgi-bin/luci/admin/system/ttyd/ttyd'];
+        return new Promise(function(res) { setTimeout(res, 20); }).then(function() {
+            var ucodeProbed = probed.indexOf('/cgi-bin/luci/admin/services/ttyd/ttyd') !== -1;
+            var hidden = !!(window.Desktop._unavailable || {})['/cgi-bin/luci/admin/services/ttyd/ttyd'];
             assert.ok(ucodeProbed && hidden,
                 'ucode terminal probed & hidden on boot-time probe, got probes: ' + probed.join(','));
         });
@@ -170,7 +216,7 @@ describe('Desktop installable shortcut', function() {
             href: '/cgi-bin/luci/admin/status/overview',
             subs: [
                 { href: '/cgi-bin/luci/admin/system/system' }
-            ].concat(hasTerminal ? [{ href: '/cgi-bin/luci/admin/system/ttyd/ttyd' }] : [])
+            ].concat(hasTerminal ? [{ href: '/cgi-bin/luci/admin/services/ttyd/ttyd' }] : [])
         }];
     }
     // 404 探测 → 标记 unavailable
@@ -191,6 +237,7 @@ describe('Desktop installable shortcut', function() {
         origReload = window.Desktop._reloadPage;
         window.__LUCI_RUNTIME__ = 'ucode';
         window.Desktop._unavailable = null;
+        window.Desktop._terminalUrl = undefined;
         // 还原真实 render（要断言 DOM）
         window.Desktop.renderShortcuts = origRender;
         // stub reload hook
@@ -283,7 +330,7 @@ describe('Desktop installable shortcut', function() {
         };
         return probe404().then(function() {
             // 直接调用安装（避免依赖右键菜单 DOM）
-            window.Desktop.installDefault('/cgi-bin/luci/admin/system/ttyd/ttyd');
+            window.Desktop.installDefault('/cgi-bin/luci/admin/services/ttyd/ttyd');
             // 等异步 POST + 轮询启动
             return new Promise(function(res) { setTimeout(res, 50); });
         }).then(function() {
@@ -335,7 +382,7 @@ describe('Desktop installable shortcut', function() {
                 var u = el.getAttribute('data-url') || '';
                 if (/ttyd|terminal/.test(u)) afterUrl = u;
             });
-            assert.equal(afterUrl, '/cgi-bin/luci/admin/system/ttyd/ttyd',
+            assert.equal(afterUrl, '/cgi-bin/luci/admin/services/ttyd/ttyd',
                 'post-probe re-render uses ucode path, got: ' + afterUrl + ' (mid=' + window.__debugMid + ')');
         });
     });
