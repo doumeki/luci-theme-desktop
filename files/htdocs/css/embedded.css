@@ -58,6 +58,14 @@ td.pw-ping, td.pw-tcping, td.pw-urltest {
     text-align: center !important;
 }
 
+/* New-LuCI status overview "Port status" cards (OpenWrt 25.x luci-mod-status):
+   the port name (.ifacebox-head) renders left-aligned by default (old LuCI
+   centered it). Center the name — the zone-badge row is display:flex so
+   text-align has no effect there (user report 2026-08-17). */
+.ifacebox-head {
+    text-align: center !important;
+}
+
 /* Keep .main-left in layout flow (flex calc, adjacent selectors) */
 .main-left { width: 0 !important; min-width: 0 !important; overflow: hidden !important; visibility: hidden; }
 .main-right { margin-left: 0 !important; padding-left: 0 !important; width: 100% !important; max-width: 100% !important; }
