@@ -38,3 +38,7 @@ probe/runtime-matrix.js
 probe/clean-sticky.sh
 probe/clean-sticky-keep.sh
 probe/bell-badge.js
+
+# Local dev preview pages (kept on disk, not published)
+dev.html
+mobile-demo.html
