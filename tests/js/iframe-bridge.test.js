@@ -170,7 +170,7 @@ describe('IframeBridge link interception', function() {
         assert.equal(link.getAttribute('href'), orig, 'javascript href untouched');
     });
 
-    it('should let tab anchors with return-false onclick switch in place (passwall2 case)', function() {
+    it('should let tab anchors with return-false onclick switch in place', function() {
         var proxy = createProxyDoc();
         var switched = [];
         window.cbi_t_switch = function(config, tab) { switched.push(config + '/' + tab); return false; };

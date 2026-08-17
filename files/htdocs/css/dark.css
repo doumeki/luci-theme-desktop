@@ -683,7 +683,7 @@ fieldset[id^="cbi-apply-"] {
   color: #ccc !important;
 }
 
-/* luci-app-passwall */
+/* third-party node-list app */
 #cbi-passwall #add_link_div,
 #cbi-passwall #set_node_div {
   background: #333333f0 !important;

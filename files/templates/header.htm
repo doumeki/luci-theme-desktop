@@ -179,7 +179,7 @@
     </script>
 </head>
 <body class="lang_<%=luci.i18n.context.lang%> shell <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
-    <!-- Poll status indicator. Old LuCI apps (wrtbwmon, the legacy
+    <!-- Poll status indicator. Old LuCI apps (the legacy
          interface overview, ...) bind to $('xhr_poll_status').onclick and
          xhr.js flips it while polling; without the element their inline JS
          dies (TypeError on null) and polling never starts. Must exist in
@@ -623,7 +623,7 @@
             if (typeof _origRun === 'function') _origRun.call(XHR);
         };
         /* Page-local halt must only stop polling — NOT latch _blocked.
-           Old LuCI apps (e.g. wrtbwmon) toggle via their own pause/resume
+           Old LuCI apps toggle via their own pause/resume
            button; if halt latched the flag, resume would be dead until the
            parent re-sends set-auto-refresh. Blocking is exclusively the
            parent's job (taskbar switch → set-auto-refresh message). */
@@ -684,7 +684,7 @@
 </head>
 <body class="lang_<%=luci.i18n.context.lang%> embedded <% if luci.dispatcher.context.authsession then %>logged-in<% end %>">
     <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
-    <!-- Poll status indicator. Old LuCI apps (wrtbwmon etc.) bind to
+    <!-- Poll status indicator. Old LuCI apps bind to
          $('xhr_poll_status').onclick and xhr.js reveals/flips it while
          polling; without the element their inline JS dies at
          `$('xhr_poll_status').onclick` (TypeError on null) and polling
