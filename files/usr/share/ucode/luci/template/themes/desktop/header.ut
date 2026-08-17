@@ -320,7 +320,7 @@
     <meta name="theme-color" content="#1a1a2e">
 
 <body class="lang_{{ dispatcher.lang }} shell{% if (ctx.authsession): %} logged-in{% endif %}">
-    <!-- Poll status indicator. Old LuCI apps (wrtbwmon, legacy interface
+    <!-- Poll status indicator. Old LuCI apps (legacy interface
          overview, ...) bind to $('xhr_poll_status').onclick and xhr.js
          flips it while polling; without the element their inline JS dies
          (TypeError on null) and polling never starts. Rendered in BOTH
@@ -691,7 +691,7 @@
             if (typeof _origRun === 'function') _origRun.call(XHR);
         };
         /* Page-local halt must only stop polling — NOT latch _blocked.
-           Old LuCI apps (e.g. wrtbwmon) toggle via their own pause/resume
+           Old LuCI apps toggle via their own pause/resume
            button; if halt latched the flag, resume would be dead until the
            parent re-sends set-auto-refresh. Blocking is exclusively the
            parent's job (taskbar switch → set-auto-refresh message). */

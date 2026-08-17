@@ -3081,7 +3081,7 @@ input[name="nslookup"] {
 .node-nas-usb_printer em {
   display: block;
 }
-/* luci-app-passwall */
+/* third-party node-list app */
 #cbi-passwall #add_link_div,
 #cbi-passwall #set_node_div {
   background: #fffffff0;
@@ -3478,12 +3478,12 @@ div.commandbox {
   display: none !important;
 }
 
-/* appfilter user_status (table/card user list): the app hides its
+/* Third-party app user lists (table/card toggle): the app hides its
    .view-toggle below 768px and force-cards the list with !important.
-   Restore the toggle and let the theme's JS (iframe-bridge
-   appfilterView) switch views via body[data-appfilter-view]: the
-   attribute-selector rule out-specifies the app's bare #id rules, and
-   the initial/absent state keeps the app's card default. */
+   Restore the toggle and let the theme's JS switch views via
+   body[data-appfilter-view]: the attribute-selector rule
+   out-specifies the app's bare #id rules, and the initial/absent
+   state keeps the app's card default. */
 @media (max-width: 768px) {
   .view-toggle {
     display: flex !important;

@@ -11,7 +11,7 @@
 (function() {
     'use strict';
 
-    // appfilter user_status: the app force-cards the user list below 768px
+    // Third-party app user lists: the app force-cards the list below 768px
     // (.view-toggle hidden, #tableViewWrapper display:none !important) so
     // its own switchView() can't win either. On small screens take over the
     // toggle: drive body[data-appfilter-view] (cascade.css has matching
