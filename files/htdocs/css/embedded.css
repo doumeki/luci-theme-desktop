@@ -41,11 +41,19 @@ body { padding: 8px 12px; }
     max-width: 45vw !important;
     line-height: 1.3 !important;
 }
-/* Test-result columns (ping/tcping/urltest) are 50px fixed + nowrap —
+/* Test-result columns (ping/tcping/urltest) were 50px fixed + nowrap —
    a value like "1000ms" spills out of the cell (user report 2026-08-16).
-   Widen the columns so full values fit; no ellipsis, no wrap. */
-.pw-ping, .pw-tcping, .pw-urltest {
-    min-width: 5rem !important;
+   Widen the columns so full values fit; no ellipsis, no wrap (user:
+   "不要省略啊。拉长点就行"). Width is a measured trade-off on passwall2
+   (253, 2026-08-17): the node table rows are display:flex + flex-wrap:wrap,
+   so at 390px the LAST test column wraps to line 2 once columns exceed
+   ~70px (probe: 70px fits on one line, 78px wraps). 70px still fits every
+   real value: "1000ms"=60px, "1000 ms"=63px, "2000 ms"=65px,
+   "连接失败"=64px (measured in-cell). min+max pin the width so the flex
+   line always fits: checkbox 40 + remark ~116 + 3×70 = 366 < 390. */
+td.pw-ping, td.pw-tcping, td.pw-urltest {
+    min-width: 4.375rem !important;
+    max-width: 4.375rem !important;
     white-space: nowrap !important;
     text-align: center !important;
 }
