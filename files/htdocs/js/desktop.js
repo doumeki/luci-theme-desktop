@@ -9,15 +9,24 @@
     var pinnedItems = [];
     var hiddenIcons = [];
 
-    // Default desktop shortcuts. Terminal's path differs per LuCI runtime:
-    // LuCI 26 (ucode) serves ttyd under /admin/system/ttyd/ttyd; the Lua
-    // track keeps the legacy /admin/system/terminal. The footer injects
-    // window.__LUCI_RUNTIME__ = 'ucode'|'lua' AFTER this module loads, so
-    // resolve lazily via runtimeTerminalUrl() (dev-branch unification).
-    function runtimeTerminalUrl() {
+    // Default desktop shortcuts. Terminal's path differs per LuCI runtime
+    // AND per luci-app-ttyd version — probe ALL known candidates and use
+    // the first that resolves:
+    //   ucode, new ttyd (luci-app-ttyd 26.x, OpenWrt 25.12 official):
+    //     /admin/services/ttyd/ttyd  (menu.d "admin/services/ttyd/ttyd",
+    //     verified 2026-08-17 on official OpenWrt 25.12.5)
+    //   ucode, old ttyd (ImmortalWrt 25.12 etc.): /admin/system/ttyd/ttyd
+    //   lua track: /admin/system/terminal
+    // The footer injects window.__LUCI_RUNTIME__ = 'ucode'|'lua' AFTER this
+    // module loads, so resolve lazily via runtimeTerminalUrls().
+    function runtimeTerminalUrls() {
         return (window.__LUCI_RUNTIME__ === 'ucode')
-            ? '/cgi-bin/luci/admin/system/ttyd/ttyd'
-            : '/cgi-bin/luci/admin/system/terminal';
+            ? ['/cgi-bin/luci/admin/services/ttyd/ttyd', '/cgi-bin/luci/admin/system/ttyd/ttyd']
+            : ['/cgi-bin/luci/admin/system/terminal'];
+    }
+    function resolvedTerminalUrl() {
+        // Probe result wins; before the probe settles, the newest candidate.
+        return (window.Desktop && window.Desktop._terminalUrl) || runtimeTerminalUrls()[0];
     }
     var DEFAULT_SHORTCUTS = [
         { title: _('Status'), url: '/cgi-bin/luci/admin/status/overview' },
@@ -29,7 +38,9 @@
     // footer injects __LUCI_RUNTIME__ after this module loads.
     function effectiveDefaults() {
         return DEFAULT_SHORTCUTS.map(function(d) {
-            return d._runtimePath ? { title: d.title, url: runtimeTerminalUrl() } : d;
+            return d._runtimePath
+                ? { title: d.title, url: resolvedTerminalUrl(), _runtimePath: true }
+                : d;
         });
     }
 
@@ -110,22 +121,43 @@
 
             var probed = 0;
             effectiveDefaults().forEach(function(item) {
-                if (menuUrls[item.url]) return;   // registered → available
+                // Runtime-dependent entries (Terminal) may live at ANY of
+                // several known paths depending on luci-app-ttyd version —
+                // try them in order and keep the first that resolves.
+                var candidates = item._runtimePath ? runtimeTerminalUrls() : [item.url];
+                // Menu tree is the cheap prior: if ANY candidate is
+                // registered, use that exact one (tree is authoritative —
+                // it reflects what THIS firmware actually serves).
+                for (var c = 0; c < candidates.length; c++) {
+                    if (menuUrls[candidates[c]]) {
+                        if (item._runtimePath) self._terminalUrl = candidates[c];
+                        return;
+                    }
+                }
                 // Absent from the tree: probe for real. HEAD avoids
-                // rendering the full page body.
+                // rendering the full page body. First 200 wins; total 404
+                // marks every candidate unavailable.
                 probed++;
-                fetch(item.url, { method: 'HEAD', credentials: 'same-origin' })
-                    .then(function(r) {
-                        if (!r.ok) {
-                            self._unavailable[item.url] = true;
-                            console.log('[probe] hiding default shortcut 404: ' + item.url);
-                        }
+                (function probeNext(cands, idx) {
+                    if (idx >= cands.length) {
+                        cands.forEach(function(u) { self._unavailable[u] = true; });
+                        console.log('[probe] hiding default shortcut 404: ' + cands.join(', '));
                         self._finishProbeRender();
-                    })
-                    .catch(function() {
-                        self._unavailable[item.url] = true;
-                        self._finishProbeRender();
-                    });
+                        return;
+                    }
+                    fetch(cands[idx], { method: 'HEAD', credentials: 'same-origin' })
+                        .then(function(r) {
+                            if (r.ok) {
+                                if (item._runtimePath) self._terminalUrl = cands[idx];
+                                self._finishProbeRender();
+                                return;
+                            }
+                            probeNext(cands, idx + 1);
+                        })
+                        .catch(function() {
+                            probeNext(cands, idx + 1);
+                        });
+                })(candidates, 0);
             });
             // Nothing to probe — still re-render once: Desktop.init renders
             // BEFORE the footer injects __LUCI_RUNTIME__ (runtime-dependent

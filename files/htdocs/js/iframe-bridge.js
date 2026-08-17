@@ -245,8 +245,11 @@
         // window — a large empty band below the shell input (user report
         // 2026-08-16). Sized via JS (not CSS :has()/flex — the embedded
         // Firefox is too old for :has(), and flex collapses the iframe).
-        // No-op on regular pages.
-        fitTtydIframe: function(doc) {
+        // No-op on regular pages. retries: new luci-app-ttyd (26.x)
+        // injects the :7681 iframe from JS AFTER the page load event, so
+        // the initial call finds nothing — a #view container marks the
+        // page as ttyd, and we re-run until the iframe appears.
+        fitTtydIframe: function(doc, retries) {
             try {
                 var iframe = doc.querySelector('#view iframe');
                 var view = iframe ? doc.querySelector('#view') : null;
@@ -262,7 +265,17 @@
                             break;
                         }
                     }
-                    if (!iframe) return;
+                    if (!iframe) {
+                        // Late-injected ttyd iframe (new luci-app-ttyd):
+                        // retry while this is a ttyd page (#view present).
+                        if (doc.querySelector('#view') && (retries || 0) < 6) {
+                            var self = this;
+                            setTimeout(function() {
+                                self.fitTtydIframe(doc, (retries || 0) + 1);
+                            }, 1000);
+                        }
+                        return;
+                    }
                 }
                 var mrBottom = mr.getBoundingClientRect().bottom;
                 var top = view ? view.getBoundingClientRect().top
