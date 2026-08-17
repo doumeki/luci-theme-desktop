@@ -7,7 +7,7 @@
     注意：由于 LuCI API 在 standalone lua 中不可用，
     这些测试通过 curl 验证实际 HTTP 响应。
 
-    使用方法: ssh root@192.0.2.1后运行:
+    使用方法: ssh root@${ROUTER_1}后运行:
     lua /usr/lib/lua/luci/view/themes/desktop/../../tests/test-template.lua
 --]]
 

@@ -1,4 +1,7 @@
 #!/bin/bash
+# 设备地址/密钥读 probe/.local-env（gitignore；模板 .local-env.example）
+PROBE_DIR="$(cd "$(dirname "$0")" && pwd)"
+[ -f "$PROBE_DIR/.local-env" ] && . "$PROBE_DIR/.local-env"
 # deploy-smoke.sh — 部署后自动冒烟验证（由 deploy-theme.sh 调用）
 #
 # 检查（轻量 curl，不依赖 headless 浏览器）：
@@ -9,13 +12,13 @@
 #   3. version.txt 与期望版本一致（可选参数）
 #
 # 用法: ./probe/deploy-smoke.sh 1.1|253 [期望版本]
-#   1.1 = 192.0.2.1（空密码 curl 登录） 253 = 192.0.2.1（ssh 铸 session）
+#   1.1 = ${ROUTER_1}（空密码 curl 登录） 253 = ${ROUTER_2}（ssh 铸 session）
 set -u
 
 HOST=""; KEY=""
 case "${1:-}" in
-    1.1) HOST="192.0.2.1"; KEY="" ;;
-    253) HOST="192.0.2.1"; KEY="$HOME/.ssh/id_ed253" ;;
+    1.1) HOST="${ROUTER_1:-<ROUTER_1>}"; KEY="" ;;
+    253) HOST="${ROUTER_2:-<ROUTER_2>}"; KEY="${SSH_KEY_2:-}" ;;
     *) echo "用法: $0 1.1|253 [期望版本]"; exit 2 ;;
 esac
 EXPECT_VER="${2:-}"
@@ -29,7 +32,7 @@ cleanup() { rm -f "$COOKIE_FILE"; }
 trap cleanup EXIT
 
 # ===== 登录 =====
-if [ "$HOST" = "192.0.2.1" ]; then
+if [ -z "$KEY" ]; then
     curl -s -c "$COOKIE_FILE" -o /dev/null \
         -d "luci_username=root&luci_password=" "http://$HOST/cgi-bin/luci/"
     CK="sysauth_http"
