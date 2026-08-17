@@ -28,7 +28,7 @@ define Package/luci-theme-$(THEME_NAME)
   # 24.10 (opkg) and 25.12 (apk) feeds; ImmortalWrt carries it too.
   DEPENDS:=+libc +curl +luci-base +luci-lua-runtime
   TITLE:=Desktop Theme - iframe shell
-  URL:=http://example.com/root/luci-theme-desktop
+  URL:=https://github.com/your-name/luci-theme-desktop
   PKGARCH:=all
 endef
 

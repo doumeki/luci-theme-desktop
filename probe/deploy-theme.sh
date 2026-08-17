@@ -1,34 +1,39 @@
 #!/bin/bash
 # 构建并部署 luci-theme-desktop 到指定设备
-# 位置: theme git 的 probe/ 目录（脚本不依赖自身位置，LEDE 根路径硬编码）
+# 位置: theme git 的 probe/ 目录
 #
 # 用法:
-#   ./probe/deploy-theme.sh <device>      # 192.0.2.1（ucode track，root 无密码 ssh）
-#   ./probe/deploy-theme.sh <device>      # 简写 → 192.0.2.1（-i ~/.ssh/id_ed253）
-#   ./probe/deploy-theme.sh 192.0.2.1  # 完整 IP 亦可
+#   ./probe/deploy-theme.sh <device>      # ROUTER_1（见 probe/.local-env）
+#   ./probe/deploy-theme.sh <device>      # ROUTER_2（见 probe/.local-env）
+#   ./probe/deploy-theme.sh <IP>     # 完整 IP 亦可
 #
 # 流程: make compile（当前 checkout 分支!）→ 找最新 ipk → scp → md5 对比(防中断)
 #       → opkg install --force-reinstall → 清 Lua 模板缓存(仅 253) → 确认版本
 #
 # ⚠️ 分支分工（2026-08-15 合并后）: 单包双轨 —— 同一 ipk 同时含 Lua(.htm) 与
-#   ucode(.ut) 模板 + runtime.lua 抽象层，1.1 与 2.253 都装合并分支（dev-branch）
-#   构建的同一包。历史: 合并前 1.1 只装 ucode-native、2.253 只装 master。
-LEDE_ROOT="/media/cry/a62b1c0f-a5d0-465d-b6ea-61df65da43b8/branch/5.4LEDE"
+#   ucode(.ut) 模板 + runtime.lua 抽象层，两台设备都装合并分支（dev-branch）
+#   构建的同一包。
+#
+# 本机环境（构建树路径 / 设备 IP / ssh key）读 probe/.local-env（gitignore，
+# 模板见 .local-env.example）——公开仓库不含任何本机地址。
+PROBE_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$PROBE_DIR/.local-env" ]; then . "$PROBE_DIR/.local-env"; fi
+# 构建树根: 环境变量优先，否则按 probe/ 相对位置（主题 clone 在
+# <buildtree>/package/custom/luci-theme-desktop 时自动成立）
+LEDE_ROOT="${LEDE_ROOT:-$(cd "$PROBE_DIR/../../../.." && pwd)}"
 
 usage() {
-    echo "用法: $0 <目标>  目标: dev1 / dev2 / 192.0.2.1 / 192.0.2.1"
+    echo "用法: $0 <目标>  目标: dev1 / dev2 / <IP>（设备地址见 probe/.local-env）"
     exit 1
 }
 [ $# -eq 1 ] || usage
 
 TARGET="$1"
 case "$TARGET" in
-    1.1)        HOST="192.0.2.1"; KEY="" ;;
-    253)        HOST="192.0.2.1"; KEY="$HOME/.ssh/id_ed253" ;;
-    192.0.2.*)  HOST="$TARGET"; KEY="" ;;
-    *)          echo "!! 未知目标: $TARGET"; usage ;;
+    1.1)        HOST="${ROUTER_1:-<ROUTER_1>}"; KEY="" ;;
+    253)        HOST="${ROUTER_2:-<ROUTER_2>}"; KEY="${SSH_KEY_2:-}" ;;
+    *)          HOST="$TARGET"; KEY="" ;;
 esac
-[ "$HOST" = "192.0.2.1" ] && KEY="$HOME/.ssh/id_ed253"
 
 # 合并后单包双机，无需分支防呆（历史: 装错 track 曾导致主题不兼容）
 THEME_GIT="$LEDE_ROOT/package/custom/luci-theme-desktop"
@@ -112,7 +117,8 @@ case "$PM" in
 esac
 
 # Lua track 模板缓存：postinst 不清理，不清的话 header.htm 渲染旧版（JS 静态文件不受影响）
-if [ "$HOST" = "192.0.2.1" ]; then
+# 带 ssh key 的目标 = Lua track（见 .local-env 的 SSH_KEY_2）
+if [ -n "$KEY" ]; then
     ssh "${OPT[@]}" "root@$HOST" "rm -f /tmp/luci-indexcache*; rm -rf /tmp/luci-modulecache" 2>/dev/null
     echo "== 已清 Lua 模板缓存 (luci-indexcache/modulecache)"
 fi

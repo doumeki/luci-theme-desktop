@@ -11,7 +11,21 @@ const { spawn, execSync } = require('child_process');
 const http = require('http');
 
 const GPORT = 4444;
-const ROUTER = process.env.PROBE_ROUTER || '192.0.2.1';
+// Router addresses come from the environment or probe/.local-env
+// (gitignored, template in .local-env.example) — never hardcode devices.
+const fs = require('fs');
+const path = require('path');
+let localEnv = {};
+try {
+    const envFile = path.join(__dirname, '.local-env');
+    if (fs.existsSync(envFile)) {
+        fs.readFileSync(envFile, 'utf8').split(/\n/).forEach(function(line) {
+            const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
+            if (m) localEnv[m[1]] = m[2].replace(/^~/, process.env.HOME || '~');
+        });
+    }
+} catch (e) {}
+const ROUTER = process.env.PROBE_ROUTER || localEnv.ROUTER_1 || '127.0.0.1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // rgb of --primary (light mode) per theme, for assertion

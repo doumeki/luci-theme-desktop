@@ -9,7 +9,7 @@
 -- 用法：lua5.1 tests/lua/test-runtime.lua [theme_root]
 -- （run-headless.js 的 node 侧契约会调用并传入 theme 根路径；本地也可直接跑，
 -- 默认使用本机常见构建树路径）
-local ROOT = arg and arg[1] or '/media/cry/a62b1c0f-a5d0-465d-b6ea-61df65da43b8/branch/5.4LEDE/package/custom/luci-theme-desktop'
+local ROOT = arg and arg[1] or '.'
 package.path = ROOT .. '/files/root/usr/lib/lua/?.lua;' .. package.path
 
 local ok, runtime = pcall(require, 'luci.desktop.runtime')
@@ -62,8 +62,8 @@ rowsEqUnordered(runtime.getChanges(mkCursor({ fw = {
     'lua dict: add/set/remove semantics')
 
 -- 4) dict list 操作：option 值为 table → list-add（每项一行）
-rowsEq(runtime.getChanges(mkCursor({ net = { lan = { ipaddr = { '192.0.2.1', '192.0.2.1' } } } })),
-    { 'net|lan|ipaddr|192.0.2.1|list-add', 'net|lan|ipaddr|192.0.2.1|list-add' }, 'dict list-add')
+rowsEq(runtime.getChanges(mkCursor({ net = { lan = { ipaddr = { '10.0.0.1', '10.0.0.2' } } } })),
+    { 'net|lan|ipaddr|10.0.0.1|list-add', 'net|lan|ipaddr|10.0.0.2|list-add' }, 'dict list-add')
 
 -- 5) dict secs 层非 table（raw value → set）
 rowsEq(runtime.getChanges(mkCursor({ misc = { rawsec = 'rawvalue' } })),

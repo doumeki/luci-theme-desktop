@@ -1,4 +1,7 @@
 #!/bin/bash
+# 设备地址/密钥读 probe/.local-env（gitignore；模板 .local-env.example）
+PROBE_DIR="$(cd "$(dirname "$0")" && pwd)"
+[ -f "$PROBE_DIR/.local-env" ] && . "$PROBE_DIR/.local-env"
 # 切换 luci 主题并清缓存，目标解析与 deploy-theme.sh 一致。
 # 用法:
 #   ./theme-ctl.sh desktop          # 切到 desktop（默认 dev1 设备）
@@ -10,8 +13,8 @@ case "$THEME" in
     *) echo "用法: $0 desktop|argon [dev1|dev2]"; exit 1 ;;
 esac
 case "$TARGET" in
-    1.1)            HOST="192.0.2.1"; KEY="" ;;
-    253|192.0.2.1) HOST="192.0.2.1"; KEY="$HOME/.ssh/id_ed253" ;;
+    1.1)            HOST="${ROUTER_1:-<ROUTER_1>}"; KEY="" ;;
+    253)            HOST="${ROUTER_2:-<ROUTER_2>}"; KEY="${SSH_KEY_2:-}" ;;
     *) echo "未知目标: $TARGET"; exit 1 ;;
 esac
 OPT=(-o ConnectTimeout=10)
