@@ -12,7 +12,7 @@ THEME_TITLE:=Desktop
 PKG_NAME:=luci-theme-$(THEME_NAME)
 PKG_VERSION:=0.1.0
 # 125 = merged branch (Lua track + ucode track unified, 2026-08-15)
-PKG_RELEASE:=156
+PKG_RELEASE:=157
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -20,7 +20,13 @@ define Package/luci-theme-$(THEME_NAME)
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=4. Themes
-  DEPENDS:=+libc +curl
+  # luci-base: templates/controller run inside LuCI (stock official
+  # OpenWrt firmware ships NO LuCI — pull the core in).
+  # luci-lua-runtime: the theme controller (desktop.lua) is Lua — on
+  # ucode-only LuCI (official OpenWrt 25.x) it is NOT loaded without the
+  # Lua compat layer (changes/* 403/HTML → smoke FAIL). Present in both
+  # 24.10 (opkg) and 25.12 (apk) feeds; ImmortalWrt carries it too.
+  DEPENDS:=+libc +curl +luci-base +luci-lua-runtime
   TITLE:=Desktop Theme - iframe shell
   URL:=http://example.com/root/luci-theme-desktop
   PKGARCH:=all
