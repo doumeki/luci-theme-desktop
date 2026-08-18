@@ -8,6 +8,20 @@ Works on **both LuCI runtimes** from a single package:
 - **ucode** runtime — `.ut` templates
 - **Lua** runtime — `.htm` templates
 
+## Screenshots
+
+### Desktop
+
+![Desktop](appearance/desktop1.png)
+
+![Desktop with windows](appearance/desktop2.png)
+
+### Mobile
+
+![Mobile](appearance/mobile1.png)
+
+![Mobile widgets](appearance/mobile2.png)
+
 ## Tested on
 
 - Official OpenWrt 25.12.5
