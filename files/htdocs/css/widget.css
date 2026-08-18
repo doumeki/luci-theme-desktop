@@ -247,8 +247,12 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 380px;
-    max-height: 70vh;
+    /* Default size (user report 2026-08-18: 380px/70vh felt cramped —
+       widget lists and instance rows were squeezed, content "folded up".
+       520×85vh shows the full list without scroll-fighting; the panel is
+       resizable via PanelHelper.makeResizable anyway.) */
+    width: 520px;
+    max-height: 85vh;
     background: var(--theme-panel-bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
