@@ -88,6 +88,8 @@
             'Theme Settings': '主题设置',
             'OK': '确定',
             'Defaults': '默认值',
+            'Diagnostics': '诊断信息',
+            'Diagnostics copied': '诊断信息已复制',
             'Saved': '已保存',
             'Refresh failed (server error)': '刷新失败（服务器错误）',
             'Picsum unreachable, showing cached image': 'Picsum 不可达，显示缓存图片',

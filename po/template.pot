@@ -198,6 +198,12 @@ msgstr ""
 msgid "Defaults"
 msgstr ""
 
+msgid "Diagnostics"
+msgstr ""
+
+msgid "Diagnostics copied"
+msgstr ""
+
 msgid "Saved"
 msgstr ""
 

@@ -338,6 +338,7 @@
                 '<button id="ts-apply" style="padding:6px 14px;color:var(--theme-panel-fg);border:1px solid var(--theme-panel-border);border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">' + _('Apply') + '</button>' +
                 '<button id="ts-ok" style="padding:6px 14px;background:#2dce89;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">' + _('OK') + '</button>' +
                 '<button id="ts-reset" style="padding:6px 14px;background:#e74c3c;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">' + _('Defaults') + '</button>' +
+                '<button id="ts-diagnostics" style="padding:6px 14px;margin-left:auto;color:var(--theme-panel-muted);border:1px solid var(--theme-panel-border);border-radius:4px;cursor:pointer;font-size:12px;">' + _('Diagnostics') + '</button>' +
                 '</div></div>';
 
             p = document.createElement('div');
@@ -766,6 +767,39 @@
                     p.remove();
                 }
             });
+            // Diagnostics: fetch the bug-report payload and copy to clipboard
+            p.querySelector('#ts-diagnostics').addEventListener('click', function() {
+                var btn = this;
+                btn.disabled = true;
+                var done = function(text) {
+                    btn.disabled = false;
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(function() {
+                            if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', { msg: _('Diagnostics copied'), type: 'info', duration: 3000 });
+                        }, function() { fallbackCopy(text); });
+                    } else {
+                        fallbackCopy(text);
+                    }
+                };
+                var fallbackCopy = function(text) {
+                    var ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try { document.execCommand('copy'); } catch (e) {}
+                    ta.remove();
+                    if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', { msg: _('Diagnostics copied'), type: 'info', duration: 3000 });
+                };
+                fetch('/cgi-bin/luci/admin/desktop/diagnostics')
+                    .then(function(r) { return r.text(); })
+                    .then(done)
+                    .catch(function() {
+                        btn.disabled = false;
+                        if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', { msg: _('Network error, check connection'), type: 'error', duration: 4000 });
+                    });
+            });
+
             p.querySelector('#ts-reset').addEventListener('click', function() {
                 var d = C.getDefaults();
                 console.log('[reset] applying defaults: taskbar_color=' + d.taskbar_color);
