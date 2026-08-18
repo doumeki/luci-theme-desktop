@@ -95,7 +95,6 @@
             var ver = window.__DESKTOP_THEME_VERSION__ || '?.?.?';
             html += '<div class="menu-footer">' +
                 '<span class="menu-footer-ver">' + _('Desktop Theme v') + ver + '</span>' +
-                '<button class="menu-diag-btn" title="' + _('Diagnostics') + '">' + _('Diagnostics') + '</button>' +
                 '<button class="menu-logout-btn" title="' + _('Logout') + '">' + _('Exit') + '</button>' +
                 '</div>';
 
@@ -163,41 +162,6 @@
                     self.hide();
                 }
             });
-
-            // Diagnostics: copy the bug-report payload to clipboard
-            var diagBtn = menuEl.querySelector('.menu-diag-btn');
-            if (diagBtn) {
-                diagBtn.addEventListener('click', function() {
-                    var btn = this;
-                    btn.disabled = true;
-                    var fallbackCopy = function(text) {
-                        var ta = document.createElement('textarea');
-                        ta.value = text;
-                        ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
-                        document.body.appendChild(ta);
-                        ta.select();
-                        try { document.execCommand('copy'); } catch (e) {}
-                        ta.remove();
-                        if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', { msg: _('Diagnostics copied'), type: 'info', duration: 3000 });
-                    };
-                    fetch('/cgi-bin/luci/admin/desktop/diagnostics')
-                        .then(function(r) { return r.text(); })
-                        .then(function(text) {
-                            btn.disabled = false;
-                            if (navigator.clipboard && navigator.clipboard.writeText) {
-                                navigator.clipboard.writeText(text).then(function() {
-                                    if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', { msg: _('Diagnostics copied'), type: 'info', duration: 3000 });
-                                }, function() { fallbackCopy(text); });
-                            } else {
-                                fallbackCopy(text);
-                            }
-                        })
-                        .catch(function() {
-                            btn.disabled = false;
-                            if (LuCIDesktop && LuCIDesktop.emit) LuCIDesktop.emit('toast', { msg: _('Network error, check connection'), type: 'error', duration: 4000 });
-                        });
-                });
-            }
 
             // Logout button
             var logoutBtn = menuEl.querySelector('.menu-logout-btn');
