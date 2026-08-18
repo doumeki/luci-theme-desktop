@@ -102,6 +102,28 @@ if [ -n "$EXPECT_VER" ]; then
     fi
 fi
 
+# ===== 4. 保存链路（2026-08-18：官方 25.x 曾静默吞掉 UCI 写——保存返回
+# ok 但 UCI 从未写入。每次部署都实测 POST save → uci 写盘 → 恢复原值）=====
+say "检查 保存链路 (desktop/save → uci 写盘)"
+SMOKE_VAL="{\"smoke\":\"$(date +%s)\"}"
+OLD_VAL=$(ssh "${OPT[@]}" "root@$HOST" "uci -q get desktop.mobile_widgets.config" 2>/dev/null)
+curl -s -b "$COOKIE_FILE" -o /dev/null \
+    --data-urlencode "section=mobile_widgets" --data-urlencode "data=$SMOKE_VAL" \
+    "http://$HOST/cgi-bin/luci/admin/desktop/save"
+GOT=$(ssh "${OPT[@]}" "root@$HOST" "uci -q get desktop.mobile_widgets.config" 2>/dev/null)
+if [ "$GOT" = "$SMOKE_VAL" ]; then
+    say "OK   保存链路 → uci 写盘成功"
+else
+    say "FAIL 保存链路未写盘 (got=[${GOT:-无}])"
+    FAIL=1
+fi
+# 恢复原值（绝不留下 smoke 数据）
+if [ -n "$OLD_VAL" ]; then
+    ssh "${OPT[@]}" "root@$HOST" "uci set desktop.mobile_widgets.config='$OLD_VAL'; uci commit desktop" >/dev/null 2>&1
+else
+    ssh "${OPT[@]}" "root@$HOST" "uci -q delete desktop.mobile_widgets; uci commit desktop" >/dev/null 2>&1
+fi
+
 if [ $FAIL -eq 0 ]; then
     echo "== smoke PASS"
 else

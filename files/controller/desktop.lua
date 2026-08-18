@@ -310,56 +310,110 @@ function action_save()
     local data    = luci.http.formvalue("data") or ""
     local uci     = require("luci.desktop.runtime").newCursor()
 
-    if section == "settings" then
-        -- Theme settings: parse JSON, set each key individually
-        local ok, vals = pcall(luci.jsonc and luci.jsonc.parse or luci.json.parse, data)
-        if ok and type(vals) == "table" then
-            for k, v in pairs(vals) do
-                uci:set("desktop", "settings", k, v)
+    -- Save audit log + write-back verification. 2026-08-18: on official
+    -- OpenWrt 25.x the ubus session ACL silently denied uci writes
+    -- (Permission denied swallowed by uci.lua) — saves "succeeded" but UCI
+    -- was never touched. Every save now checks each set/commit result and
+    -- READS BACK the stored value; failures are logged to
+    -- /var/log/desktop-save.log and returned as {"ok":false} instead of
+    -- pretending success.
+    local function slog(msg, level)
+        pcall(function()
+            local f = io.open("/var/log/desktop-save.log", "a")
+            if f then
+                f:write(os.date("%Y-%m-%d %H:%M:%S") .. " [" .. (level or "info") .. "] " .. msg .. "\n")
+                f:close()
             end
+        end)
+    end
+
+    local ok = true
+    local failmsg = nil
+    local function check(okv, errv, what)
+        if ok and not okv then
+            ok = false
+            failmsg = tostring(errv or what)
+            slog(what .. " FAILED: " .. tostring(errv), "error")
+        end
+    end
+
+    local set_keys = {}
+    if section == "settings" then
+        local okv, vals = pcall(luci.jsonc and luci.jsonc.parse or luci.json.parse, data)
+        if okv and type(vals) == "table" then
+            for k, v in pairs(vals) do
+                check(uci:set("desktop", "settings", k, v), nil, "settings." .. k)
+                set_keys[#set_keys + 1] = k
+            end
+        else
+            check(false, "settings json parse failed", "settings.parse")
         end
     elseif section == "widgets" then
         if not uci:get("desktop", "widgets") then
-            uci:set("desktop", "widgets", "widgets")
+            check(uci:set("desktop", "widgets", "widgets"), nil, "widgets.section")
         end
-        uci:set("desktop", "widgets", "config", data)
+        check(uci:set("desktop", "widgets", "config", data), nil, "widgets.config")
     elseif section == "pins" then
         if not uci:get("desktop", "pins") then
-            uci:set("desktop", "pins", "pins")
+            check(uci:set("desktop", "pins", "pins"), nil, "pins.section")
         end
-        uci:set("desktop", "pins", "items", data)
+        check(uci:set("desktop", "pins", "items", data), nil, "pins.items")
     elseif section == "hidden" then
         if not uci:get("desktop", "hidden") then
-            uci:set("desktop", "hidden", "hidden")
+            check(uci:set("desktop", "hidden", "hidden"), nil, "hidden.section")
         end
-        uci:set("desktop", "hidden", "items", data)
+        check(uci:set("desktop", "hidden", "items", data), nil, "hidden.items")
     elseif section == "mobile_widgets" then
-        -- Mobile-view widget layout (merged from master 2026-08-15: this
-        -- branch was missing on the ucode track — mobile widget config
-        -- saves silently failed on 1.1, proven by runtime-matrix stage 0).
         if not uci:get("desktop", "mobile_widgets") then
-            uci:set("desktop", "mobile_widgets", "mobile_widgets")
+            check(uci:set("desktop", "mobile_widgets", "mobile_widgets"), nil, "mobile_widgets.section")
         end
-        uci:set("desktop", "mobile_widgets", "config", data)
+        check(uci:set("desktop", "mobile_widgets", "config", data), nil, "mobile_widgets.config")
     elseif section == "mobile_pins" then
-        -- Mobile-view pinned shortcuts (same origin as mobile_widgets).
         if not uci:get("desktop", "mobile_pins") then
-            uci:set("desktop", "mobile_pins", "mobile_pins")
+            check(uci:set("desktop", "mobile_pins", "mobile_pins"), nil, "mobile_pins.section")
         end
-        uci:set("desktop", "mobile_pins", "items", data)
+        check(uci:set("desktop", "mobile_pins", "items", data), nil, "mobile_pins.items")
     elseif section == "stickysync" then
-        -- Shared sticky-note content/style map: { slot: {notes, activeColor, closed, opacity, clickThrough} }
-        -- device-independent — both desktop and mobile read/write this so a
-        -- note's text and look follow the user across views (position and
-        -- size stay per-view in the widget config). Stored as a JSON FILE,
-        -- not UCI — keystroke-frequency writes must not rewrite the whole
-        -- desktop config. Atomic tmp+rename above.
-        stickysync_write(data)
+        check(stickysync_write(data), "stickysync write", "stickysync")
+    else
+        check(false, "unknown section " .. section, "section")
     end
 
-    uci:commit("desktop")
+    if ok and section ~= "stickysync" then
+        check(uci:commit("desktop"), nil, "commit")
+        -- read-back: the write only counts when the value is actually there
+        if ok then
+            if section == "settings" then
+                for i = 1, #set_keys do
+                    local back = uci:get("desktop", "settings", set_keys[i])
+                    if back == nil then
+                        ok = false
+                        failmsg = "readback settings." .. set_keys[i]
+                        slog("READBACK FAIL settings." .. set_keys[i] .. " -> nil", "error")
+                    end
+                end
+            else
+                local opt = (section == "widgets" or section == "mobile_widgets") and "config" or "items"
+                local back = uci:get("desktop", section, opt)
+                if back ~= data then
+                    ok = false
+                    failmsg = "readback mismatch"
+                    slog("READBACK FAIL " .. section .. "." .. opt .. " got=[" .. tostring(back) .. "]", "error")
+                end
+            end
+        end
+    end
+
+    if ok then
+        slog("OK section=" .. section .. " len=" .. #data)
+    end
+
     luci.http.prepare_content("application/json")
-    luci.http.write('{"ok":true}')
+    if ok then
+        luci.http.write('{"ok":true}')
+    else
+        luci.http.write('{"ok":false,"msg":"' .. tostring(failmsg or "save failed") .. '"}')
+    end
 end
 
 -- Write timestamped line to UI log file

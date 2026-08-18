@@ -77,5 +77,30 @@ rowsEq(runtime.getChanges(mkCursor({ zeta = { { 'set', 's', 'o', 'v' } }, alpha 
 rowsEq(runtime.getChanges(mkCursor({ arrcfg = { { 'set', 's', 'o', 'v' } }, dictcfg = { s = { x = '1' } } })),
     { 'arrcfg|s|o|v|set', 'dictcfg|s|x|1|set' }, 'two configs: one array, one dict')
 
+-- ===== newCursor 写自检（官方 25.x session ACL 回归, 2026-08-18）=====
+-- 官方 OpenWrt 25.x 的登录 session 无 uci 写 ACL —— luci.model.uci 带 session
+-- 调 ubus uci 写会 Permission denied（错误被吞）。newCursor 在 uci.lua 提供
+-- set_session_id 时清除 session。本测试用真机 cursor 写/读/清理，验证写盘
+-- 链路可用（需在路由器上跑）。
+do
+    local c = runtime.newCursor()
+    local name = 'smoketest_' .. tostring(os.time())
+    local val = 'v' .. tostring(os.time())
+    local ok1 = c:set('desktop', name, name)
+    local ok2 = c:set('desktop', name, 'val', val)
+    local okc, errc = c:commit('desktop')
+    local back = c:get('desktop', name, 'val')
+    if ok1 and ok2 and okc and back == val then
+        pass = pass + 1
+        print('OK: newCursor write+readback')
+    else
+        fail = fail + 1
+        print(('FAIL: newCursor write ok1=%s ok2=%s commit=%s err=%s back=%s'):format(
+            tostring(ok1), tostring(ok2), tostring(okc), tostring(errc), tostring(back)))
+    end
+    c:delete('desktop', name)
+    c:commit('desktop')
+end
+
 print(('test-runtime.lua: %d passed, %d failed'):format(pass, fail))
 os.exit(fail == 0 and 0 or 1)
