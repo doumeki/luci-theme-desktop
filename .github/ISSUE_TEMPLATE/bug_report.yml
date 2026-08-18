@@ -14,9 +14,7 @@ body:
         curl http://<router-ip>/cgi-bin/luci/admin/desktop/diagnostics
         ```
 
-        Need more logs? On the router:
-        `cat /var/log/desktop-save.log` (save/audit) ·
-        `cat /var/log/desktop-diag.log` (diagnostics snapshot)
+        Need more logs? On the router: `cat /var/log/desktop-save.log`
 
   - type: textarea
     id: diagnostics
