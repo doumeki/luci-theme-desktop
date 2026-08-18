@@ -308,7 +308,7 @@ end
 function action_save()
     local section = luci.http.formvalue("section") or ""
     local data    = luci.http.formvalue("data") or ""
-    local uci     = require("luci.model.uci").cursor()
+    local uci     = require("luci.desktop.runtime").newCursor()
 
     if section == "settings" then
         -- Theme settings: parse JSON, set each key individually
@@ -396,7 +396,7 @@ function action_random_wallpaper()
         log[#log + 1] = "cache=" .. tostring(st ~= nil and ("yes age=" .. (age or "?") .. "s") or "no")
 
         -- Current desktop wallpaper from UCI
-        local uci = require("luci.model.uci").cursor()
+        local uci = require("luci.desktop.runtime").newCursor()
         local cur_mode = uci:get("desktop", "settings", "desktop_wallpaper") or "gradient"
         log[#log + 1] = "uci_desktop_wp=" .. cur_mode
 
@@ -814,7 +814,7 @@ function action_changes()
     local i18n = require("luci.i18n")
     local t = function(k) return i18n.translate(k) end
 
-    local uci = require("luci.model.uci").cursor()
+    local uci = require("luci.desktop.runtime").newCursor()
     local page_lang = uci:get("luci", "main", "lang") or "en"
     -- The entry list is NOT rendered server-side: the iframe request carries
     -- no cookie under Firefox cookie partitioning, so uci:changes() here only

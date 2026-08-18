@@ -47,9 +47,21 @@ end
 
 -- ============ uci ============
 -- 两 runtime 的 luci.model.uci cursor 用法一致（阶段 0 矩阵：action_save
--- 两分支逐字相同），保留接口仅为完备性。
+-- 两分支逐字相同）。
+-- ⚠️ 官方 OpenWrt 25.x（2026-08-18 1.1 实锤）：登录 session 的 ubus ACL
+-- 没有 uci 写权限 —— luci.model.uci 带着 session 调 ubus uci
+-- set/add/commit 返回 Permission denied（err=6），错误被 uci.lua 包装吞掉，
+-- 保存"返回成功"但 UCI 从未写入（widgets/pins/settings/mobile_* 全挂，
+-- 便笺走文件写入不受影响）。清除 session 后匿名 ubus 调用放行（本地
+-- root 语义）——所有 UCI 写操作必须走本函数。
+-- 仅当 uci.lua 提供 set_session_id 时清除（26.180+；24.10 的 26.159 没有
+-- 该函数，且匿名调用同样放行 —— 253 不受影响）。
 function newCursor()
-    return require("luci.model.uci").cursor()
+    local c = require("luci.model.uci").cursor()
+    if c.set_session_id then
+        c:set_session_id(nil)
+    end
+    return c
 end
 
 -- ============ uci_changes 统一行 ============
