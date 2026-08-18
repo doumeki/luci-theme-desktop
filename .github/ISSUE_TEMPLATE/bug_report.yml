@@ -1,0 +1,79 @@
+name: Bug report
+description: Report a bug in luci-theme-desktop
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please fill in as much as you can — the theme
+        runs on many LuCI generations and the environment matters a lot.
+
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+      description: Distribution + version (run `cat /etc/openwrt_release`)
+      placeholder: e.g. OpenWrt 25.12.5 / ImmortalWrt 25.12 / LEDE 24.10
+    validations:
+      required: true
+
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: LuCI runtime
+      description: Check the desktop shell page source for `__LUCI_RUNTIME__`
+      options:
+        - ucode
+        - Lua
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Theme version
+      description: Content of /www/luci-static/desktop/version.txt (or the Settings panel)
+      placeholder: e.g. 0.1.0-162
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device / browser
+      description: Router model, and browser you see the problem in (desktop or mobile)
+      placeholder: e.g. x86_64, Chrome on Android phone
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: What happens vs. what you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: |
+        Browser console errors (F12), and on the router:
+        `cat /var/log/desktop-save.log` (save failures),
+        `logread | grep -i luci`
+      render: shell
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: If applicable, add screenshots to help explain your problem
