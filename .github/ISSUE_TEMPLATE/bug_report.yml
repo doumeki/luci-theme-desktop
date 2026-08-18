@@ -9,18 +9,17 @@ body:
         firmware, LuCI runtime, theme version and save-log tail, so no need
         to fill in environment fields by hand.
 
-        Get it on the router (or open the URL in a browser tab and copy):
-        ```
-        curl http://<router-ip>/cgi-bin/luci/admin/desktop/diagnostics
-        ```
-
-        Need more logs? On the router: `cat /var/log/desktop-save.log`
+        **How to get it (no terminal needed):**
+        1. Open the **start menu** (bottom-left) → click **Diagnostics**
+           (or: right-click the desktop → Theme → **Diagnostics**)
+        2. The diagnostics are copied to your clipboard automatically
+        3. Paste them in the box below
 
   - type: textarea
     id: diagnostics
     attributes:
       label: Diagnostics output
-      description: Paste the output of the diagnostics URL
+      description: Paste the copied diagnostics here
       placeholder: |
         DISTRIB_ID=...
         DISTRIB_RELEASE=...
