@@ -198,6 +198,12 @@ msgstr "确定"
 msgid "Defaults"
 msgstr "默认值"
 
+msgid "Diagnostics"
+msgstr "诊断信息"
+
+msgid "Diagnostics copied"
+msgstr "诊断信息已复制"
+
 msgid "Saved"
 msgstr "已保存"
 
