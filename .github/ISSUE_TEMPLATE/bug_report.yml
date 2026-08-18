@@ -14,11 +14,9 @@ body:
         curl http://<router-ip>/cgi-bin/luci/admin/desktop/diagnostics
         ```
 
-        **Where to find logs:**
-        - Browser console: press F12 → Console (copy any red errors)
-        - Router save/audit log: `cat /var/log/desktop-save.log`
-        - Router diagnostics snapshot: `cat /var/log/desktop-diag.log`
-        - System log: `logread | grep -i luci`
+        Need more logs? On the router:
+        `cat /var/log/desktop-save.log` (save/audit) ·
+        `cat /var/log/desktop-diag.log` (diagnostics snapshot)
 
   - type: textarea
     id: diagnostics
