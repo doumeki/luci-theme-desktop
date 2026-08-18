@@ -366,13 +366,10 @@ function action_diagnostics()
         end
     end)
     out[#out + 1] = "generated: " .. os.date("%Y-%m-%d %H:%M:%S")
-    local text = table.concat(out, "\n")
-    pcall(function()
-        local f = io.open("/var/log/desktop-diag.log", "w")
-        if f then f:write(text .. "\n"); f:close() end
-    end)
+    -- not persisted to disk: the output already includes the save-log tail,
+    -- and the full audit log is available at /var/log/desktop-save.log
     luci.http.prepare_content("text/plain; charset=utf-8")
-    luci.http.write(text)
+    luci.http.write(table.concat(out, "\n"))
 end
 
 function action_save()
