@@ -125,6 +125,11 @@ function index()
     local platform_api = entry({"admin", "desktop", "platform"}, call("action_platform"))
     platform_api.leaf = true
     platform_api.sysauth = false
+
+    -- Bug-report diagnostics: one URL, paste the output into an issue.
+    local diag_api = entry({"admin", "desktop", "diagnostics"}, call("action_diagnostics"))
+    diag_api.leaf = true
+    diag_api.sysauth = false
 end
 
 -- Status for the desktop tray: uncommitted UCI changes count + root password state.
@@ -305,6 +310,71 @@ function action_bandwidth()
     luci.http.write_json(out)
 end
 
+-- One-line environment summary for the save audit log (failure context).
+local function env_brief()
+    pcall(function()
+        local Runtime = require "luci.desktop.runtime"
+        local sys = require "luci.sys"
+        local rel = (sys.exec("grep DISTRIB_DESCRIPTION /etc/openwrt_release 2>/dev/null") or ""):gsub("[%s']", "")
+        local ver = (sys.exec("cat /www/luci-static/desktop/version.txt 2>/dev/null") or ""):gsub("%s+", "")
+        return (Runtime.isUcode() and "ucode" or "lua") .. " | " .. rel .. " | theme " .. ver
+    end)
+    return "?"
+end
+
+-- Full diagnostics for bug reports (GET /admin/desktop/diagnostics).
+-- Small, read-only, no sensitive data (no IPs, no credentials) — paste the
+-- output straight into a GitHub issue.
+function action_diagnostics()
+    local out = {}
+    local function add(k, v)
+        out[#out + 1] = k .. ": " .. tostring(v or "(none)")
+    end
+    pcall(function()
+        local f = io.open("/etc/openwrt_release", "r")
+        if f then
+            for line in f:lines() do
+                local k, v = line:match("^([A-Z_]+)='(.*)'$")
+                if k and v then out[#out + 1] = k .. "=" .. v end
+            end
+            f:close()
+        end
+    end)
+    pcall(function()
+        local Runtime = require "luci.desktop.runtime"
+        local sys = require "luci.sys"
+        add("arch", (sys.exec("uname -m") or ""):gsub("%s+", ""))
+        add("kernel", (sys.exec("uname -r") or ""):gsub("%s+", ""))
+        add("luci_runtime", Runtime.isUcode() and "ucode" or "lua")
+        add("theme_version", (sys.exec("cat /www/luci-static/desktop/version.txt 2>/dev/null") or ""):gsub("%s+", ""))
+        add("uci_set_session_id", (sys.exec("grep -c set_session_id /usr/lib/lua/luci/model/uci.lua 2>/dev/null") or ""):gsub("%s+", ""))
+        add("desktop_config_version", (sys.exec("uci get desktop.settings.config_version 2>/dev/null") or ""):gsub("%s+", ""))
+    end)
+    pcall(function()
+        local f = io.open("/var/log/desktop-save.log", "r")
+        if f then
+            local lines = {}
+            for line in f:lines() do
+                lines[#lines + 1] = line
+                if #lines > 5 then table.remove(lines, 1) end
+            end
+            f:close()
+            if #lines > 0 then
+                out[#out + 1] = "save_log_tail:"
+                for _, l in ipairs(lines) do out[#out + 1] = "  " .. l end
+            end
+        end
+    end)
+    out[#out + 1] = "generated: " .. os.date("%Y-%m-%d %H:%M:%S")
+    local text = table.concat(out, "\n")
+    pcall(function()
+        local f = io.open("/var/log/desktop-diag.log", "w")
+        if f then f:write(text .. "\n"); f:close() end
+    end)
+    luci.http.prepare_content("text/plain; charset=utf-8")
+    luci.http.write(text)
+end
+
 function action_save()
     local section = luci.http.formvalue("section") or ""
     local data    = luci.http.formvalue("data") or ""
@@ -321,8 +391,17 @@ function action_save()
         pcall(function()
             local f = io.open("/var/log/desktop-save.log", "a")
             if f then
-                f:write(os.date("%Y-%m-%d %H:%M:%S") .. " [" .. (level or "info") .. "] " .. msg .. "\n")
-                f:close()
+                -- rotate: keep the file bounded (a few hundred KB max)
+                local sz = f:seek("end")
+                if sz and sz > 262144 then
+                    f:close()
+                    os.remove("/var/log/desktop-save.log")
+                    f = io.open("/var/log/desktop-save.log", "a")
+                end
+                if f then
+                    f:write(os.date("%Y-%m-%d %H:%M:%S") .. " [" .. (level or "info") .. "] " .. msg .. "\n")
+                    f:close()
+                end
             end
         end)
     end
@@ -406,6 +485,8 @@ function action_save()
 
     if ok then
         slog("OK section=" .. section .. " len=" .. #data)
+    else
+        slog("ENV " .. tostring(env_brief()), "error")
     end
 
     luci.http.prepare_content("application/json")
