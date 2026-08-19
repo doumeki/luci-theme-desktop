@@ -34,7 +34,7 @@ echo "== 发布 $TAG"
 # ---- 仓库 ----
 if [ -z "${GITHUB_REPO:-}" ]; then
     REMOTE=$(git -C "$THEME_GIT" remote get-url origin 2>/dev/null || true)
-    GITHUB_REPO=$(echo "$REMOTE" | sed -E 's#.*github.com[:/]([^/]+/[^/]+)(\.git)?$#\1#')
+        GITHUB_REPO=$(echo "$REMOTE" | sed -E "s#(https?://)?(git@)?github.com[:/]##; s#\.git\$##")
 fi
 GITHUB_REPO="${GITHUB_REPO:-doumeki/luci-theme-desktop}"
 
