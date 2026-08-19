@@ -90,6 +90,14 @@ Desktop-style LuCI theme (iframe shell: taskbar, start menu, window manager, wid
 - \`$(basename "$IPK")\` — opkg firmware (OpenWrt 24.10 and earlier, LEDE)
 - \`$(basename "$APK")\` — apk firmware (OpenWrt 25.12+, ImmortalWrt 25.12; converted via ipk2apk)
 
+### Prerequisites (official OpenWrt firmware)
+1. official OpenWrt ships **without LuCI** — install it first:
+   \`opkg install luci\` / \`apk add luci\`
+2. **luci-lua-runtime** is required (the theme controller is Lua-based).
+   It is a declared dependency of the package and installs automatically;
+   if the theme settings save / notifications are broken, install it
+   manually: \`opkg install luci-lua-runtime\` / \`apk add --allow-untrusted luci-lua-runtime\`
+
 ### Install
 \`\`\`sh
 opkg install $(basename "$IPK")
@@ -99,6 +107,9 @@ apk add --allow-untrusted $(basename "$APK")
 uci set luci.main.mediaurlbase=/luci-static/desktop
 uci commit luci
 \`\`\`
+
+After installing, open the router web UI — you land on the desktop.
+Right-click the desktop for theme settings and diagnostics.
 RELEASE_EOF
 )
 PAYLOAD=$(printf '%s' "$BODY" | python3 -c "
