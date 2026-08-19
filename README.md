@@ -1,5 +1,7 @@
 # luci-theme-desktop
 
+**English** | [中文](README.zh-CN.md)
+
 A desktop-operating-system style theme for LuCI (OpenWrt web interface):
 a persistent desktop shell with taskbar, start menu, draggable window
 manager and desktop widgets. Every LuCI page runs inside an iframe window.
