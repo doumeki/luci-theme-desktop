@@ -6,6 +6,9 @@ msgstr ""
 msgid "Do not show again"
 msgstr ""
 
+msgid "Missing luci-lua-runtime — install to enable theme features"
+msgstr ""
+
 msgid "Max instances warning"
 msgstr ""
 
@@ -187,6 +190,9 @@ msgid "Save to Built-in"
 msgstr ""
 
 msgid "Save"
+msgstr ""
+
+msgid "then refresh"
 msgstr ""
 
 msgid "Theme Settings"

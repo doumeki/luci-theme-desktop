@@ -6,6 +6,9 @@ msgstr "此固件上 CPU 占用率可能不准"
 msgid "Do not show again"
 msgstr "不再提醒"
 
+msgid "Missing luci-lua-runtime — install to enable theme features"
+msgstr "缺少 luci-lua-runtime — 安装后主题功能可用"
+
 msgid "Max instances warning"
 msgstr "实例数量上限提示"
 
@@ -188,6 +191,9 @@ msgstr "保存到内置"
 
 msgid "Save"
 msgstr "保存"
+
+msgid "then refresh"
+msgstr "然后刷新页面"
 
 msgid "Theme Settings"
 msgstr "主题设置"

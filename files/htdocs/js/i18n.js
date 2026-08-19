@@ -142,6 +142,8 @@
             'Hide': '隐藏',
             'Hide this icon?': '隐藏此图标？',
             'Install': '安装',
+            'Missing luci-lua-runtime — install to enable theme features': '缺少 luci-lua-runtime — 安装后主题功能可用',
+            'then refresh': '然后刷新页面',
             'Install failed': '安装失败',
             'Installing Terminal…': '正在安装终端…',
             'Not installed': '未安装',
