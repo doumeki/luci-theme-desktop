@@ -35,8 +35,9 @@ Works on **both LuCI runtimes** from a single package:
 - **luci-lua-runtime** — the theme controller is Lua-based. On ucode-only
   LuCI (official OpenWrt 25.x) the theme API endpoints (settings save,
   notifications, changes) **silently fail** without the Lua compat layer.
-  The package declares it as a dependency and installs it automatically;
-  if it is missing, install it manually:
+  It is a declared package dependency and is installed **automatically** —
+  no manual step needed for normal installs. Only if it is missing
+  (e.g. a manual/no-deps install), add it yourself:
   `opkg install luci-lua-runtime` or `apk add luci-lua-runtime`
 
 ## Features
