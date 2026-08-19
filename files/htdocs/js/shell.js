@@ -126,6 +126,57 @@ window.LuCIDesktop = (function() {
         }
     };
 
+    // ucode-only LuCI: detect a dead theme controller and guide the user
+    // to install luci-lua-runtime. The theme controller is Lua; on official
+    // OpenWrt 25.x the ucode dispatcher only loads it via luci-lua-runtime —
+    // when that package is missing, /admin/desktop/* responds with HTML
+    // (404/login) instead of JSON and the theme API silently fails. There
+    // is no ucode-side endpoint we could add (ucode LuCI has no entry()
+    // routing), so we detect by probing the Lua endpoint and show the
+    // install command. Lua-runtime devices skip this entirely.
+    self._checkLuaRuntime = function() {
+        if (window.__LUCI_RUNTIME__ !== 'ucode') return;
+        if (document.getElementById('lua-runtime-banner')) return;
+        // theme API probe: expects {"count":...} JSON from the Lua controller
+        fetch('/cgi-bin/luci/admin/desktop/uci_changes', { credentials: 'same-origin' })
+            .then(function(r) {
+                return r.json().then(function(j) { return j && typeof j.count !== 'undefined'; })
+                    .catch(function() { return false; });
+            })
+            .then(function(ok) {
+                if (!ok) self._showLuaRuntimeBanner();
+            })
+            .catch(function() { /* unreachable — leave it */ });
+    };
+
+    self._showLuaRuntimeBanner = function() {
+        var banner = document.createElement('div');
+        banner.id = 'lua-runtime-banner';
+        banner.style.cssText =
+            'position:fixed;top:0;left:0;right:0;z-index:99999;' +
+            'background:#f39c12;color:#000;font-size:13px;' +
+            'padding:8px 14px;display:flex;align-items:center;gap:10px;' +
+            'flex-wrap:wrap;font-family:monospace;';
+        var text = document.createElement('span');
+        text.textContent = _('Missing luci-lua-runtime — install to enable theme features') + ' ';
+        var cmd = document.createElement('code');
+        cmd.style.cssText = 'background:rgba(0,0,0,0.15);padding:2px 8px;border-radius:4px;';
+        cmd.textContent = 'apk add --allow-untrusted luci-lua-runtime  # or: opkg install luci-lua-runtime';
+        var hint = document.createElement('span');
+        hint.textContent = _('then refresh');
+        var btn = document.createElement('button');
+        btn.textContent = _('Refresh');
+        btn.style.cssText =
+            'background:#000;color:#f39c12;border:none;border-radius:4px;' +
+            'padding:4px 14px;font-size:12px;cursor:pointer;';
+        btn.addEventListener('click', function() { location.reload(); });
+        banner.appendChild(text);
+        banner.appendChild(cmd);
+        banner.appendChild(hint);
+        banner.appendChild(btn);
+        document.body.appendChild(banner);
+    };
+
     // Boot sequence: called from footer.htm after all JS loaded
     self.boot = function() {
         document.documentElement.classList.add('desktop-ready');
@@ -150,6 +201,9 @@ window.LuCIDesktop = (function() {
         if (window.Desktop && Desktop.probeDefaultShortcuts) {
             Desktop.probeDefaultShortcuts();
         }
+        // Lua-runtime bootstrap check (official OpenWrt 25.x): no-op when
+        // luci-lua-runtime is present or on Lua-runtime devices.
+        self._checkLuaRuntime();
         // Detect new session (login) vs same-session refresh (F5/Ctrl+R)
         self._isNewSession = !sessionStorage.getItem('_desktop_sid');
         if (self._isNewSession) sessionStorage.setItem('_desktop_sid', '1');
