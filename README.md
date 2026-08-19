@@ -28,6 +28,17 @@ Works on **both LuCI runtimes** from a single package:
 - ImmortalWrt 25.12
 - LEDE (OpenWrt 24.10)
 
+## Requirements
+
+- **LuCI** — official OpenWrt firmware ships without it; install first:
+  `opkg install luci` or `apk add luci`
+- **luci-lua-runtime** — the theme controller is Lua-based. On ucode-only
+  LuCI (official OpenWrt 25.x) the theme API endpoints (settings save,
+  notifications, changes) **silently fail** without the Lua compat layer.
+  The package declares it as a dependency and installs it automatically;
+  if it is missing, install it manually:
+  `opkg install luci-lua-runtime` or `apk add luci-lua-runtime`
+
 ## Features
 
 - Desktop shell: taskbar, start menu, window manager, desktop shortcuts
