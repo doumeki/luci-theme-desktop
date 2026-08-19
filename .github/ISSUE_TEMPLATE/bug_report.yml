@@ -9,11 +9,14 @@ body:
         firmware, LuCI runtime, theme version and save-log tail, so no need
         to fill in environment fields by hand.
 
-        **How to get it (no terminal needed):**
-        1. Open the **start menu** (bottom-left) → click **Diagnostics**
-           (or: right-click the desktop → Theme → **Diagnostics**)
-        2. The diagnostics are copied to your clipboard automatically
-        3. Paste them in the box below
+        **How to get it:**
+        1. Right-click the desktop → **Theme** → **Diagnostics** — the full
+           environment info is copied to your clipboard automatically
+        2. Paste it in the box below
+
+        If the theme UI itself is broken, read the log over SSH instead:
+        `cat /var/log/desktop-save.log`  (save/audit log — failures include
+        the firmware/runtime/version context)
 
   - type: textarea
     id: diagnostics
