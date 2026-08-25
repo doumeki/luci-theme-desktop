@@ -46,6 +46,23 @@
 
     var messageRegistered = false;
 
+    // Per-app CSS fixes for third-party apps rendered inside the shell.
+    // Apps ship their own inline <style> blocks that can break inside the
+    // desktop (e.g. passwall2's shunt-rule table flips to flex cards
+    // below 1152px and hides the header row). These files are injected
+    // AFTER the page loads, so they win the cascade over the app's inline
+    // styles (later document order + the `body` prefix raises specificity
+    // above the app's bare selectors — needed to beat its !important).
+    // Convention: one file per app under files/htdocs/css/apps/; register
+    // it here with a URL substring to match. See AGENTS.md.
+    var APP_CSS = [
+        {
+            match: '/passwall2',
+            file: '/luci-static/desktop/css/apps/passwall2-shunt.css',
+            id: '__desktop-app-css-passwall2'
+        }
+    ];
+
     // CSS rules injected into each iframe to suppress its own chrome
     var CHROME_HIDER_CSS = [
         'body > header { display: none !important; }',
@@ -87,6 +104,31 @@
             } else {
                 // Fallback: append to the element itself
                 doc.appendChild(style);
+            }
+        },
+
+        // Inject app-specific CSS fixes (see APP_CSS above). Dynamic:
+        // the css file is fetched at runtime — if it is missing the fetch
+        // fails silently and the page keeps the app's own styles (i.e.
+        // deleting a file only reverts the fix, never breaks the page).
+        injectAppCss: function(doc) {
+            var href = '';
+            try { href = doc.location ? doc.location.href : ''; } catch (e) {}
+            for (var i = 0; i < APP_CSS.length; i++) {
+                var entry = APP_CSS[i];
+                if (!entry || href.indexOf(entry.match) === -1) continue;
+                if (doc.getElementById(entry.id)) return;
+                fetch(entry.file).then(function(r) {
+                    return r.ok ? r.text() : null;
+                }).then(function(css) {
+                    if (!css) return;
+                    var style = doc.createElement('style');
+                    style.id = entry.id;
+                    style.textContent = css;
+                    var head = doc.head || doc.querySelector('head');
+                    if (head) head.appendChild(style);
+                }).catch(function() {});
+                return;
             }
         },
 
@@ -314,6 +356,7 @@
                 }
 
                 this.injectChromeHider(doc);
+                this.injectAppCss(doc);
                 this.injectLinkInterceptor(doc, winId);
                 this.injectFormInterceptor(doc);
                 this.injectFocusNotifier(doc, winId);
