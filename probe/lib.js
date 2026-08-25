@@ -149,4 +149,4 @@ async function finish(sid) {
     killStale();
 }
 
-module.exports = { sleep, exec, nav, startGecko, newSession, login, theme, assertTheme, finish, ROUTER };
+module.exports = { sleep, exec, nav, wd, startGecko, newSession, login, theme, assertTheme, finish, ROUTER };
