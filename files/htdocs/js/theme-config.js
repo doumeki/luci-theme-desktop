@@ -230,6 +230,10 @@
             var yiq = (tbRgb[0]*299 + tbRgb[1]*587 + tbRgb[2]*114) / 1000;
             r.setProperty('--win-titlebar-fg', yiq >= 150 ? '#222' : '#f0f0f0');
 
+            // Titlebar opacity (active + inactive windows follow it)
+            var tbOpacity = parseFloat(vals.titlebar_opacity);
+            r.setProperty('--titlebar-opacity', (isFinite(tbOpacity) && tbOpacity > 0) ? String(tbOpacity) : '1');
+
             // Taskbar foreground: clock, start button (●) and tray icons
             // must contrast against the user's taskbar color
             var tkRgb = hexToRgb(vals.taskbar_color) || [13,17,28];
