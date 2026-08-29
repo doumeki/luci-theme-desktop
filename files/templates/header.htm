@@ -432,9 +432,12 @@
     <script src="<%=media%>/js/iframe-bridge.js"></script>
     <script src="<%=media%>/js/taskbar.js"></script>
     <script src="<%=media%>/js/startmenu.js"></script>
-    <!-- icon-config + quantum-icons BEFORE desktop.js: desktop.js registers
-         and runs Desktop.init() immediately, and _initQuantumDrag /
-         renderShortcuts need the engine + catalog present. -->
+    <!-- icon-url-map + icon-config + quantum-icons BEFORE desktop.js:
+         desktop.js registers and runs Desktop.init() immediately, and
+         _initQuantumDrag / renderShortcuts need the engine + catalog
+         present. icon-config parses the url->icon table from
+         icon-url-map.js, so the map loads first. -->
+    <script src="<%=media%>/js/icon-url-map.js"></script>
     <script src="<%=media%>/js/icon-config.js"></script>
     <script src="<%=media%>/js/quantum-icons.js"></script>
     <script src="<%=media%>/js/desktop.js"></script>
