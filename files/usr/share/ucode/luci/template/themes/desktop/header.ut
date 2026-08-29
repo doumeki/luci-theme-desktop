@@ -192,6 +192,7 @@
     let mobile_pins_json = [];
     let mobile_hidden_json = [];
     let icon_positions_json = {};
+    let icon_choices_json = {};
 
     // Read all individual UCI keys at once
     // (.prefixed keys are uci cursor metadata — the Lua version's
@@ -241,6 +242,12 @@
     try {
         let ip = uci.get('desktop', 'icon_positions', 'items');
         if (ip && ip != '' && ip != '{}') icon_positions_json = json(ip);
+    } catch (e) {}
+
+    // User-chosen desktop icons (desktop only): map url -> iconId
+    try {
+        let ic = uci.get('desktop', 'icon_choices', 'items');
+        if (ic && ic != '' && ic != '{}') icon_choices_json = json(ic);
     } catch (e) {}
 
     // Shared sticky-note content map (device-independent). Stored as a
@@ -374,6 +381,7 @@
     <link rel="stylesheet" href="{{ media }}/css/window.css?v={{ theme_ver }}">
     <link rel="stylesheet" href="{{ media }}/css/taskbar.css?v={{ theme_ver }}">
     <link rel="stylesheet" href="{{ media }}/css/startmenu.css?v={{ theme_ver }}">
+    <link rel="stylesheet" href="{{ media }}/css/icon-picker.css?v={{ theme_ver }}">
     <link rel="stylesheet" href="{{ media }}/css/widget.css?v={{ theme_ver }}">
     <link rel="stylesheet" href="{{ media }}/css/mobile.css?v={{ theme_ver }}">
     <link rel="icon" type="image/png" href="{{ media }}/favorit.png">
@@ -424,6 +432,7 @@
         mobile_pins: mobile_pins_json,
         mobile_hidden: mobile_hidden_json,
         icon_positions: icon_positions_json,
+        icon_choices: icon_choices_json,
         stickysync: stickysync_json,
         theme: theme,
         wallpaper: {
@@ -494,6 +503,7 @@
     <script src="{{ media }}/js/icon-url-map.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/icon-config.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/quantum-icons.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/icon-picker.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/desktop.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/widget.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/widgets/clock.js?v={{ theme_ver }}"></script>
