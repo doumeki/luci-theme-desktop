@@ -283,6 +283,30 @@ describe('Quantum icons: drag engine', function() {
         assert.ok(!icon.classList.contains('q-dragging'), 'icon not marked dragging');
     });
 
+    it('dropping on an occupied cell swaps the two icons', function() {
+        showDesktopIcons(400, 300);
+        document.getElementById('desktop-icons').innerHTML =
+            '<div class="desktop-icon" data-url="/a" style="left:16px;top:16px"><div class="desktop-icon-label">A</div></div>' +
+            '<div class="desktop-icon" data-url="/b" style="left:112px;top:16px"><div class="desktop-icon-label">B</div></div>';
+        q = makeEngine();
+        var iconA = document.querySelector('.desktop-icon[data-url="/a"]');
+        var iconB = document.querySelector('.desktop-icon[data-url="/b"]');
+        // A at (0,0), B at (1,0). Drag A onto B's cell (1,0).
+        dragIcon(iconA, 30, 30, 130, 30);
+        assert.equal(iconA.dataset.col, '1', 'A moved to (1,0)');
+        assert.equal(iconA.dataset.row, '0', 'A row 0');
+        assert.equal(iconB.dataset.col, '0', 'B swapped to (0,0)');
+        assert.equal(iconB.dataset.row, '0', 'B row 0');
+        assert.equal(parseInt(iconB.style.left, 10), 16, 'B left back at origin');
+        assert.equal(parseInt(iconB.style.top, 10), 16, 'B top back at origin');
+        // both positions reported (occupant first, then the dragged icon)
+        assert.equal(calls.length, 2, 'two onPositionChange calls (swap + drop)');
+        assert.equal(calls[0].url, '/b', 'occupant reported first');
+        assert.equal(calls[0].col, 0, 'occupant new col');
+        assert.equal(calls[1].url, '/a', 'dragged icon reported second');
+        assert.equal(calls[1].col, 1, 'dragged icon new col');
+    });
+
     it('drag suppresses the trailing click on the container', function() {
         makeEngine();
         var container = document.getElementById('desktop-icons');

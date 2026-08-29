@@ -285,6 +285,12 @@
             console.log('[QuantumIcons] mousedown icon=' + (icon.getAttribute('data-url') || '?') +
                 ' enabled=' + this.config.enabled + ' at=' + clientX + ',' + clientY);
 
+            // Remember the cell the icon started from — the drop-swap
+            // logic moves an occupying icon back here. Read BEFORE any
+            // snap updates dataset.col/row during the drag.
+            this._startCol = parseInt(icon.dataset.col, 10) || 0;
+            this._startRow = parseInt(icon.dataset.row, 10) || 0;
+
             // Phase 1: arm — do NOT preventDefault yet (click/dblclick must
             // survive for presses that never become drags).
             var startX = clientX;
@@ -350,6 +356,30 @@
 
                 var col = parseInt(icon.dataset.col) || 0;
                 var row = parseInt(icon.dataset.row) || 0;
+                var startCol = self._startCol || 0;
+                var startRow = self._startRow || 0;
+
+                // Drop-swap: if another icon already sits on the target
+                // cell, move it to the dragged icon's ORIGINAL cell so
+                // icons never stack (both positions are reported through
+                // onPositionChange so the caller persists both).
+                var occupant = null;
+                self.container.querySelectorAll(self.config.iconSelector).forEach(function(other) {
+                    if (other === icon || occupant) return;
+                    if (parseInt(other.dataset.col, 10) === col &&
+                        parseInt(other.dataset.row, 10) === row) {
+                        occupant = other;
+                    }
+                });
+                if (occupant) {
+                    self.snapIconToGrid(occupant, startCol, startRow, true);
+                    console.log('[QuantumIcons] swap: ' + (occupant.getAttribute('data-url') || '?') +
+                        ' -> ' + startCol + ',' + startRow);
+                    if (typeof self.config.onPositionChange === 'function') {
+                        self.config.onPositionChange(occupant, startCol, startRow);
+                    }
+                }
+
                 console.log('[QuantumIcons] drag end col=' + col + ' row=' + row +
                     ' left=' + icon.style.left + ' top=' + icon.style.top);
                 if (typeof self.config.onPositionChange === 'function') {
