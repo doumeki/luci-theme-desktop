@@ -86,7 +86,8 @@
             };
             document.addEventListener('desktop-icons-rendered', this._onRendered);
 
-            console.log('[QuantumIcons] initialized');
+            console.log('[QuantumIcons] init ok: grid=' + this.gridCols + 'x' + this.gridRows +
+                ' icons=' + this.container.querySelectorAll(this.config.iconSelector).length);
         },
 
         injectStyles: function() {
@@ -275,6 +276,8 @@
         _press: function(icon, clientX, clientY, e, isTouch) {
             var self = this;
             if (this.isDragging) return;
+            console.log('[QuantumIcons] mousedown icon=' + (icon.getAttribute('data-url') || '?') +
+                ' enabled=' + this.config.enabled + ' at=' + clientX + ',' + clientY);
 
             // Phase 1: arm — do NOT preventDefault yet (click/dblclick must
             // survive for presses that never become drags).
@@ -295,6 +298,7 @@
                         Math.abs(dy) < self.config.dragThreshold) return;
                     // threshold crossed → take over the gesture
                     engaged = true;
+                    console.log('[QuantumIcons] drag engaged (dx=' + (cx - startX) + ',dy=' + (cy - startY) + ')');
                     self.isDragging = true;
                     self.dragTarget = icon;
                     var rect = icon.getBoundingClientRect();
@@ -340,6 +344,8 @@
 
                 var col = parseInt(icon.dataset.col) || 0;
                 var row = parseInt(icon.dataset.row) || 0;
+                console.log('[QuantumIcons] drag end col=' + col + ' row=' + row +
+                    ' left=' + icon.style.left + ' top=' + icon.style.top);
                 if (typeof self.config.onPositionChange === 'function') {
                     self.config.onPositionChange(icon, col, row);
                 }

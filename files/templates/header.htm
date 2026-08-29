@@ -432,9 +432,12 @@
     <script src="<%=media%>/js/iframe-bridge.js"></script>
     <script src="<%=media%>/js/taskbar.js"></script>
     <script src="<%=media%>/js/startmenu.js"></script>
-    <script src="<%=media%>/js/desktop.js"></script>
+    <!-- icon-config + quantum-icons BEFORE desktop.js: desktop.js registers
+         and runs Desktop.init() immediately, and _initQuantumDrag /
+         renderShortcuts need the engine + catalog present. -->
     <script src="<%=media%>/js/icon-config.js"></script>
     <script src="<%=media%>/js/quantum-icons.js"></script>
+    <script src="<%=media%>/js/desktop.js"></script>
     <script src="<%=media%>/js/widget.js"></script>
     <script src="<%=media%>/js/widgets/clock.js"></script>
     <script src="<%=media%>/js/widgets/stickynote.js"></script>
