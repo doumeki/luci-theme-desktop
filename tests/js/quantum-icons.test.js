@@ -305,6 +305,10 @@ describe('Quantum icons: drag engine', function() {
         assert.equal(calls[0].col, 0, 'occupant new col');
         assert.equal(calls[1].url, '/a', 'dragged icon reported second');
         assert.equal(calls[1].col, 1, 'dragged icon new col');
+        // animated swap: the displaced icon carries a transient transition
+        // (left/top glide) that is cleared shortly after
+        assert.ok(iconB.style.transition.indexOf('left') !== -1, 'occupant transition active for the glide');
+        assert.ok(iconB.style.transition.indexOf('cubic-bezier') !== -1, 'quantum bounce easing');
     });
 
     it('drag suppresses the trailing click on the container', function() {
