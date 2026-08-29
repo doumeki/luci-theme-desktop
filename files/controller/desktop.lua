@@ -471,6 +471,12 @@ function action_save()
             check(uci:set("desktop", "icon_positions", "icon_positions"), nil, "icon_positions.section")
         end
         check(uci:set("desktop", "icon_positions", "items", data), nil, "icon_positions.items")
+    elseif section == "icon_choices" then
+        -- User-chosen desktop icons: JSON map url -> iconId (desktop only)
+        if not uci:get("desktop", "icon_choices") then
+            check(uci:set("desktop", "icon_choices", "icon_choices"), nil, "icon_choices.section")
+        end
+        check(uci:set("desktop", "icon_choices", "items", data), nil, "icon_choices.items")
     elseif section == "stickysync" then
         check(stickysync_write(data), "stickysync write", "stickysync")
     else

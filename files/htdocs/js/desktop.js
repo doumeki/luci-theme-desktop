@@ -10,6 +10,9 @@
     var hiddenIcons = [];
     // Quantum drag layout: url -> {col, row} (grid cell indices, UCI-backed)
     var iconPositions = {};
+    // User icon choices: url -> iconId (overrides the automatic url->icon
+    // mapping from icon-url-map.js; UCI-backed via icon_choices)
+    var iconChoices = {};
 
     // Default desktop shortcuts. Terminal's path differs per LuCI runtime
     // AND per luci-app-ttyd version — probe ALL known candidates and use
@@ -61,12 +64,18 @@
                 if (c.pins) pinnedItems = c.pins;
                 if (c.hidden_icons) hiddenIcons = c.hidden_icons;
                 if (c.icon_positions && typeof c.icon_positions === 'object') iconPositions = c.icon_positions;
+                if (c.icon_choices && typeof c.icon_choices === 'object') iconChoices = c.icon_choices;
             }
         } catch(e) {}
     }
 
     function savePins() {
         LuCIDesktop.saveDesktopSection(configSection('pins'), pinnedItems);
+    }
+
+    // User-selected desktop icons (url -> iconId); desktop only.
+    function saveIconChoices() {
+        LuCIDesktop.saveDesktopSection('icon_choices', iconChoices);
     }
 
     // Quantum drag positions (desktop only — mobile uses CSS grid, no drag).
@@ -289,6 +298,20 @@
                 saveIconPositions();
             }
 
+            // Clean user icon choices for urls that no longer exist.
+            var removedChoice = 0;
+            Object.keys(iconChoices).forEach(function(u) {
+                if (!validUrls[u]) {
+                    delete iconChoices[u];
+                    removedChoice++;
+                    console.log('[ghost-clean] icon choice ghost: ' + u);
+                }
+            });
+            if (removedChoice > 0) {
+                console.log('[ghost-clean] removed ' + removedChoice + ' icon choices');
+                saveIconChoices();
+            }
+
             if (removedPins.length === 0 && removedHidden.length === 0) {
                 console.log('[ghost-clean] all clean, no ghosts (checked ' + oldPinLen + ' pins + ' + oldHiddenLen + ' hidden)');
             }
@@ -359,9 +382,17 @@
                 html += ' style="left:' + left + 'px;top:' + top + 'px" title="' + esc(item.title) +
                     (item.installable ? ' (' + _('Not installed') + ')' : '') + '">';
                 html += '<div class="desktop-icon-img">';
-                // Emoji rendering (IconConfig catalog match) — falls back to
-                // the legacy first-letter SVG when no catalog entry matches.
-                var catIcon = (window.LuCIDesktop.IconConfig && window.LuCIDesktop.IconConfig.matchUrl(item.url));
+                // Emoji rendering: user's icon choice (UCI icon_choices)
+                // wins, then the IconConfig url mapping; falls back to the
+                // legacy first-letter SVG when nothing matches.
+                var catIcon = null;
+                var choiceId = iconChoices[item.url];
+                if (choiceId && window.LuCIDesktop.IconConfig) {
+                    catIcon = window.LuCIDesktop.IconConfig.getIconById(choiceId);
+                }
+                if (!catIcon && window.LuCIDesktop.IconConfig) {
+                    catIcon = window.LuCIDesktop.IconConfig.matchUrl(item.url);
+                }
                 if (catIcon) {
                     var catBg = hexToRgba(LuCIDesktop.IconConfig.colors[catIcon.category], 0.16);
                     html += '<span class="desktop-icon-emoji" style="background:' + catBg + '">' + catIcon.emoji + '</span>';
@@ -459,6 +490,10 @@
                 // Not installed: offer Install instead of Open (Open would 404)
                 html += '<div class="context-item" data-act="install">' + _('Install') + '</div>';
             }
+            html += '<div class="context-item" data-act="changeicon">' + _('Change Icon') + '</div>';
+            if (iconChoices[url]) {
+                html += '<div class="context-item" data-act="reseticon">' + _('Reset Icon') + '</div>';
+            }
             html += '<div class="context-item" data-act="hide">' + _('Hide') + '</div>';
             m.innerHTML = html;
             m.addEventListener('click', function(e) {
@@ -469,6 +504,12 @@
                     WM.open(url, title);
                 } else if (a === 'install') {
                     Desktop.installDefault(url);
+                } else if (a === 'changeicon') {
+                    Desktop.openIconPicker(url);
+                } else if (a === 'reseticon') {
+                    delete iconChoices[url];
+                    saveIconChoices();
+                    Desktop.renderShortcuts();
                 } else if (a === 'hide') {
                     if (confirm(_('Hide this icon?'))) {
                         iconEl.style.display = 'none';
@@ -564,6 +605,8 @@
             m.id = 'icon-context-menu';
             m.innerHTML =
                 '<div class="context-item" data-act="open">' + _('Open') + '</div>' +
+                '<div class="context-item" data-act="changeicon">' + _('Change Icon') + '</div>' +
+                (iconChoices[pinned.url] ? '<div class="context-item" data-act="reseticon">' + _('Reset Icon') + '</div>' : '') +
                 '<div class="context-item" data-act="rename">' + _('Rename') + '</div>' +
                 '<div class="context-separator"></div>' +
                 '<div class="context-item" data-act="unpin">' + _('Unpin') + '</div>';
@@ -573,6 +616,12 @@
                 var a = act.getAttribute('data-act');
                 if (a === 'open') {
                     WM.open(pinned.url, pinned.title);
+                } else if (a === 'changeicon') {
+                    Desktop.openIconPicker(pinned.url);
+                } else if (a === 'reseticon') {
+                    delete iconChoices[pinned.url];
+                    saveIconChoices();
+                    Desktop.renderShortcuts();
                 } else if (a === 'rename') {
                     var name = prompt(_('New name:'), pinned.title);
                     if (name && name.trim()) { pinned.title = name.trim(); savePins(); Desktop.renderShortcuts(); }
@@ -580,6 +629,28 @@
                     Desktop.unpinItem(pinned.url);
                 }
                 m.remove();
+            });
+        },
+
+        // Open the icon chooser for a desktop shortcut; persist the choice
+        // to UCI desktop.icon_choices and re-render.
+        openIconPicker: function(url) {
+            var self = this;
+            if (!window.LuCIDesktop.IconPicker) { console.warn('[desktop] IconPicker not loaded'); return; }
+            var currentId = iconChoices[url] || null;
+            if (!currentId && window.LuCIDesktop.IconConfig) {
+                var mapped = window.LuCIDesktop.IconConfig.matchUrl(url);
+                if (mapped) currentId = mapped.id;
+            }
+            window.LuCIDesktop.IconPicker.open({
+                url: url,
+                currentId: currentId,
+                onSelect: function(iconId) {
+                    if (!iconId) return;   // cancelled
+                    iconChoices[url] = iconId;
+                    saveIconChoices();
+                    self.renderShortcuts();
+                }
             });
         },
 

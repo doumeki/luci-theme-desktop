@@ -152,6 +152,7 @@
     <link rel="stylesheet" href="<%=media%>/css/window.css">
     <link rel="stylesheet" href="<%=media%>/css/taskbar.css">
     <link rel="stylesheet" href="<%=media%>/css/startmenu.css">
+    <link rel="stylesheet" href="<%=media%>/css/icon-picker.css">
     <link rel="stylesheet" href="<%=media%>/css/widget.css">
     <link rel="stylesheet" href="<%=media%>/css/mobile.css">
     <link rel="icon" type="image/png" href="<%=media%>/favorit.png">
@@ -228,6 +229,7 @@
         local mobile_pins_json = '[]'
         local mobile_hidden_json = '[]'
         local icon_positions_json = '{}'
+        local icon_choices_json = '{}'
         local stickysync_json = '{}'
         local wallpaper_json = 'null'
 
@@ -261,6 +263,8 @@
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then mobile_hidden_json = v end end
             f = io.popen("uci get desktop.icon_positions.items 2>/dev/null")
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="{}" then icon_positions_json = v end end
+            f = io.popen("uci get desktop.icon_choices.items 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="{}" then icon_choices_json = v end end
             -- Stickysync lives in a JSON FILE (keystroke-frequency writes;
             -- see controller). Fall back to the legacy UCI option so a
             -- pre-file install keeps its notes until the first save.
@@ -377,7 +381,7 @@
         local wallpaper_json = '{"mode":"' .. wp_mode .. '","url":' .. wp_url .. ',"builtin":' .. wp_builtin .. ',"builtin_disabled":' .. builtin_disabled_json .. '}'
         write('{"widgets":' .. widget_json .. ',"pins":' .. pins_json .. ',"hidden_icons":' .. hidden_json ..
               ',"mobile_widgets":' .. mobile_widget_json .. ',"mobile_pins":' .. mobile_pins_json .. ',"mobile_hidden":' .. mobile_hidden_json ..
-              ',"icon_positions":' .. icon_positions_json .. ',"stickysync":' .. stickysync_json .. ',"theme":')
+              ',"icon_positions":' .. icon_positions_json .. ',"icon_choices":' .. icon_choices_json .. ',"stickysync":' .. stickysync_json .. ',"theme":')
         theme_json()
         write(',"wallpaper":' .. wallpaper_json .. '}')
     %>
@@ -440,6 +444,7 @@
     <script src="<%=media%>/js/icon-url-map.js"></script>
     <script src="<%=media%>/js/icon-config.js"></script>
     <script src="<%=media%>/js/quantum-icons.js"></script>
+    <script src="<%=media%>/js/icon-picker.js"></script>
     <script src="<%=media%>/js/desktop.js"></script>
     <script src="<%=media%>/js/widget.js"></script>
     <script src="<%=media%>/js/widgets/clock.js"></script>
