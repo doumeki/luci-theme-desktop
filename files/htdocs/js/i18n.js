@@ -79,6 +79,7 @@
             'Opacity': '透明度',
             'Manage': '管理',
             'Refresh': '刷新',
+            'Rearrange Icons': '重排图标',
             'Colors': '颜色',
             'Fonts': '字体',
             'Bg': '背景',
