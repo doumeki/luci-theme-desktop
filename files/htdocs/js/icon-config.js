@@ -174,105 +174,17 @@
     ];
 
     // ---------- LuCI url fragment -> icon id ----------
-    // Fragments match against the full menu href (e.g.
-    // "/cgi-bin/luci/admin/status/overview"). First hit wins; longer /
-    // more specific fragments MUST come before shorter ones that would
-    // shadow them (e.g. /nas/cifsd before /nas/cifs).
-    // Remapped 2026-08-29 against the REAL menu tree dumped from both
-    // routers (58 entries, identical on two devices) + common paths of
-    // other installs.
-    var URL_MAP = [
-        // ---- dev1 / dev2 real menu (58 entries) ----
-        ['/control/appfilter', 'webfilter'],
-        ['/control/timewol', 'wol'],
-        ['/nas/cifsd', 'samba'],
-        ['/nas/cifs', 'smb'],
-        ['/nas/aria2', 'aria2'],
-        ['/nas/fileassistant', 'fileassistant'],
-        ['/nas/hd_idle', 'hd_idle'],
-        ['/nas/minidlna', 'dlna'],
-        ['/nas/nfs', 'nfs'],
-        ['/nas/vsftpd', 'ftp'],
-        ['/network/arpbind', 'arpbind'],
-        ['/network/dhcp', 'dhcp'],
-        ['/network/diagnostics', 'ping'],
-        ['/network/firewall/forwards', 'nat'],
-        ['/network/firewall', 'firewall'],
-        ['/network/hosts', 'hosts'],
-        ['/network/network', 'interfaces'],
-        ['/network/routes', 'routes'],
-        ['/network/socat', 'socat'],
-        ['/nlbw/display', 'bandwidth'],
-        ['/nlbw/usage', 'bandwidth'],
-        ['/nlbw/realtime', 'traffic'],
-        ['/nlbw/netdata', 'traffic'],
-        ['/nlbw/tcpdump', 'sniffer'],
-        ['/services/AdGuardHome', 'adguard'],
-        ['/services/ddns', 'ddns'],
-        ['/services/passwall2', 'passwall'],
-        ['/services/shadowsocksr', 'ssr'],
-        ['/services/unblockneteasemusic', 'unblockmusic'],
-        ['/services/upnp', 'upnp'],
-        ['/services/vlmcsd', 'kms'],
-        ['/services/wol', 'wol'],
-        ['/status/dmesg', 'kernel_log'],
-        ['/status/iptables', 'firewall_log'],
-        ['/status/overview', 'overview'],
-        ['/status/routes', 'routes'],
-        ['/status/syslog', 'syslog'],
-        ['/status/wireguard', 'wireguard'],
-        ['/system/admin', 'admin'],
-        ['/system/crontab', 'crontab'],
-        ['/system/diskman', 'disk'],
-        ['/system/filetransfer', 'fileassistant'],
-        ['/system/flashops', 'flash'],
-        ['/system/fstab', 'fstab'],
-        ['/system/packages', 'packages'],
-        ['/system/reboot', 'reboot'],
-        ['/system/startup', 'startup'],
-        ['/system/system', 'system'],
-        ['/system/terminal', 'terminal'],
-        ['/vpn/ipsec-server', 'ipsec'],
-        ['/vpn/ocserv', 'ocserv'],
-        ['/vpn/zerotier', 'zerotier'],
-
-        // ---- common paths of other installs / luci versions ----
-        ['/services/ttyd/ttyd', 'terminal'],
-        ['/system/ttyd/ttyd', 'terminal'],
-        ['/system/opkg', 'packages'],
-        ['/system/flash', 'flash'],
-        ['/system/backup', 'backup'],
-        ['/system/uci', 'uci'],
-        ['/network/qos', 'qos'],
-        ['/network/wireguard', 'wireguard'],
-        ['/network/wifi', 'wifi'],
-        ['/network/switch', 'vlan'],
-        ['/network/mwan3', 'multipath'],
-        ['/services/adguardhome', 'adguard'],
-        ['/services/passwall', 'passwall'],
-        ['/services/ssr', 'ssr'],
-        ['/services/unblockmusic', 'unblockmusic'],
-        ['/services/aria2', 'aria2'],
-        ['/services/fileassistant', 'fileassistant'],
-        ['/system/fileassistant', 'fileassistant'],
-        ['/services/openvpn', 'openvpn'],
-        ['/services/ocserv', 'ocserv'],
-        ['/services/zerotier', 'zerotier'],
-        ['/services/tailscale', 'tailscale'],
-        ['/services/wol', 'wol'],
-        ['/services/upnp', 'upnp'],
-        ['/services/kms', 'kms'],
-        ['/services/vsftpd', 'ftp'],
-        ['/services/samba4', 'samba'],
-        ['/services/samba', 'samba'],
-        ['/services/minidlna', 'dlna'],
-        ['/services/rclone', 'rclone'],
-        ['/services/nfs', 'nfs'],
-        ['/services/hd_idle', 'hd_idle'],
-        ['/services/mwan3', 'multipath'],
-        ['/services/mwan', 'multipath'],
-        ['/docker', 'docker']
-    ];
+    // Mapping lives in icon-url-map.js (loaded BEFORE this module) as a
+    // plain "<url-fragment>:<icon-id>" table — edit that file to change
+    // icons, no logic here. Fragments match with indexOf() against the
+    // full menu href; first hit wins (order matters in the map file).
+    var URL_MAP = [];
+    (window.__ICON_URL_MAP_TEXT__ || '').split('\n').forEach(function(line) {
+        line = line.trim();
+        if (!line || line.charAt(0) === '#') return;   // blank / comment
+        var i = line.indexOf(':');
+        if (i > 0) URL_MAP.push([line.slice(0, i), line.slice(i + 1)]);
+    });
 
     // ---------- Helpers ----------
     var byId = {};
