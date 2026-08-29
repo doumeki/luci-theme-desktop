@@ -472,6 +472,14 @@ function action_save()
             check(uci:set("desktop", "icon_layout", "icon_layout"), nil, "icon_layout.section")
         end
         check(uci:set("desktop", "icon_layout", "items", data), nil, "icon_layout.items")
+    elseif section == "mobile_icon_layout" then
+        -- RESERVED: mobile icon layout (different positions per device).
+        -- Same shape as icon_layout; wired up on the front-end when the
+        -- mobile desktop gains drag/layout support (2026-08-29).
+        if not uci:get("desktop", "mobile_icon_layout") then
+            check(uci:set("desktop", "mobile_icon_layout", "mobile_icon_layout"), nil, "mobile_icon_layout.section")
+        end
+        check(uci:set("desktop", "mobile_icon_layout", "items", data), nil, "mobile_icon_layout.items")
     elseif section == "stickysync" then
         check(stickysync_write(data), "stickysync write", "stickysync")
     else
