@@ -245,5 +245,47 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         assert.equal(parseInt(icon.style.left, 10), 16 + savedCol * 96, 'left restored from UCI');
         assert.equal(parseInt(icon.style.top, 10), 16 + savedRow * 90, 'top restored from UCI');
     });
+
+    it('rearrangeIcons clears positions and reflows 4 columns from [0,0]', function() {
+        // Pre-existing drag positions for two defaults
+        var cfg = document.getElementById('desktop-config');
+        cfg.textContent = JSON.stringify({
+            pins: [{ url: '/cgi-bin/luci/admin/zzz/pinned', title: 'Pinned' }],
+            hidden_icons: [],
+            icon_positions: {
+                '/cgi-bin/luci/admin/status/overview': { col: 3, row: 2 },
+                '/cgi-bin/luci/admin/zzz/pinned': { col: 0, row: 3 }
+            }
+        });
+        window.LuCIMenuData = [
+            { href: '/cgi-bin/luci/admin/status/overview' },
+            { href: '/cgi-bin/luci/admin/zzz/pinned' }
+        ];
+        window.Desktop.init();
+        // sanity: stored positions were honored before rearrange
+        var ov = document.querySelector('#desktop-icons .desktop-icon[data-url*="status/overview"]');
+        assert.equal(parseInt(ov.style.left, 10), 16 + 3 * 96, 'pre-rearrange left (stored)');
+
+        window.Desktop.rearrangeIcons();
+
+        // positions persisted as cleared
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_positions'; });
+        var last = saved[saved.length - 1];
+        assert.ok(last, 'icon_positions saved after rearrange');
+        assert.equal(Object.keys(last.data).length, 0, 'positions map cleared');
+
+        // icons reflowed in DOM order: 4 columns, top-to-bottom
+        var icons = document.querySelectorAll('#desktop-icons .desktop-icon');
+        assert.ok(icons.length >= 5, 'defaults + pinned rendered');
+        var expect = [
+            [0, 0], [1, 0], [2, 0], [3, 0],   // row 0
+            [0, 1], [1, 1], [2, 1], [3, 1]    // row 1
+        ];
+        icons.forEach(function(el, i) {
+            var col = expect[i][0], row = expect[i][1];
+            assert.equal(parseInt(el.style.left, 10), 16 + col * 96, 'icon ' + i + ' left');
+            assert.equal(parseInt(el.style.top, 10), 16 + row * 90, 'icon ' + i + ' top');
+        });
+    });
 });
 })();

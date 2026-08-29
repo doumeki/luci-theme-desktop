@@ -173,6 +173,8 @@ msgid "Manage"
 msgstr ""
 
 msgid "Refresh"
+msgid "Rearrange Icons"
+msgstr ""
 msgstr ""
 
 msgid "Fonts"

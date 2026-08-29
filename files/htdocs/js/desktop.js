@@ -574,6 +574,7 @@
                 '<div class="context-item" data-act="theme">' + _('Theme') + '</div>' +
                 '<div class="context-item" data-act="widgets">' + _('Widgets') + '</div>' +
                 '<div class="context-separator"></div>' +
+                '<div class="context-item" data-act="rearrange">' + _('Rearrange Icons') + '</div>' +
                 '<div class="context-item" data-act="refresh">' + _('Refresh') + '</div>';
             m.addEventListener('click', function(e) {
                 var act = e.target.closest('.context-item');
@@ -581,6 +582,7 @@
                 var a = act.getAttribute('data-act');
                 if (a === 'theme') window.ThemeSettings ? ThemeSettings.open() : alert(_('Theme settings loading...'));
                 else if (a === 'widgets') WidgetManager.openSettings();
+                else if (a === 'rearrange') self.rearrangeIcons();
                 else if (a === 'refresh') {
                     Object.keys(DESKTOP.windows).forEach(function(id) {
                         var w = DESKTOP.windows[id];
@@ -590,6 +592,15 @@
                 }
                 m.remove();
             });
+        },
+
+        // Reset every icon back to the auto layout: 4 columns, top-to-bottom
+        // from [0,0]. Clears the persisted drag positions (UCI) so the
+        // auto layout sticks until the user drags again.
+        rearrangeIcons: function() {
+            iconPositions = {};
+            saveIconPositions();
+            this.renderShortcuts();
         }
     };
 
