@@ -1,7 +1,7 @@
 /* icon-config.js — router app icon catalog (emoji + category color)
  *
- * Derived from the "100 router icons" reference data (2026-08-29):
- *   - ICONS: id/title/category/emoji/desc for 100 router-oriented entries
+ * Derived from the reference icon config (2026-08-29, 122 entries):
+ *   - ICONS: id/title/category/emoji/desc for 122 router-oriented entries
  *   - CATEGORIES/COLORS: category labels and theme colors
  *   - URL_MAP: LuCI url fragment -> icon id (best-effort; unmatched urls
  *     keep the legacy first-letter SVG rendering in desktop.js)
@@ -46,9 +46,9 @@
         [CATEGORIES.DOCKER]: '#00ACC1'
     };
 
-    // ---------- 100 icon entries ----------
-    var ICONS = [
-        // ===== 状态监控 =====
+    // ---------- 122 icon entries ----------
+    var ICONS = [    
+        // ===== 状态监控 (1-8) =====
         { id: 'overview', title: '概览', category: CATEGORIES.STATUS, emoji: '📊', desc: '系统状态总览' },
         { id: 'traffic', title: '流量监控', category: CATEGORIES.STATUS, emoji: '📈', desc: '实时流量图表' },
         { id: 'clients', title: '设备列表', category: CATEGORIES.STATUS, emoji: '📱', desc: '在线设备管理' },
@@ -57,8 +57,8 @@
         { id: 'connections', title: '连接追踪', category: CATEGORIES.STATUS, emoji: '🔗', desc: '活动连接列表' },
         { id: 'ping', title: '网络诊断', category: CATEGORIES.STATUS, emoji: '🏓', desc: 'Ping / Traceroute' },
         { id: 'speedtest', title: '测速', category: CATEGORIES.STATUS, emoji: '⚡', desc: '宽带速度测试' },
-
-        // ===== 系统管理 =====
+    
+        // ===== 系统管理 (9-20) =====
         { id: 'system', title: '系统设置', category: CATEGORIES.SYSTEM, emoji: '⚙️', desc: '基础系统配置' },
         { id: 'terminal', title: '终端', category: CATEGORIES.SYSTEM, emoji: '💻', desc: 'SSH / 命令行' },
         { id: 'packages', title: '软件包', category: CATEGORIES.SYSTEM, emoji: '📦', desc: 'OPKG 包管理' },
@@ -71,8 +71,8 @@
         { id: 'reboot', title: '重启', category: CATEGORIES.SYSTEM, emoji: '🔄', desc: '重启设备' },
         { id: 'logout', title: '注销', category: CATEGORIES.SYSTEM, emoji: '🚪', desc: '退出登录' },
         { id: 'admin', title: '管理权', category: CATEGORIES.SYSTEM, emoji: '🔐', desc: '用户权限管理' },
-
-        // ===== 网络设置 =====
+    
+        // ===== 网络设置 (21-34) =====
         { id: 'interfaces', title: '接口', category: CATEGORIES.NETWORK, emoji: '🌐', desc: '网络接口配置' },
         { id: 'dhcp', title: 'DHCP/DNS', category: CATEGORIES.NETWORK, emoji: '📡', desc: 'DHCP 与 DNS 服务' },
         { id: 'hosts', title: '主机名', category: CATEGORIES.NETWORK, emoji: '🏷️', desc: '主机名解析' },
@@ -87,8 +87,8 @@
         { id: 'vlan', title: 'VLAN', category: CATEGORIES.NETWORK, emoji: '🏷️', desc: '虚拟局域网' },
         { id: 'wan', title: 'WAN 设置', category: CATEGORIES.NETWORK, emoji: '📤', desc: '外网接口配置' },
         { id: 'lan', title: 'LAN 设置', category: CATEGORIES.NETWORK, emoji: '📥', desc: '内网接口配置' },
-
-        // ===== 服务管理 =====
+    
+        // ===== 服务管理 (35-50) =====
         { id: 'adguard', title: 'AdGuard Home', category: CATEGORIES.SERVICES, emoji: '🛑', desc: '广告过滤 DNS' },
         { id: 'passwall', title: 'PassWall 2', category: CATEGORIES.SERVICES, emoji: '🌍', desc: '代理服务管理' },
         { id: 'ssr', title: 'SSR Plus+', category: CATEGORIES.SERVICES, emoji: '🔰', desc: 'ShadowSocksR 管理' },
@@ -103,34 +103,60 @@
         { id: 'aria2', title: 'Aria2 下载', category: CATEGORIES.SERVICES, emoji: '⬇️', desc: '下载工具' },
         { id: 'rclone', title: 'Rclone 同步', category: CATEGORIES.SERVICES, emoji: '☁️', desc: '云盘同步' },
         { id: 'nfs', title: 'NFS 管理', category: CATEGORIES.SERVICES, emoji: '📁', desc: '网络文件系统' },
-
-        // ===== 存储管理 =====
+        // --- 代理服务新增 ---
+        { id: 'proxy', title: '代理设置', category: CATEGORIES.SERVICES, emoji: '🌍', desc: '系统代理配置' },
+        { id: 'bypass', title: '分流规则', category: CATEGORIES.SERVICES, emoji: '🚦', desc: '代理分流规则' },
+        { id: 'dns_proxy', title: 'DNS 代理', category: CATEGORIES.SERVICES, emoji: '📡', desc: 'DNS 代理/加密' },
+        { id: 'socks5', title: 'SOCKS5 代理', category: CATEGORIES.SERVICES, emoji: '🧦', desc: 'SOCKS5 代理服务' },
+        { id: 'http_proxy', title: 'HTTP 代理', category: CATEGORIES.SERVICES, emoji: '🌐', desc: 'HTTP/HTTPS 代理' },
+        { id: 'transparent', title: '透明代理', category: CATEGORIES.SERVICES, emoji: '🔄', desc: '透明代理设置' },
+    
+        // ===== 存储管理 (51-56) =====
         { id: 'fileassistant', title: '文件助手', category: CATEGORIES.STORAGE, emoji: '📂', desc: '文件管理器' },
         { id: 'smb', title: '挂载 SMB', category: CATEGORIES.STORAGE, emoji: '🔗', desc: '挂载远程共享' },
         { id: 'hd_idle', title: '硬盘休眠', category: CATEGORIES.STORAGE, emoji: '💤', desc: '硬盘节能' },
         { id: 'raid', title: 'RAID 管理', category: CATEGORIES.STORAGE, emoji: '⚙️', desc: '磁盘阵列' },
         { id: 'snapshot', title: '快照', category: CATEGORIES.STORAGE, emoji: '📷', desc: '文件系统快照' },
         { id: 'nas', title: 'NAS 设置', category: CATEGORIES.STORAGE, emoji: '🏠', desc: '私有云存储' },
-
-        // ===== VPN / 穿透 =====
+    
+        // ===== VPN / 穿透 (57-78) =====
+        // --- VPN 核心 ---
+        { id: 'vpn', title: 'VPN 管理', category: CATEGORIES.VPN, emoji: '🔒', desc: 'VPN 总览与配置' },
         { id: 'openvpn', title: 'OpenVPN', category: CATEGORIES.VPN, emoji: '🔒', desc: 'OpenVPN 服务端' },
         { id: 'wireguard', title: 'WireGuard', category: CATEGORIES.VPN, emoji: '🛡️', desc: 'WireGuard 管理' },
         { id: 'ipsec', title: 'IPSec VPN', category: CATEGORIES.VPN, emoji: '🔐', desc: 'IPSec 服务器' },
         { id: 'ocserv', title: 'OpenConnect', category: CATEGORIES.VPN, emoji: '🌐', desc: 'Cisco AnyConnect' },
         { id: 'zerotier', title: 'ZeroTier', category: CATEGORIES.VPN, emoji: '🌍', desc: 'SD-WAN 组网' },
-        { id: 'frp', title: 'FRP 内网穿透', category: CATEGORIES.VPN, emoji: '🚇', desc: 'FRP 穿透客户端' },
-        { id: 'nps', title: 'NPS 穿透', category: CATEGORIES.VPN, emoji: '🔁', desc: 'NPS 内网穿透' },
         { id: 'tailscale', title: 'Tailscale', category: CATEGORIES.VPN, emoji: '🐍', desc: 'Tailscale 管理' },
-
-        // ===== 安全防护 =====
+        { id: 'softether', title: 'SoftEther', category: CATEGORIES.VPN, emoji: '🧊', desc: '多协议 VPN 服务器' },
+        // --- 代理核心 ---
+        { id: 'v2ray', title: 'V2Ray', category: CATEGORIES.VPN, emoji: '📡', desc: 'V2Ray 核心管理' },
+        { id: 'xray', title: 'XRay', category: CATEGORIES.VPN, emoji: '☢️', desc: 'XRay 核心管理' },
+        { id: 'trojan', title: 'Trojan', category: CATEGORIES.VPN, emoji: '⚔️', desc: 'Trojan 代理' },
+        { id: 'hysteria', title: 'Hysteria', category: CATEGORIES.VPN, emoji: '🌀', desc: 'Hysteria 代理' },
+        { id: 'tuic', title: 'TUIC', category: CATEGORIES.VPN, emoji: '🔄', desc: 'TUIC 代理' },
+        { id: 'naiveproxy', title: 'NaiveProxy', category: CATEGORIES.VPN, emoji: '🛡️', desc: 'NaiveProxy 代理' },
+        { id: 'brook', title: 'Brook', category: CATEGORIES.VPN, emoji: '🌊', desc: 'Brook 代理' },
+        { id: 'gost', title: 'GOST', category: CATEGORIES.VPN, emoji: '⚡', desc: 'GOST 隧道转发' },
+        { id: 'shadowsocks', title: 'Shadowsocks', category: CATEGORIES.VPN, emoji: '🔰', desc: 'Shadowsocks 服务端' },
+        // --- 内网穿透 ---
+        { id: 'frp', title: 'FRP 穿透', category: CATEGORIES.VPN, emoji: '🚇', desc: 'FRP 穿透客户端' },
+        { id: 'nps', title: 'NPS 穿透', category: CATEGORIES.VPN, emoji: '🔁', desc: 'NPS 内网穿透' },
+        { id: 'ngrok', title: 'Ngrok 穿透', category: CATEGORIES.VPN, emoji: '🚀', desc: 'Ngrok 隧道' },
+        { id: 'cpolar', title: 'Cpolar 穿透', category: CATEGORIES.VPN, emoji: '📍', desc: 'Cpolar 内网穿透' },
+        { id: 'sish', title: 'Sish 穿透', category: CATEGORIES.VPN, emoji: '🌊', desc: 'Sish 服务端' },
+        { id: 'bore', title: 'Bore 穿透', category: CATEGORIES.VPN, emoji: '🕳️', desc: 'Bore 简单穿透' },
+        { id: 'rathole', title: 'Rathole 穿透', category: CATEGORIES.VPN, emoji: '🕳️', desc: 'Rathole 隧道' },
+    
+        // ===== 安全防护 (79-84) =====
         { id: 'ids', title: '入侵检测', category: CATEGORIES.SECURITY, emoji: '🕵️', desc: 'Snort / Suricata' },
         { id: 'ips', title: '入侵防御', category: CATEGORIES.SECURITY, emoji: '🛡️', desc: 'IPS 规则管理' },
         { id: 'antivirus', title: '病毒防护', category: CATEGORIES.SECURITY, emoji: '🦠', desc: 'ClamAV 扫描' },
         { id: 'webfilter', title: '网页过滤', category: CATEGORIES.SECURITY, emoji: '🚫', desc: 'URL 过滤' },
         { id: 'cert', title: '证书管理', category: CATEGORIES.SECURITY, emoji: '📜', desc: 'SSL 证书' },
         { id: 'ssh', title: 'SSH 管理', category: CATEGORIES.SECURITY, emoji: '🔑', desc: 'SSH 密钥/配置' },
-
-        // ===== 工具助手 =====
+    
+        // ===== 工具助手 (85-92) =====
         { id: 'calculator', title: '计算器', category: CATEGORIES.TOOLS, emoji: '🧮', desc: '网络计算器' },
         { id: 'subnet', title: '子网计算', category: CATEGORIES.TOOLS, emoji: '🧮', desc: 'CIDR 计算' },
         { id: 'timer', title: '定时器', category: CATEGORIES.TOOLS, emoji: '⏲️', desc: '倒计时/定时' },
@@ -139,8 +165,8 @@
         { id: 'ipcalc', title: 'IP 计算器', category: CATEGORIES.TOOLS, emoji: '🧮', desc: 'IP 地址计算' },
         { id: 'maclookup', title: 'MAC 查询', category: CATEGORIES.TOOLS, emoji: '🔍', desc: '厂商 MAC 查询' },
         { id: 'speedcheck', title: '网速测试', category: CATEGORIES.TOOLS, emoji: '⚡', desc: '多节点测速' },
-
-        // ===== 无线网络 =====
+    
+        // ===== 无线网络 (93-100) =====
         { id: 'wifi', title: 'Wi-Fi 设置', category: CATEGORIES.WIRELESS, emoji: '📶', desc: '无线网络配置' },
         { id: 'wifi_guest', title: '访客网络', category: CATEGORIES.WIRELESS, emoji: '📶', desc: '访客 Wi-Fi' },
         { id: 'wifi_qos', title: 'Wi-Fi QoS', category: CATEGORIES.WIRELESS, emoji: '📊', desc: '无线 QoS' },
@@ -149,24 +175,24 @@
         { id: 'wps', title: 'WPS 设置', category: CATEGORIES.WIRELESS, emoji: '🔘', desc: 'WPS 连接' },
         { id: 'radius', title: 'RADIUS', category: CATEGORIES.WIRELESS, emoji: '🔐', desc: 'Wi-Fi 认证' },
         { id: 'wifi_analyser', title: 'Wi-Fi 分析', category: CATEGORIES.WIRELESS, emoji: '📶', desc: '信号分析工具' },
-
-        // ===== 日志监控 =====
+    
+        // ===== 日志监控 (101-106) =====
         { id: 'syslog', title: '系统日志', category: CATEGORIES.LOGS, emoji: '📋', desc: '系统日志查看' },
         { id: 'kernel_log', title: '内核日志', category: CATEGORIES.LOGS, emoji: '📋', desc: '内核日志' },
         { id: 'firewall_log', title: '防火墙日志', category: CATEGORIES.LOGS, emoji: '📋', desc: '防火墙日志' },
         { id: 'access_log', title: '访问日志', category: CATEGORIES.LOGS, emoji: '📋', desc: 'HTTP 访问日志' },
         { id: 'wireless_log', title: '无线日志', category: CATEGORIES.LOGS, emoji: '📋', desc: 'Wi-Fi 日志' },
         { id: 'vpn_log', title: 'VPN 日志', category: CATEGORIES.LOGS, emoji: '📋', desc: 'VPN 连接日志' },
-
-        // ===== 高级配置 =====
+    
+        // ===== 高级配置 (107-112) =====
         { id: 'uci', title: 'UCI 编辑', category: CATEGORIES.ADVANCED, emoji: '✏️', desc: 'UCI 配置编辑' },
         { id: 'vlan_adv', title: 'VLAN 高级', category: CATEGORIES.ADVANCED, emoji: '⚙️', desc: '高级 VLAN' },
         { id: 'routing_adv', title: '高级路由', category: CATEGORIES.ADVANCED, emoji: '🚏', desc: '策略路由' },
         { id: 'dns_adv', title: 'DNS 高级', category: CATEGORIES.ADVANCED, emoji: '📡', desc: 'DNS 高级配置' },
         { id: 'script', title: '脚本管理', category: CATEGORIES.ADVANCED, emoji: '📜', desc: '用户脚本' },
         { id: 'debug', title: '调试工具', category: CATEGORIES.ADVANCED, emoji: '🐛', desc: '诊断调试' },
-
-        // ===== 容器 / 虚拟化 =====
+    
+        // ===== 容器 / 虚拟化 (113-116) =====
         { id: 'docker', title: 'Docker', category: CATEGORIES.DOCKER, emoji: '🐳', desc: 'Docker 管理' },
         { id: 'containers', title: '容器列表', category: CATEGORIES.DOCKER, emoji: '📦', desc: '运行容器' },
         { id: 'images', title: '镜像管理', category: CATEGORIES.DOCKER, emoji: '🖼️', desc: 'Docker 镜像' },
