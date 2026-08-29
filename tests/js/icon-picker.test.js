@@ -174,7 +174,7 @@ describe('Icon picker: desktop integration (choice persistence)', function() {
 
         var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_layout'; });
         assert.ok(saved.length >= 1, 'merged layout persisted');
-        assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'].col, 2, 'col in layout');
+        assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'].desktop.col, 2, 'col in layout');
         assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'].icon, 'gost', 'icon in layout');
     });
 });

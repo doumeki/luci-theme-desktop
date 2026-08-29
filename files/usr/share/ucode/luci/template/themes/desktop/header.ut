@@ -192,9 +192,6 @@
     let mobile_pins_json = [];
     let mobile_hidden_json = [];
     let icon_layout_json = {};
-    // RESERVED: mobile icon layout — same shape as icon_layout, injected
-    // for a future mobile drag/layout feature (2026-08-29).
-    let mobile_icon_layout_json = {};
 
     // Read all individual UCI keys at once
     // (.prefixed keys are uci cursor metadata — the Lua version's
@@ -240,11 +237,6 @@
         if (mh && mh != '' && mh != '[]') mobile_hidden_json = json(mh);
     } catch (e) {}
 
-    try {
-        let mil = uci.get('desktop', 'mobile_icon_layout', 'items');
-        if (mil && mil != '' && mil != '{}') mobile_icon_layout_json = json(mil);
-    } catch (e) {}
-
     // Icon layout (desktop only): map url -> {col,row,icon} — drag
     // position and user icon choice together. Legacy icon_positions /
     // icon_choices sections are merged here once for migration.
@@ -257,7 +249,7 @@
             let p = uci.get('desktop', 'icon_positions', 'items');
             if (p && p != '' && p != '{}') {
                 let pp = json(p);
-                for (let u, v in pp) merged[u] = { col: v.col, row: v.row };
+                for (let u, v in pp) merged[u] = { desktop: { col: v.col, row: v.row } };
             }
             let c = uci.get('desktop', 'icon_choices', 'items');
             if (c && c != '' && c != '{}') {
@@ -449,7 +441,6 @@
         mobile_widgets: mobile_widget_json,
         mobile_pins: mobile_pins_json,
         mobile_hidden: mobile_hidden_json,
-        mobile_icon_layout: mobile_icon_layout_json,
         icon_layout: icon_layout_json,
         stickysync: stickysync_json,
         theme: theme,
