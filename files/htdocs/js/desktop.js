@@ -108,6 +108,22 @@
         // desktop.icon_positions via the onPositionChange callback.
         _initQuantumDrag: function() {
             var self = this;
+            console.log('[desktop] quantum drag init: mobile=' + LuCIDesktop.isMobile() +
+                ' engine=' + !!window.LuCIDesktop.QuantumIcons +
+                ' container=' + !!document.getElementById('desktop-icons'));
+            // desktop.js registers and inits immediately on load; the engine
+            // modules are loaded BEFORE desktop.js in the templates, but a
+            // stale cached page could still run init first — retry once
+            // after window load instead of silently disabling the drag.
+            if (!window.LuCIDesktop.QuantumIcons) {
+                if (!this._dragRetry) {
+                    this._dragRetry = true;
+                    var retry = function() { self._dragRetry = false; self._initQuantumDrag(); };
+                    if (document.readyState === 'complete') setTimeout(retry, 0);
+                    else window.addEventListener('load', retry);
+                }
+                return;
+            }
             // init() may run more than once (tests, re-boot) — never leak
             // a second engine that also listens for mousedown.
             if (this._qicons) { this._qicons.destroy(); this._qicons = null; }
