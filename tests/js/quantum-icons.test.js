@@ -341,8 +341,8 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         assert.equal(saved.length, 1, 'icon_layout saved exactly once per drag');
         var url = icon.getAttribute('data-url');
         assert.ok(saved[0].data[url], 'saved map contains the dragged url');
-        assert.ok(typeof saved[0].data[url].col === 'number', 'col persisted');
-        assert.ok(typeof saved[0].data[url].row === 'number', 'row persisted');
+        assert.ok(typeof saved[0].data[url].desktop.col === 'number', 'col persisted');
+        assert.ok(typeof saved[0].data[url].desktop.row === 'number', 'row persisted');
     });
 
     it('renderShortcuts restores saved positions', function() {
@@ -426,8 +426,8 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_layout'; });
         assert.ok(saved.length >= 1, 'clamp persisted');
         var data = saved[saved.length - 1].data;
-        assert.equal(data['/cgi-bin/luci/admin/status/overview'].col, 3, 'persisted col clamped');
-        assert.equal(data['/cgi-bin/luci/admin/status/overview'].row, 2, 'persisted row clamped');
+        assert.equal(data['/cgi-bin/luci/admin/status/overview'].desktop.col, 3, 'persisted col clamped');
+        assert.equal(data['/cgi-bin/luci/admin/status/overview'].desktop.row, 2, 'persisted row clamped');
     });
 
     it('desktop context menu Rearrange Icons click actually rearranges', function() {
