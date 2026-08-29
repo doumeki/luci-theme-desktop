@@ -387,21 +387,43 @@
             // Filter out hidden icons
             var visible = all.filter(function(item) { return hiddenIcons.indexOf(item.url) === -1; });
 
+            // Current viewport grid: stored positions from a LARGER window
+            // (or a reinstall) must be clamped into the visible grid or
+            // icons end up off-screen ("missing") or stacked on the last
+            // cell after the engine pulls them back. Rows are also
+            // clamped so tall layouts collapse into view.
+            var boxW = container.clientWidth || 400;
+            var boxH = container.clientHeight || 300;
+            var gridCols = Math.max(1, Math.floor((boxW - MARGIN_LEFT) / CELL_W));
+            var gridRows = Math.max(1, Math.floor((boxH - MARGIN_TOP) / CELL_H));
+            var taken = {};
+
             visible.forEach(function(item, i) {
                 // Icon layout (UCI) wins over the auto layout; desktop
                 // positions come from the entry's desktop field.
                 var layoutEntry = iconLayout[item.url];
                 var pos = layoutEntry && layoutEntry.desktop;
-                var left, top;
+                var col, row;
                 if (pos && typeof pos.col === 'number' && typeof pos.row === 'number') {
-                    left = MARGIN_LEFT + Math.max(0, pos.col) * CELL_W;
-                    top = MARGIN_TOP + Math.max(0, pos.row) * CELL_H;
+                    col = Math.max(0, Math.min(gridCols - 1, pos.col));
+                    row = Math.max(0, Math.min(gridRows - 1, pos.row));
                 } else {
-                    var col = i % COLS;
-                    var row = Math.floor(i / COLS);
-                    left = MARGIN_LEFT + col * CELL_W;
-                    top = MARGIN_TOP + row * CELL_H;
+                    col = i % COLS;
+                    row = Math.floor(i / COLS);
                 }
+                // Collision: never place two icons on the same cell —
+                // advance to the next free cell, wrapping across rows and
+                // back to the top (guard prevents an infinite loop when
+                // every cell is taken; a tiny window then allows overlap).
+                var guard = gridCols * gridRows;
+                while (taken[col + ',' + row] && guard-- > 0) {
+                    col++;
+                    if (col >= gridCols) { col = 0; row++; }
+                    if (row >= gridRows) { row = 0; }
+                }
+                taken[col + ',' + row] = true;
+                var left = MARGIN_LEFT + col * CELL_W;
+                var top = MARGIN_TOP + row * CELL_H;
                 var label = item.title.length > 10 ? item.title.substring(0, 9) + '..' : item.title;
 
                 html += '<div class="desktop-icon' + (item.installable ? ' installable' : '') +
