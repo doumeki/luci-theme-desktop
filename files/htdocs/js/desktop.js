@@ -8,6 +8,8 @@
 
     var pinnedItems = [];
     var hiddenIcons = [];
+    // Quantum drag layout: url -> {col, row} (grid cell indices, UCI-backed)
+    var iconPositions = {};
 
     // Default desktop shortcuts. Terminal's path differs per LuCI runtime
     // AND per luci-app-ttyd version — probe ALL known candidates and use
@@ -58,12 +60,18 @@
             } else {
                 if (c.pins) pinnedItems = c.pins;
                 if (c.hidden_icons) hiddenIcons = c.hidden_icons;
+                if (c.icon_positions && typeof c.icon_positions === 'object') iconPositions = c.icon_positions;
             }
         } catch(e) {}
     }
 
     function savePins() {
         LuCIDesktop.saveDesktopSection(configSection('pins'), pinnedItems);
+    }
+
+    // Quantum drag positions (desktop only — mobile uses CSS grid, no drag).
+    function saveIconPositions() {
+        LuCIDesktop.saveDesktopSection('icon_positions', iconPositions);
     }
 
     function saveHidden() {
@@ -82,6 +90,11 @@
             this.cleanGhostApps();
             this.renderShortcuts();
             this.bindEvents();
+            // Quantum snap-drag (desktop only — mobile uses CSS grid and
+            // single-tap open, so the engine is not instantiated there).
+            if (!LuCIDesktop.isMobile() && window.LuCIDesktop.QuantumIcons) {
+                this._initQuantumDrag();
+            }
             // Default shortcuts (Status/Terminal/System/Firewall) are baked
             // into the theme, so cleanGhostApps never sees them. The
             // availability probe runs from shell.js boot() instead of here:
@@ -89,6 +102,31 @@
             // injected by the footer AFTER this module registers), so an
             // early probe here would resolve the wrong path and never hide
             // a missing ttyd on ucode (bugfix 2026-08-16, ImmortalWrt).
+        },
+
+        // Quantum grid-snap drag engine; positions persist to UCI
+        // desktop.icon_positions via the onPositionChange callback.
+        _initQuantumDrag: function() {
+            var self = this;
+            // init() may run more than once (tests, re-boot) — never leak
+            // a second engine that also listens for mousedown.
+            if (this._qicons) { this._qicons.destroy(); this._qicons = null; }
+            try {
+                this._qicons = new LuCIDesktop.QuantumIcons({
+                    gridW: 96,
+                    gridH: 90,
+                    marginLeft: 16,
+                    marginTop: 16,
+                    onPositionChange: function(icon, col, row) {
+                        var url = icon.getAttribute('data-url');
+                        if (!url) return;
+                        iconPositions[url] = { col: col, row: row };
+                        saveIconPositions();
+                    }
+                });
+            } catch(e) {
+                console.log('[desktop] quantum drag init failed:', e.message);
+            }
         },
 
         // Build the set of URLs registered in the LuCI menu tree.
@@ -220,6 +258,21 @@
                 saveHidden();
             }
 
+            // Clean quantum drag positions (url -> {col,row}) for urls that
+            // no longer exist in the menu tree.
+            var removedPos = 0;
+            Object.keys(iconPositions).forEach(function(u) {
+                if (!validUrls[u]) {
+                    delete iconPositions[u];
+                    removedPos++;
+                    console.log('[ghost-clean] position ghost: ' + u);
+                }
+            });
+            if (removedPos > 0) {
+                console.log('[ghost-clean] removed ' + removedPos + ' icon positions');
+                saveIconPositions();
+            }
+
             if (removedPins.length === 0 && removedHidden.length === 0) {
                 console.log('[ghost-clean] all clean, no ghosts (checked ' + oldPinLen + ' pins + ' + oldHiddenLen + ' hidden)');
             }
@@ -271,10 +324,18 @@
             var visible = all.filter(function(item) { return hiddenIcons.indexOf(item.url) === -1; });
 
             visible.forEach(function(item, i) {
-                var col = i % COLS;
-                var row = Math.floor(i / COLS);
-                var left = MARGIN_LEFT + col * CELL_W;
-                var top = MARGIN_TOP + row * CELL_H;
+                // Quantum drag positions (UCI) win over the auto layout
+                var pos = iconPositions[item.url];
+                var left, top;
+                if (pos && typeof pos.col === 'number' && typeof pos.row === 'number') {
+                    left = MARGIN_LEFT + Math.max(0, pos.col) * CELL_W;
+                    top = MARGIN_TOP + Math.max(0, pos.row) * CELL_H;
+                } else {
+                    var col = i % COLS;
+                    var row = Math.floor(i / COLS);
+                    left = MARGIN_LEFT + col * CELL_W;
+                    top = MARGIN_TOP + row * CELL_H;
+                }
                 var label = item.title.length > 10 ? item.title.substring(0, 9) + '..' : item.title;
 
                 html += '<div class="desktop-icon' + (item.installable ? ' installable' : '') +
@@ -282,10 +343,18 @@
                 html += ' style="left:' + left + 'px;top:' + top + 'px" title="' + esc(item.title) +
                     (item.installable ? ' (' + _('Not installed') + ')' : '') + '">';
                 html += '<div class="desktop-icon-img">';
-                html += '<svg width="40" height="40" viewBox="0 0 40 40">';
-                html += '<rect width="40" height="40" rx="6" fill="' + (item.pinned ? 'rgba(74,144,217,0.2)' : 'rgba(255,255,255,0.1)') + '"/>';
-                html += '<text x="20" y="26" text-anchor="middle" style="fill:var(--icon-text,currentColor)" font-size="18">' + esc(item.title.charAt(0)) + '</text>';
-                html += '</svg>';
+                // Emoji rendering (IconConfig catalog match) — falls back to
+                // the legacy first-letter SVG when no catalog entry matches.
+                var catIcon = (window.LuCIDesktop.IconConfig && window.LuCIDesktop.IconConfig.matchUrl(item.url));
+                if (catIcon) {
+                    var catBg = hexToRgba(LuCIDesktop.IconConfig.colors[catIcon.category], 0.16);
+                    html += '<span class="desktop-icon-emoji" style="background:' + catBg + '">' + catIcon.emoji + '</span>';
+                } else {
+                    html += '<svg width="40" height="40" viewBox="0 0 40 40">';
+                    html += '<rect width="40" height="40" rx="6" fill="' + (item.pinned ? 'rgba(74,144,217,0.2)' : 'rgba(255,255,255,0.1)') + '"/>';
+                    html += '<text x="20" y="26" text-anchor="middle" style="fill:var(--icon-text,currentColor)" font-size="18">' + esc(item.title.charAt(0)) + '</text>';
+                    html += '</svg>';
+                }
                 // Install badge: little "+" in the corner for installable items
                 if (item.installable) {
                     html += '<span class="install-badge">+</span>';
@@ -294,6 +363,11 @@
                 html += '<div class="desktop-icon-label">' + esc(label) + '</div></div>';
             });
             container.innerHTML = html;
+            // Notify the quantum drag engine (its grid overlay is a child of
+            // #desktop-icons and gets wiped by innerHTML above).
+            try {
+                document.dispatchEvent(new CustomEvent('desktop-icons-rendered'));
+            } catch(e) {}
         },
 
         bindEvents: function() {
@@ -541,6 +615,14 @@
         var d = document.createElement('div');
         d.textContent = s;
         return d.innerHTML;
+    }
+
+    // '#RRGGBB' + alpha -> 'rgba(r,g,b,a)' (for emoji category chip bg)
+    function hexToRgba(hex, alpha) {
+        var m = /^#?([0-9a-fA-F]{6})$/.exec(hex || '');
+        if (!m) return 'rgba(255,255,255,0.1)';
+        var n = parseInt(m[1], 16);
+        return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + (alpha || 0.16) + ')';
     }
 
     DESKTOP.register('desktop', Desktop);

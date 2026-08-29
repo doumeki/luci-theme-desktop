@@ -465,6 +465,12 @@ function action_save()
             check(uci:set("desktop", "mobile_pins", "mobile_pins"), nil, "mobile_pins.section")
         end
         check(uci:set("desktop", "mobile_pins", "items", data), nil, "mobile_pins.items")
+    elseif section == "icon_positions" then
+        -- Quantum drag layout: JSON map url -> {col,row} (desktop only)
+        if not uci:get("desktop", "icon_positions") then
+            check(uci:set("desktop", "icon_positions", "icon_positions"), nil, "icon_positions.section")
+        end
+        check(uci:set("desktop", "icon_positions", "items", data), nil, "icon_positions.items")
     elseif section == "stickysync" then
         check(stickysync_write(data), "stickysync write", "stickysync")
     else

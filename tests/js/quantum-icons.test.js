@@ -1,0 +1,249 @@
+/* quantum-icons.test.js — quantum snap-drag engine + emoji icon rendering
+ *
+ * Covers:
+ *   1. IconConfig url matching (catalog -> emoji + category color)
+ *   2. renderShortcuts emoji rendering (matched) / SVG fallback (unmatched)
+ *   3. Engine drag: threshold engagement, grid snap, onPositionChange
+ *   4. Click/dblclick survival: a press without movement must NOT engage
+ *      the drag, and a real drag must suppress the trailing click
+ *   5. Persistence: drag saves desktop.icon_positions via
+ *      saveDesktopSection; renderShortcuts restores saved positions
+ */
+(function() {
+'use strict';
+
+// Make #desktop-icons measurable (runner keeps it display:none)
+function showDesktopIcons(w, h) {
+    var desktop = document.getElementById('desktop');
+    var c = document.getElementById('desktop-icons');
+    if (desktop) desktop.style.display = 'block';
+    c.style.display = 'block';
+    c.style.position = 'absolute';
+    c.style.left = '0px';
+    c.style.top = '0px';
+    c.style.width = (w || 400) + 'px';
+    c.style.height = (h || 300) + 'px';
+    return c;
+}
+
+function resetDesktopIcons() {
+    var c = document.getElementById('desktop-icons');
+    c.innerHTML = '';
+    c.style.cssText = '';
+    document.getElementById('desktop').style.display = 'none';
+}
+
+function fire(el, type, opts) {
+    var e = new MouseEvent(type, Object.assign({ bubbles: true, cancelable: true }, opts || {}));
+    el.dispatchEvent(e);
+    return e;
+}
+
+// Simulate a full drag gesture on the given icon element.
+function dragIcon(icon, fromX, fromY, toX, toY) {
+    fire(icon, 'mousedown', { clientX: fromX, clientY: fromY });
+    fire(document, 'mousemove', { clientX: toX, clientY: toY });
+    fire(document, 'mouseup', { clientX: toX, clientY: toY });
+}
+
+describe('Quantum icons: IconConfig catalog', function() {
+    it('matches LuCI menu urls to catalog entries', function() {
+        var ic = window.LuCIDesktop.IconConfig;
+        assert.ok(ic, 'IconConfig exposed on LuCIDesktop');
+        var ov = ic.matchUrl('/cgi-bin/luci/admin/status/overview');
+        assert.ok(ov && ov.id === 'overview', 'overview matched, got ' + (ov && ov.id));
+        assert.equal(ic.emojiForUrl('/cgi-bin/luci/admin/network/firewall'), '🛡️', 'firewall emoji');
+        assert.ok(ic.colorForUrl('/cgi-bin/luci/admin/network/firewall'), 'category color present');
+    });
+
+    it('returns null for unmatched urls', function() {
+        var ic = window.LuCIDesktop.IconConfig;
+        assert.isNull(ic.matchUrl('/cgi-bin/luci/admin/weird/page'), 'unmatched url -> null');
+    });
+});
+
+describe('Quantum icons: emoji rendering in renderShortcuts', function() {
+    var origCfgText;
+    beforeEach(function() {
+        window.LuCIMenuData = [{ href: '/cgi-bin/luci/admin/status/overview' }];
+        origCfgText = document.getElementById('desktop-config').textContent;
+        showDesktopIcons();
+    });
+    afterEach(function() {
+        delete window.LuCIMenuData;
+        document.getElementById('desktop-config').textContent = origCfgText;
+        if (window.Desktop._qicons) { window.Desktop._qicons.destroy(); window.Desktop._qicons = null; }
+        resetDesktopIcons();
+    });
+
+    it('matched shortcut renders emoji chip (no svg text)', function() {
+        window.Desktop.renderShortcuts();
+        var icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="status/overview"]');
+        assert.ok(icon, 'overview icon rendered');
+        var chip = icon.querySelector('.desktop-icon-emoji');
+        assert.ok(chip, 'emoji chip present');
+        assert.ok(!icon.querySelector('svg'), 'no legacy svg for matched icon');
+    });
+
+    it('unmatched shortcut keeps the svg first-letter fallback', function() {
+        // A pinned item with a url outside the catalog; init() reloads the
+        // injected config so the pin actually reaches renderShortcuts. The
+        // menu tree must contain the url or cleanGhostApps removes it.
+        window.LuCIMenuData = [
+            { href: '/cgi-bin/luci/admin/status/overview' },
+            { href: '/cgi-bin/luci/admin/zzz/custom' }
+        ];
+        var cfg = document.getElementById('desktop-config');
+        cfg.textContent = JSON.stringify({ pins: [{ url: '/cgi-bin/luci/admin/zzz/custom', title: 'Custom' }], icon_positions: {} });
+        window.Desktop.init();
+        var icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="zzz/custom"]');
+        assert.ok(icon, 'custom icon rendered');
+        assert.ok(icon.querySelector('svg'), 'svg fallback kept for unmatched url');
+        assert.ok(!icon.querySelector('.desktop-icon-emoji'), 'no emoji chip for unmatched url');
+    });
+});
+
+describe('Quantum icons: drag engine', function() {
+    var q, calls, origSave;
+
+    function makeEngine() {
+        calls = [];
+        q = new window.LuCIDesktop.QuantumIcons({
+            containerSelector: '#desktop-icons',
+            gridW: 96,
+            gridH: 90,
+            marginLeft: 16,
+            marginTop: 16,
+            onPositionChange: function(icon, col, row) {
+                calls.push({ col: col, row: row, url: icon.getAttribute('data-url') });
+            }
+        });
+        return q;
+    }
+
+    beforeEach(function() {
+        showDesktopIcons(400, 300);
+        var c = document.getElementById('desktop-icons');
+        c.innerHTML =
+            '<div class="desktop-icon" data-url="/cgi-bin/luci/admin/status/overview" ' +
+            'style="left:16px;top:16px"><div class="desktop-icon-label">Status</div></div>';
+        origSave = window.LuCIDesktop.saveDesktopSection;
+        window.LuCIDesktop.saveDesktopSection = function(section, data) {
+            window.__saved = window.__saved || [];
+            window.__saved.push({ section: section, data: data });
+        };
+    });
+
+    afterEach(function() {
+        if (q) { q.destroy(); q = null; }
+        window.LuCIDesktop.saveDesktopSection = origSave;
+        delete window.__saved;
+        resetDesktopIcons();
+    });
+
+    it('drag beyond threshold snaps to grid and fires onPositionChange', function() {
+        makeEngine();
+        var icon = document.querySelector('#desktop-icons .desktop-icon');
+        // Press at icon (30,30), move to (200,150) — well beyond threshold
+        dragIcon(icon, 30, 30, 200, 150);
+        assert.equal(calls.length, 1, 'onPositionChange fired once');
+        assert.ok(calls[0].col >= 0 && calls[0].row >= 0, 'grid cell indices');
+        // Icon position follows the grid (margin + col*gridW)
+        var expectLeft = 16 + calls[0].col * 96;
+        var expectTop = 16 + calls[0].row * 90;
+        assert.equal(parseInt(icon.style.left, 10), expectLeft, 'left snapped to grid');
+        assert.equal(parseInt(icon.style.top, 10), expectTop, 'top snapped to grid');
+        assert.equal(icon.dataset.col, String(calls[0].col), 'dataset.col updated');
+    });
+
+    it('press without movement does NOT engage the drag', function() {
+        makeEngine();
+        var icon = document.querySelector('#desktop-icons .desktop-icon');
+        // Sub-threshold wiggle then release
+        fire(icon, 'mousedown', { clientX: 30, clientY: 30 });
+        fire(document, 'mousemove', { clientX: 32, clientY: 31 });
+        fire(document, 'mouseup', { clientX: 32, clientY: 31 });
+        assert.equal(calls.length, 0, 'no onPositionChange for plain press');
+        assert.ok(!icon.classList.contains('q-dragging'), 'icon not marked dragging');
+    });
+
+    it('drag suppresses the trailing click on the container', function() {
+        makeEngine();
+        var container = document.getElementById('desktop-icons');
+        var icon = document.querySelector('#desktop-icons .desktop-icon');
+        var clicks = 0;
+        container.addEventListener('click', function() { clicks++; });
+        dragIcon(icon, 30, 30, 200, 150);
+        fire(icon, 'click');
+        assert.equal(clicks, 0, 'click after drag suppressed');
+    });
+
+    it('plain click still reaches the container (select works)', function() {
+        makeEngine();
+        var container = document.getElementById('desktop-icons');
+        var icon = document.querySelector('#desktop-icons .desktop-icon');
+        var clicks = 0;
+        container.addEventListener('click', function() { clicks++; });
+        fire(icon, 'mousedown', { clientX: 30, clientY: 30 });
+        fire(document, 'mouseup', { clientX: 30, clientY: 30 });
+        fire(icon, 'click');
+        assert.equal(clicks, 1, 'plain click reaches container');
+    });
+});
+
+describe('Quantum icons: persistence + restore (UCI)', function() {
+    var origSave, origCfgText;
+
+    beforeEach(function() {
+        origSave = window.LuCIDesktop.saveDesktopSection;
+        window.LuCIDesktop.saveDesktopSection = function(section, data) {
+            window.__saved = window.__saved || [];
+            window.__saved.push({ section: section, data: data });
+        };
+        window.__saved = [];
+        origCfgText = document.getElementById('desktop-config').textContent;
+        showDesktopIcons(400, 300);
+    });
+
+    afterEach(function() {
+        window.LuCIDesktop.saveDesktopSection = origSave;
+        document.getElementById('desktop-config').textContent = origCfgText;
+        delete window.__saved;
+        // tear down the engine Desktop.init created
+        if (window.Desktop._qicons) { window.Desktop._qicons.destroy(); window.Desktop._qicons = null; }
+        resetDesktopIcons();
+    });
+
+    it('drag from Desktop.init persists icon_positions via UCI save', function() {
+        var cfg = document.getElementById('desktop-config');
+        cfg.textContent = JSON.stringify({ pins: [], hidden_icons: [], icon_positions: {} });
+        window.Desktop.init();
+        var icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="status/overview"]');
+        assert.ok(icon, 'icon rendered by init');
+        dragIcon(icon, 30, 30, 220, 180);
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_positions'; });
+        assert.equal(saved.length, 1, 'icon_positions saved exactly once per drag');
+        var url = icon.getAttribute('data-url');
+        assert.ok(saved[0].data[url], 'saved map contains the dragged url');
+        assert.ok(typeof saved[0].data[url].col === 'number', 'col persisted');
+        assert.ok(typeof saved[0].data[url].row === 'number', 'row persisted');
+    });
+
+    it('renderShortcuts restores saved positions', function() {
+        var savedCol = 2, savedRow = 1;
+        var cfg = document.getElementById('desktop-config');
+        cfg.textContent = JSON.stringify({
+            pins: [],
+            hidden_icons: [],
+            icon_positions: {
+                '/cgi-bin/luci/admin/status/overview': { col: savedCol, row: savedRow }
+            }
+        });
+        window.Desktop.init();
+        var icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="status/overview"]');
+        assert.ok(icon, 'icon rendered');
+        assert.equal(parseInt(icon.style.left, 10), 16 + savedCol * 96, 'left restored from UCI');
+        assert.equal(parseInt(icon.style.top, 10), 16 + savedRow * 90, 'top restored from UCI');
+    });
+});
+})();
