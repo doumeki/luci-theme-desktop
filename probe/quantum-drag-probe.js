@@ -16,7 +16,7 @@
 const path = require('path');
 const lib = require(path.join(__dirname, 'lib.js'));
 
-const ROUTER = lib.ROUTER;
+const ROUTER = process.env.PROBE_ROUTER || process.env.PROBE_SSH || lib.ROUTER;
 
 async function consoleLines(sid) {
     try {
@@ -40,9 +40,9 @@ async function main() {
         // Shell renders on a normal page (Lua dispatcher firstchild would
         // redirect /admin/desktop to the save API on the Lua runtime).
         await lib.nav(sid, `http://${ROUTER}/cgi-bin/luci/admin/status`);
-        await lib.sleep(3000);
+        await lib.sleep(8000);
 
-        const diag = await lib.exec(sid, `(function() {
+        const diag = await lib.exec(sid, `try {
             var out = {};
             out.runtime = window.__LUCI_RUNTIME__ || 'unknown';
             out.hasLuCIDesktop = typeof window.LuCIDesktop !== 'undefined';
@@ -62,10 +62,10 @@ async function main() {
                 out.container = 'no #desktop-icons';
             }
             return JSON.stringify(out);
-        })()`);
+        } catch(e) { return 'ERR:' + e.message; }`);
 
         // Simulated drag on the first icon
-        const drag = await lib.exec(sid, `(function() {
+        const drag = await lib.exec(sid, `try {
             var out = { ok: false };
             var c = document.getElementById('desktop-icons');
             var icon = c && c.querySelector('.desktop-icon');
@@ -82,7 +82,7 @@ async function main() {
             out.moved = icon.style.left !== before.left || icon.style.top !== before.top;
             out.ok = out.moved;
             return JSON.stringify(out);
-        })()`);
+        } catch(e) { return 'ERR:' + e.message; }`);
 
         const consoleOut = await consoleLines(sid);
         console.log(JSON.stringify({ ok: true, diag: JSON.parse(diag), drag: JSON.parse(drag), console: consoleOut }, null, 2));
