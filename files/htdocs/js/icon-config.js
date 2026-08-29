@@ -173,44 +173,85 @@
         { id: 'lxc', title: 'LXC 容器', category: CATEGORIES.DOCKER, emoji: '📦', desc: 'LXC 容器管理' }
     ];
 
-    // ---------- LuCI url fragment -> icon id (best effort) ----------
+    // ---------- LuCI url fragment -> icon id ----------
     // Fragments match against the full menu href (e.g.
-    // "/cgi-bin/luci/admin/status/overview"). First hit wins.
+    // "/cgi-bin/luci/admin/status/overview"). First hit wins; longer /
+    // more specific fragments MUST come before shorter ones that would
+    // shadow them (e.g. /nas/cifsd before /nas/cifs).
+    // Remapped 2026-08-29 against the REAL menu tree dumped from both
+    // routers (58 entries, identical on 1.1 and 253) + common paths of
+    // other installs.
     var URL_MAP = [
+        // ---- 1.1 / 253 real menu (58 entries) ----
+        ['/control/appfilter', 'webfilter'],
+        ['/control/timewol', 'wol'],
+        ['/nas/cifsd', 'samba'],
+        ['/nas/cifs', 'smb'],
+        ['/nas/aria2', 'aria2'],
+        ['/nas/fileassistant', 'fileassistant'],
+        ['/nas/hd_idle', 'hd_idle'],
+        ['/nas/minidlna', 'dlna'],
+        ['/nas/nfs', 'nfs'],
+        ['/nas/vsftpd', 'ftp'],
+        ['/network/arpbind', 'arpbind'],
+        ['/network/dhcp', 'dhcp'],
+        ['/network/diagnostics', 'ping'],
+        ['/network/firewall/forwards', 'nat'],
+        ['/network/firewall', 'firewall'],
+        ['/network/hosts', 'hosts'],
+        ['/network/network', 'interfaces'],
+        ['/network/routes', 'routes'],
+        ['/network/socat', 'socat'],
+        ['/nlbw/display', 'bandwidth'],
+        ['/nlbw/usage', 'bandwidth'],
+        ['/nlbw/realtime', 'traffic'],
+        ['/nlbw/netdata', 'traffic'],
+        ['/nlbw/tcpdump', 'sniffer'],
+        ['/services/AdGuardHome', 'adguard'],
+        ['/services/ddns', 'ddns'],
+        ['/services/passwall2', 'passwall'],
+        ['/services/shadowsocksr', 'ssr'],
+        ['/services/unblockneteasemusic', 'unblockmusic'],
+        ['/services/upnp', 'upnp'],
+        ['/services/vlmcsd', 'kms'],
+        ['/services/wol', 'wol'],
+        ['/status/dmesg', 'kernel_log'],
+        ['/status/iptables', 'firewall_log'],
         ['/status/overview', 'overview'],
+        ['/status/routes', 'routes'],
         ['/status/syslog', 'syslog'],
-        ['/status/log/kernel', 'kernel_log'],
+        ['/status/wireguard', 'wireguard'],
+        ['/system/admin', 'admin'],
+        ['/system/crontab', 'crontab'],
+        ['/system/diskman', 'disk'],
+        ['/system/filetransfer', 'fileassistant'],
+        ['/system/flashops', 'flash'],
+        ['/system/fstab', 'fstab'],
+        ['/system/packages', 'packages'],
+        ['/system/reboot', 'reboot'],
+        ['/system/startup', 'startup'],
         ['/system/system', 'system'],
         ['/system/terminal', 'terminal'],
+        ['/vpn/ipsec-server', 'ipsec'],
+        ['/vpn/ocserv', 'ocserv'],
+        ['/vpn/zerotier', 'zerotier'],
+
+        // ---- common paths of other installs / luci versions ----
         ['/services/ttyd/ttyd', 'terminal'],
         ['/system/ttyd/ttyd', 'terminal'],
         ['/system/opkg', 'packages'],
-        ['/system/startup', 'startup'],
-        ['/system/crontab', 'crontab'],
-        ['/system/fstab', 'fstab'],
         ['/system/flash', 'flash'],
         ['/system/backup', 'backup'],
-        ['/system/reboot', 'reboot'],
-        ['/system/admin', 'admin'],
         ['/system/uci', 'uci'],
-        ['/network/network', 'interfaces'],
-        ['/network/dhcp', 'dhcp'],
-        ['/network/hosts', 'hosts'],
-        ['/network/routes', 'routes'],
-        ['/network/firewall/forwards', 'nat'],
-        ['/network/firewall', 'firewall'],
         ['/network/qos', 'qos'],
         ['/network/wireguard', 'wireguard'],
         ['/network/wifi', 'wifi'],
         ['/network/switch', 'vlan'],
-        ['/services/socat', 'socat'],
+        ['/network/mwan3', 'multipath'],
         ['/services/adguardhome', 'adguard'],
-        ['/services/AdGuardHome', 'adguard'],
-        ['/services/passwall2', 'passwall'],
         ['/services/passwall', 'passwall'],
         ['/services/ssr', 'ssr'],
         ['/services/unblockmusic', 'unblockmusic'],
-        ['/services/ddns', 'ddns'],
         ['/services/aria2', 'aria2'],
         ['/services/fileassistant', 'fileassistant'],
         ['/system/fileassistant', 'fileassistant'],
@@ -230,8 +271,7 @@
         ['/services/hd_idle', 'hd_idle'],
         ['/services/mwan3', 'multipath'],
         ['/services/mwan', 'multipath'],
-        ['/docker', 'docker'],
-        ['/network/mwan3', 'multipath']
+        ['/docker', 'docker']
     ];
 
     // ---------- Helpers ----------
