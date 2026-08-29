@@ -246,8 +246,7 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         assert.equal(parseInt(icon.style.top, 10), 16 + savedRow * 90, 'top restored from UCI');
     });
 
-    it('rearrangeIcons clears positions and reflows 4 columns from [0,0]', function() {
-        // Pre-existing drag positions for two defaults
+    it('rearrangeIcons clears positions and reflows 4 columns from [0,0]', function() {        // Pre-existing drag positions for two defaults
         var cfg = document.getElementById('desktop-config');
         cfg.textContent = JSON.stringify({
             pins: [{ url: '/cgi-bin/luci/admin/zzz/pinned', title: 'Pinned' }],
@@ -286,6 +285,34 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
             assert.equal(parseInt(el.style.left, 10), 16 + col * 96, 'icon ' + i + ' left');
             assert.equal(parseInt(el.style.top, 10), 16 + row * 90, 'icon ' + i + ' top');
         });
+    });
+
+    it('icon stored off-grid is clamped back into view and persisted', function() {
+        // Container 400x300 -> 4 cols x 3 rows. A stored position far
+        // outside (e.g. saved while the window was much larger) must be
+        // pulled back into the visible grid AND written back to UCI so a
+        // reload doesn't re-place it off-screen.
+        var cfg = document.getElementById('desktop-config');
+        cfg.textContent = JSON.stringify({
+            pins: [],
+            hidden_icons: [],
+            icon_positions: {
+                '/cgi-bin/luci/admin/status/overview': { col: 10, row: 5 }
+            }
+        });
+        window.Desktop.init();
+        var icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="status/overview"]');
+        assert.ok(icon, 'icon rendered');
+        // init -> renderShortcuts (places at col 10) -> engine buildGrid ->
+        // alignIconsToGrid clamps to the visible grid (3 cols here)
+        assert.equal(parseInt(icon.style.left, 10), 16 + 3 * 96, 'left clamped into grid');
+        assert.equal(parseInt(icon.style.top, 10), 16 + 2 * 90, 'top clamped into grid');
+        // clamped position persisted back to UCI
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_positions'; });
+        assert.ok(saved.length >= 1, 'clamp persisted');
+        var data = saved[saved.length - 1].data;
+        assert.equal(data['/cgi-bin/luci/admin/status/overview'].col, 3, 'persisted col clamped');
+        assert.equal(data['/cgi-bin/luci/admin/status/overview'].row, 2, 'persisted row clamped');
     });
 });
 })();
