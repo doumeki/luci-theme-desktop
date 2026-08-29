@@ -164,6 +164,7 @@
             'Untitled': '无标题',
             'Applying…': '正在应用…',
             'Minimize': '最小化',
+            'Pin to top': '窗口置顶',
             'Maximize': '最大化',
 
             // ===== startmenu.js =====
