@@ -445,6 +445,11 @@
         },
 
         bindEvents: function() {
+            // init() may run more than once (re-boot, tests) — never bind
+            // a second set of click/dblclick/touch handlers on top of the
+            // first (duplicated handlers fire N times per gesture).
+            if (this._eventsBound) return;
+            this._eventsBound = true;
             var container = document.getElementById('desktop-icons');
             if (!container) return;
             var self = this;
@@ -456,12 +461,63 @@
                 WM.open(icon.getAttribute('data-url'), icon.getAttribute('title') || '');
             });
 
-            // Mobile: single tap opens (desktop keeps double-click)
+            // Mobile: single tap opens (desktop keeps double-click). A
+            // long-press that opened the context menu suppresses this.
             container.addEventListener('click', function(e) {
                 if (!LuCIDesktop.isMobile()) return;
+                if (self._suppressTapOpen) {
+                    self._suppressTapOpen = false;
+                    return;
+                }
                 var icon = e.target.closest('.desktop-icon');
                 if (!icon) return;
                 WM.open(icon.getAttribute('data-url'), icon.getAttribute('title') || '');
+            });
+
+            // Mobile: long-press an icon → the same icon context menu as
+            // right-click on desktop (Change Icon / Reset Icon / Open /
+            // Hide / pin actions). Movement cancels the press.
+            container.addEventListener('touchstart', function(e) {
+                if (!LuCIDesktop.isMobile()) return;
+                var icon = e.target.closest('.desktop-icon');
+                if (!icon) return;
+                var t = e.touches[0];
+                if (!t) return;
+                self._lpSX = t.clientX;
+                self._lpSY = t.clientY;
+                clearTimeout(self._lpTimer);
+                self._lpTimer = setTimeout(function() {
+                    self._lpTimer = null;
+                    var url = icon.getAttribute('data-url');
+                    var title = icon.getAttribute('title') || '';
+                    var rect = icon.getBoundingClientRect();
+                    var pinned = null;
+                    for (var i = 0; i < pinnedItems.length; i++) {
+                        if (pinnedItems[i].url === url) { pinned = pinnedItems[i]; break; }
+                    }
+                    if (pinned) {
+                        self._showIconMenu(rect.left + rect.width / 2, rect.bottom + 4, pinned);
+                    } else {
+                        self._showDefaultIconMenu(rect.left + rect.width / 2, rect.bottom + 4, url, title, icon);
+                    }
+                    // swallow the tap that follows the long-press
+                    self._suppressTapOpen = true;
+                }, 500);
+            }, { passive: true });
+
+            container.addEventListener('touchmove', function(e) {
+                if (!self._lpTimer) return;
+                var t = e.touches[0];
+                if (!t) return;
+                if (Math.abs(t.clientX - self._lpSX) > 12 || Math.abs(t.clientY - self._lpSY) > 12) {
+                    clearTimeout(self._lpTimer);
+                    self._lpTimer = null;
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchend', function() {
+                clearTimeout(self._lpTimer);
+                self._lpTimer = null;
             });
 
             container.addEventListener('click', function(e) {

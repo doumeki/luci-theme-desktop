@@ -60,15 +60,23 @@
             match: '/passwall2',
             file: '/luci-static/desktop/css/apps/passwall2-shunt.css',
             id: '__desktop-app-css-passwall2'
-        },
-        {
-            // url is /admin/services/AdGuardHome (mixed case) — matching
-            // is case-insensitive (see injectAppCss)
-            match: '/adguardhome',
-            file: '/luci-static/desktop/css/apps/adguardhome-tabs.css',
-            id: '__desktop-app-css-adguardhome-tabs'
         }
     ];
+
+    // Universal top-tab-bar rule injected into EVERY iframe (no per-app
+    // adaptation): LuCI apps render their top tabs as ul.nav-tabs (CBI
+    // standard) or ul.tabs — pin them so they stay visible while the
+    // page scrolls in a short shell window. The bar keeps the page's own
+    // background (inherit) so scrolled content never shows through.
+    var TOP_TAB_CSS = [
+        'body ul.nav-tabs,',
+        'body ul.tabs {',
+        '    position: sticky !important;',
+        '    top: 0 !important;',
+        '    z-index: 60 !important;',
+        '    background-color: inherit !important;',
+        '}'
+    ].join('\n');
 
     // CSS rules injected into each iframe to suppress its own chrome
     var CHROME_HIDER_CSS = [
@@ -94,7 +102,8 @@
             }
         },
 
-        // Inject CSS to hide the iframe page's internal chrome
+        // Inject CSS to hide the iframe page's internal chrome + pin the
+        // app's top tab bar (universal, every iframe).
         injectChromeHider: function(doc) {
             // Prevent duplicate injection
             if (doc.querySelector('style#__desktop-chrome-hider')) return;
@@ -102,7 +111,7 @@
             // Use document.createElement (works for both Document and Element proxies)
             var style = document.createElement('style');
             style.id = '__desktop-chrome-hider';
-            style.textContent = CHROME_HIDER_CSS;
+            style.textContent = CHROME_HIDER_CSS + '\n\n' + TOP_TAB_CSS;
 
             // doc.head works for Document; doc.querySelector('head') for Element proxies
             var head = doc.head || doc.querySelector('head');

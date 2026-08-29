@@ -494,4 +494,71 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         assert.equal(Object.keys(saved[saved.length - 1].data).length, 0, 'positions cleared via menu');
     });
 });
+
+describe('Mobile long-press icon menu (Change Icon entry)', function() {
+    var origMobile, origOpen, origCfgText;
+
+    beforeEach(function() {
+        origMobile = window.LuCIDesktop.isMobile;
+        window.LuCIDesktop.isMobile = function() { return true; };
+        origOpen = window.WM.open;
+        window.WM.open = function() {};
+        origCfgText = document.getElementById('desktop-config').textContent;
+        document.getElementById('desktop-config').textContent =
+            JSON.stringify({ pins: [], hidden_icons: [], icon_layout: {}, theme: {} });
+        showDesktopIcons(400, 300);
+        window.Desktop.init();
+    });
+
+    afterEach(function() {
+        window.LuCIDesktop.isMobile = origMobile;
+        window.WM.open = origOpen;
+        document.getElementById('desktop-config').textContent = origCfgText;
+        document.querySelectorAll('#desktop-context-menu, #icon-context-menu').forEach(function(m) { m.remove(); });
+        if (window.Desktop._qicons) { window.Desktop._qicons.destroy(); window.Desktop._qicons = null; }
+        resetDesktopIcons();
+    });
+
+    function touch(type, el, x, y) {
+        // headless firefox has no Touch/TouchEvent constructors — use a
+        // plain Event with a fake TouchList (handlers only read clientX/Y)
+        var ev = new Event(type, { bubbles: true, cancelable: true });
+        var t = { clientX: x, clientY: y };
+        Object.defineProperty(ev, 'touches', { value: [t] });
+        Object.defineProperty(ev, 'targetTouches', { value: [t] });
+        el.dispatchEvent(ev);
+    }
+
+    it('long-press opens the icon menu; the following tap does NOT open the app', function() {
+        return new Promise(function(resolve, reject) {
+            var opened = 0;
+            window.WM.open = function() { opened++; };
+            var icon = document.querySelector('#desktop-icons .desktop-icon');
+            assert.ok(icon, 'icon rendered on mobile');
+            touch('touchstart', icon, 30, 30);
+            setTimeout(function() {
+                try {
+                    var menu = document.getElementById('icon-context-menu');
+                    assert.ok(menu, 'context menu opened by long-press');
+                    var change = menu.querySelector('.context-item[data-act="changeicon"]');
+                    assert.ok(change, 'Change Icon entry present on mobile');
+                    // the tap that follows the long-press must not open the app
+                    icon.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                    assert.equal(opened, 0, 'tap after long-press suppressed');
+                    resolve();
+                } catch (e) { reject(e); }
+            }, 650);
+        });
+    });
+
+    it('a quick tap still opens the app (no long-press)', function() {
+        var opened = 0;
+        window.WM.open = function() { opened++; };
+        var icon = document.querySelector('#desktop-icons .desktop-icon');
+        touch('touchstart', icon, 30, 30);
+        touch('touchend', icon, 30, 30);
+        icon.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        assert.equal(opened, 1, 'tap opens the app');
+    });
+});
 })();
