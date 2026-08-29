@@ -61,7 +61,13 @@
             this.overlay.style.cssText =
                 'position:absolute;top:0;left:0;width:100%;height:100%;' +
                 'pointer-events:none;z-index:50;overflow:hidden;';
-            if (this.container.style.position !== 'absolute') {
+            // The overlay is absolutely positioned, so it needs a positioned
+            // ancestor. The theme's #desktop-icons is already absolute
+            // (inset:0) — DO NOT touch its position: overriding it with
+            // 'relative' collapses the inset:0 sizing to content height
+            // (32px), which made the grid 1 row tall and clamps every icon
+            // to row 0 (only horizontal drag worked; 2026-08-29).
+            if (getComputedStyle(this.container).position === 'static') {
                 this.container.style.position = 'relative';
             }
             this.container.appendChild(this.overlay);
