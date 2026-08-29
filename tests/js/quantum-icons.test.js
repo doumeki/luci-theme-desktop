@@ -56,6 +56,88 @@ describe('Quantum icons: IconConfig catalog', function() {
         assert.ok(ic.colorForUrl('/cgi-bin/luci/admin/network/firewall'), 'category color present');
     });
 
+    it('remaps the REAL menu tree (58 urls dumped from two devices)', function() {
+        // Real menu hrefs captured on 192.0.2.1 and 192.0.2.1
+        // (identical on both) — 2026-08-29.
+        var ic = window.LuCIDesktop.IconConfig;
+        var menu = [
+            '/cgi-bin/luci/admin/control/appfilter',
+            '/cgi-bin/luci/admin/control/mia',
+            '/cgi-bin/luci/admin/control/timewol',
+            '/cgi-bin/luci/admin/nas/aria2',
+            '/cgi-bin/luci/admin/nas/cifs',
+            '/cgi-bin/luci/admin/nas/cifsd',
+            '/cgi-bin/luci/admin/nas/fileassistant',
+            '/cgi-bin/luci/admin/nas/hd_idle',
+            '/cgi-bin/luci/admin/nas/minidlna',
+            '/cgi-bin/luci/admin/nas/nfs',
+            '/cgi-bin/luci/admin/nas/vsftpd',
+            '/cgi-bin/luci/admin/network/arpbind',
+            '/cgi-bin/luci/admin/network/dhcp',
+            '/cgi-bin/luci/admin/network/diagnostics',
+            '/cgi-bin/luci/admin/network/firewall',
+            '/cgi-bin/luci/admin/network/hosts',
+            '/cgi-bin/luci/admin/network/network',
+            '/cgi-bin/luci/admin/network/routes',
+            '/cgi-bin/luci/admin/network/socat',
+            '/cgi-bin/luci/admin/nlbw/backup',
+            '/cgi-bin/luci/admin/nlbw/config',
+            '/cgi-bin/luci/admin/nlbw/display',
+            '/cgi-bin/luci/admin/nlbw/netdata',
+            '/cgi-bin/luci/admin/nlbw/realtime',
+            '/cgi-bin/luci/admin/nlbw/tcpdump',
+            '/cgi-bin/luci/admin/nlbw/usage',
+            '/cgi-bin/luci/admin/services/AdGuardHome',
+            '/cgi-bin/luci/admin/services/ddns',
+            '/cgi-bin/luci/admin/services/passwall2',
+            '/cgi-bin/luci/admin/services/shadowsocksr',
+            '/cgi-bin/luci/admin/services/unblockneteasemusic',
+            '/cgi-bin/luci/admin/services/upnp',
+            '/cgi-bin/luci/admin/services/vlmcsd',
+            '/cgi-bin/luci/admin/services/wol',
+            '/cgi-bin/luci/admin/status/dmesg',
+            '/cgi-bin/luci/admin/status/iptables',
+            '/cgi-bin/luci/admin/status/overview',
+            '/cgi-bin/luci/admin/status/processes',
+            '/cgi-bin/luci/admin/status/routes',
+            '/cgi-bin/luci/admin/status/syslog',
+            '/cgi-bin/luci/admin/status/wireguard',
+            '/cgi-bin/luci/admin/system/admin',
+            '/cgi-bin/luci/admin/system/advancedsetting',
+            '/cgi-bin/luci/admin/system/argon-config',
+            '/cgi-bin/luci/admin/system/crontab',
+            '/cgi-bin/luci/admin/system/diskman',
+            '/cgi-bin/luci/admin/system/filetransfer',
+            '/cgi-bin/luci/admin/system/flashops',
+            '/cgi-bin/luci/admin/system/fstab',
+            '/cgi-bin/luci/admin/system/packages',
+            '/cgi-bin/luci/admin/system/reboot',
+            '/cgi-bin/luci/admin/system/startup',
+            '/cgi-bin/luci/admin/system/system',
+            '/cgi-bin/luci/admin/system/terminal',
+            '/cgi-bin/luci/admin/vpn/ipsec-server',
+            '/cgi-bin/luci/admin/vpn/ocserv',
+            '/cgi-bin/luci/admin/vpn/zerotier'
+        ];
+        var mapped = 0, unmapped = [];
+        menu.forEach(function(url) {
+            if (ic.matchUrl(url)) mapped++;
+            else unmapped.push(url.replace('/cgi-bin/luci/admin/', ''));
+        });
+        assert.ok(mapped >= 50, 'coverage ' + mapped + '/58, unmapped: ' + unmapped.join(', '));
+
+        // spot-check the remapped entries
+        assert.equal(ic.matchUrl('/cgi-bin/luci/admin/network/socat').id, 'socat', 'socat');
+        assert.equal(ic.matchUrl('/cgi-bin/luci/admin/services/AdGuardHome').id, 'adguard', 'AdGuardHome (case)');
+        assert.equal(ic.matchUrl('/cgi-bin/luci/admin/services/vlmcsd').id, 'kms', 'vlmcsd -> kms');
+        assert.equal(ic.matchUrl('/cgi-bin/luci/admin/nas/cifsd').id, 'samba', 'cifsd -> samba (longer first)');
+        assert.equal(ic.matchUrl('/cgi-bin/luci/admin/nas/cifs').id, 'smb', 'cifs -> smb');
+        assert.equal(ic.matchUrl('/cgi-bin/luci/admin/system/diskman').id, 'disk', 'diskman -> disk');
+        assert.equal(ic.matchUrl('/cgi-bin/luci/admin/status/iptables').id, 'firewall_log', 'iptables -> firewall_log');
+        assert.equal(ic.matchUrl('/cgi-bin/luci/admin/nlbw/tcpdump').id, 'sniffer', 'tcpdump -> sniffer');
+        assert.equal(ic.matchUrl('/cgi-bin/luci/admin/vpn/ocserv').id, 'ocserv', 'ocserv');
+    });
+
     it('returns null for unmatched urls', function() {
         var ic = window.LuCIDesktop.IconConfig;
         assert.isNull(ic.matchUrl('/cgi-bin/luci/admin/weird/page'), 'unmatched url -> null');
