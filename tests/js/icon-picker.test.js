@@ -5,7 +5,7 @@
  *   2. search filters, category tabs filter, option click selects
  *   3. confirm calls onSelect with the chosen id; cancel calls nothing
  *   4. Desktop.openIconPicker persists the choice via saveDesktopSection
- *      (desktop.icon_choices) and re-renders the icon
+ *      (desktop.icon_layout) and re-renders the icon
  *   5. renderShortcuts prefers the user choice over the url mapping
  *   6. context menu "Reset Icon" clears the choice
  */
@@ -17,7 +17,7 @@ describe('Icon picker: modal behavior', function() {
     beforeEach(function() {
         origCfgText = document.getElementById('desktop-config').textContent;
         document.getElementById('desktop-config').textContent =
-            JSON.stringify({ pins: [], hidden_icons: [], icon_positions: {}, icon_choices: {}, theme: {} });
+            JSON.stringify({ pins: [], hidden_icons: [], icon_layout: {}, theme: {}, theme: {} });
     });
     afterEach(function() {
         document.getElementById('desktop-config').textContent = origCfgText;
@@ -92,12 +92,11 @@ describe('Icon picker: desktop integration (choice persistence)', function() {
         document.getElementById('desktop').style.display = 'none';
     });
 
-    it('choosing an icon persists icon_choices and re-renders the shortcut', function() {
+    it('choosing an icon persists icon_layout and re-renders the shortcut', function() {
         document.getElementById('desktop-config').textContent = JSON.stringify({
             pins: [{ url: '/cgi-bin/luci/admin/network/socat', title: 'Socat' }],
             hidden_icons: [],
-            icon_positions: {},
-            icon_choices: {}
+            icon_layout: {}
         });
         window.LuCIMenuData = [{ href: '/cgi-bin/luci/admin/network/socat' }];
         window.Desktop.init();
@@ -116,9 +115,9 @@ describe('Icon picker: desktop integration (choice persistence)', function() {
         overlay.querySelector('.icon-picker-confirm').dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
         // persisted
-        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_choices'; });
-        assert.ok(saved.length >= 1, 'icon_choices saved');
-        assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'], 'gost', 'choice persisted');
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_layout'; });
+        assert.ok(saved.length >= 1, 'icon_layout saved');
+        assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'].icon, 'gost', 'choice persisted');
 
         // re-rendered with the chosen icon
         icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="socat"]');
@@ -131,8 +130,7 @@ describe('Icon picker: desktop integration (choice persistence)', function() {
         document.getElementById('desktop-config').textContent = JSON.stringify({
             pins: [{ url: '/cgi-bin/luci/admin/network/socat', title: 'Socat' }],
             hidden_icons: [],
-            icon_positions: {},
-            icon_choices: { '/cgi-bin/luci/admin/network/socat': 'gost' }
+            icon_layout: { '/cgi-bin/luci/admin/network/socat': { icon: 'gost' } }
         });
         window.LuCIMenuData = [{ href: '/cgi-bin/luci/admin/network/socat' }];
         window.Desktop.init();
@@ -151,8 +149,33 @@ describe('Icon picker: desktop integration (choice persistence)', function() {
         icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="socat"]');
         var chip = icon.querySelector('.desktop-icon-emoji');
         assert.equal(chip.textContent, '🔁', 'back to auto mapping (socat)');
-        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_choices'; });
-        assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'], undefined, 'choice removed');
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_layout'; });
+        assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'].icon, undefined, 'choice removed');
+    });
+
+    it('legacy icon_positions + icon_choices migrate into one icon_layout', function() {
+        // Old installs stored position and choice in separate sections;
+        // the first load merges them into icon_layout (position + icon
+        // together per url) and persists the merged map.
+        document.getElementById('desktop-config').textContent = JSON.stringify({
+            pins: [{ url: '/cgi-bin/luci/admin/network/socat', title: 'Socat' }],
+            hidden_icons: [],
+            icon_positions: { '/cgi-bin/luci/admin/network/socat': { col: 2, row: 1 } },
+            icon_choices: { '/cgi-bin/luci/admin/network/socat': 'gost' }
+        });
+        window.LuCIMenuData = [{ href: '/cgi-bin/luci/admin/network/socat' }];
+        window.Desktop.init();
+
+        var icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="socat"]');
+        assert.ok(icon, 'icon rendered');
+        assert.equal(parseInt(icon.style.left, 10), 16 + 2 * 96, 'migrated col applied');
+        assert.equal(parseInt(icon.style.top, 10), 16 + 1 * 90, 'migrated row applied');
+        assert.equal(icon.querySelector('.desktop-icon-emoji').textContent, '⚡', 'migrated icon applied');
+
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_layout'; });
+        assert.ok(saved.length >= 1, 'merged layout persisted');
+        assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'].col, 2, 'col in layout');
+        assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'].icon, 'gost', 'icon in layout');
     });
 });
 })();
