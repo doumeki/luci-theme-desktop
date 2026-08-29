@@ -166,7 +166,17 @@
                 var top = parseFloat(el.style.top) || 0;
                 var col = Math.round((left - self.config.marginLeft) / self.config.gridW);
                 var row = Math.round((top - self.config.marginTop) / self.config.gridH);
-                self.snapIconToGrid(el, col, row, true);
+                var clamped = self.snapIconToGrid(el, col, row, true);
+                // Icon sat OUTSIDE the visible grid (e.g. the desktop was
+                // shrunk after a maximized window or a resolution change).
+                // Persist the clamped cell so it stays visible after a
+                // reload too — otherwise renderShortcuts would re-place it
+                // off-screen on every boot.
+                if (clamped.col !== col || clamped.row !== row) {
+                    if (typeof self.config.onPositionChange === 'function') {
+                        self.config.onPositionChange(el, clamped.col, clamped.row);
+                    }
+                }
             });
         },
 
