@@ -42,3 +42,6 @@ probe/bell-badge.js
 # Local dev preview pages (kept on disk, not published)
 dev.html
 mobile-demo.html
+
+# 本地分支差异记录（勿提交，见 BRANCH-DIFF.md）
+BRANCH-DIFF.md
