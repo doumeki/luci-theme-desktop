@@ -64,17 +64,19 @@
     ];
 
     // Universal top-tab-bar rule injected into EVERY iframe (no per-app
-    // adaptation): LuCI apps render their top tabs as ul.nav-tabs (CBI
-    // standard) or ul.tabs — pin them so they stay visible while the
-    // page scrolls in a short shell window. The bar keeps the page's own
-    // background (inherit) so scrolled content never shows through.
+    // adaptation): LuCI apps render their top tabs as ul.nav-tabs (old
+    // CBI), ul.cbi-tabmenu (new CBI) or ul.tabs (custom apps like
+    // AdGuardHome) — pin them so they stay visible while the page
+    // scrolls in a short shell window. Each bar keeps its OWN background
+    // (AdGuardHome's ul.tabs is white; CBI tabmenus carry theirs), so
+    // scrolled content does not show through.
     var TOP_TAB_CSS = [
         'body ul.nav-tabs,',
+        'body ul.cbi-tabmenu,',
         'body ul.tabs {',
         '    position: sticky !important;',
         '    top: 0 !important;',
         '    z-index: 60 !important;',
-        '    background-color: inherit !important;',
         '}'
     ].join('\n');
 
