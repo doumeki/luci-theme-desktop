@@ -372,7 +372,16 @@
                     }
                 });
                 if (occupant) {
+                    // Animated swap: let the displaced icon glide to the
+                    // dragged icon's old cell (same quantum bounce easing
+                    // as the drag), then drop the transient transition.
+                    occupant.style.transition =
+                        'left 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), ' +
+                        'top 0.18s cubic-bezier(0.34, 1.56, 0.64, 1)';
                     self.snapIconToGrid(occupant, startCol, startRow, true);
+                    setTimeout(function() {
+                        occupant.style.transition = '';
+                    }, 240);
                     console.log('[QuantumIcons] swap: ' + (occupant.getAttribute('data-url') || '?') +
                         ' -> ' + startCol + ',' + startRow);
                     if (typeof self.config.onPositionChange === 'function') {
