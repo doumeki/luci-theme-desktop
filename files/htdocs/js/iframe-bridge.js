@@ -77,6 +77,12 @@
         '    position: sticky !important;',
         '    top: 0 !important;',
         '    z-index: 60 !important;',
+        '}',
+        '/* new-CBI tabmenu is transparent — back it with the page',
+        '   background (LuCI variable, follows light/dark themes) so',
+        '   scrolled content never shows through while stuck */',
+        'body ul.cbi-tabmenu {',
+        '    background-color: var(--background-color, #f4f5f7) !important;',
         '}'
     ].join('\n');
 
