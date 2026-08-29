@@ -582,7 +582,7 @@
                 var a = act.getAttribute('data-act');
                 if (a === 'theme') window.ThemeSettings ? ThemeSettings.open() : alert(_('Theme settings loading...'));
                 else if (a === 'widgets') WidgetManager.openSettings();
-                else if (a === 'rearrange') self.rearrangeIcons();
+                else if (a === 'rearrange') Desktop.rearrangeIcons();
                 else if (a === 'refresh') {
                     Object.keys(DESKTOP.windows).forEach(function(id) {
                         var w = DESKTOP.windows[id];
