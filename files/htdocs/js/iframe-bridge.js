@@ -129,6 +129,21 @@
                 // Fallback: append to the element itself
                 doc.appendChild(style);
             }
+
+            // Only the FIRST top tab bar (the page's main tab menu) may
+            // stick: pages can carry additional ul.cbi-tabmenu/ul.tabs
+            // inside forms — sticking all of them piles them on top of
+            // each other at top:0 (2026-08-29: cbi-tabmenu appeared over
+            // the main tabs). De-stick every later match.
+            var cands = doc.querySelectorAll('ul.cbi-tabmenu, ul.tabs, ul.nav-tabs');
+            if (cands.length > 1) {
+                for (var i = 1; i < cands.length; i++) {
+                    if (cands[i].style) {
+                        cands[i].style.setProperty('position', 'static', 'important');
+                        cands[i].style.setProperty('top', 'auto', 'important');
+                    }
+                }
+            }
         },
 
         // Inject app-specific CSS fixes (see APP_CSS above). Dynamic:
