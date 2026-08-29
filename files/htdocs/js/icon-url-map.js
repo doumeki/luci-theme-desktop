@@ -53,6 +53,7 @@
         '/nlbw/tcpdump:sniffer',
 
         // ===== 服务 =====
+        '/services/passwall2/shunt_rules:bypass',   // 分流规则 (longer first!)
         '/services/AdGuardHome:adguard',
         '/services/adguardhome:adguard',
         '/services/ddns:ddns',
@@ -82,6 +83,22 @@
         '/services/hd_idle:hd_idle',
         '/services/mwan3:multipath',
         '/services/mwan:multipath',
+
+        // ===== 代理 / VPN 内核 (122-icon catalog) =====
+        '/services/v2ray:v2ray',
+        '/services/xray:xray',
+        '/services/trojan:trojan',
+        '/services/hysteria:hysteria',
+        '/services/tuic:tuic',
+        '/services/naiveproxy:naiveproxy',
+        '/services/brook:brook',
+        '/services/gost:gost',
+        '/services/shadowsocks:shadowsocks',
+        '/services/softether:softether',
+        '/services/socks5:socks5',
+        '/services/frp:frp',
+        '/services/nps:nps',
+        '/services/ngrok:ngrok',
 
         // ===== 状态 =====
         '/status/dmesg:kernel_log',
