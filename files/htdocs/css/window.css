@@ -69,8 +69,9 @@
 }
 .window:not(.focused) .window-titlebar {
     background: var(--win-titlebar-inactive-bg, var(--win-titlebar-bg));
-    /* Follow the user's Titlebar Opacity setting: inactive = setting * 0.75 */
-    opacity: calc(var(--titlebar-opacity, 1) * 0.75);
+    /* Follow the user's Titlebar Opacity setting exactly — opacity 1
+       means FULLY opaque for inactive windows too (no extra dimming). */
+    opacity: var(--titlebar-opacity, 1);
 }
 
 /* Pin-to-top button at the FAR LEFT of the titlebar (small). */
