@@ -114,9 +114,9 @@
             var titlebar = document.createElement('div');
             titlebar.className = 'window-titlebar';
             titlebar.innerHTML =
+                '<button class="btn-pin" title="' + _('Pin to top') + '">&#x1F4CC;</button>' +
                 '<span class="window-title">' + escapeHTML(title) + '</span>' +
                 '<div class="window-controls">' +
-                '<button class="btn-pin" title="' + _('Pin to top') + '">&#x1F4CC;</button>' +
                 '<button class="btn-minimize" title="' + _('Minimize') + '">&minus;</button>' +
                 '<button class="btn-maximize" title="' + _('Maximize') + '">&#x25A1;</button>' +
                 '<button class="btn-close" title="' + _('Close') + '">&#x2715;</button>' +

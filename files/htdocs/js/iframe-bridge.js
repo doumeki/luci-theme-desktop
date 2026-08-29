@@ -60,6 +60,13 @@
             match: '/passwall2',
             file: '/luci-static/desktop/css/apps/passwall2-shunt.css',
             id: '__desktop-app-css-passwall2'
+        },
+        {
+            // url is /admin/services/AdGuardHome (mixed case) — matching
+            // is case-insensitive (see injectAppCss)
+            match: '/adguardhome',
+            file: '/luci-static/desktop/css/apps/adguardhome-tabs.css',
+            id: '__desktop-app-css-adguardhome-tabs'
         }
     ];
 
@@ -116,7 +123,8 @@
             try { href = doc.location ? doc.location.href : ''; } catch (e) {}
             for (var i = 0; i < APP_CSS.length; i++) {
                 var entry = APP_CSS[i];
-                if (!entry || href.indexOf(entry.match) === -1) continue;
+                // case-insensitive: urls like /AdGuardHome must match
+                if (!entry || href.toLowerCase().indexOf(entry.match.toLowerCase()) === -1) continue;
                 if (doc.getElementById(entry.id)) return;
                 fetch(entry.file).then(function(r) {
                     return r.ok ? r.text() : null;
