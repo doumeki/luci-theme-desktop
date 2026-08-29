@@ -142,6 +142,25 @@ describe('Quantum icons: IconConfig catalog', function() {
         var ic = window.LuCIDesktop.IconConfig;
         assert.isNull(ic.matchUrl('/cgi-bin/luci/admin/weird/page'), 'unmatched url -> null');
     });
+
+    it('every icon id referenced by icon-url-map.js exists in the catalog', function() {
+        // Safety net for editing the mapping file: a typo'd icon id would
+        // silently degrade to the first-letter SVG on the desktop.
+        var ids = {};
+        window.LuCIDesktop.IconConfig.icons.forEach(function(ic) { ids[ic.id] = true; });
+        var missing = [];
+        var badLines = [];
+        (window.__ICON_URL_MAP_TEXT__ || '').split('\n').forEach(function(line) {
+            line = line.trim();
+            if (!line || line.charAt(0) === '#') return;
+            var i = line.indexOf(':');
+            if (i <= 0) { badLines.push(line); return; }
+            var id = line.slice(i + 1);
+            if (!ids[id]) missing.push(line);
+        });
+        assert.equal(badLines.length, 0, 'malformed map lines: ' + badLines.join('; '));
+        assert.equal(missing.length, 0, 'mapped ids missing from catalog: ' + missing.join('; '));
+    });
 });
 
 describe('Quantum icons: emoji rendering in renderShortcuts', function() {
