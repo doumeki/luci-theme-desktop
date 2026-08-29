@@ -228,6 +228,7 @@
         local mobile_widget_json = '{}'
         local mobile_pins_json = '[]'
         local mobile_hidden_json = '[]'
+        local mobile_icon_layout_json = '{}'  -- RESERVED: mobile icon layout (same shape as icon_layout)
         local icon_layout_json = '{}'
         local stickysync_json = '{}'
         local wallpaper_json = 'null'
@@ -260,6 +261,8 @@
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then mobile_pins_json = v end end
             f = io.popen("uci get desktop.mobile_hidden.items 2>/dev/null")
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="[]" then mobile_hidden_json = v end end
+            f = io.popen("uci get desktop.mobile_icon_layout.items 2>/dev/null")
+            if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="{}" then mobile_icon_layout_json = v end end
             f = io.popen("uci get desktop.icon_layout.items 2>/dev/null")
             if f then local v = f:read("*a"):gsub("%s+",""); f:close(); if v and v~="" and v~="{}" then icon_layout_json = v end end
             if icon_layout_json == '{}' then
@@ -412,6 +415,7 @@
         local wallpaper_json = '{"mode":"' .. wp_mode .. '","url":' .. wp_url .. ',"builtin":' .. wp_builtin .. ',"builtin_disabled":' .. builtin_disabled_json .. '}'
         write('{"widgets":' .. widget_json .. ',"pins":' .. pins_json .. ',"hidden_icons":' .. hidden_json ..
               ',"mobile_widgets":' .. mobile_widget_json .. ',"mobile_pins":' .. mobile_pins_json .. ',"mobile_hidden":' .. mobile_hidden_json ..
+              ',"mobile_icon_layout":' .. mobile_icon_layout_json ..
               ',"icon_layout":' .. icon_layout_json .. ',"stickysync":' .. stickysync_json .. ',"theme":')
         theme_json()
         write(',"wallpaper":' .. wallpaper_json .. '}')
