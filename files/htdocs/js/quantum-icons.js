@@ -372,16 +372,19 @@
                     }
                 });
                 if (occupant) {
-                    // Animated swap: let the displaced icon glide to the
-                    // dragged icon's old cell (same quantum bounce easing
-                    // as the drag), then drop the transient transition.
+                    // Animated swap: the displaced icon waits 0.5s after
+                    // the drop, THEN glides to the dragged icon's old cell
+                    // (transition-delay keeps it parked on its cell while
+                    // the drop settles), same quantum bounce easing as the
+                    // drag. The transient transition is cleared after
+                    // delay + duration so later snaps stay crisp.
                     occupant.style.transition =
-                        'left 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), ' +
-                        'top 0.18s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                        'left 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s, ' +
+                        'top 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s';
                     self.snapIconToGrid(occupant, startCol, startRow, true);
                     setTimeout(function() {
                         occupant.style.transition = '';
-                    }, 240);
+                    }, 740);
                     console.log('[QuantumIcons] swap: ' + (occupant.getAttribute('data-url') || '?') +
                         ' -> ' + startCol + ',' + startRow);
                     if (typeof self.config.onPositionChange === 'function') {
