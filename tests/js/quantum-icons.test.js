@@ -287,8 +287,7 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         });
     });
 
-    it('icon stored off-grid is clamped back into view and persisted', function() {
-        // Container 400x300 -> 4 cols x 3 rows. A stored position far
+    it('icon stored off-grid is clamped back into view and persisted', function() {        // Container 400x300 -> 4 cols x 3 rows. A stored position far
         // outside (e.g. saved while the window was much larger) must be
         // pulled back into the visible grid AND written back to UCI so a
         // reload doesn't re-place it off-screen.
@@ -313,6 +312,42 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         var data = saved[saved.length - 1].data;
         assert.equal(data['/cgi-bin/luci/admin/status/overview'].col, 3, 'persisted col clamped');
         assert.equal(data['/cgi-bin/luci/admin/status/overview'].row, 2, 'persisted row clamped');
+    });
+
+    it('desktop context menu Rearrange Icons click actually rearranges', function() {
+        // Regression (0.1.0-177): _showDesktopMenu referenced an undefined
+        // `self` (window.self) — clicking Rearrange Icons threw
+        // "self.rearrangeIcons is not a function" on devices. This walks
+        // the REAL menu path: contextmenu -> click menu item.
+        var cfg = document.getElementById('desktop-config');
+        cfg.textContent = JSON.stringify({
+            pins: [],
+            hidden_icons: [],
+            icon_positions: {
+                '/cgi-bin/luci/admin/status/overview': { col: 2, row: 2 }
+            }
+        });
+        window.Desktop.init();
+        var ov = document.querySelector('#desktop-icons .desktop-icon[data-url*="status/overview"]');
+        assert.equal(parseInt(ov.style.left, 10), 16 + 2 * 96, 'stored position before menu action');
+
+        // right-click the desktop surface
+        var desktopEl = document.getElementById('desktop');
+        desktopEl.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 200 }));
+        var menu = document.getElementById('desktop-context-menu');
+        assert.ok(menu, 'desktop context menu opened');
+        var item = menu.querySelector('.context-item[data-act="rearrange"]');
+        assert.ok(item, 'Rearrange Icons item present');
+        assert.ok(item.textContent.indexOf('重排') !== -1 || item.textContent.indexOf('Rearrange') !== -1, 'item labeled');
+        item.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+        // icon back at [0,0] (re-query: renderShortcuts replaced the DOM)
+        ov = document.querySelector('#desktop-icons .desktop-icon[data-url*="status/overview"]');
+        assert.ok(ov, 'icon re-rendered');
+        assert.equal(parseInt(ov.style.left, 10), 16, 'icon left reset to [0,0]');
+        assert.equal(parseInt(ov.style.top, 10), 16, 'icon top reset to [0,0]');
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_positions'; });
+        assert.equal(Object.keys(saved[saved.length - 1].data).length, 0, 'positions cleared via menu');
     });
 });
 })();
