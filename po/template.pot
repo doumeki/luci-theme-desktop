@@ -428,6 +428,9 @@ msgstr ""
 msgid "Minimize"
 msgstr ""
 
+msgid "Pin to top"
+msgstr ""
+
 msgid "Maximize"
 msgstr ""
 

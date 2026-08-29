@@ -428,6 +428,9 @@ msgstr "正在应用…"
 msgid "Minimize"
 msgstr "最小化"
 
+msgid "Pin to top"
+msgstr "窗口置顶"
+
 msgid "Maximize"
 msgstr "最大化"
 
