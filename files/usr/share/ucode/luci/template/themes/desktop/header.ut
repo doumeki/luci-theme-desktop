@@ -191,6 +191,7 @@
     let mobile_widget_json = {};
     let mobile_pins_json = [];
     let mobile_hidden_json = [];
+    let icon_positions_json = {};
 
     // Read all individual UCI keys at once
     // (.prefixed keys are uci cursor metadata — the Lua version's
@@ -234,6 +235,12 @@
     try {
         let mh = uci.get('desktop', 'mobile_hidden', 'items');
         if (mh && mh != '' && mh != '[]') mobile_hidden_json = json(mh);
+    } catch (e) {}
+
+    // Quantum drag layout (desktop only): map url -> {col,row}
+    try {
+        let ip = uci.get('desktop', 'icon_positions', 'items');
+        if (ip && ip != '' && ip != '{}') icon_positions_json = json(ip);
     } catch (e) {}
 
     // Shared sticky-note content map (device-independent). Stored as a
@@ -416,6 +423,7 @@
         mobile_widgets: mobile_widget_json,
         mobile_pins: mobile_pins_json,
         mobile_hidden: mobile_hidden_json,
+        icon_positions: icon_positions_json,
         stickysync: stickysync_json,
         theme: theme,
         wallpaper: {
@@ -479,6 +487,8 @@
     <script src="{{ media }}/js/taskbar.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/startmenu.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/desktop.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/icon-config.js?v={{ theme_ver }}"></script>
+    <script src="{{ media }}/js/quantum-icons.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/widget.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/widgets/clock.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/widgets/stickynote.js?v={{ theme_ver }}"></script>
