@@ -431,10 +431,12 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         });
     });
 
-    it('icon stored off-grid is clamped back into view and persisted', function() {        // Container 400x300 -> 4 cols x 3 rows. A stored position far
-        // outside (e.g. saved while the window was much larger) must be
-        // pulled back into the visible grid AND written back to UCI so a
-        // reload doesn't re-place it off-screen.
+    it('icon stored off-grid is clamped into view at render time', function() {
+        // Container 400x300 -> 4 cols x 3 rows. A stored position far
+        // outside (e.g. saved while the window was much larger) must
+        // render inside the visible grid — renderShortcuts clamps it, so
+        // it never needs the engine's post-render pull-back (or a UCI
+        // write) to become visible.
         var cfg = document.getElementById('desktop-config');
         cfg.textContent = JSON.stringify({
             pins: [],
@@ -446,16 +448,12 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         window.Desktop.init();
         var icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="status/overview"]');
         assert.ok(icon, 'icon rendered');
-        // init -> renderShortcuts (places at col 10) -> engine buildGrid ->
-        // alignIconsToGrid clamps to the visible grid (3 cols here)
         assert.equal(parseInt(icon.style.left, 10), 16 + 3 * 96, 'left clamped into grid');
         assert.equal(parseInt(icon.style.top, 10), 16 + 2 * 90, 'top clamped into grid');
-        // clamped position persisted back to UCI
+        // render-time clamping is purely visual: no UCI write needed, the
+        // clamp is stable across reloads
         var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_layout'; });
-        assert.ok(saved.length >= 1, 'clamp persisted');
-        var data = saved[saved.length - 1].data;
-        assert.equal(data['/cgi-bin/luci/admin/status/overview'].desktop.col, 3, 'persisted col clamped');
-        assert.equal(data['/cgi-bin/luci/admin/status/overview'].desktop.row, 2, 'persisted row clamped');
+        assert.equal(saved.length, 0, 'no layout save during render clamp');
     });
 
     it('desktop context menu Rearrange Icons click actually rearranges', function() {

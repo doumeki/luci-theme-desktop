@@ -177,5 +177,56 @@ describe('Icon picker: desktop integration (choice persistence)', function() {
         assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'].desktop.col, 2, 'col in layout');
         assert.equal(saved[saved.length - 1].data['/cgi-bin/luci/admin/network/socat'].icon, 'gost', 'icon in layout');
     });
+
+    it('off-grid stored positions are clamped into view (no missing icons)', function() {
+        // Stored positions from a LARGER window/reinstall must render
+        // inside the current grid — never off-screen ("missing" icons).
+        // Container 400x300 -> 4 cols x 3 rows.
+        document.getElementById('desktop-config').textContent = JSON.stringify({
+            pins: [{ url: '/cgi-bin/luci/admin/network/socat', title: 'Socat' }],
+            hidden_icons: [],
+            icon_layout: { '/cgi-bin/luci/admin/network/socat': { desktop: { col: 10, row: 5 } } }
+        });
+        window.LuCIMenuData = [{ href: '/cgi-bin/luci/admin/network/socat' }];
+        window.Desktop.init();
+        var icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="socat"]');
+        assert.ok(icon, 'icon rendered');
+        assert.equal(parseInt(icon.style.left, 10), 16 + 3 * 96, 'col clamped to last column');
+        assert.equal(parseInt(icon.style.top, 10), 16 + 2 * 90, 'row clamped to last row');
+        assert.ok(parseInt(icon.style.left, 10) + 80 <= 400, 'icon stays inside the viewport width');
+    });
+
+    it('colliding stored positions do not stack (second icon advances)', function() {
+        // Two icons whose stored cells collide (e.g. both clamped from a
+        // big window) must never render on top of each other.
+        document.getElementById('desktop-config').textContent = JSON.stringify({
+            pins: [
+                { url: '/cgi-bin/luci/admin/network/socat', title: 'Socat' },
+                { url: '/cgi-bin/luci/admin/services/ddns', title: 'DDNS' }
+            ],
+            hidden_icons: [],
+            icon_layout: {
+                '/cgi-bin/luci/admin/network/socat': { desktop: { col: 10, row: 5 } },
+                '/cgi-bin/luci/admin/services/ddns': { desktop: { col: 10, row: 5 } }
+            }
+        });
+        window.LuCIMenuData = [
+            { href: '/cgi-bin/luci/admin/network/socat' },
+            { href: '/cgi-bin/luci/admin/services/ddns' }
+        ];
+        window.Desktop.init();
+        var icons = document.querySelectorAll('#desktop-icons .desktop-icon');
+        var seen = {};
+        icons.forEach(function(el) {
+            var key = el.style.left + ',' + el.style.top;
+            assert.ok(!seen[key], 'no two icons share a cell: ' + key);
+            seen[key] = true;
+        });
+        // both icons are inside the viewport
+        icons.forEach(function(el) {
+            assert.ok(parseInt(el.style.left, 10) + 80 <= 400, 'left inside viewport');
+            assert.ok(parseInt(el.style.top, 10) + 80 <= 300, 'top inside viewport');
+        });
+    });
 });
 })();
