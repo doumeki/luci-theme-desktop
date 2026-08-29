@@ -6,7 +6,7 @@
  *   3. Engine drag: threshold engagement, grid snap, onPositionChange
  *   4. Click/dblclick survival: a press without movement must NOT engage
  *      the drag, and a real drag must suppress the trailing click
- *   5. Persistence: drag saves desktop.icon_positions via
+ *   5. Persistence: drag saves desktop.icon_layout via
  *      saveDesktopSection; renderShortcuts restores saved positions
  */
 (function() {
@@ -195,7 +195,7 @@ describe('Quantum icons: emoji rendering in renderShortcuts', function() {
             { href: '/cgi-bin/luci/admin/zzz/custom' }
         ];
         var cfg = document.getElementById('desktop-config');
-        cfg.textContent = JSON.stringify({ pins: [{ url: '/cgi-bin/luci/admin/zzz/custom', title: 'Custom' }], icon_positions: {} });
+        cfg.textContent = JSON.stringify({ pins: [{ url: '/cgi-bin/luci/admin/zzz/custom', title: 'Custom' }], icon_layout: {} });
         window.Desktop.init();
         var icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="zzz/custom"]');
         assert.ok(icon, 'custom icon rendered');
@@ -330,15 +330,15 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         resetDesktopIcons();
     });
 
-    it('drag from Desktop.init persists icon_positions via UCI save', function() {
+    it('drag from Desktop.init persists icon_layout via UCI save', function() {
         var cfg = document.getElementById('desktop-config');
-        cfg.textContent = JSON.stringify({ pins: [], hidden_icons: [], icon_positions: {} });
+        cfg.textContent = JSON.stringify({ pins: [], hidden_icons: [], icon_layout: {} });
         window.Desktop.init();
         var icon = document.querySelector('#desktop-icons .desktop-icon[data-url*="status/overview"]');
         assert.ok(icon, 'icon rendered by init');
         dragIcon(icon, 30, 30, 220, 180);
-        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_positions'; });
-        assert.equal(saved.length, 1, 'icon_positions saved exactly once per drag');
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_layout'; });
+        assert.equal(saved.length, 1, 'icon_layout saved exactly once per drag');
         var url = icon.getAttribute('data-url');
         assert.ok(saved[0].data[url], 'saved map contains the dragged url');
         assert.ok(typeof saved[0].data[url].col === 'number', 'col persisted');
@@ -351,7 +351,7 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         cfg.textContent = JSON.stringify({
             pins: [],
             hidden_icons: [],
-            icon_positions: {
+            icon_layout: {
                 '/cgi-bin/luci/admin/status/overview': { col: savedCol, row: savedRow }
             }
         });
@@ -367,7 +367,7 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         cfg.textContent = JSON.stringify({
             pins: [{ url: '/cgi-bin/luci/admin/zzz/pinned', title: 'Pinned' }],
             hidden_icons: [],
-            icon_positions: {
+            icon_layout: {
                 '/cgi-bin/luci/admin/status/overview': { col: 3, row: 2 },
                 '/cgi-bin/luci/admin/zzz/pinned': { col: 0, row: 3 }
             }
@@ -383,11 +383,11 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
 
         window.Desktop.rearrangeIcons();
 
-        // positions persisted as cleared
-        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_positions'; });
+        // layout persisted as cleared
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_layout'; });
         var last = saved[saved.length - 1];
-        assert.ok(last, 'icon_positions saved after rearrange');
-        assert.equal(Object.keys(last.data).length, 0, 'positions map cleared');
+        assert.ok(last, 'icon_layout saved after rearrange');
+        assert.equal(Object.keys(last.data).length, 0, 'layout map cleared (no stored cells)');
 
         // icons reflowed in DOM order: 4 columns, top-to-bottom
         var icons = document.querySelectorAll('#desktop-icons .desktop-icon');
@@ -411,7 +411,7 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         cfg.textContent = JSON.stringify({
             pins: [],
             hidden_icons: [],
-            icon_positions: {
+            icon_layout: {
                 '/cgi-bin/luci/admin/status/overview': { col: 10, row: 5 }
             }
         });
@@ -423,7 +423,7 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         assert.equal(parseInt(icon.style.left, 10), 16 + 3 * 96, 'left clamped into grid');
         assert.equal(parseInt(icon.style.top, 10), 16 + 2 * 90, 'top clamped into grid');
         // clamped position persisted back to UCI
-        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_positions'; });
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_layout'; });
         assert.ok(saved.length >= 1, 'clamp persisted');
         var data = saved[saved.length - 1].data;
         assert.equal(data['/cgi-bin/luci/admin/status/overview'].col, 3, 'persisted col clamped');
@@ -439,7 +439,7 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         cfg.textContent = JSON.stringify({
             pins: [],
             hidden_icons: [],
-            icon_positions: {
+            icon_layout: {
                 '/cgi-bin/luci/admin/status/overview': { col: 2, row: 2 }
             }
         });
@@ -462,7 +462,7 @@ describe('Quantum icons: persistence + restore (UCI)', function() {
         assert.ok(ov, 'icon re-rendered');
         assert.equal(parseInt(ov.style.left, 10), 16, 'icon left reset to [0,0]');
         assert.equal(parseInt(ov.style.top, 10), 16, 'icon top reset to [0,0]');
-        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_positions'; });
+        var saved = (window.__saved || []).filter(function(s) { return s.section === 'icon_layout'; });
         assert.equal(Object.keys(saved[saved.length - 1].data).length, 0, 'positions cleared via menu');
     });
 });

@@ -8,11 +8,11 @@
 
     var pinnedItems = [];
     var hiddenIcons = [];
-    // Quantum drag layout: url -> {col, row} (grid cell indices, UCI-backed)
-    var iconPositions = {};
-    // User icon choices: url -> iconId (overrides the automatic url->icon
-    // mapping from icon-url-map.js; UCI-backed via icon_choices)
-    var iconChoices = {};
+    // Icon layout (UCI desktop.icon_layout): url -> {col, row, icon}
+    // — drag position AND the user's icon choice live together per icon.
+    // col/row are grid cell indices; icon overrides the automatic
+    // url->icon mapping from icon-url-map.js.
+    var iconLayout = {};
 
     // Default desktop shortcuts. Terminal's path differs per LuCI runtime
     // AND per luci-app-ttyd version — probe ALL known candidates and use
@@ -63,8 +63,26 @@
             } else {
                 if (c.pins) pinnedItems = c.pins;
                 if (c.hidden_icons) hiddenIcons = c.hidden_icons;
-                if (c.icon_positions && typeof c.icon_positions === 'object') iconPositions = c.icon_positions;
-                if (c.icon_choices && typeof c.icon_choices === 'object') iconChoices = c.icon_choices;
+                if (c.icon_layout && typeof c.icon_layout === 'object') {
+                    iconLayout = c.icon_layout;
+                } else {
+                    // One-time migration: legacy icon_positions + icon_choices
+                    // merge into the single icon_layout map.
+                    var legacy = {};
+                    if (c.icon_positions && typeof c.icon_positions === 'object') {
+                        Object.keys(c.icon_positions).forEach(function(u) {
+                            legacy[u] = { col: c.icon_positions[u].col, row: c.icon_positions[u].row };
+                        });
+                    }
+                    if (c.icon_choices && typeof c.icon_choices === 'object') {
+                        Object.keys(c.icon_choices).forEach(function(u) {
+                            legacy[u] = legacy[u] || {};
+                            legacy[u].icon = c.icon_choices[u];
+                        });
+                    }
+                    iconLayout = legacy;
+                    if (Object.keys(iconLayout).length > 0) saveIconLayout();
+                }
             }
         } catch(e) {}
     }
@@ -73,15 +91,12 @@
         LuCIDesktop.saveDesktopSection(configSection('pins'), pinnedItems);
     }
 
-    // User-selected desktop icons (url -> iconId); desktop only.
-    function saveIconChoices() {
-        LuCIDesktop.saveDesktopSection('icon_choices', iconChoices);
+    // Icon layout persistence (drag position + icon choice, one map).
+    function saveIconLayout() {
+        LuCIDesktop.saveDesktopSection('icon_layout', iconLayout);
     }
 
-    // Quantum drag positions (desktop only — mobile uses CSS grid, no drag).
-    function saveIconPositions() {
-        LuCIDesktop.saveDesktopSection('icon_positions', iconPositions);
-    }
+
 
     function saveHidden() {
         // Update in-page config immediately (DOM only — backend POST below)
@@ -114,7 +129,7 @@
         },
 
         // Quantum grid-snap drag engine; positions persist to UCI
-        // desktop.icon_positions via the onPositionChange callback.
+        // desktop.icon_layout via the onPositionChange callback.
         _initQuantumDrag: function() {
             var self = this;
             console.log('[desktop] quantum drag init: mobile=' + LuCIDesktop.isMobile() +
@@ -145,8 +160,8 @@
                     onPositionChange: function(icon, col, row) {
                         var url = icon.getAttribute('data-url');
                         if (!url) return;
-                        iconPositions[url] = { col: col, row: row };
-                        saveIconPositions();
+                        iconLayout[url] = Object.assign({}, iconLayout[url], { col: col, row: row });
+                        saveIconLayout();
                     }
                 });
             } catch(e) {
@@ -283,33 +298,19 @@
                 saveHidden();
             }
 
-            // Clean quantum drag positions (url -> {col,row}) for urls that
+            // Clean icon layout entries (position + choice) for urls that
             // no longer exist in the menu tree.
-            var removedPos = 0;
-            Object.keys(iconPositions).forEach(function(u) {
+            var removedLayout = 0;
+            Object.keys(iconLayout).forEach(function(u) {
                 if (!validUrls[u]) {
-                    delete iconPositions[u];
-                    removedPos++;
-                    console.log('[ghost-clean] position ghost: ' + u);
+                    delete iconLayout[u];
+                    removedLayout++;
+                    console.log('[ghost-clean] icon layout ghost: ' + u);
                 }
             });
-            if (removedPos > 0) {
-                console.log('[ghost-clean] removed ' + removedPos + ' icon positions');
-                saveIconPositions();
-            }
-
-            // Clean user icon choices for urls that no longer exist.
-            var removedChoice = 0;
-            Object.keys(iconChoices).forEach(function(u) {
-                if (!validUrls[u]) {
-                    delete iconChoices[u];
-                    removedChoice++;
-                    console.log('[ghost-clean] icon choice ghost: ' + u);
-                }
-            });
-            if (removedChoice > 0) {
-                console.log('[ghost-clean] removed ' + removedChoice + ' icon choices');
-                saveIconChoices();
+            if (removedLayout > 0) {
+                console.log('[ghost-clean] removed ' + removedLayout + ' icon layout entries');
+                saveIconLayout();
             }
 
             if (removedPins.length === 0 && removedHidden.length === 0) {
@@ -363,8 +364,8 @@
             var visible = all.filter(function(item) { return hiddenIcons.indexOf(item.url) === -1; });
 
             visible.forEach(function(item, i) {
-                // Quantum drag positions (UCI) win over the auto layout
-                var pos = iconPositions[item.url];
+                // Icon layout (UCI) wins over the auto layout
+                var pos = iconLayout[item.url];
                 var left, top;
                 if (pos && typeof pos.col === 'number' && typeof pos.row === 'number') {
                     left = MARGIN_LEFT + Math.max(0, pos.col) * CELL_W;
@@ -382,11 +383,12 @@
                 html += ' style="left:' + left + 'px;top:' + top + 'px" title="' + esc(item.title) +
                     (item.installable ? ' (' + _('Not installed') + ')' : '') + '">';
                 html += '<div class="desktop-icon-img">';
-                // Emoji rendering: user's icon choice (UCI icon_choices)
+                // Emoji rendering: user icon choice (icon_layout.icon)
                 // wins, then the IconConfig url mapping; falls back to the
                 // legacy first-letter SVG when nothing matches.
                 var catIcon = null;
-                var choiceId = iconChoices[item.url];
+                var layoutEntry = iconLayout[item.url];
+                var choiceId = layoutEntry ? layoutEntry.icon : null;
                 if (choiceId && window.LuCIDesktop.IconConfig) {
                     catIcon = window.LuCIDesktop.IconConfig.getIconById(choiceId);
                 }
@@ -491,7 +493,7 @@
                 html += '<div class="context-item" data-act="install">' + _('Install') + '</div>';
             }
             html += '<div class="context-item" data-act="changeicon">' + _('Change Icon') + '</div>';
-            if (iconChoices[url]) {
+            if (iconLayout[url] && iconLayout[url].icon) {
                 html += '<div class="context-item" data-act="reseticon">' + _('Reset Icon') + '</div>';
             }
             html += '<div class="context-item" data-act="hide">' + _('Hide') + '</div>';
@@ -507,8 +509,7 @@
                 } else if (a === 'changeicon') {
                     Desktop.openIconPicker(url);
                 } else if (a === 'reseticon') {
-                    delete iconChoices[url];
-                    saveIconChoices();
+                    if (iconLayout[url]) { delete iconLayout[url].icon; saveIconLayout(); }
                     Desktop.renderShortcuts();
                 } else if (a === 'hide') {
                     if (confirm(_('Hide this icon?'))) {
@@ -606,7 +607,7 @@
             m.innerHTML =
                 '<div class="context-item" data-act="open">' + _('Open') + '</div>' +
                 '<div class="context-item" data-act="changeicon">' + _('Change Icon') + '</div>' +
-                (iconChoices[pinned.url] ? '<div class="context-item" data-act="reseticon">' + _('Reset Icon') + '</div>' : '') +
+                (iconLayout[pinned.url] && iconLayout[pinned.url].icon ? '<div class="context-item" data-act="reseticon">' + _('Reset Icon') + '</div>' : '') +
                 '<div class="context-item" data-act="rename">' + _('Rename') + '</div>' +
                 '<div class="context-separator"></div>' +
                 '<div class="context-item" data-act="unpin">' + _('Unpin') + '</div>';
@@ -619,8 +620,7 @@
                 } else if (a === 'changeicon') {
                     Desktop.openIconPicker(pinned.url);
                 } else if (a === 'reseticon') {
-                    delete iconChoices[pinned.url];
-                    saveIconChoices();
+                    if (iconLayout[pinned.url]) { delete iconLayout[pinned.url].icon; saveIconLayout(); }
                     Desktop.renderShortcuts();
                 } else if (a === 'rename') {
                     var name = prompt(_('New name:'), pinned.title);
@@ -633,11 +633,11 @@
         },
 
         // Open the icon chooser for a desktop shortcut; persist the choice
-        // to UCI desktop.icon_choices and re-render.
+        // into the icon layout (UCI desktop.icon_layout) and re-render.
         openIconPicker: function(url) {
             var self = this;
             if (!window.LuCIDesktop.IconPicker) { console.warn('[desktop] IconPicker not loaded'); return; }
-            var currentId = iconChoices[url] || null;
+            var currentId = (iconLayout[url] && iconLayout[url].icon) || null;
             if (!currentId && window.LuCIDesktop.IconConfig) {
                 var mapped = window.LuCIDesktop.IconConfig.matchUrl(url);
                 if (mapped) currentId = mapped.id;
@@ -647,8 +647,8 @@
                 currentId: currentId,
                 onSelect: function(iconId) {
                     if (!iconId) return;   // cancelled
-                    iconChoices[url] = iconId;
-                    saveIconChoices();
+                    iconLayout[url] = Object.assign({}, iconLayout[url], { icon: iconId });
+                    saveIconLayout();
                     self.renderShortcuts();
                 }
             });
@@ -685,8 +685,14 @@
         // from [0,0]. Clears the persisted drag positions (UCI) so the
         // auto layout sticks until the user drags again.
         rearrangeIcons: function() {
-            iconPositions = {};
-            saveIconPositions();
+            // Reset every icon back to the auto layout: clear the stored
+            // grid cells but KEEP the user's icon choices.
+            Object.keys(iconLayout).forEach(function(u) {
+                delete iconLayout[u].col;
+                delete iconLayout[u].row;
+                if (Object.keys(iconLayout[u]).length === 0) delete iconLayout[u];
+            });
+            saveIconLayout();
             this.renderShortcuts();
         }
     };

@@ -465,18 +465,13 @@ function action_save()
             check(uci:set("desktop", "mobile_pins", "mobile_pins"), nil, "mobile_pins.section")
         end
         check(uci:set("desktop", "mobile_pins", "items", data), nil, "mobile_pins.items")
-    elseif section == "icon_positions" then
-        -- Quantum drag layout: JSON map url -> {col,row} (desktop only)
-        if not uci:get("desktop", "icon_positions") then
-            check(uci:set("desktop", "icon_positions", "icon_positions"), nil, "icon_positions.section")
+    elseif section == "icon_layout" then
+        -- Icon layout (desktop only): JSON map url -> {col,row,icon} —
+        -- drag position and user icon choice live together.
+        if not uci:get("desktop", "icon_layout") then
+            check(uci:set("desktop", "icon_layout", "icon_layout"), nil, "icon_layout.section")
         end
-        check(uci:set("desktop", "icon_positions", "items", data), nil, "icon_positions.items")
-    elseif section == "icon_choices" then
-        -- User-chosen desktop icons: JSON map url -> iconId (desktop only)
-        if not uci:get("desktop", "icon_choices") then
-            check(uci:set("desktop", "icon_choices", "icon_choices"), nil, "icon_choices.section")
-        end
-        check(uci:set("desktop", "icon_choices", "items", data), nil, "icon_choices.items")
+        check(uci:set("desktop", "icon_layout", "items", data), nil, "icon_layout.items")
     elseif section == "stickysync" then
         check(stickysync_write(data), "stickysync write", "stickysync")
     else
