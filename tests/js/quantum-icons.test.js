@@ -141,8 +141,23 @@ describe('Quantum icons: drag engine', function() {
         resetDesktopIcons();
     });
 
-    it('drag beyond threshold snaps to grid and fires onPositionChange', function() {
-        makeEngine();
+    it('engine never overrides the container position (inset:0 sizing kept)', function() {
+        // Regression (0.1.0-180): init() rewrote an already-positioned
+        // container to position:relative, collapsing #desktop-icons from
+        // the full desktop (inset:0) to content height (32px) -> grid had
+        // 1 row, only horizontal drag worked, and the align pass clamped
+        // every icon to row 0 and persisted it.
+        showDesktopIcons(400, 300);   // sets inline position:absolute
+        document.getElementById('desktop-icons').innerHTML =
+            '<div class="desktop-icon" data-url="/cgi-bin/luci/admin/status/overview" ' +
+            'style="left:16px;top:16px"><div class="desktop-icon-label">Status</div></div>';
+        q = makeEngine();
+        assert.equal(document.getElementById('desktop-icons').style.position, 'absolute',
+            'container position untouched by engine');
+        assert.ok(q.gridRows > 1, 'grid has more than one row (300px / 90px)');
+    });
+
+    it('drag beyond threshold snaps to grid and fires onPositionChange', function() {        makeEngine();
         var icon = document.querySelector('#desktop-icons .desktop-icon');
         // Press at icon (30,30), move to (200,150) — well beyond threshold
         dragIcon(icon, 30, 30, 200, 150);
