@@ -57,7 +57,7 @@ describe('Quantum icons: IconConfig catalog', function() {
     });
 
     it('remaps the REAL menu tree (58 urls dumped from two devices)', function() {
-        // Real menu hrefs captured on 192.0.2.1 and 192.0.2.1
+        // Real menu hrefs captured on the two test routers
         // (identical on both) — 2026-08-29.
         var ic = window.LuCIDesktop.IconConfig;
         var menu = [
