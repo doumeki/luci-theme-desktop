@@ -114,7 +114,7 @@ describe('Widget API: async update runtime', function() {
     it('net-traffic update renders rates from the desktop bandwidth endpoint', function() {
         var origFetch = window.fetch;
         var lastUrl = null;
-        var sample = { rx: 10000, tx: 2000, phy: true };
+        var sample = { rx: 10000, tx: 2000, phy: true, ip: '192.0.2.10', uptime: 3600 };
         window.fetch = function(url) {
             // New protocol: /desktop/bandwidth returns cumulative per-iface
             // bytes { iface: { rx, tx, phy } }; the widget diffs samples.
@@ -138,6 +138,10 @@ describe('Widget API: async update runtime', function() {
                 'rates come from the theme bandwidth endpoint');
             assert.equal(inst.el.querySelector('.nt-rx').textContent, '--', 'first tick is baseline');
             assert.equal(inst.el.querySelector('.nt-tx').textContent, '--', 'first tick is baseline');
+            assert.equal(inst.el.querySelector('.nt-ip').textContent, '192.0.2.10',
+                'selected iface IP rendered on first tick');
+            assert.equal(inst.el.querySelector('.nt-uptime').textContent, '1h',
+                'selected iface uptime rendered on first tick');
             // Second tick after a real time gap: rx/tx grew by 10000/2000
             // bytes over ~1s → ≈73 kb/s / ≈15 kb/s. selfDiff needs dt > 0, and
             // the deltas are sized so the formatted unit stays kb/s even if a
@@ -145,7 +149,7 @@ describe('Widget API: async update runtime', function() {
             // holds up to dt ≈ 16s); match the unit-level value, not an exact
             // string.
             return sleep(1100).then(function() {
-                sample = { rx: 20000, tx: 4000, phy: true };
+                sample = { rx: 20000, tx: 4000, phy: true, ip: '192.0.2.10', uptime: 3660 };
                 return d.update.call(d, inst.el, inst.data, inst._api);
             });
         }).then(function() {
@@ -153,6 +157,10 @@ describe('Widget API: async update runtime', function() {
                 'rx rate rendered (got ' + inst.el.querySelector('.nt-rx').textContent + ')');
             assert.ok(/^\d+ kb\/s$/.test(inst.el.querySelector('.nt-tx').textContent),
                 'tx rate rendered (got ' + inst.el.querySelector('.nt-tx').textContent + ')');
+            assert.equal(inst.el.querySelector('.nt-ip').textContent, '192.0.2.10',
+                'IP remains after later ticks');
+            assert.equal(inst.el.querySelector('.nt-uptime').textContent, '1h 1m',
+                'uptime refreshes on later ticks');
         }).then(function() {
             window.fetch = origFetch;
         }, function(e) {
