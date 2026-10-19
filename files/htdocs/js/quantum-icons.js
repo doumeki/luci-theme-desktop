@@ -92,7 +92,7 @@
             };
             document.addEventListener('desktop-icons-rendered', this._onRendered);
 
-            console.log('[QuantumIcons] init ok: grid=' + this.gridCols + 'x' + this.gridRows +
+            DBG('[QuantumIcons] init ok: grid=' + this.gridCols + 'x' + this.gridRows +
                 ' icons=' + this.container.querySelectorAll(this.config.iconSelector).length);
         },
 
@@ -282,7 +282,7 @@
         _press: function(icon, clientX, clientY, e, isTouch) {
             var self = this;
             if (this.isDragging) return;
-            console.log('[QuantumIcons] mousedown icon=' + (icon.getAttribute('data-url') || '?') +
+            DBG('[QuantumIcons] mousedown icon=' + (icon.getAttribute('data-url') || '?') +
                 ' enabled=' + this.config.enabled + ' at=' + clientX + ',' + clientY);
 
             // Remember the cell the icon started from — the drop-swap
@@ -310,7 +310,7 @@
                         Math.abs(dy) < self.config.dragThreshold) return;
                     // threshold crossed → take over the gesture
                     engaged = true;
-                    console.log('[QuantumIcons] drag engaged (dx=' + (cx - startX) + ',dy=' + (cy - startY) + ')');
+                    DBG('[QuantumIcons] drag engaged (dx=' + (cx - startX) + ',dy=' + (cy - startY) + ')');
                     self.isDragging = true;
                     self.dragTarget = icon;
                     var rect = icon.getBoundingClientRect();
@@ -385,14 +385,14 @@
                     setTimeout(function() {
                         occupant.style.transition = '';
                     }, 340);
-                    console.log('[QuantumIcons] swap: ' + (occupant.getAttribute('data-url') || '?') +
+                    DBG('[QuantumIcons] swap: ' + (occupant.getAttribute('data-url') || '?') +
                         ' -> ' + startCol + ',' + startRow);
                     if (typeof self.config.onPositionChange === 'function') {
                         self.config.onPositionChange(occupant, startCol, startRow);
                     }
                 }
 
-                console.log('[QuantumIcons] drag end col=' + col + ' row=' + row +
+                DBG('[QuantumIcons] drag end col=' + col + ' row=' + row +
                     ' left=' + icon.style.left + ' top=' + icon.style.top);
                 if (typeof self.config.onPositionChange === 'function') {
                     self.config.onPositionChange(icon, col, row);
