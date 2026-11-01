@@ -11,6 +11,12 @@ msgstr ""
 msgid "Task Manager"
 msgstr ""
 
+msgid "Listening ports"
+msgstr ""
+
+msgid "No listening sockets"
+msgstr ""
+
 msgid "%d processes"
 msgstr ""
 

@@ -11,6 +11,12 @@ msgstr ""
 msgid "Task Manager"
 msgstr "任务管理器"
 
+msgid "Listening ports"
+msgstr "监听端口"
+
+msgid "No listening sockets"
+msgstr "无监听端口，或 netstat 不可用"
+
 msgid "%d processes"
 msgstr "%d 个进程"
 
