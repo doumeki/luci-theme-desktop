@@ -1398,16 +1398,70 @@ local function taskmgr_collect()
     return procs, ticks, mem_total, mem_avail
 end
 
+-- GET /admin/desktop/tasklist -- listening sockets snapshot for the
+-- task manager's ports section. busybox netstat -tulnp, one spawn per poll
+-- (same cadence as the /proc scan; a few ms at most). Row shapes verified
+-- live 2026-11-01 (busybox 1.36 on a real device):
+--   tcp  0 0 0.0.0.0:53    0.0.0.0:* LISTEN 21775/dnsmasq
+--   udp  0 0 0.0.0.0:53    0.0.0.0:*         21775/dnsmasq   (no State)
+--   IPv6 rows keep proto tcp/udp with local ":::5000" (host "::", port 5000)
+--   kernel-owned sockets show "-" as PID/Program
+local function taskmgr_ports()
+    local ports = {}
+    local ns = io.popen("netstat -tulnp 2>/dev/null")
+    if not ns then return ports end
+    for line in ns:lines() do
+        local proto = line:match("^(tcp)%s+") or line:match("^(udp)%s+")
+        if proto then
+            local body = line:match("^%S+%s+%d+%s+%d+%s+(.+)$")
+            if body then
+                local tok, n = {}, 0
+                for tk in body:gmatch("%S+") do
+                    n = n + 1
+                    tok[n] = tk
+                end
+                -- tcp row: local foreign LISTEN pid/prog ; udp: local foreign pid/prog
+                if n >= 3 then
+                    local who = tok[n]
+                    local raw_pid, raw_prog = who:match("^(%d+)/(.+)$")
+                    local prog
+                    if raw_prog then
+                        -- busybox may append a trailing ":"/whitespace; keep
+                        -- the reveal-able name only (dnsmasq_acl_d, cname ids,
+                        -- kernel "-" rows keep proc=nil and group as unknown)
+                        prog = raw_prog:gsub("%s+$", ""):gsub(":$", "")
+                    end
+                    local addr, service = tok[1]:match("^(.+):(%d+)$")
+                    if addr and service then
+                        if addr == "" then addr = "*" end
+                        ports[#ports + 1] = {
+                            proto = proto,
+                            addr = addr,
+                            port = tonumber(service),
+                            pid = raw_pid and tonumber(raw_pid) or nil,
+                            proc = (prog and prog ~= "" and prog ~= "-") and prog or nil
+                        }
+                    end
+                end
+            end
+        end
+    end
+    ns:close()
+    return ports
+end
+
 -- GET /admin/desktop/tasklist — snapshot feed for the taskmgr page
 function action_tasklist()
     local procs, ticks, mem_total, mem_avail = taskmgr_collect()
+    local ports = taskmgr_ports()
     luci.http.prepare_content("application/json")
     luci.http.write_json({
         ok = true,
         list = procs,
         ticks_total = ticks,
         mem_total_kb = mem_total,
-        mem_avail_kb = mem_avail
+        mem_avail_kb = mem_avail,
+        ports = ports
     })
 end
 
@@ -1472,6 +1526,11 @@ th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
 td.name{max-width:180px;overflow:hidden;text-overflow:ellipsis}
 td.state-z{color:#c62828;font-weight:600}
 tr.zombie{background:#fff3e0}
+.tm-ports-head{display:flex;align-items:center;gap:8px;margin:16px 0 6px}
+.tm-ports-head .stub{font-size:13px;font-weight:600}
+.pk{display:inline-block;background:#eef3fa;border:1px solid #d9e3ee;border-radius:4px;font-size:11px;padding:1px 8px;margin:1px 5px 1px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pk .p{color:#1565c0;font-weight:600}
+td.ports{white-space:normal}
 </style>
 </head>
 <body>
@@ -1495,11 +1554,17 @@ tr.zombie{background:#fff3e0}
 <thead><tr><th data-key="pid">]] .. changes_escape(t("PID")) .. [[</th><th data-key="process">]] .. changes_escape(t("Process")) .. [[</th><th data-key="path">]] .. changes_escape(t("Path")) .. [[</th><th data-key="user">]] .. changes_escape(t("User")) .. [[</th><th data-key="state">]] .. changes_escape(t("Status")) .. [[</th><th class="num" data-key="cpu">]] .. changes_escape(t("CPU")) .. [[</th><th class="num" data-key="memory">]] .. changes_escape(t("Memory")) .. [[</th></tr></thead>
 <tbody id="tbody"><tr><td colspan="7">–</td></tr></tbody>
 </table></div>
+<div class="tm-ports-head"><span class="stub">]] .. changes_escape(t("Listening ports")) .. [[</span><span class="count" id="pcount" hidden></span></div>
+<div class="table-wrap"><table id="ptbl">
+<thead><tr><th>]] .. changes_escape(t("Process")) .. [[</th><th>]] .. changes_escape(t("Listening ports")) .. [[</th></tr></thead>
+<tbody id="pbody"></tbody>
+</table></div>
 <script>
 (function() {
     var txt = {
         tasks: ']] .. changes_escape(t("%d processes")) .. [[',
-        failed: ']] .. changes_escape(t("Load failed")) .. [['
+        failed: ']] .. changes_escape(t("Load failed")) .. [[',
+        portsEmpty: ']] .. changes_escape(t("No listening sockets")) .. [['
     };
     function esc(s) {
         var d = document.createElement('div');
@@ -1643,13 +1708,66 @@ tr.zombie{background:#fff3e0}
         draw('cpu-graph', cpuArr, '#4a90d9');
         draw('mem-graph', memArr, '#2e7d32');
         prev = { ticks: j.ticks_total || 0, jf: jfMap };
-        last = { list: list };
+        last = { list: list, ports: j.ports || [] };
     }
 
     // filter -> sort -> paint (re-run on every poll, and on live
     // filter input / header clicks / column toggles without refetching)
+    function fmtAddr(p) {
+        var a = p.addr || '';
+        var isV6 = a.indexOf(':') !== -1;
+        return (isV6 ? '[' + a + ']' : a) + ':' + (p.port != null ? p.port : '?');
+    }
+    // group the port rows by owning process; every render (poll / filter /
+    // sort / column toggle) re-groups from `last.ports` so no refetch needed
+    function renderPorts() {
+        var list = (last && last.ports) || [];
+        var v = list;
+        if (filter) {
+            v = v.filter(function(pt) {
+                var nm = String(pt.proc || '').toLowerCase();
+                var ad = String(pt.addr || '').toLowerCase();
+                var pn = String(pt.port == null ? '' : pt.port);
+                var pd = String(pt.pid == null ? '' : pt.pid);
+                return nm.indexOf(filter) !== -1
+                    || ad.indexOf(filter) !== -1
+                    || pn.indexOf(filter) !== -1
+                    || pd.indexOf(filter) !== -1;
+            });
+        }
+        var groups = {}, order = [];
+        for (var i = 0; i < v.length; i++) {
+            var key = v[i].proc || '_none';
+            if (!groups[key]) { groups[key] = []; order.push(key); }
+            groups[key].push(v[i]);
+        }
+        order.sort(function(a, b) { return cmpStr(a, b); });
+        var html = '';
+        for (var g = 0; g < order.length; g++) {
+            var gname = order[g];
+            var rows = groups[gname].slice(0).sort(function(a, b) {
+                return cmpStr(String(a.addr), String(b.addr))
+                    || ((a.port || 0) - (b.port || 0))
+                    || cmpStr(String(a.proto), String(b.proto));
+            });
+            var chips = [];
+            for (var c = 0; c < rows.length; c++) {
+                chips.push('<span class="pk"><span class="p">' + esc(rows[c].proto)
+                    + '</span> ' + esc(fmtAddr(rows[c])) + '</span>');
+            }
+            var name = order[g] === '_none' ? '\u2014' : order[g];
+            html += '<tr><td class="name">' + esc(name) + '</td><td class="ports">'
+                + chips.join('') + '</td></tr>';
+        }
+        var cnt = document.getElementById('pcount');
+        if (cnt) { cnt.hidden = false; cnt.textContent = String(v.length); }
+        document.getElementById('pbody').innerHTML = html
+            || '<tr><td colspan="2">' + txt.portsEmpty + '</td></tr>';
+    }
+
     function render() {
         if (!last) return;
+        renderPorts();
         var v = last.list;
         if (filter) {
             v = v.filter(function(p) {
