@@ -1725,26 +1725,35 @@ td.ports{white-space:normal}
     function render() {
         if (!last) return;
         var all = last.ports || [];
-        var pmap = {};   // pid -> matching sockets
-        var kern = [];   // sockets with no pid (kernel-owned)
-        var i;
+        var allByPid = {};   // pid -> every socket of that pid
+        var hitByPid = {};   // pid -> sockets that themselves hit the filter
+        var kernHit = [];    // pid-less sockets that hit the filter
+        var i, pt;
         for (i = 0; i < all.length; i++) {
-            var pt = all[i];
+            pt = all[i];
+            if (pt.pid != null) {
+                if (!allByPid[pt.pid]) allByPid[pt.pid] = [];
+                allByPid[pt.pid].push(pt);
+            }
+        }
+        for (i = 0; i < all.length; i++) {
+            pt = all[i];
             if (filter) {
-                var ptname = String(pt.proc || '').toLowerCase();
+                // a socket matches when its own details hit the filter:
+                // program name, address, port number or pid
                 var pn = String(pt.port == null ? '' : pt.port);
                 var pd = String(pt.pid == null ? '' : pt.pid);
-                var phit = ptname.indexOf(filter) !== -1
+                var phit = String(pt.proc || '').toLowerCase().indexOf(filter) !== -1
                     || String(pt.addr || '').toLowerCase().indexOf(filter) !== -1
                     || pn.indexOf(filter) !== -1
                     || pd.indexOf(filter) !== -1;
                 if (!phit) continue;
             }
             if (pt.pid != null) {
-                if (!pmap[pt.pid]) pmap[pt.pid] = [];
-                pmap[pt.pid].push(pt);
+                if (!hitByPid[pt.pid]) hitByPid[pt.pid] = [];
+                hitByPid[pt.pid].push(pt);
             } else {
-                kern.push(pt);
+                kernHit.push(pt);
             }
         }
         // chip html is rebuilt on every render (poll / filter / sort /
@@ -1765,8 +1774,6 @@ td.ports{white-space:normal}
         var v = last.list;
         for (i = 0; i < v.length; i++) {
             var q = v[i];
-            var mp = pmap[q.pid] || [];
-            q._np = mp.length;
             var fieldHit = true;
             if (filter) {
                 fieldHit = String(q.pid).indexOf(filter) !== -1
@@ -1775,6 +1782,12 @@ td.ports{white-space:normal}
                     || String(q.cmd || '').toLowerCase().indexOf(filter) !== -1
                     || String(q.path || '').toLowerCase().indexOf(filter) !== -1;
             }
+            // a row matched on its own fields shows every socket it owns; a
+            // row matched only through a socket shows just the matching ones
+            var mp = (filter && !fieldHit) ? (hitByPid[q.pid] || [])
+                                           : (allByPid[q.pid] || []);
+            q._chips = mp;
+            q._np = mp.length;
             // a row stays visible when its own fields match the filter OR
             // when it owns a socket that matches
             q._keep = fieldHit || q._np > 0;
@@ -1796,11 +1809,11 @@ td.ports{white-space:normal}
                 + '<td class="c-state' + (q.state === 'Z' ? ' state-z' : '') + '">' + esc(q.state || '?') + '</td>'
                 + '<td class="c-cpu num">' + cell + '</td>'
                 + '<td class="c-memory num">' + fmtMb(q.rss_kb) + '</td>'
-                + '<td class="c-ports">' + chipHtml(pmap[q.pid] || []) + '</td>'
+                + '<td class="c-ports">' + chipHtml(q._chips || []) + '</td>'
                 + '</tr>';
         }
         // kernel-owned sockets (pid unknown) get their own tail row
-        if (kern.length) {
+        if (kernHit.length) {
             out += '<tr>'
                 + '<td class="c-pid">—</td>'
                 + '<td class="c-process name">—</td>'
@@ -1809,10 +1822,10 @@ td.ports{white-space:normal}
                 + '<td class="c-state">—</td>'
                 + '<td class="c-cpu num">—</td>'
                 + '<td class="c-memory num">—</td>'
-                + '<td class="c-ports">' + chipHtml(kern) + '</td>'
+                + '<td class="c-ports">' + chipHtml(kernHit) + '</td>'
                 + '</tr>';
         }
-        if (!v.length && !kern.length) {
+        if (!v.length && !kernHit.length) {
             var ncols = 0;
             for (var m in cfg.cols) if (cfg.cols[m]) ncols++;
             out = '<tr><td colspan="' + ncols + '">–</td></tr>';
