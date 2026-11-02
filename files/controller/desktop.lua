@@ -1497,6 +1497,8 @@ h1{font-size:15px;font-weight:600;flex:1;white-space:nowrap}
 .set-row{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:12px}
 .set-row span{flex:1}
 .set-row select{border:1px solid #d3d7db;border-radius:4px;padding:3px 6px;font-size:12px;background:#fff;color:#333}
+#set-auto{accent-color:#4a90d9}
+#set-interval:disabled{opacity:.5}
 #set-cols label{display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0;cursor:pointer}
 #set-cols input[type=checkbox]{accent-color:#4a90d9}
 td.c-path{overflow:hidden;text-overflow:ellipsis;color:#666}
@@ -1534,6 +1536,7 @@ td.ports{white-space:normal}
 <body>
 <div class="tm-header"><h1>]] .. changes_escape(t("Task Manager")) .. [[</h1><input id="filter" type="search" placeholder="]] .. changes_escape(t("Filter")) .. [["><span class="err" id="err"></span><span class="count" id="count">–</span><button id="gear" title="]] .. changes_escape(t("Settings")) .. [[">⚙</button></div>
 <div id="panel" hidden>
+<div class="set-row"><span>]] .. changes_escape(t("Auto Refresh")) .. [[</span><input type="checkbox" id="set-auto"></div>
 <div class="set-row"><span>]] .. changes_escape(t("Refresh interval")) .. [[</span><select id="set-interval"><option value="2000">2 s</option><option value="4000">4 s</option><option value="8000">8 s</option><option value="15000">15 s</option><option value="30000">30 s</option></select></div>
 <div class="set-h">]] .. changes_escape(t("Columns")) .. [[</div>
 <div id="set-cols"></div>
@@ -1581,6 +1584,7 @@ td.ports{white-space:normal}
     var DEF_W = { pid: 60, process: 140, path: 200, user: 80, state: 60, cpu: 80, memory: 110, ports: 220 };
     var cfg = {
         interval: 4000,
+        auto: 1,
         cols: { pid: 1, process: 1, user: 1, state: 1, path: 1, cpu: 1, memory: 1, ports: 1 },
         w: { pid: 60, process: 140, path: 200, user: 80, state: 60, cpu: 80, memory: 110, ports: 220 }
     };
@@ -1590,6 +1594,7 @@ td.ports{white-space:normal}
         try { o = JSON.parse(localStorage.getItem('desktop.taskmgr') || 'null'); } catch (e) { o = null; }
         if (!o || typeof o !== 'object') return;
         if (o.interval && INTERVALS.indexOf(+o.interval) !== -1) cfg.interval = +o.interval;
+        if (o.auto !== undefined) cfg.auto = o.auto ? 1 : 0;
         if (o.cols && typeof o.cols === 'object') {
             for (var k in cfg.cols) {
                 if (o.cols[k] !== undefined) cfg.cols[k] = o.cols[k] ? 1 : 0;
@@ -1616,7 +1621,7 @@ td.ports{white-space:normal}
         try {
             // while in fit mode the default map is not "user widths": storing
             // it would flip the next load into px mode for no reason
-            var o = { interval: cfg.interval, cols: cfg.cols };
+            var o = { interval: cfg.interval, auto: cfg.auto, cols: cfg.cols };
             if (MODE === 'px') o.w = cfg.w;
             localStorage.setItem('desktop.taskmgr', JSON.stringify(o));
         } catch (e) {}
@@ -2000,6 +2005,18 @@ td.ports{white-space:normal}
     }
 
     var sel = document.getElementById('set-interval');
+    var autoEl = document.getElementById('set-auto');
+    if (autoEl) {
+        autoEl.checked = !!cfg.auto;
+        if (sel) sel.disabled = !cfg.auto;
+        autoEl.addEventListener('change', function() {
+            cfg.auto = autoEl.checked ? 1 : 0;
+            saveCfg();
+            if (sel) sel.disabled = !cfg.auto;
+            armPoll();
+            if (cfg.auto) poll();   // re-enable refreshes right away
+        });
+    }
     if (sel) {
         sel.value = String(cfg.interval);
         sel.addEventListener('change', function() {
@@ -2041,6 +2058,10 @@ td.ports{white-space:normal}
     var tpid = null;
     function armPoll() {
         if (tpid) clearInterval(tpid);
+        tpid = null;
+        // the auto-refresh toggle stops the cadence entirely: no timer
+        // while off, and the snapshot stays frozen until re-enabled
+        if (!cfg.auto) return;
         tpid = setInterval(poll, cfg.interval);
     }
 
