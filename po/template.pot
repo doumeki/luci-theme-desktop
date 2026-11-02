@@ -11,6 +11,9 @@ msgstr ""
 msgid "Task Manager"
 msgstr ""
 
+msgid "Kernel sockets"
+msgstr ""
+
 msgid "Listening ports"
 msgstr ""
 
