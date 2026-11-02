@@ -1499,7 +1499,6 @@ h1{font-size:15px;font-weight:600;flex:1;white-space:nowrap}
 .set-row{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:12px}
 .set-row span{flex:1}
 .set-row select{border:1px solid #d3d7db;border-radius:4px;padding:3px 6px;font-size:12px;background:#fff;color:#333}
-#set-auto{accent-color:#4a90d9}
 #set-interval:disabled{opacity:.5}
 #set-cols label{display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0;cursor:pointer}
 #set-cols input[type=checkbox]{accent-color:#4a90d9}
@@ -1540,7 +1539,6 @@ tr.zombie{background:#fff3e0}
 <body>
 <div class="tm-header"><h1>]] .. changes_escape(t("Task Manager")) .. [[</h1><input id="filter" type="search" placeholder="]] .. changes_escape(t("Filter")) .. [["><span class="err" id="err"></span><span class="count" id="count">–</span><button id="gear" title="]] .. changes_escape(t("Settings")) .. [[">⚙</button></div>
 <div id="panel" hidden>
-<div class="set-row"><span>]] .. changes_escape(t("Auto Refresh")) .. [[</span><input type="checkbox" id="set-auto"></div>
 <div class="set-row"><span>]] .. changes_escape(t("Refresh interval")) .. [[</span><select id="set-interval"><option value="2000">2 s</option><option value="4000">4 s</option><option value="8000">8 s</option><option value="15000">15 s</option><option value="30000">30 s</option></select></div>
 <div class="set-h">]] .. changes_escape(t("Columns")) .. [[</div>
 <div id="set-cols"></div>
@@ -1592,7 +1590,6 @@ tr.zombie{background:#fff3e0}
     var DEF_W = { pid: 60, process: 140, path: 200, user: 80, state: 60, cpu: 80, memory: 110, ports: 220 };
     var cfg = {
         interval: 4000,
-        auto: 1,
         cols: { pid: 1, process: 1, user: 1, state: 1, path: 1, cpu: 1, memory: 1, ports: 1 },
         w: { pid: 60, process: 140, path: 200, user: 80, state: 60, cpu: 80, memory: 110, ports: 220 }
     };
@@ -1602,7 +1599,6 @@ tr.zombie{background:#fff3e0}
         try { o = JSON.parse(localStorage.getItem('desktop.taskmgr') || 'null'); } catch (e) { o = null; }
         if (!o || typeof o !== 'object') return;
         if (o.interval && INTERVALS.indexOf(+o.interval) !== -1) cfg.interval = +o.interval;
-        if (o.auto !== undefined) cfg.auto = o.auto ? 1 : 0;
         if (o.cols && typeof o.cols === 'object') {
             for (var k in cfg.cols) {
                 if (o.cols[k] !== undefined) cfg.cols[k] = o.cols[k] ? 1 : 0;
@@ -1625,11 +1621,22 @@ tr.zombie{background:#fff3e0}
         // the name column is the identity of a row: always on
         cfg.cols.process = 1;
     })();
+    // the global auto-refresh switch (taskbar, bottom-right) owns the
+    // cadence: this page follows it instead of keeping a second switch
+    var autoOn = true;
+    (function() {
+        try {
+            if (window.parent && window.parent !== window) {
+                var pb = window.parent.document.getElementById('btn-auto-refresh');
+                if (pb && pb.classList) autoOn = pb.classList.contains('on');
+            }
+        } catch (e) {}
+    })();
     function saveCfg() {
         try {
             // while in fit mode the default map is not "user widths": storing
             // it would flip the next load into px mode for no reason
-            var o = { interval: cfg.interval, auto: cfg.auto, cols: cfg.cols };
+            var o = { interval: cfg.interval, cols: cfg.cols };
             if (MODE === 'px') o.w = cfg.w;
             localStorage.setItem('desktop.taskmgr', JSON.stringify(o));
         } catch (e) {}
@@ -2053,24 +2060,23 @@ tr.zombie{background:#fff3e0}
     }
 
     var sel = document.getElementById('set-interval');
-    var autoEl = document.getElementById('set-auto');
-    if (autoEl) {
-        autoEl.checked = !!cfg.auto;
-        var errEl = document.getElementById('err');
-        function paintPaused() {
-            if (errEl) errEl.textContent = cfg.auto ? '' : txt.paused;
-        }
-        paintPaused();
-        if (sel) sel.disabled = !cfg.auto;
-        autoEl.addEventListener('change', function() {
-            cfg.auto = autoEl.checked ? 1 : 0;
-            saveCfg();
-            if (sel) sel.disabled = !cfg.auto;
-            armPoll();
-            if (cfg.auto) poll();   // re-enable refreshes right away
-            paintPaused();
-        });
+    var errEl = document.getElementById('err');
+    function paintPaused() {
+        if (errEl) errEl.textContent = autoOn ? '' : txt.paused;
     }
+    paintPaused();
+    if (sel) sel.disabled = !autoOn;
+    // the shell rebroadcasts the taskbar switch to every iframe on toggle;
+    // this page has no switch of its own and just follows the global one
+    window.addEventListener('message', function(ev) {
+        var d = ev.data;
+        if (!d || d.type !== 'set-auto-refresh') return;
+        autoOn = !!d.on;
+        if (sel) sel.disabled = !autoOn;
+        armPoll();
+        if (autoOn) poll();
+        paintPaused();
+    });
     // a tab restored from the back/forward cache still runs its old
     // script and old timers: reload once so a stale snapshot cannot
     // masquerade as a live one after the toggle was turned off
@@ -2086,7 +2092,7 @@ tr.zombie{background:#fff3e0}
             cfg.interval = v;
             saveCfg();
             armPoll();
-            poll();
+            if (autoOn) poll();
         });
     }
     (function() {
@@ -2117,12 +2123,13 @@ tr.zombie{background:#fff3e0}
     })();
 
     var tpid = null;
+    var painted = false;   // the first snapshot always paints, even with the global switch off
     function armPoll() {
         if (tpid) clearInterval(tpid);
         tpid = null;
-        // the auto-refresh toggle stops the cadence entirely: no timer
+        // the global auto-refresh switch stops the cadence entirely: no timer
         // while off, and the snapshot stays frozen until re-enabled
-        if (!cfg.auto) return;
+        if (!autoOn) return;
         tpid = setInterval(poll, cfg.interval);
     }
 
@@ -2131,18 +2138,21 @@ tr.zombie{background:#fff3e0}
         var x = new XMLHttpRequest();
         x.open('GET', '/cgi-bin/luci/admin/desktop/tasklist', true);
         x.onload = function() {
-            // a request already in flight when the toggle went OFF: drop it,
+            // a request already in flight when the switch went OFF: drop it,
             // the whole page stays frozen (data, order, graphs) until re-enabled
-            if (!cfg.auto) return;
+            // (the very first snapshot still paints, so a page opened while
+            // the switch is off is not left blank)
+            if (!autoOn && painted) return;
             var j = null;
             try { j = JSON.parse(x.responseText); } catch (e) {}
             if (!j || !j.list) {
                 document.getElementById('err').textContent = txt.failed;
                 return;
             }
-            document.getElementById('err').textContent = '';
             compute(j);
             render();
+            painted = true;
+            paintPaused();
         };
         x.onerror = function() {
             document.getElementById('err').textContent = txt.failed;
