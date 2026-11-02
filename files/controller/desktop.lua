@@ -125,6 +125,12 @@ function index()
     taskmgr_page.leaf = true
     taskmgr_page.sysauth = false
 
+    -- One-process detail (cmdline / open files / sockets / io) for the
+    -- taskmgr drawer; fetched on demand, never part of the 4s snapshot.
+    local procdetail_api = entry({"admin", "desktop", "proc_detail"}, call("action_proc_detail"))
+    procdetail_api.leaf = true
+    procdetail_api.sysauth = false
+
     local ifaces_api = entry({"admin", "desktop", "interfaces"}, call("action_interfaces"))
     ifaces_api.leaf = true
     ifaces_api.sysauth = false
@@ -1465,6 +1471,169 @@ function action_tasklist()
     })
 end
 
+-- GET /admin/desktop/proc_detail?pid=N[&env=1] — one-process detail for the
+-- task manager drawer. Read-only and defensive: every file is optional on a
+-- locked-down box, so a missing /proc entry just leaves that field out.
+local function proc_slurp(path)
+    local f = io.open(path)
+    if not f then return nil end
+    local s = f:read("*a")
+    f:close()
+    return s
+end
+
+local function proc_link(path)
+    local h = io.popen("readlink " .. path .. " 2>/dev/null")
+    if not h then return nil end
+    local v = h:read("*l")
+    h:close()
+    return v
+end
+
+local function proc_detail(pid, want_env)
+    local base = "/proc/" .. pid
+    local stat = proc_slurp(base .. "/stat")
+    if not stat then return nil end
+
+    local d = { pid = pid }
+
+    local st = proc_slurp(base .. "/status")
+    if st then
+        d.name = st:match("^Name:%s*([^\n]+)")
+        d.state = st:match("^State:%s*(%S+)")
+        d.ppid = tonumber(st:match("^PPid:%s*(%d+)"))
+        d.threads = tonumber(st:match("^Threads:%s*(%d+)"))
+        d.uid = tonumber(st:match("^Uid:%s*(%d+)"))
+        d.gid = tonumber(st:match("^Gid:%s*(%d+)"))
+        d.vsz_kb = tonumber(st:match("^VmSize:%s*(%d+)%s*kB"))
+        d.rss_kb = tonumber(st:match("^VmRSS:%s*(%d+)%s*kB"))
+        d.vmpeak_kb = tonumber(st:match("^VmPeak:%s*(%d+)%s*kB"))
+        d.swap_kb = tonumber(st:match("^VmSwap:%s*(%d+)%s*kB"))
+        d.ctxt_switches = tonumber(st:match("^voluntary_ctxt_switches:%s*(%d+)"))
+    end
+
+    -- stat field N lives at tok[N-2] because state (3) is tok[1]
+    local _, rest = stat:match("^(%d+)%s+%((.*)%) (.*)$")
+    if rest then
+        local tok = {}
+        for tk in rest:gmatch("%S+") do tok[#tok + 1] = tk end
+        d.utime = tonumber(tok[12]) or 0
+        d.stime = tonumber(tok[13]) or 0
+        d.nice = tonumber(tok[17])
+        d.start_ticks = tonumber(tok[20])
+    end
+
+    local pstat = proc_slurp("/proc/stat")
+    local btime = pstat and tonumber(pstat:match("btime%s+(%d+)"))
+    if btime and d.start_ticks then
+        -- USER_HZ is 100 on every OpenWrt target
+        d.started_epoch = btime + math.floor(d.start_ticks / 100)
+    end
+
+    local cl = proc_slurp(base .. "/cmdline")
+    if cl and cl ~= "" then
+        local args = {}
+        for a in cl:gmatch("([^%z]+)") do args[#args + 1] = a end
+        d.args = args
+        d.cmdline = table.concat(args, " ")
+    end
+
+    d.exe = proc_link(base .. "/exe")
+    d.cwd = proc_link(base .. "/cwd")
+
+    local ios = proc_slurp(base .. "/io")
+    if ios then
+        d.io = {
+            rchar = tonumber(ios:match("rchar:%s*(%d+)")),
+            wchar = tonumber(ios:match("wchar:%s*(%d+)")),
+            read_bytes = tonumber(ios:match("read_bytes:%s*(%d+)")),
+            write_bytes = tonumber(ios:match("write_bytes:%s*(%d+)"))
+        }
+    end
+
+    -- open files: one shell pass over the numeric fd entries
+    local fds = {}
+    local h = io.popen("for f in " .. base .. "/fd/*; do printf '%s\\t%s\\n' \"${f##*/}\" \"$(readlink \"$f\")\"; done 2>/dev/null")
+    if h then
+        for line in h:lines() do
+            local fd, target = line:match("^(%d+)\t(.*)$")
+            if fd and target and target ~= "" then
+                local kind = "file"
+                if target:match("^socket:%[") then kind = "socket"
+                elseif target:match("^pipe:%[") then kind = "pipe"
+                elseif target:match("^anon_inode:") then kind = "anon"
+                end
+                fds[#fds + 1] = { fd = tonumber(fd), type = kind, target = target }
+            end
+        end
+        h:close()
+    end
+    table.sort(fds, function(a, b) return a.fd < b.fd end)
+    d.fds = fds
+    d.fd_count = #fds
+
+    -- sockets owned by this pid: busybox netstat already decodes addresses
+    -- and states; -a is required or LISTEN sockets (dnsmasq's :53) are missing
+    local socks = {}
+    local ns = io.popen("netstat -tunap 2>/dev/null")
+    if ns then
+        for line in ns:lines() do
+            local proto = line:match("^(tcp)%s+") or line:match("^(udp)%s+")
+            if proto then
+                local body = line:match("^%S+%s+%d+%s+%d+%s+(.+)$")
+                if body then
+                    local tok, n = {}, 0
+                    for tk in body:gmatch("%S+") do
+                        n = n + 1
+                        tok[n] = tk
+                    end
+                    local who = tok[n] or ""
+                    local lpid = who:match("^(%d+)/")
+                    if lpid and tonumber(lpid) == pid then
+                        local state = ""
+                        if proto == "tcp" and n >= 4 then state = tok[n - 1] end
+                        socks[#socks + 1] = {
+                            proto = proto,
+                            local_addr = tok[1] or "",
+                            remote_addr = tok[2] or "",
+                            state = state
+                        }
+                    end
+                end
+            end
+        end
+        ns:close()
+    end
+    d.sockets = socks
+
+    if want_env then
+        local ev = proc_slurp(base .. "/environ")
+        if ev then
+            local envs = {}
+            for kv in ev:gmatch("([^%z]+)") do envs[#envs + 1] = kv end
+            d.env = envs
+        end
+    end
+
+    return d
+end
+
+function action_proc_detail()
+    local pid = tonumber(luci.http.formvalue("pid") or "")
+    luci.http.prepare_content("application/json")
+    if not pid or pid < 1 then
+        luci.http.write_json({ ok = false, err = "bad pid" })
+        return
+    end
+    local d = proc_detail(pid, luci.http.formvalue("env") == "1")
+    if not d then
+        luci.http.write_json({ ok = false, err = "no such process" })
+        return
+    end
+    d.ok = true
+    luci.http.write_json(d)
+end
+
 -- GET /admin/desktop/taskmgr — standalone task manager page
 function action_taskmgr()
     local i18n = require("luci.i18n")
@@ -1534,6 +1703,28 @@ tr.zombie{background:#fff3e0}
 .pk.more{cursor:pointer;color:#1565c0;background:#e8f1fd;border-color:#c9dbf2;font-weight:600}
 .pk.more:hover{background:#dbe9fb}
 #tbl td.c-ports{white-space:normal}
+tbody tr.sel{background:#e8f1fd}
+#dr{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:94vw;background:#fff;border-left:1px solid #e0e4e8;box-shadow:-8px 0 24px rgba(0,0,0,.12);display:flex;flex-direction:column;z-index:30}
+#dr[hidden]{display:none}
+.dr-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #eef1f4}
+#dr-title{flex:1;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dr-close{border:none;background:transparent;font-size:18px;line-height:1;color:#666;cursor:pointer;padding:0 4px}
+#dr-close:hover{color:#333}
+.dr-body{overflow:auto;padding:10px 14px 24px;font-size:12px}
+.dr-sec{margin-bottom:14px}
+.dr-sec h3{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#888;margin:0 0 6px;font-weight:600}
+.dr-kv{display:grid;grid-template-columns:104px 1fr;gap:3px 8px}
+.dr-kv div:nth-child(odd){color:#777}
+.dr-kv div{overflow-wrap:anywhere}
+.dr-cmd{background:#f6f8fa;border:1px solid #e6eaee;border-radius:4px;padding:6px 8px;font-family:ui-monospace,Consolas,monospace;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:120px;overflow:auto}
+.dr-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.dr-tbl td{padding:2px 4px;border-bottom:1px solid #f2f4f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-tbl td.fd{width:44px;color:#999;text-align:right}
+.dr-tbl td.ty{width:56px;color:#777}
+.dr-tbl td.st{width:86px;color:#777}
+.dr-empty{color:#999;padding:2px 0}
+.dr-btn{border:1px solid #d3d7db;background:#fff;border-radius:4px;padding:3px 10px;font-size:12px;cursor:pointer;color:#333}
+.dr-btn:hover{background:#f2f5f8}
 </style>
 </head>
 <body>
@@ -1557,13 +1748,37 @@ tr.zombie{background:#fff3e0}
 <thead><tr><th data-key="pid">]] .. changes_escape(t("PID")) .. [[</th><th data-key="process">]] .. changes_escape(t("Process")) .. [[</th><th data-key="path">]] .. changes_escape(t("Path")) .. [[</th><th data-key="user">]] .. changes_escape(t("User")) .. [[</th><th data-key="state">]] .. changes_escape(t("Status")) .. [[</th><th class="num" data-key="cpu">]] .. changes_escape(t("CPU")) .. [[</th><th class="num" data-key="memory">]] .. changes_escape(t("Memory")) .. [[</th><th data-key="ports">]] .. changes_escape(t("Listening ports")) .. [[</th></tr></thead>
 <tbody id="tbody"><tr><td colspan="8">–</td></tr></tbody>
 </table></div>
+<div id="dr" hidden>
+<div class="dr-head"><span id="dr-title"></span><button id="dr-close" title="]] .. changes_escape(t("Close")) .. [[">×</button></div>
+<div class="dr-body" id="dr-body"></div>
+</div>
 <script>
 (function() {
     var txt = {
         tasks: ']] .. changes_escape(t("%d processes")) .. [[',
         failed: ']] .. changes_escape(t("Load failed")) .. [[',
         paused: ']] .. changes_escape(t("Auto Refresh: OFF")) .. [[',
-        kernel: ']] .. changes_escape(t("Kernel sockets")) .. [['
+        kernel: ']] .. changes_escape(t("Kernel sockets")) .. [[',
+        overview: ']] .. changes_escape(t("Overview")) .. [[',
+        cmdline: ']] .. changes_escape(t("Command line")) .. [[',
+        files: ']] .. changes_escape(t("Open files")) .. [[',
+        socks: ']] .. changes_escape(t("Sockets")) .. [[',
+        noData: ']] .. changes_escape(t("No data")) .. [[',
+        noProc: ']] .. changes_escape(t("Process is gone")) .. [[',
+        showEnv: ']] .. changes_escape(t("Show environment")) .. [[',
+        env: ']] .. changes_escape(t("Environment")) .. [[',
+        parentPid: ']] .. changes_escape(t("Parent PID")) .. [[',
+        threads: ']] .. changes_escape(t("Threads")) .. [[',
+        started: ']] .. changes_escape(t("Start time")) .. [[',
+        nice: ']] .. changes_escape(t("Nice")) .. [[',
+        cpuTime: ']] .. changes_escape(t("CPU time")) .. [[',
+        ioRead: ']] .. changes_escape(t("I/O read")) .. [[',
+        ioWrite: ']] .. changes_escape(t("I/O write")) .. [[',
+        cwd: ']] .. changes_escape(t("Working directory")) .. [[',
+        exe: ']] .. changes_escape(t("Executable")) .. [[',
+        local: ']] .. changes_escape(t("Local")) .. [[',
+        remote: ']] .. changes_escape(t("Remote")) .. [[',
+        state: ']] .. changes_escape(t("State")) .. [['
     };
     function esc(s) {
         var d = document.createElement('div');
@@ -1572,6 +1787,8 @@ tr.zombie{background:#fff3e0}
     }
     var prev = null;            // {ticks: N, jf: {pid: jiffies}}
     var last = null;            // computed snapshot (rows get _pct), re-rendered on sort/filter
+    var selectedPid = null;     // row whose detail drawer is open
+    var envShown = false;
     var cpuArr = [], memArr = [];
     var MAX = 60;
     var sort = { key: 'cpu', dir: -1 };   // default: CPU% descending (Windows style)
@@ -1828,7 +2045,7 @@ tr.zombie{background:#fff3e0}
         for (var k = 0; k < v.length; k++) {
             var q = v[k];
             var cell = q._pct === undefined ? '–' : q._pct.toFixed(1) + '%';
-            out += '<tr' + (q.state === 'Z' ? ' class="zombie"' : '') + '>'
+            out += '<tr data-pid="' + q.pid + '"' + (q.state === 'Z' ? ' class="zombie"' : '') + '>'
                 + '<td class="c-pid">' + String(q.pid) + '</td>'
                 + '<td class="c-process name" title="' + esc(q.cmd || q.comm || '') + '">' + esc(q.comm || q.cmd || '?') + '</td>'
                 + '<td class="c-path" title="' + esc(q.path || '') + '">' + esc(q.path || '–') + '</td>'
@@ -1858,6 +2075,10 @@ tr.zombie{background:#fff3e0}
             out = '<tr><td colspan="' + ncols + '">–</td></tr>';
         }
         document.getElementById('tbody').innerHTML = out;
+        if (selectedPid) {
+            var selTr = document.querySelector('#tbody tr[data-pid="' + selectedPid + '"]');
+            if (selTr) selTr.className += ' sel';
+        }
         document.getElementById('count').textContent =
             txt.tasks.replace('%d', v.length);
         paintHdr();
@@ -2035,15 +2256,159 @@ tr.zombie{background:#fff3e0}
     });
 
     // "+N" expands / collapsed "-" re-folds one port cell; delegation on the
-    // table body survives row html rewrites
+    // table body survives row html rewrites. A plain click on any other part
+    // of a row (or a right click) opens the per-process detail drawer.
     document.getElementById('tbody').addEventListener('click', function(ev) {
         var t = ev.target;
-        if (!t || typeof t.classList !== 'object' || !t.classList.contains('more')) return;
-        var k = t.getAttribute('data-k');
-        if (!k) return;
-        if (openPids[k]) delete openPids[k];
-        else openPids[k] = 1;
+        if (t && t.classList && t.classList.contains('more')) {
+            var k = t.getAttribute('data-k');
+            if (!k) return;
+            if (openPids[k]) delete openPids[k];
+            else openPids[k] = 1;
+            render();
+            return;
+        }
+        var tr = t && t.closest ? t.closest('tr') : null;
+        var pid = tr && tr.getAttribute('data-pid');
+        if (pid) openDetail(parseInt(pid, 10));
+    });
+    document.getElementById('tbody').addEventListener('contextmenu', function(ev) {
+        var tr = ev.target && ev.target.closest ? ev.target.closest('tr') : null;
+        var pid = tr && tr.getAttribute('data-pid');
+        if (!pid) return;
+        ev.preventDefault();
+        openDetail(parseInt(pid, 10));
+    });
+
+    // ---- per-process detail drawer -------------------------------------
+    var dr = document.getElementById('dr');
+    var drBody = document.getElementById('dr-body');
+    var drTitle = document.getElementById('dr-title');
+    function fmtBytes(n) {
+        if (n == null) return '–';
+        var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0, v = n;
+        while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+        return (i === 0 ? Math.round(v) : v.toFixed(v < 10 ? 1 : 0)) + ' ' + u[i];
+    }
+    function fmtDur(s) {
+        if (s == null || s < 0) return '–';
+        s = Math.round(s);
+        var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+        if (d) return d + 'd ' + h + 'h';
+        if (h) return h + 'h ' + m + 'm';
+        if (m) return m + 'm ' + (s % 60) + 's';
+        return s + 's';
+    }
+    function fmtTime(epoch) {
+        if (!epoch) return '–';
+        var t = new Date(epoch * 1000);
+        var p = function(n) { return (n < 10 ? '0' : '') + n; };
+        return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate())
+            + ' ' + p(t.getHours()) + ':' + p(t.getMinutes());
+    }
+    function kv(k, v) {
+        return '<div>' + esc(k) + '</div><div>' + v + '</div>';
+    }
+    function renderDetail(d) {
+        if (!d || !d.ok) {
+            drBody.innerHTML = '<div class="dr-empty">' + esc(txt.noProc) + '</div>';
+            return;
+        }
+        drTitle.textContent = 'PID ' + d.pid + ' · ' + (d.name || '?');
+        var h = '<div class="dr-sec"><h3>' + esc(txt.overview) + '</h3><div class="dr-kv">'
+            + kv('PID', String(d.pid))
+            + kv(txt.parentPid, d.ppid == null ? '–' : String(d.ppid))
+            + kv(txt.threads, d.threads == null ? '–' : String(d.threads))
+            + kv(txt.started, esc(fmtTime(d.started_epoch)))
+            + kv(txt.cpuTime, esc(fmtDur(((d.utime || 0) + (d.stime || 0)) / 100)))
+            + kv(txt.nice, d.nice == null ? '–' : String(d.nice))
+            + kv('VSZ', esc(fmtBytes((d.vsz_kb || 0) * 1024)))
+            + kv('RSS', esc(fmtBytes((d.rss_kb || 0) * 1024)))
+            + kv(txt.ioRead, d.io && d.io.read_bytes != null ? esc(fmtBytes(d.io.read_bytes)) : '–')
+            + kv(txt.ioWrite, d.io && d.io.write_bytes != null ? esc(fmtBytes(d.io.write_bytes)) : '–')
+            + kv(txt.cwd, esc(d.cwd || '–'))
+            + kv(txt.exe, esc(d.exe || '–'))
+            + '</div></div>';
+        h += '<div class="dr-sec"><h3>' + esc(txt.cmdline) + '</h3><div class="dr-cmd">'
+            + esc(d.cmdline || ('[' + (d.name || '') + ']')) + '</div></div>';
+        h += '<div class="dr-sec"><h3>' + esc(txt.files) + ' (' + (d.fd_count || 0) + ')</h3>';
+        if (!d.fds || !d.fds.length) {
+            h += '<div class="dr-empty">' + esc(txt.noData) + '</div>';
+        } else {
+            h += '<table class="dr-tbl">';
+            var lim = Math.min(d.fds.length, 200);
+            for (var i = 0; i < lim; i++) {
+                var f = d.fds[i];
+                h += '<tr><td class="fd">' + f.fd + '</td><td class="ty">' + esc(f.type)
+                    + '</td><td title="' + esc(f.target) + '">' + esc(f.target) + '</td></tr>';
+            }
+            h += '</table>';
+            if (d.fds.length > lim) {
+                h += '<div class="dr-empty">+' + (d.fds.length - lim) + '</div>';
+            }
+        }
+        h += '</div>';
+        h += '<div class="dr-sec"><h3>' + esc(txt.socks) + ' (' + (d.sockets ? d.sockets.length : 0) + ')</h3>';
+        if (!d.sockets || !d.sockets.length) {
+            h += '<div class="dr-empty">' + esc(txt.noData) + '</div>';
+        } else {
+            h += '<table class="dr-tbl"><tbody>';
+            var sl = Math.min(d.sockets.length, 200);
+            for (var s = 0; s < sl; s++) {
+                var so = d.sockets[s];
+                h += '<tr title="' + esc(so.proto + ' ' + so.local_addr + ' -> ' + so.remote_addr + ' ' + (so.state || '')) + '">'
+                    + '<td class="ty">' + esc(so.proto) + '</td>'
+                    + '<td>' + esc(so.local_addr) + '</td>'
+                    + '<td>' + esc(so.remote_addr) + '</td>'
+                    + '<td class="st">' + esc(so.state || '') + '</td></tr>';
+            }
+            h += '</tbody></table>';
+        }
+        h += '</div>';
+        if (!envShown) {
+            h += '<div class="dr-sec"><button class="dr-btn" id="dr-env">' + esc(txt.showEnv) + '</button></div>';
+        } else if (d.env && d.env.length) {
+            h += '<div class="dr-sec"><h3>' + esc(txt.env) + ' (' + d.env.length + ')</h3><div class="dr-cmd">'
+                + esc(d.env.join('\n')) + '</div></div>';
+        }
+        drBody.innerHTML = h;
+        var envBtn = document.getElementById('dr-env');
+        if (envBtn) envBtn.addEventListener('click', function() {
+            envShown = true;
+            fetchDetail();
+        });
+    }
+    function fetchDetail() {
+        if (!selectedPid) return;
+        var x = new XMLHttpRequest();
+        x.open('GET', '/cgi-bin/luci/admin/desktop/proc_detail?pid=' + selectedPid + (envShown ? '&env=1' : ''), true);
+        x.onload = function() {
+            if (!selectedPid) return;
+            var j = null;
+            try { j = JSON.parse(x.responseText); } catch (e) {}
+            renderDetail(j || { ok: false });
+        };
+        x.onerror = function() {
+            drBody.innerHTML = '<div class="dr-empty">' + esc(txt.failed) + '</div>';
+        };
+        x.send();
+    }
+    function openDetail(pid) {
+        selectedPid = pid;
+        envShown = false;
+        dr.hidden = false;
         render();
+        fetchDetail();
+    }
+    function closeDetail() {
+        selectedPid = null;
+        envShown = false;
+        dr.hidden = true;
+        render();
+    }
+    document.getElementById('dr-close').addEventListener('click', closeDetail);
+    document.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Escape' && selectedPid) closeDetail();
     });
 
     var gear = document.getElementById('gear');
@@ -2153,6 +2518,7 @@ tr.zombie{background:#fff3e0}
             render();
             painted = true;
             paintPaused();
+            if (selectedPid) fetchDetail();
         };
         x.onerror = function() {
             document.getElementById('err').textContent = txt.failed;
