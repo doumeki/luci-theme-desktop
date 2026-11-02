@@ -1473,12 +1473,14 @@ function action_taskmgr()
     local uci = require("luci.desktop.runtime").newCursor()
     local page_lang = uci:get("luci", "main", "lang") or "en"
 
+    luci.http.header("Cache-Control", "no-store")
     luci.http.prepare_content("text/html; charset=UTF-8")
     luci.http.write([[<!DOCTYPE html>
 <html lang="]] .. (page_lang or "en") .. [[">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
 <title>]] .. changes_escape(t("Task Manager")) .. [[</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -1559,7 +1561,8 @@ td.ports{white-space:normal}
 (function() {
     var txt = {
         tasks: ']] .. changes_escape(t("%d processes")) .. [[',
-        failed: ']] .. changes_escape(t("Load failed")) .. [['
+        failed: ']] .. changes_escape(t("Load failed")) .. [[',
+        paused: ']] .. changes_escape(t("Auto Refresh: OFF")) .. [['
     };
     function esc(s) {
         var d = document.createElement('div');
@@ -2008,6 +2011,11 @@ td.ports{white-space:normal}
     var autoEl = document.getElementById('set-auto');
     if (autoEl) {
         autoEl.checked = !!cfg.auto;
+        var errEl = document.getElementById('err');
+        function paintPaused() {
+            if (errEl) errEl.textContent = cfg.auto ? '' : txt.paused;
+        }
+        paintPaused();
         if (sel) sel.disabled = !cfg.auto;
         autoEl.addEventListener('change', function() {
             cfg.auto = autoEl.checked ? 1 : 0;
@@ -2015,6 +2023,7 @@ td.ports{white-space:normal}
             if (sel) sel.disabled = !cfg.auto;
             armPoll();
             if (cfg.auto) poll();   // re-enable refreshes right away
+            paintPaused();
         });
     }
     if (sel) {
