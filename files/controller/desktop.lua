@@ -1534,7 +1534,7 @@ tr.zombie{background:#fff3e0}
 .pk .p{color:#1565c0;font-weight:600}
 .pk.more{cursor:pointer;color:#1565c0;background:#e8f1fd;border-color:#c9dbf2;font-weight:600}
 .pk.more:hover{background:#dbe9fb}
-td.ports{white-space:normal}
+#tbl td.c-ports{white-space:normal}
 </style>
 </head>
 <body>
@@ -1564,7 +1564,8 @@ td.ports{white-space:normal}
     var txt = {
         tasks: ']] .. changes_escape(t("%d processes")) .. [[',
         failed: ']] .. changes_escape(t("Load failed")) .. [[',
-        paused: ']] .. changes_escape(t("Auto Refresh: OFF")) .. [['
+        paused: ']] .. changes_escape(t("Auto Refresh: OFF")) .. [[',
+        kernel: ']] .. changes_escape(t("Kernel sockets")) .. [['
     };
     function esc(s) {
         var d = document.createElement('div');
@@ -1835,7 +1836,7 @@ td.ports{white-space:normal}
         if (kernHit.length) {
             out += '<tr>'
                 + '<td class="c-pid">—</td>'
-                + '<td class="c-process name">—</td>'
+                + '<td class="c-process name">' + esc(txt.kernel) + '</td>'
                 + '<td class="c-path">—</td>'
                 + '<td class="c-user">—</td>'
                 + '<td class="c-state">—</td>'
@@ -2070,6 +2071,13 @@ td.ports{white-space:normal}
             paintPaused();
         });
     }
+    // a tab restored from the back/forward cache still runs its old
+    // script and old timers: reload once so a stale snapshot cannot
+    // masquerade as a live one after the toggle was turned off
+    window.addEventListener('pageshow', function(ev) {
+        if (ev.persisted) location.reload();
+    });
+
     if (sel) {
         sel.value = String(cfg.interval);
         sel.addEventListener('change', function() {

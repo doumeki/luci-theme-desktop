@@ -22,6 +22,7 @@
     window.__I18N = {
         'zh_cn': {
             'Task Manager': '任务管理器',
+            'Kernel sockets': '内核套接字',
             'Listening ports': '监听端口',
             '%d processes': '%d 个进程',
             'Process': '进程',

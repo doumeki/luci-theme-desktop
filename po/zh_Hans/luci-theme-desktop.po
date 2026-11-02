@@ -11,6 +11,9 @@ msgstr ""
 msgid "Task Manager"
 msgstr "任务管理器"
 
+msgid "Kernel sockets"
+msgstr "内核套接字"
+
 msgid "Listening ports"
 msgstr "监听端口"
 
