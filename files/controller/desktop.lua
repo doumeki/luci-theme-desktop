@@ -1532,6 +1532,8 @@ td.state-z{color:#c62828;font-weight:600}
 tr.zombie{background:#fff3e0}
 .pk{display:inline-block;background:#eef3fa;border:1px solid #d9e3ee;border-radius:4px;font-size:11px;padding:1px 8px;margin:1px 5px 1px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pk .p{color:#1565c0;font-weight:600}
+.pk.more{cursor:pointer;color:#1565c0;background:#e8f1fd;border-color:#c9dbf2;font-weight:600}
+.pk.more:hover{background:#dbe9fb}
 td.ports{white-space:normal}
 </style>
 </head>
@@ -1584,6 +1586,8 @@ td.ports{white-space:normal}
     // server keeps no state for this page.
     var INTERVALS = [2000, 4000, 8000, 15000, 30000];
     var W_MIN = 40, W_MAX = 640;
+    var LIST_LIMIT = 3;         // chips per row before collapsing
+    var openPids = {};          // expanded rows, kept across polls ('k' = kernel tail row)
     var DEF_W = { pid: 60, process: 140, path: 200, user: 80, state: 60, cpu: 80, memory: 110, ports: 220 };
     var cfg = {
         interval: 4000,
@@ -1771,6 +1775,21 @@ td.ports{white-space:normal}
             }
             return h;
         }
+        // collapsed view: up to LIST_LIMIT chips, then a "+N" chip that
+        // expands the row (the "-" chip collapses it back); openPids keeps
+        // user intent across polls and re-sorts
+        function portsCell(mp, key) {
+            if (mp.length > LIST_LIMIT) {
+                if (openPids[key]) {
+                    return chipHtml(mp)
+                        + '<span class="pk more" data-k="' + key + '">-</span>';
+                }
+                return chipHtml(mp.slice(0, LIST_LIMIT))
+                    + '<span class="pk more" data-k="' + key + '">+'
+                    + (mp.length - LIST_LIMIT) + '</span>';
+            }
+            return chipHtml(mp);
+        }
         var v = last.list;
         for (i = 0; i < v.length; i++) {
             var q = v[i];
@@ -1809,7 +1828,7 @@ td.ports{white-space:normal}
                 + '<td class="c-state' + (q.state === 'Z' ? ' state-z' : '') + '">' + esc(q.state || '?') + '</td>'
                 + '<td class="c-cpu num">' + cell + '</td>'
                 + '<td class="c-memory num">' + fmtMb(q.rss_kb) + '</td>'
-                + '<td class="c-ports">' + chipHtml(q._chips || []) + '</td>'
+                + '<td class="c-ports">' + portsCell(q._chips || [], String(q.pid)) + '</td>'
                 + '</tr>';
         }
         // kernel-owned sockets (pid unknown) get their own tail row
@@ -1822,7 +1841,7 @@ td.ports{white-space:normal}
                 + '<td class="c-state">—</td>'
                 + '<td class="c-cpu num">—</td>'
                 + '<td class="c-memory num">—</td>'
-                + '<td class="c-ports">' + chipHtml(kernHit) + '</td>'
+                + '<td class="c-ports">' + portsCell(kernHit, 'k') + '</td>'
                 + '</tr>';
         }
         if (!v.length && !kernHit.length) {
@@ -2004,6 +2023,18 @@ td.ports{white-space:normal}
     var fEl = document.getElementById('filter');
     if (fEl) fEl.addEventListener('input', function() {
         filter = String(fEl.value || '').trim().toLowerCase();
+        render();
+    });
+
+    // "+N" expands / collapsed "-" re-folds one port cell; delegation on the
+    // table body survives row html rewrites
+    document.getElementById('tbody').addEventListener('click', function(ev) {
+        var t = ev.target;
+        if (!t || typeof t.classList !== 'object' || !t.classList.contains('more')) return;
+        var k = t.getAttribute('data-k');
+        if (!k) return;
+        if (openPids[k]) delete openPids[k];
+        else openPids[k] = 1;
         render();
     });
 
