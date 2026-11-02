@@ -1782,15 +1782,15 @@ td.ports{white-space:normal}
                     || String(q.cmd || '').toLowerCase().indexOf(filter) !== -1
                     || String(q.path || '').toLowerCase().indexOf(filter) !== -1;
             }
-            // a row matched on its own fields shows every socket it owns; a
-            // row matched only through a socket shows just the matching ones
-            var mp = (filter && !fieldHit) ? (hitByPid[q.pid] || [])
-                                           : (allByPid[q.pid] || []);
+            // one rule for every query: the port column always shows what
+            // this pid owns; the filter only decides which rows stay visible
+            var mp = allByPid[q.pid] || [];
             q._chips = mp;
             q._np = mp.length;
             // a row stays visible when its own fields match the filter OR
-            // when it owns a socket that matches
-            q._keep = fieldHit || q._np > 0;
+            // when one of its sockets matches
+            var hs = hitByPid[q.pid];
+            q._keep = fieldHit || (hs && hs.length > 0);
         }
         if (filter) {
             v = v.filter(function(p) { return p._keep; });
