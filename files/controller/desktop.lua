@@ -2079,6 +2079,9 @@ td.ports{white-space:normal}
         var x = new XMLHttpRequest();
         x.open('GET', '/cgi-bin/luci/admin/desktop/tasklist', true);
         x.onload = function() {
+            // a request already in flight when the toggle went OFF: drop it,
+            // the whole page stays frozen (data, order, graphs) until re-enabled
+            if (!cfg.auto) return;
             var j = null;
             try { j = JSON.parse(x.responseText); } catch (e) {}
             if (!j || !j.list) {
