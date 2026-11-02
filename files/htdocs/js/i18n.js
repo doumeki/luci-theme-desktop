@@ -23,7 +23,6 @@
         'zh_cn': {
             'Task Manager': '任务管理器',
             'Listening ports': '监听端口',
-            'No listening sockets': '无监听端口，或 netstat 不可用',
             '%d processes': '%d 个进程',
             'Process': '进程',
             'User': '用户',

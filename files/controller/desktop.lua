@@ -1526,8 +1526,6 @@ th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
 td.name{max-width:180px;overflow:hidden;text-overflow:ellipsis}
 td.state-z{color:#c62828;font-weight:600}
 tr.zombie{background:#fff3e0}
-.tm-ports-head{display:flex;align-items:center;gap:8px;margin:16px 0 6px}
-.tm-ports-head .stub{font-size:13px;font-weight:600}
 .pk{display:inline-block;background:#eef3fa;border:1px solid #d9e3ee;border-radius:4px;font-size:11px;padding:1px 8px;margin:1px 5px 1px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pk .p{color:#1565c0;font-weight:600}
 td.ports{white-space:normal}
@@ -1551,20 +1549,14 @@ td.ports{white-space:normal}
 </div>
 </div>
 <div class="table-wrap"><table id="tbl">
-<thead><tr><th data-key="pid">]] .. changes_escape(t("PID")) .. [[</th><th data-key="process">]] .. changes_escape(t("Process")) .. [[</th><th data-key="path">]] .. changes_escape(t("Path")) .. [[</th><th data-key="user">]] .. changes_escape(t("User")) .. [[</th><th data-key="state">]] .. changes_escape(t("Status")) .. [[</th><th class="num" data-key="cpu">]] .. changes_escape(t("CPU")) .. [[</th><th class="num" data-key="memory">]] .. changes_escape(t("Memory")) .. [[</th></tr></thead>
-<tbody id="tbody"><tr><td colspan="7">–</td></tr></tbody>
-</table></div>
-<div class="tm-ports-head"><span class="stub">]] .. changes_escape(t("Listening ports")) .. [[</span><span class="count" id="pcount" hidden></span></div>
-<div class="table-wrap"><table id="ptbl">
-<thead><tr><th>]] .. changes_escape(t("Process")) .. [[</th><th>]] .. changes_escape(t("Listening ports")) .. [[</th></tr></thead>
-<tbody id="pbody"></tbody>
+<thead><tr><th data-key="pid">]] .. changes_escape(t("PID")) .. [[</th><th data-key="process">]] .. changes_escape(t("Process")) .. [[</th><th data-key="path">]] .. changes_escape(t("Path")) .. [[</th><th data-key="user">]] .. changes_escape(t("User")) .. [[</th><th data-key="state">]] .. changes_escape(t("Status")) .. [[</th><th class="num" data-key="cpu">]] .. changes_escape(t("CPU")) .. [[</th><th class="num" data-key="memory">]] .. changes_escape(t("Memory")) .. [[</th><th data-key="ports">]] .. changes_escape(t("Listening ports")) .. [[</th></tr></thead>
+<tbody id="tbody"><tr><td colspan="8">–</td></tr></tbody>
 </table></div>
 <script>
 (function() {
     var txt = {
         tasks: ']] .. changes_escape(t("%d processes")) .. [[',
-        failed: ']] .. changes_escape(t("Load failed")) .. [[',
-        portsEmpty: ']] .. changes_escape(t("No listening sockets")) .. [['
+        failed: ']] .. changes_escape(t("Load failed")) .. [['
     };
     function esc(s) {
         var d = document.createElement('div');
@@ -1586,11 +1578,11 @@ td.ports{white-space:normal}
     // server keeps no state for this page.
     var INTERVALS = [2000, 4000, 8000, 15000, 30000];
     var W_MIN = 40, W_MAX = 640;
-    var DEF_W = { pid: 60, process: 140, path: 200, user: 80, state: 60, cpu: 80, memory: 110 };
+    var DEF_W = { pid: 60, process: 140, path: 200, user: 80, state: 60, cpu: 80, memory: 110, ports: 220 };
     var cfg = {
         interval: 4000,
-        cols: { pid: 1, process: 1, user: 1, state: 1, path: 1, cpu: 1, memory: 1 },
-        w: { pid: 60, process: 140, path: 200, user: 80, state: 60, cpu: 80, memory: 110 }
+        cols: { pid: 1, process: 1, user: 1, state: 1, path: 1, cpu: 1, memory: 1, ports: 1 },
+        w: { pid: 60, process: 140, path: 200, user: 80, state: 60, cpu: 80, memory: 110, ports: 220 }
     };
     var tbl = document.getElementById('tbl');
     (function() {
@@ -1608,7 +1600,7 @@ td.ports{white-space:normal}
             // means "never actually resized", so keep auto-fit
             var same = true;
             for (var wchk in DEF_W) {
-                if (o.w[wchk] !== DEF_W[wchk]) { same = false; break; }
+                if (o.w[wchk] !== undefined && o.w[wchk] !== DEF_W[wchk]) { same = false; break; }
             }
             MODE = same ? 'fit' : 'px';
             for (var wk in DEF_W) {
@@ -1643,7 +1635,8 @@ td.ports{white-space:normal}
         user:    function(a, b) { return cmpStr(a.user, b.user); },
         state:   function(a, b) { return cmpStr(a.state, b.state); },
         cpu:     function(a, b) { return (a._pct || 0) - (b._pct || 0); },
-        memory:  function(a, b) { return (a.rss_kb || 0) - (b.rss_kb || 0); }
+        memory:  function(a, b) { return (a.rss_kb || 0) - (b.rss_kb || 0); },
+        ports:   function(a, b) { return (a._np || 0) - (b._np || 0); }
     };
 
     function draw(id, arr, color) {
@@ -1718,69 +1711,68 @@ td.ports{white-space:normal}
         var isV6 = a.indexOf(':') !== -1;
         return (isV6 ? '[' + a + ']' : a) + ':' + (p.port != null ? p.port : '?');
     }
-    // group the port rows by owning process; every render (poll / filter /
-    // sort / column toggle) re-groups from `last.ports` so no refetch needed
-    function renderPorts() {
-        var list = (last && last.ports) || [];
-        var v = list;
-        if (filter) {
-            v = v.filter(function(pt) {
-                var nm = String(pt.proc || '').toLowerCase();
-                var ad = String(pt.addr || '').toLowerCase();
+    // sockets are attached to rows per process in render(); pid is the join
+    // key (netstat program names can differ from the /proc comm), and
+    // pid-less kernel sockets aggregate on an em-dash tail row
+    function render() {
+        if (!last) return;
+        var all = last.ports || [];
+        var pmap = {};   // pid -> matching sockets
+        var kern = [];   // sockets with no pid (kernel-owned)
+        var i;
+        for (i = 0; i < all.length; i++) {
+            var pt = all[i];
+            if (filter) {
+                var ptname = String(pt.proc || '').toLowerCase();
                 var pn = String(pt.port == null ? '' : pt.port);
                 var pd = String(pt.pid == null ? '' : pt.pid);
-                return nm.indexOf(filter) !== -1
-                    || ad.indexOf(filter) !== -1
+                var phit = ptname.indexOf(filter) !== -1
+                    || String(pt.addr || '').toLowerCase().indexOf(filter) !== -1
                     || pn.indexOf(filter) !== -1
                     || pd.indexOf(filter) !== -1;
-            });
+                if (!phit) continue;
+            }
+            if (pt.pid != null) {
+                if (!pmap[pt.pid]) pmap[pt.pid] = [];
+                pmap[pt.pid].push(pt);
+            } else {
+                kern.push(pt);
+            }
         }
-        var groups = {}, order = [];
-        for (var i = 0; i < v.length; i++) {
-            var key = v[i].proc || '_none';
-            if (!groups[key]) { groups[key] = []; order.push(key); }
-            groups[key].push(v[i]);
-        }
-        order.sort(function(a, b) { return cmpStr(a, b); });
-        var html = '';
-        for (var g = 0; g < order.length; g++) {
-            var gname = order[g];
-            var rows = groups[gname].slice(0).sort(function(a, b) {
+        // chip html is rebuilt on every render (poll / filter / sort /
+        // column toggle) from `last.ports` so no refetch is needed
+        function chipHtml(ports) {
+            ports = ports.slice(0).sort(function(a, b) {
                 return cmpStr(String(a.addr), String(b.addr))
                     || ((a.port || 0) - (b.port || 0))
                     || cmpStr(String(a.proto), String(b.proto));
             });
-            var chips = [];
-            for (var c = 0; c < rows.length; c++) {
-                chips.push('<span class="pk"><span class="p">' + esc(rows[c].proto)
-                    + '</span> ' + esc(fmtAddr(rows[c])) + '</span>');
+            var h = '';
+            for (var c = 0; c < ports.length; c++) {
+                h += '<span class="pk"><span class="p">' + esc(ports[c].proto)
+                    + '</span> ' + esc(fmtAddr(ports[c])) + '</span>';
             }
-            var name = order[g] === '_none' ? '\u2014' : order[g];
-            html += '<tr><td class="name">' + esc(name) + '</td><td class="ports">'
-                + chips.join('') + '</td></tr>';
+            return h;
         }
-        var cnt = document.getElementById('pcount');
-        if (cnt) { cnt.hidden = false; cnt.textContent = String(v.length); }
-        document.getElementById('pbody').innerHTML = html
-            || '<tr><td colspan="2">' + txt.portsEmpty + '</td></tr>';
-    }
-
-    function render() {
-        if (!last) return;
-        renderPorts();
         var v = last.list;
+        for (i = 0; i < v.length; i++) {
+            var q = v[i];
+            var mp = pmap[q.pid] || [];
+            q._np = mp.length;
+            var fieldHit = true;
+            if (filter) {
+                fieldHit = String(q.pid).indexOf(filter) !== -1
+                    || String(q.comm || '').toLowerCase().indexOf(filter) !== -1
+                    || String(q.user || '').toLowerCase().indexOf(filter) !== -1
+                    || String(q.cmd || '').toLowerCase().indexOf(filter) !== -1
+                    || String(q.path || '').toLowerCase().indexOf(filter) !== -1;
+            }
+            // a row stays visible when its own fields match the filter OR
+            // when it owns a socket that matches
+            q._keep = fieldHit || q._np > 0;
+        }
         if (filter) {
-            v = v.filter(function(p) {
-                var nm = String(p.comm || '').toLowerCase();
-                var cmd = String(p.cmd || '').toLowerCase();
-                var usr = String(p.user || '').toLowerCase();
-                var pth = String(p.path || '').toLowerCase();
-                return String(p.pid).indexOf(filter) !== -1
-                    || nm.indexOf(filter) !== -1
-                    || usr.indexOf(filter) !== -1
-                    || cmd.indexOf(filter) !== -1
-                    || pth.indexOf(filter) !== -1;
-            });
+            v = v.filter(function(p) { return p._keep; });
         }
         var c = cmp[sort.key];
         v = v.slice(0).sort(function(a, b) { return c(a, b) * sort.dir; });
@@ -1796,9 +1788,23 @@ td.ports{white-space:normal}
                 + '<td class="c-state' + (q.state === 'Z' ? ' state-z' : '') + '">' + esc(q.state || '?') + '</td>'
                 + '<td class="c-cpu num">' + cell + '</td>'
                 + '<td class="c-memory num">' + fmtMb(q.rss_kb) + '</td>'
+                + '<td class="c-ports">' + chipHtml(pmap[q.pid] || []) + '</td>'
                 + '</tr>';
         }
-        if (!v.length) {
+        // kernel-owned sockets (pid unknown) get their own tail row
+        if (kern.length) {
+            out += '<tr>'
+                + '<td class="c-pid">—</td>'
+                + '<td class="c-process name">—</td>'
+                + '<td class="c-path">—</td>'
+                + '<td class="c-user">—</td>'
+                + '<td class="c-state">—</td>'
+                + '<td class="c-cpu num">—</td>'
+                + '<td class="c-memory num">—</td>'
+                + '<td class="c-ports">' + chipHtml(kern) + '</td>'
+                + '</tr>';
+        }
+        if (!v.length && !kern.length) {
             var ncols = 0;
             for (var m in cfg.cols) if (cfg.cols[m]) ncols++;
             out = '<tr><td colspan="' + ncols + '">–</td></tr>';
