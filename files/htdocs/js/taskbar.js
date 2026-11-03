@@ -92,6 +92,14 @@
                 }
                 return;
             }
+            // Mobile: the task manager entry lives in the switcher header
+            // next to the notifications bell (0.1.0-299). Keeping a second
+            // tray icon here made the phone taskbar four buttons wide, which
+            // the user rejected — so the tray entry is desktop-only.
+            if (Taskbar.isMobileLayout()) {
+                Taskbar.watchMobileLayout();
+                return;
+            }
             if (trayMgr.items.taskmgr) return;
             trayMgr.register({
                 id: 'taskmgr',
@@ -102,9 +110,8 @@
                     window.WM.open('/cgi-bin/luci/admin/desktop/taskmgr', _('Task Manager'));
                 },
                 order: 10,
-                // desktop: tuck it behind the tray chevron; mobile: direct
-                // slot in the tray bar
-                overflow: !Taskbar.isMobileLayout()
+                // desktop: Windows-style, tucked behind the tray chevron
+                overflow: true
             });
             trayMgr.enable('taskmgr');
             Taskbar.paintTaskMgrIcon();
@@ -132,8 +139,8 @@
                 + '</svg>';
         },
 
-        // Rotation / resize across the 768px breakpoint moves the entry
-        // between the tray bar (mobile) and the overflow popup (desktop).
+        // Rotation / resize across the 768px breakpoint adds or removes the
+        // desktop tray entry (mobile keeps the switcher-header entry only).
         watchMobileLayout: function() {
             if (Taskbar._layoutMq) return;
             var mq = window.matchMedia && window.matchMedia('(max-width: 768px)');
@@ -141,14 +148,22 @@
             Taskbar._layoutMq = mq;
             mq.addEventListener('change', function() {
                 var trayMgr = window.TrayManager;
-                if (!trayMgr || !trayMgr.registry || !trayMgr.registry.taskmgr) return;
+                if (!trayMgr) return;
+                if (Taskbar.isMobileLayout()) {
+                    if (trayMgr.items.taskmgr) trayMgr.disable('taskmgr');
+                    return;
+                }
+                if (!trayMgr.items.taskmgr) {
+                    Taskbar.setupTaskMgr();
+                    return;
+                }
                 var def = trayMgr.registry.taskmgr;
-                var wantOverflow = !Taskbar.isMobileLayout();
-                if (!!def.overflow === wantOverflow) return;
-                def.overflow = wantOverflow;
-                trayMgr.disable('taskmgr');
-                trayMgr.enable('taskmgr');
-                Taskbar.paintTaskMgrIcon();
+                if (def && !def.overflow) {
+                    def.overflow = true;
+                    trayMgr.disable('taskmgr');
+                    trayMgr.enable('taskmgr');
+                    Taskbar.paintTaskMgrIcon();
+                }
             });
         },
 
