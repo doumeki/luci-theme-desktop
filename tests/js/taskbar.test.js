@@ -252,7 +252,7 @@ describe('Taskbar window button management', function() {
         });
     });
 
-    it('Task Manager stays a direct tray icon on mobile (0.1.0-298)', function() {
+    it('Task Manager leaves the mobile taskbar (entry lives by the bell) (0.1.0-300)', function() {
         setupTaskbarDOM();
         // clean slate: the desktop case above left a chevron and an
         // overflow-panel child behind
@@ -264,11 +264,10 @@ describe('Taskbar window button management', function() {
         delete TrayManager.items.taskmgr;
         withLayout(true, function() {
             Taskbar.setupTaskMgr();
-            var direct = document.querySelector('#taskbar-tray .tray-item[data-tray-id="taskmgr"]');
-            assert.ok(direct, 'taskmgr is a direct tray item on mobile');
-            assert.ok(direct.querySelector('svg'), 'SVG icon rendered directly in the tray bar');
+            assert.isNull(document.querySelector('.tray-item[data-tray-id="taskmgr"]'),
+                'no task-manager tray icon on mobile (it sits next to the notifications bell)');
             assert.isNull(document.querySelector('#taskbar-tray .tray-overflow'),
-                'no overflow chevron when the only overflow item is direct');
+                'no overflow chevron on mobile');
         });
     });
 
