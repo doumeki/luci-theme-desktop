@@ -201,43 +201,73 @@
                 WM.togglePin(id);
             });
 
-            // In-window browser navigation (0.1.0-301): every window hosts a
-            // same-origin LuCI iframe, so back / forward / reload are just
-            // history calls. Cross-origin pins (external URLs) cannot be
-            // touched — the buttons are disabled as soon as the load proves
-            // the frame is foreign.
+            // In-window browser navigation (0.1.0-303). A LuCI page can hop
+            // the frame to another port (ttyd :7681, https :443, …) — a
+            // different origin, where the browser forbids reading history.
+            // So the window keeps its own URL stack and navigates by src;
+            // cross-origin hops still get a working "back" (to the last
+            // page we know) instead of three dead buttons.
             var navBtns = {
                 back: win.querySelector('.btn-back'),
                 forward: win.querySelector('.btn-forward'),
                 reload: win.querySelector('.btn-reload')
             };
-            function navRun(fn) {
-                try {
-                    if (iframe.contentWindow) fn(iframe.contentWindow);
-                } catch (e) { /* foreign frame — buttons are disabled */ }
+            var navStack = [iframe.src];
+            var navIndex = 0;
+            var navOpaque = false;        // current document is cross-origin
+            var navSeenSameOrigin = false; // at least one readable URL so far
+
+            function navGo(urlTo) {
+                navOpaque = false;
+                iframe.src = urlTo;
+            }
+            function updateNav() {
+                navBtns.back.disabled = !(navIndex > 0 || (navOpaque && navSeenSameOrigin));
+                navBtns.forward.disabled = !(!navOpaque && navIndex < navStack.length - 1);
+                navBtns.reload.disabled = false;
             }
             navBtns.back.addEventListener('click', function(e) {
                 e.stopPropagation();
-                navRun(function(w) { w.history.back(); });
+                if (navIndex > 0) {
+                    navIndex--;
+                    navGo(navStack[navIndex]);
+                } else if (navOpaque && navSeenSameOrigin) {
+                    navGo(navStack[navIndex]);
+                }
             });
             navBtns.forward.addEventListener('click', function(e) {
                 e.stopPropagation();
-                navRun(function(w) { w.history.forward(); });
+                if (!navOpaque && navIndex < navStack.length - 1) {
+                    navIndex++;
+                    navGo(navStack[navIndex]);
+                }
             });
             navBtns.reload.addEventListener('click', function(e) {
                 e.stopPropagation();
-                navRun(function(w) { w.location.reload(); });
+                if (navOpaque) {
+                    navGo(navStack[navIndex]);
+                } else {
+                    try { iframe.contentWindow.location.reload(); }
+                    catch (err) { navGo(navStack[navIndex]); }
+                }
             });
-            function setNavEnabled(on) {
-                ['back', 'forward', 'reload'].forEach(function(k) {
-                    navBtns[k].disabled = !on;
-                });
-            }
             iframe.addEventListener('load', function() {
-                var sameOrigin = true;
-                try { iframe.contentWindow.location.href; } catch (e) { sameOrigin = false; }
-                setNavEnabled(sameOrigin);
+                var href = null;
+                try { href = iframe.contentWindow.location.href; } catch (err) { href = null; }
+                if (href) {
+                    navOpaque = false;
+                    navSeenSameOrigin = true;
+                    if (href !== navStack[navIndex]) {
+                        navStack = navStack.slice(0, navIndex + 1);
+                        navStack.push(href);
+                        navIndex = navStack.length - 1;
+                    }
+                } else {
+                    navOpaque = true;
+                }
+                updateNav();
             });
+            updateNav();
 
             // Focus on mousedown anywhere in window
             win.addEventListener('mousedown', function() {
