@@ -112,6 +112,11 @@
             titlebar.innerHTML =
                 '<button class="btn-pin" title="' + _('Pin to top') + '">&#x1F4CC;</button>' +
                 '<span class="window-title">' + escapeHTML(title) + '</span>' +
+                '<div class="window-nav">' +
+                '<button class="btn-back" title="' + _('Back') + '">&#x2190;</button>' +
+                '<button class="btn-forward" title="' + _('Forward') + '">&#x2192;</button>' +
+                '<button class="btn-reload" title="' + _('Refresh') + '">&#x21BB;</button>' +
+                '</div>' +
                 '<div class="window-controls">' +
                 '<button class="btn-minimize" title="' + _('Minimize') + '">&minus;</button>' +
                 '<button class="btn-maximize" title="' + _('Maximize') + '">&#x25A1;</button>' +
@@ -194,6 +199,44 @@
             });
             win.querySelector('.btn-pin').addEventListener('click', function() {
                 WM.togglePin(id);
+            });
+
+            // In-window browser navigation (0.1.0-301): every window hosts a
+            // same-origin LuCI iframe, so back / forward / reload are just
+            // history calls. Cross-origin pins (external URLs) cannot be
+            // touched — the buttons are disabled as soon as the load proves
+            // the frame is foreign.
+            var navBtns = {
+                back: win.querySelector('.btn-back'),
+                forward: win.querySelector('.btn-forward'),
+                reload: win.querySelector('.btn-reload')
+            };
+            function navRun(fn) {
+                try {
+                    if (iframe.contentWindow) fn(iframe.contentWindow);
+                } catch (e) { /* foreign frame — buttons are disabled */ }
+            }
+            navBtns.back.addEventListener('click', function(e) {
+                e.stopPropagation();
+                navRun(function(w) { w.history.back(); });
+            });
+            navBtns.forward.addEventListener('click', function(e) {
+                e.stopPropagation();
+                navRun(function(w) { w.history.forward(); });
+            });
+            navBtns.reload.addEventListener('click', function(e) {
+                e.stopPropagation();
+                navRun(function(w) { w.location.reload(); });
+            });
+            function setNavEnabled(on) {
+                ['back', 'forward', 'reload'].forEach(function(k) {
+                    navBtns[k].disabled = !on;
+                });
+            }
+            iframe.addEventListener('load', function() {
+                var sameOrigin = true;
+                try { iframe.contentWindow.location.href; } catch (e) { sameOrigin = false; }
+                setNavEnabled(sameOrigin);
             });
 
             // Focus on mousedown anywhere in window

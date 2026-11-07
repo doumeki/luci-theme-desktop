@@ -263,6 +263,12 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
+msgid "Back"
+msgstr ""
+
+msgid "Forward"
+msgstr ""
+
 msgid "Rearrange Icons"
 msgstr ""
 

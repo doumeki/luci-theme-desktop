@@ -109,6 +109,38 @@
     pointer-events: none;
 }
 
+/* In-window navigation (back / forward / reload), 0.1.0-301 */
+.window-nav {
+    display: flex;
+    gap: 1px;
+    margin-left: 8px;
+    flex-shrink: 0;
+}
+.window-nav button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--win-titlebar-fg);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.1s, opacity 0.1s;
+}
+.window-nav button:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+.window-nav button:disabled {
+    opacity: 0.3;
+    cursor: default;
+    background: transparent;
+}
+
 .window-controls {
     display: flex;
     gap: 2px;

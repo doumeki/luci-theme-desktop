@@ -263,6 +263,12 @@ msgstr "管理"
 msgid "Refresh"
 msgstr "刷新"
 
+msgid "Back"
+msgstr "后退"
+
+msgid "Forward"
+msgstr "前进"
+
 msgid "Rearrange Icons"
 msgstr "重排图标"
 

@@ -109,6 +109,8 @@
             'Opacity': '透明度',
             'Manage': '管理',
             'Refresh': '刷新',
+            'Back': '后退',
+            'Forward': '前进',
             'Rearrange Icons': '重排图标',
             'Change Icon': '更改图标',
             'Reset Icon': '恢复默认图标',
