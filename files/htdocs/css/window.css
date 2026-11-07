@@ -109,11 +109,12 @@
     pointer-events: none;
 }
 
-/* In-window navigation (back / forward / reload), 0.1.0-301 */
+/* In-window navigation (back / forward / reload), 0.1.0-302:
+   left edge of the titlebar, browser style (was right of the title). */
 .window-nav {
     display: flex;
     gap: 1px;
-    margin-left: 8px;
+    margin: 0 8px 0 0;
     flex-shrink: 0;
 }
 .window-nav button {
