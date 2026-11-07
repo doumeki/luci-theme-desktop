@@ -99,7 +99,11 @@
 }
 
 .window-title {
-    flex: 1;
+    /* 0.1.0-305: content width, so the nav group can sit right after the
+       title while the whole cluster stays on the left (the controls keep
+       margin-left:auto and remain pinned right). */
+    flex: 0 1 auto;
+    min-width: 0;
     font-size: 12px;
     font-weight: 500;
     color: var(--win-titlebar-fg);
