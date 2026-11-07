@@ -111,12 +111,12 @@
             titlebar.className = 'window-titlebar';
             titlebar.innerHTML =
                 '<button class="btn-pin" title="' + _('Pin to top') + '">&#x1F4CC;</button>' +
+                '<span class="window-title">' + escapeHTML(title) + '</span>' +
                 '<div class="window-nav">' +
                 '<button class="btn-back" title="' + _('Back') + '">&#x2190;</button>' +
                 '<button class="btn-forward" title="' + _('Forward') + '">&#x2192;</button>' +
                 '<button class="btn-reload" title="' + _('Refresh') + '">&#x21BB;</button>' +
                 '</div>' +
-                '<span class="window-title">' + escapeHTML(title) + '</span>' +
                 '<div class="window-controls">' +
                 '<button class="btn-minimize" title="' + _('Minimize') + '">&minus;</button>' +
                 '<button class="btn-maximize" title="' + _('Maximize') + '">&#x25A1;</button>' +
