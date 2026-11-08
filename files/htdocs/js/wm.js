@@ -109,18 +109,30 @@
             // Titlebar
             var titlebar = document.createElement('div');
             titlebar.className = 'window-titlebar';
+            /* Two-row chrome (browser-style, multi-tab look):
+             * row 1 = window title + the app page's top tabs (mirrored
+             *         out of the iframe) + window controls on the right;
+             * row 2 = tool row: pin back forward reload. The page's own
+             *         top tab bar is hidden by the bridge; the mirror
+             *         proxies clicks back into the iframe document. */
             titlebar.innerHTML =
-                '<button class="btn-pin" title="' + _('Pin to top') + '">&#x1F4CC;</button>' +
+                '<div class="titlebar-row titlebar-main">' +
                 '<span class="window-title">' + escapeHTML(title) + '</span>' +
-                '<div class="window-nav">' +
-                '<button class="btn-back" title="' + _('Back') + '">&#x2190;</button>' +
-                '<button class="btn-forward" title="' + _('Forward') + '">&#x2192;</button>' +
-                '<button class="btn-reload" title="' + _('Refresh') + '">&#x21BB;</button>' +
+                '<div class="titlebar-tabs">' +
                 '</div>' +
                 '<div class="window-controls">' +
                 '<button class="btn-minimize" title="' + _('Minimize') + '">&minus;</button>' +
                 '<button class="btn-maximize" title="' + _('Maximize') + '">&#x25A1;</button>' +
                 '<button class="btn-close" title="' + _('Close') + '">&#x2715;</button>' +
+                '</div>' +
+                '</div>' +
+                '<div class="titlebar-row window-tools">' +
+                '<button class="btn-pin" title="' + _('Pin to top') + '">&#x1F4CC;</button>' +
+                '<div class="window-nav">' +
+                '<button class="btn-back" title="' + _('Back') + '">&#x2190;</button>' +
+                '<button class="btn-forward" title="' + _('Forward') + '">&#x2192;</button>' +
+                '<button class="btn-reload" title="' + _('Refresh') + '">&#x21BB;</button>' +
+                '</div>' +
                 '</div>';
 
             titlebar.addEventListener('mousedown', function(e) {
@@ -207,6 +219,91 @@
             // So the window keeps its own URL stack and navigates by src;
             // cross-origin hops still get a working "back" (to the last
             // page we know) instead of three dead buttons.
+            /* ---- Tab mirror: browser-style tabs for the app page ----
+             * Mirrors the first ul.cbi-tabmenu/ul.tabs/ul.nav-tabs of the
+             * frame document (same-origin only) into .titlebar-tabs; clicks
+             * are proxied back into the page. Activation and re-rendered
+             * bars follow through a debounced MutationObserver - no polling. */
+            var tabStrip = titlebar.querySelector('.titlebar-tabs');
+            var tabSig = '';
+            var tabUl = null;
+            var tabObs = null;
+            var tabTail = null;
+            var tabScanAt = 0;
+            function stopTabObs() {
+                if (tabObs) { try { tabObs.disconnect(); } catch (e) {} tabObs = null; }
+                if (tabTail) { try { clearTimeout(tabTail); } catch (e) {} tabTail = null; }
+            }
+            function tabActive(li) {
+                if (li.classList.contains('active') ||
+                    li.classList.contains('selected') ||
+                    li.classList.contains('cbi-tab')) return true;
+                return !!li.querySelector('a.active, a.selected');
+            }
+            function syncWindowTabs() {
+                tabScanAt = Date.now();
+                var doc = null;
+                try { doc = iframe.contentDocument; } catch (e) { doc = null; }
+                var ul = null;
+                if (doc && doc.body) {
+                    try { ul = doc.querySelector('ul.cbi-tabmenu, ul.tabs, ul.nav-tabs'); } catch (e2) { ul = null; }
+                }
+                if (!ul || !ul.parentNode) ul = null;
+                if (ul) {
+                    /* the page's own top bar moves into the chrome */
+                    try { ul.style.setProperty('display', 'none', 'important'); } catch (e3) {}
+                    /* a re-rendered bar (client-side nav) needs a fresh
+                       mirror even when labels and active state are equal */
+                    if (ul !== tabUl) { tabUl = ul; tabSig = ''; }
+                    var lis = ul.querySelectorAll(':scope > li');
+                    if (!lis.length) lis = ul.children;
+                    var labs = [], act = -1, k;
+                    for (k = 0; k < lis.length; k++) {
+                        if (tabActive(lis[k])) act = labs.length;
+                        labs.push((lis[k].textContent || '').replace(/\s+/g, ' ').trim());
+                    }
+                    var sig = labs.join('\u0001') + '#' + act;
+                    if (sig !== tabSig) {
+                        tabSig = sig;
+                        tabStrip.innerHTML = '';
+                        for (k = 0; k < labs.length; k++) {
+                            var b = document.createElement('button');
+                            b.type = 'button';
+                            b.className = 'tb-tab' + (k === act ? ' tb-active' : '');
+                            b.textContent = labs[k];
+                            (function(node) {
+                                b.addEventListener('click', function(ev) {
+                                    ev.stopPropagation();
+                                    ev.preventDefault();
+                                    try {
+                                        var t = node.querySelector('a, button') || node;
+                                        t.click();
+                                    } catch (e4) {}
+                                });
+                            })(lis[k]);
+                            tabStrip.appendChild(b);
+                        }
+                    }
+                } else if (tabSig !== '' || tabUl) {
+                    tabSig = '';
+                    tabUl = null;
+                    tabStrip.innerHTML = '';
+                }
+                stopTabObs();
+                if (doc && doc.body) {
+                    try {
+                        tabObs = new MutationObserver(function() { scheduleTabScan(); });
+                        tabObs.observe(doc.body, { subtree: true, childList: true,
+                            attributes: true, attributeFilter: ['class'] });
+                    } catch (e5) { tabObs = null; }
+                }
+            }
+            function scheduleTabScan() {
+                var wait = 60 - (Date.now() - tabScanAt);
+                if (tabTail) { try { clearTimeout(tabTail); } catch (e6) {} tabTail = null; }
+                if (wait <= 0) { syncWindowTabs(); return; }
+                tabTail = setTimeout(syncWindowTabs, wait);
+            }
             var navBtns = {
                 back: win.querySelector('.btn-back'),
                 forward: win.querySelector('.btn-forward'),
@@ -266,8 +363,10 @@
                     navOpaque = true;
                 }
                 updateNav();
+                syncWindowTabs();
             });
             updateNav();
+            syncWindowTabs();
 
             // Focus on mousedown anywhere in window
             win.addEventListener('mousedown', function() {
@@ -286,6 +385,7 @@
                 pinned: false,
                 el: win
             };
+            DESKTOP.windows[id]._tabStop = function() { stopTabObs(); };
 
             WM.focus(id);
 
@@ -303,6 +403,7 @@
             var w = DESKTOP.windows[id];
             if (!w || w._closing) return;
             w._closing = true;
+            if (w._tabStop) { try { w._tabStop(); } catch (e) {} }
             var done = false;
             var finish = function() {
                 if (done) return;
