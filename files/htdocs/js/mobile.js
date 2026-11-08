@@ -69,6 +69,14 @@
         } catch(e) {}
     }
 
+    // HTML-escape for any string that came from outside our own code
+    // (window titles include remote iframe document.title).
+    function escName(s) {
+        var d = document.createElement("div");
+        d.textContent = s == null ? "" : String(s);
+        return d.innerHTML;
+    }
+
     // ===== Build switcher overlay (once) =====
     function buildSwitcher() {
         if (switcher) return;
@@ -220,7 +228,7 @@
             var meta = document.createElement('div');
             meta.className = 'switcher-meta';
             meta.innerHTML =
-                '<span class="switcher-name">' + (w.title || id) + '</span>' +
+                '<span class="switcher-name">' + escName(w.title || id) + '</span>' +
                 '<button class="switcher-kill" title="' + (_('Close') || 'Close') + '">✕</button>';
             card.appendChild(meta);
 
