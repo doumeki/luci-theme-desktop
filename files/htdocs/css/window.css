@@ -487,6 +487,9 @@
 .window:not(.has-tabs) .titlebar-addr-hint {
     display: inline;
 }
+.window:not(.has-tabs) .titlebar-addr-text {
+    display: none;
+}
 .titlebar-addr.addr-editing {
     background: rgba(0, 0, 0, 0.22);
 }
