@@ -147,6 +147,7 @@
                 '</div>' +
                 '<div class="titlebar-addr">' + TBIC.lock +
                 '<span class="titlebar-addr-text"></span>' +
+                '<span class="titlebar-addr-hint">' + _('Search...') + '</span>' +
                 '</div>' +
                 '<div class="window-nav window-nav-reload">' +
                 '<button class="btn-reload" title="' + _('Refresh') + '">' + TBIC.reload + '</button>' +
@@ -161,14 +162,14 @@
                  * presses ("clicking the arrow does nothing, clicking
                  * beside it works"). closest('button') covers glyph
                  * hits. */
-                if (e.target.closest('button')) return;
+                if (e.target.closest('button') || e.target.closest('.titlebar-addr')) return;
                 startDrag(id, e.clientX, e.clientY);
             });
 
             // Double-click detection (manual — more reliable than dblclick event)
             var lastClickTime = 0;
             titlebar.addEventListener('mousedown', function(e) {
-                if (e.target.closest('button')) return; // ignore control buttons
+                if (e.target.closest('button') || e.target.closest('.titlebar-addr')) return; // ignore control buttons
                 var now = Date.now();
                 if (!DESKTOP.isMobile() && now - lastClickTime < 400) {
                     // Double-click detected
