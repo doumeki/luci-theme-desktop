@@ -418,7 +418,7 @@
     height: 14px;
 }
 .titlebar-addr {
-    display: none;
+    display: flex;
     flex: 1 1 auto;
     min-width: 0;
     height: 22px;
@@ -471,4 +471,84 @@
 }
 .titlebar-tabs.tb-fade {
     animation: tbStripFade 0.22s ease;
+}
+
+/* ===== Address-strip quick-launch (0.1.0-312): the strip shows the
+   window title (tabbed windows) or a Search hint (untabbed ones);
+   clicking it opens a plain-text app search over the dynamic menu
+   JSON. No URL entry: unmatched input shows the empty notice only. ===== */
+.titlebar-addr-hint {
+    display: none;
+    opacity: 0.75;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.window:not(.has-tabs) .titlebar-addr-hint {
+    display: inline;
+}
+.titlebar-addr.addr-editing {
+    background: rgba(0, 0, 0, 0.22);
+}
+.titlebar-addr.addr-editing .titlebar-addr-text,
+.titlebar-addr.addr-editing .titlebar-addr-hint,
+.titlebar-addr.addr-editing .tb-ic {
+    display: none;
+}
+.addr-quick-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 20px;
+    padding: 0 2px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 11px;
+    caret-color: currentColor;
+}
+.addr-quick-pop {
+    position: absolute;
+    z-index: 60;
+    padding: 5px;
+    border-radius: 10px;
+    background: #26282d;
+    color: #e8eaed;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    font-size: 12px;
+    overflow: hidden;
+}
+.addr-quick-row,
+.addr-quick-empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.addr-quick-row.addr-sel,
+.addr-quick-row:hover {
+    background: rgba(255, 255, 255, 0.10);
+    cursor: pointer;
+}
+.addr-quick-cat {
+    flex-shrink: 0;
+    max-width: 45%;
+    opacity: 0.62;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.addr-quick-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.addr-quick-empty {
+    opacity: 0.6;
 }
