@@ -417,6 +417,12 @@
                     navGo(navStack[navIndex]);
                 } else if (navOpaque && navSeenSameOrigin) {
                     navGo(navStack[navIndex]);
+                } else {
+                    /* Nothing behind us on our own stack, but a tab click
+                     * may still be in flight (page not committed yet) -
+                     * treat that as a cancel: stop the pending load and
+                     * hold position instead of a silent no-op. */
+                    try { iframe.contentWindow.stop(); } catch (eB) {}
                 }
             });
             navBtns.forward.addEventListener('click', function(e) {
