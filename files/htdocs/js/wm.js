@@ -310,16 +310,56 @@
                             b.type = 'button';
                             b.className = 'tb-tab' + (k === act ? ' tb-active' : '');
                             b.textContent = labs[k];
-                            (function(node) {
+                            (function(node, lab) {
                                 b.addEventListener('click', function(ev) {
                                     ev.stopPropagation();
                                     ev.preventDefault();
+                                    var t = null;
                                     try {
-                                        var t = node.querySelector('a, button') || node;
-                                        t.click();
+                                        /* Resolve against the live document: the
+                                         * captured node dies with its page on
+                                         * navigation and a click on a detached
+                                         * node is a silent no-op. Re-find the
+                                         * tab by its label in the current page. */
+                                        var docL = null;
+                                        try { docL = iframe.contentDocument; } catch (eL0) { docL = null; }
+                                        if (docL && docL.body) {
+                                            var ulL = null;
+                                            try {
+                                                ulL = docL.querySelector('ul.cbi-tabmenu, ul.tabs, ul.nav-tabs');
+                                            } catch (eL1) { ulL = null; }
+                                            if (ulL && ulL.parentNode) {
+                                                var lisL = ulL.querySelectorAll(':scope > li');
+                                                if (!lisL.length) lisL = ulL.children;
+                                                var k2;
+                                                for (k2 = 0; k2 < lisL.length; k2++) {
+                                                    if (((lisL[k2].textContent || '').
+                                                        replace(/\s+/g, ' ').trim()) === lab) {
+                                                        t = lisL[k2].querySelector('a, button') || lisL[k2];
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } catch (eL) { t = null; }
+                                    try {
+                                        if (t) { t.click(); return; }
+                                        /* Stale mirror (document swapped under
+                                         * the strip mid-load): drive the
+                                         * navigation instead of dead-clicking
+                                         * the detached node. Hash/javascript
+                                         * targets have no embed form and must
+                                         * stay out of src. */
+                                        var aS = node.querySelector('a[href]');
+                                        var href = aS ? aS.getAttribute('href') : null;
+                                        if (href && href.charAt(0) !== '#' &&
+                                            href.indexOf('javascript:') !== 0) {
+                                            iframe.src = (window.IframeBridge && IframeBridge.getEmbedUrl) ?
+                                                IframeBridge.getEmbedUrl(href) : href;
+                                        }
                                     } catch (e4) {}
                                 });
-                            })(lis[k]);
+                            })(lis[k], labs[k]);
                             tabStrip.appendChild(b);
                         }
                         /* Window identity: static title in row 1 leaves,
