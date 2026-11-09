@@ -29,7 +29,9 @@
     .window-body { overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
     .window-titlebar {
         cursor: default !important;
-        height: 44px;
+        /* Two-row chrome: keep the rows' own heights (34px + 30px);
+         * a fixed 44px clipped row 2 and blocked the scrollable strip. */
+        height: auto;
         flex-shrink: 0;
     }
     /* Hide button (minimize) stays — it hides the window; the app

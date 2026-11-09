@@ -363,3 +363,112 @@
     background: rgba(255, 255, 255, 0.16);
     font-weight: 600;
 }
+/* ===== Two-row chrome v2 (tab-picker batch) =====
+ * Later rules beat the two-row block above where specificity is
+ * equal: white pill active tab + 8px radius, scrollable strip with
+ * hidden scrollbar (touch swipe + wheel), darkened tools row, svg
+ * glyphs, title-to-address-bar identity switch, full-height corner
+ * close button. */
+.titlebar-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.titlebar-tabs::-webkit-scrollbar {
+    display: none;
+}
+.tb-tab {
+    height: 26px;
+    border-radius: 8px;
+}
+.tb-tab.tb-active {
+    background: #ffffff;
+    color: #24292e;
+}
+.titlebar-row.window-tools {
+    background-image: linear-gradient(rgba(0, 0, 0, 0.10), rgba(0, 0, 0, 0.10));
+    border-top: none;
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+.titlebar-row.titlebar-main {
+    padding-right: 0;
+}
+.tb-ic {
+    width: 14px;
+    height: 14px;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+.window-titlebar .btn-pin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.window-titlebar .btn-pin .tb-ic {
+    width: 12px;
+    height: 12px;
+}
+.window-titlebar .window-nav .tb-ic {
+    width: 14px;
+    height: 14px;
+}
+.titlebar-addr {
+    display: none;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 22px;
+    margin: 0 6px 0 8px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.14);
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.92);
+    white-space: nowrap;
+    overflow: hidden;
+}
+.titlebar-addr .tb-ic {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    opacity: 0.8;
+}
+.titlebar-addr-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.window.has-tabs .window-title {
+    display: none;
+}
+.window.has-tabs .titlebar-addr {
+    display: flex;
+}
+.titlebar-row.window-tools .window-nav.window-nav-reload {
+    margin-left: 2px;
+}
+.window:not(.has-tabs) .titlebar-row.window-tools .window-nav-reload {
+    margin-left: auto;
+}
+.window-titlebar .window-controls {
+    align-self: stretch;
+    height: auto;
+    align-items: center;
+}
+.window-titlebar .window-controls .btn-close {
+    align-self: stretch;
+    height: auto;
+    border-radius: 0;
+}
+@keyframes tbStripFade {
+    from { opacity: 0.2; }
+    to   { opacity: 1; }
+}
+.titlebar-tabs.tb-fade {
+    animation: tbStripFade 0.22s ease;
+}
