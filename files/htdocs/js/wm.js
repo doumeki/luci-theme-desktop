@@ -343,7 +343,14 @@
                                         }
                                     } catch (eL) { t = null; }
                                     try {
-                                        if (t) { t.click(); return; }
+                                        if (t) {
+                                            try {
+                                                var hT = t.getAttribute ? t.getAttribute('href') : null;
+                                                if (hT) pendSet(pendCalc(hT), ev.currentTarget);
+                                            } catch (eT) {}
+                                            t.click();
+                                            return;
+                                        }
                                         /* Stale mirror (document swapped under
                                          * the strip mid-load): drive the
                                          * navigation instead of dead-clicking
@@ -352,10 +359,16 @@
                                          * stay out of src. */
                                         var aS = node.querySelector('a[href]');
                                         var href = aS ? aS.getAttribute('href') : null;
-                                        if (href && href.charAt(0) !== '#' &&
-                                            href.indexOf('javascript:') !== 0) {
-                                            iframe.src = (window.IframeBridge && IframeBridge.getEmbedUrl) ?
-                                                IframeBridge.getEmbedUrl(href) : href;
+                                        var uT = pendCalc(href);
+                                        /* One load per destination: rapid
+                                         * taps inside the committed/empty
+                                         * window must wait for the same
+                                         * flight instead of restarting it. */
+                                        if (uT && navPend !== uT) {
+                                            pendSet(uT, ev.currentTarget);
+                                            iframe.src = uT;
+                                        } else if (uT) {
+                                            pendSet(uT, ev.currentTarget);
                                         }
                                     } catch (e4) {}
                                 });
@@ -400,6 +413,21 @@
             var navIndex = 0;
             var navOpaque = false;        // current document is cross-origin
             var navSeenSameOrigin = false; // at least one readable URL so far
+            var navPend = null;           // embed URL of an in-flight mirror navigation
+            var navPendBtn = null;        // mirror pill waiting for that load
+            function pendCalc(hRaw) {
+                try {
+                    if (!hRaw || hRaw.charAt(0) === '#' || hRaw.indexOf('javascript:') === 0) return null;
+                    return (window.IframeBridge && IframeBridge.getEmbedUrl) ? IframeBridge.getEmbedUrl(hRaw) : hRaw;
+                } catch (eP) { return null; }
+            }
+            function pendSet(u, btn) { navPend = u || null; navPendBtn = btn || null; }
+            function pendClear() {
+                var b1 = navPendBtn;
+                navPend = null;
+                navPendBtn = null;
+                try { if (b1 && b1.style) b1.style.opacity = ''; } catch (eC) {}
+            }
 
             function navGo(urlTo) {
                 navOpaque = false;
@@ -418,11 +446,23 @@
                 } else if (navOpaque && navSeenSameOrigin) {
                     navGo(navStack[navIndex]);
                 } else {
-                    /* Nothing behind us on our own stack, but a tab click
-                     * may still be in flight (page not committed yet) -
-                     * treat that as a cancel: stop the pending load and
-                     * hold position instead of a silent no-op. */
-                    try { iframe.contentWindow.stop(); } catch (eB) {}
+                    /* Empty own stack. A mirror navigation may still be
+                     * in flight: LET IT FINISH. Stopping it here turned
+                     * impatient back presses into "page never opens"
+                     * (user-reported regression). Give visible feedback
+                     * instead: dim the pending pill briefly. With no
+                     * pending flight of ours, still stop stray loading. */
+                    var b0 = navPend;
+                    var btn0 = navPendBtn;
+                    try {
+                        if (btn0 && btn0.style) {
+                            btn0.style.opacity = '0.35';
+                            setTimeout(function() {
+                                try { btn0.style.opacity = ''; } catch (eB2) {}
+                            }, 900);
+                        }
+                    } catch (eB1) {}
+                    if (!b0) { try { iframe.contentWindow.stop(); } catch (eB3) {} }
                 }
             });
             navBtns.forward.addEventListener('click', function(e) {
@@ -442,6 +482,7 @@
                 }
             });
             iframe.addEventListener('load', function() {
+                pendClear();
                 var href = null;
                 try { href = iframe.contentWindow.location.href; } catch (err) { href = null; }
                 if (href) {
