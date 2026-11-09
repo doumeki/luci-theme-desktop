@@ -155,7 +155,13 @@
             titlebar.querySelector('.titlebar-addr-text').textContent = title;
 
             titlebar.addEventListener('mousedown', function(e) {
-                if (e.target.tagName === 'BUTTON') return;
+                /* The nav buttons carry <svg> glyphs (v2): pressing the
+                 * icon makes e.target the svg/path, not the BUTTON, and
+                 * a BUTTON-only check started a window drag on arrow
+                 * presses ("clicking the arrow does nothing, clicking
+                 * beside it works"). closest('button') covers glyph
+                 * hits. */
+                if (e.target.closest('button')) return;
                 startDrag(id, e.clientX, e.clientY);
             });
 
