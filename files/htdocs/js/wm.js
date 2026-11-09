@@ -109,12 +109,25 @@
             // Titlebar
             var titlebar = document.createElement('div');
             titlebar.className = 'window-titlebar';
-            /* Two-row chrome (browser-style, multi-tab look):
-             * row 1 = window title + the app page's top tabs (mirrored
-             *         out of the iframe) + window controls on the right;
-             * row 2 = tool row: pin back forward reload. The page's own
-             *         top tab bar is hidden by the bridge; the mirror
-             *         proxies clicks back into the iframe document. */
+            /* Monochrome svg glyphs for the chrome buttons: they inherit
+             * hover / pinned tint via currentColor and stay crisp at any
+             * row height (the old emoji + unicode arrows could not tint). */
+            var TBIC = {
+                pin: '<svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>',
+                back: '<svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>',
+                forward: '<svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+                reload: '<svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>',
+                lock: '<svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+            };
+            /* Two-row chrome v2 (tab-picker batch):
+             * row 1 = the app page's top tabs (mirrored out of the iframe)
+             *         + window controls on the right. No static window
+             *         title here: a tabbed window is identified by the
+             *         address bar on row 2 (window.has-tabs switches it).
+             * row 2 = pin / back / forward / address (= window title) /
+             *         reload. The page's own top tab bar is hidden by the
+             *         bridge; the mirror proxies clicks back into the
+             *         iframe document. */
             titlebar.innerHTML =
                 '<div class="titlebar-row titlebar-main">' +
                 '<span class="window-title">' + escapeHTML(title) + '</span>' +
@@ -127,13 +140,19 @@
                 '</div>' +
                 '</div>' +
                 '<div class="titlebar-row window-tools">' +
-                '<button class="btn-pin" title="' + _('Pin to top') + '">&#x1F4CC;</button>' +
+                '<button class="btn-pin" title="' + _('Pin to top') + '">' + TBIC.pin + '</button>' +
                 '<div class="window-nav">' +
-                '<button class="btn-back" title="' + _('Back') + '">&#x2190;</button>' +
-                '<button class="btn-forward" title="' + _('Forward') + '">&#x2192;</button>' +
-                '<button class="btn-reload" title="' + _('Refresh') + '">&#x21BB;</button>' +
+                '<button class="btn-back" title="' + _('Back') + '">' + TBIC.back + '</button>' +
+                '<button class="btn-forward" title="' + _('Forward') + '">' + TBIC.forward + '</button>' +
+                '</div>' +
+                '<div class="titlebar-addr">' + TBIC.lock +
+                '<span class="titlebar-addr-text"></span>' +
+                '</div>' +
+                '<div class="window-nav window-nav-reload">' +
+                '<button class="btn-reload" title="' + _('Refresh') + '">' + TBIC.reload + '</button>' +
                 '</div>' +
                 '</div>';
+            titlebar.querySelector('.titlebar-addr-text').textContent = title;
 
             titlebar.addEventListener('mousedown', function(e) {
                 if (e.target.tagName === 'BUTTON') return;
@@ -225,6 +244,26 @@
              * are proxied back into the page. Activation and re-rendered
              * bars follow through a debounced MutationObserver - no polling. */
             var tabStrip = titlebar.querySelector('.titlebar-tabs');
+            /* Mouse utility: wheel over the strip pans it horizontally.
+             * Touch devices pan natively via overflow-x:auto; phones get
+             * finger swipe for free, hidden scrollbar either way. */
+            tabStrip.addEventListener('wheel', function(ev) {
+                if (tabStrip.scrollWidth <= tabStrip.clientWidth) return;
+                tabStrip.scrollLeft += (ev.deltaY || 0);
+                if (tabStrip.scrollLeft > 0 &&
+                    tabStrip.scrollLeft < tabStrip.scrollWidth - tabStrip.clientWidth) {
+                    ev.preventDefault();
+                }
+            }, { passive: false });
+            /* Keep the active pill inside the viewport when the strip
+             * overflows (called on rebuilds only, never mid-scroll). */
+            function alignTabStrip() {
+                var act = tabStrip.querySelector('.tb-active');
+                var max = tabStrip.scrollWidth - tabStrip.clientWidth;
+                if (!act || max <= 0) return;
+                var t = act.offsetLeft + act.offsetWidth - tabStrip.clientWidth + 8;
+                tabStrip.scrollLeft = Math.max(0, Math.min(t, max));
+            }
             var tabSig = '';
             var tabUl = null;
             var tabObs = null;
@@ -283,11 +322,19 @@
                             })(lis[k]);
                             tabStrip.appendChild(b);
                         }
+                        /* Window identity: static title in row 1 leaves,
+                         * the tools-row address bar takes over. */
+                        win.classList.add('has-tabs');
+                        alignTabStrip();
+                        tabStrip.classList.remove('tb-fade');
+                        void tabStrip.offsetWidth;
+                        tabStrip.classList.add('tb-fade');
                     }
                 } else if (tabSig !== '' || tabUl) {
                     tabSig = '';
                     tabUl = null;
                     tabStrip.innerHTML = '';
+                    win.classList.remove('has-tabs');
                 }
                 stopTabObs();
                 if (doc && doc.body) {
@@ -519,6 +566,10 @@
             var titleEl = w.el.querySelector('.window-title');
             if (titleEl) {
                 titleEl.textContent = title;
+            }
+            var addrEl = w.el.querySelector('.titlebar-addr-text');
+            if (addrEl) {
+                addrEl.textContent = title;
             }
             if (DESKTOP.emit) DESKTOP.emit('window-title-changed', {id: id, title: title});
         },
