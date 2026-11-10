@@ -164,6 +164,14 @@
         pop = document.createElement('div');
         pop.className = 'addr-quick-pop';
         win.appendChild(pop);
+        // Raise the window before showing the popup: the strip click
+        // focuses the window on desktop anyway, but a mobile tap (touchend
+        // path) or a non-mouse flow may not; the popup must never end up
+        // painted under a neighboring window.
+        if (window.WM && WM.focus && win.getAttribute) {
+            var wid = win.getAttribute('data-window-id');
+            if (wid !== null) { try { WM.focus(wid); } catch (e) {} }
+        }
         positionPop();
         renderPop('');
         if (input.focus) input.focus();
