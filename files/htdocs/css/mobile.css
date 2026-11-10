@@ -451,7 +451,7 @@
         height: auto;
     }
     .addr-quick-pop {
-        max-height: 60vh;
+        max-height: 298px;   /* 8 touch rows (8 x 36 + padding) */
         -webkit-overflow-scrolling: touch;
     }
 }
