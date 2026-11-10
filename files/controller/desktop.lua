@@ -24,7 +24,7 @@ local STICKYSYNC_FILE = "/etc/luci-theme-desktop/stickysync.json"
 local WALLPAPER_BG_DIR = "/www/luci-static/desktop/background/"
 
 local function wp_sq(s)
-    return "'" .. s:gsub("'", "'\''") .. "'"
+    return "'" .. s:gsub("'", "'\\''") .. "'"
 end
 
 local function wp_custom_dir()
@@ -51,7 +51,7 @@ end
 
 -- JSON-safe escape for a path value.
 local function wp_json_str(p)
-    local s = tostring(p):gsub("\", "\\"):gsub('"', '\"')
+    local s = tostring(p):gsub("\\", "\\\\"):gsub('"', '\\"')
     return s
 end
 
