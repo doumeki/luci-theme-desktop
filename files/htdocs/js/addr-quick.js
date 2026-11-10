@@ -15,7 +15,8 @@
 (function() {
     'use strict';
 
-    var MAX_ROWS = 8;
+    var MRU_MAX = 8;                       // recency head depth
+    var MRU_KEY = 'desktop-addr-mru';
     var input = null, pop = null, winEl = null, sel = 0;
     var hits = [];   // [{hit, score, n}] in display order
 
@@ -60,15 +61,69 @@
         return segs.slice(-2).join('/').toLowerCase();
     }
 
+    // Recency store: the list is re-read live from the menu on every
+    // open, so MRU entries pointing at apps that left the firmware are
+    // naturally skipped (a stale key can never resurrect an app).
+    function loadMru() {
+        try {
+            var v = JSON.parse(window.localStorage.getItem(MRU_KEY) || '[]');
+            return v instanceof Array ? v : [];
+        } catch (e) { return []; }
+    }
+
+    function saveMru(list) {
+        try { window.localStorage.setItem(MRU_KEY, JSON.stringify(list.slice(0, MRU_MAX))); } catch (e) {}
+    }
+
+    function mruTouch(href) {
+        var v = loadMru();
+        saveMru([href].concat(v.filter(function(x) { return x !== href; })));
+    }
+
+    // Default (empty query) order = recency head first, then the WHOLE
+    // menu with one row per category in rotation (round-robin), so the
+    // tail of the scrollable list is never a single-category wall.
+    function defaultOrder(all) {
+        var mru = loadMru(), head = [], used = {}, i;
+        var byHref = {};
+        for (i = 0; i < all.length; i++) byHref[String(all[i].href)] = all[i];
+        for (i = 0; i < mru.length && head.length < MRU_MAX; i++) {
+            var it = byHref[String(mru[i])];
+            if (it && !used[String(it.href)]) { head.push(it); used[String(it.href)] = 1; }
+        }
+        var cats = [], catAt = {};
+        for (i = 0; i < all.length; i++) {
+            var item = all[i];
+            if (used[String(item.href)]) continue;
+            var cat = item.cat || '';
+            if (catAt[cat] == null) {
+                catAt[cat] = cats.length;
+                cats.push([]);
+            }
+            cats[catAt[cat]].push(item);
+        }
+        var out = head.slice(), depth = 0, again = true;
+        while (again) {
+            again = false;
+            for (i = 0; i < cats.length; i++) {
+                if (depth < cats[i].length) { out.push(cats[i][depth]); again = true; }
+            }
+            depth++;
+        }
+        return out;
+    }
+
     function rank(q) {
         // Plain substring scoring, menu order breaks ties. Prefix match on
         // the app title first ("ddns" hits "DDNS"), then title-contains,
-        // then the last two URL path segments. Empty query = menu order.
-        var low = String(q || '').toLowerCase().replace(/^\s+|\s+$/g, '');
+        // then the last two URL path segments. Empty query = recency head
+        // + category rotation over the whole menu (scrollable, no cap).
+        var low = String(q || '').toLowerCase().replace(/^s+|s+$/g, '');
         var all = candidates(), out = [], i;
         if (!low) {
-            for (i = 0; i < all.length && i < MAX_ROWS; i++) {
-                out.push({ hit: all[i], score: 9, n: i });
+            var ordered = defaultOrder(all);
+            for (i = 0; i < ordered.length; i++) {
+                out.push({ hit: ordered[i], score: 9, n: i });
             }
             return out;
         }
@@ -81,7 +136,7 @@
             if (s > -1) out.push({ hit: all[i], score: s, n: i });
         }
         out.sort(function(a, b) { return a.score - b.score || a.n - b.n; });
-        return out.slice(0, MAX_ROWS);
+        return out;
     }
 
     function renderPop(q) {
@@ -196,6 +251,7 @@
         var href = String(h.href || '');
         // Belt only: candidates already come from the router menu JSON.
         if (href.indexOf('javascript:') === 0) return;
+        mruTouch(href);
         if (window.WM && WM.open) WM.open(href, h.title);
     }
 

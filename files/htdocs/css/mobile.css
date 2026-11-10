@@ -450,4 +450,8 @@
         min-height: 36px;
         height: auto;
     }
+    .addr-quick-pop {
+        max-height: 60vh;
+        -webkit-overflow-scrolling: touch;
+    }
 }

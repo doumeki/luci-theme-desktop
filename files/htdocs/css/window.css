@@ -555,3 +555,16 @@
 .addr-quick-empty {
     opacity: 0.6;
 }
+.addr-quick-pop {
+    max-height: 384px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+.addr-quick-pop::-webkit-scrollbar {
+    width: 8px;
+}
+.addr-quick-pop::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.28);
+    border-radius: 4px;
+}
