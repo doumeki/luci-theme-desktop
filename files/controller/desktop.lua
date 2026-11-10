@@ -28,7 +28,9 @@ local function wp_sq(s)
 end
 
 local function wp_custom_dir()
-    local ok, v = pcall(function() return uci:get("desktop", "settings", "wallpaper_dir") end)
+    local ok, v = pcall(function()
+        return require("luci.desktop.runtime").newCursor():get("desktop", "settings", "wallpaper_dir")
+    end)
     if ok and v and v ~= "" then return v end
     return nil
 end
@@ -1055,6 +1057,7 @@ end
 -- a symlink, persist in uci. dir==default dissolves the symlink and restores
 -- the stock layout with the files moved back.
 function action_set_wallpaper_dir()
+    local uci = require("luci.desktop.runtime").newCursor()
     local fs = require "nixio.fs"
     local raw = luci.http.formvalue("dir") or ""
     local link_path = WALLPAPER_BG_DIR:gsub("/+$", "")
@@ -1127,10 +1130,18 @@ function action_set_wallpaper_dir()
         os.execute("mkdir -p " .. wp_sq(link_path) .. " 2>/dev/null")
         local moved_n, skipped_n = move_all(old_actual, link_path)
         os.execute("rmdir " .. wp_sq(old_actual) .. " 2>/dev/null")
-        pcall(function()
+        local delok, delerr = pcall(function()
             uci:delete("desktop", "settings", "wallpaper_dir")
             uci:commit("desktop")
         end)
+        if not delok then
+            finish(false, "uci delete failed; " .. tostring(delerr or ""))
+            return
+        end
+        if uci:get("desktop", "settings", "wallpaper_dir") ~= nil then
+            finish(false, "uci delete verified failed; option still set")
+            return
+        end
         finish(true, "Restored default storage", moved_n, skipped_n, WALLPAPER_BG_DIR, false)
         return
     end
@@ -1169,8 +1180,22 @@ function action_set_wallpaper_dir()
         os.execute("rmdir " .. wp_sq(old_actual) .. " 2>/dev/null")
     end
 
-    uci:set("desktop", "settings", "wallpaper_dir", dir)
-    uci:commit("desktop")
+    local setok, seterr = pcall(function()
+        uci:set("desktop", "settings", "wallpaper_dir", dir)
+        uci:commit("desktop")
+    end)
+    if not setok then
+        os.execute("rm -f " .. wp_sq(link_path) .. " 2>/dev/null")
+        os.execute("mkdir -p " .. wp_sq(link_path) .. " 2>/dev/null")
+        move_all(dir, link_path)
+        os.execute("rmdir " .. wp_sq(dir) .. " 2>/dev/null")
+        finish(false, "uci persist failed; stock layout restored; " .. tostring(seterr or ""))
+        return
+    end
+    if uci:get("desktop", "settings", "wallpaper_dir") ~= dir then
+        finish(false, "uci read-back mismatch; verify desktop.settings")
+        return
+    end
     finish(true, "Storage path updated", moved_n, skipped_n, dir .. "/", true)
 end
 
