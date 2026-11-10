@@ -421,6 +421,27 @@ msgid "?\n\nThis cannot be undone."
 msgstr " 中的所有内容？\n\n此操作不可撤销。"
 
 # wallpaper-settings.js
+msgid "Storage path"
+msgstr "存储路径"
+
+msgid "Change path"
+msgstr "更改路径"
+
+msgid "Restore default"
+msgstr "恢复默认"
+
+msgid "(default)"
+msgstr "（默认）"
+
+msgid "Move existing images to the new path?"
+msgstr "将现有图片迁移到新路径？"
+
+msgid "Move images back to the default path?"
+msgstr "将图片迁回默认路径？"
+
+msgid "Moved %d image(s), skipped %d"
+msgstr "已迁移 %d 张图片，跳过 %d 张"
+
 msgid "Wallpapers"
 msgstr "壁纸管理"
 
