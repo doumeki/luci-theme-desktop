@@ -165,6 +165,14 @@
             '?\n\nThis cannot be undone.': ' 中的所有内容？\n\n此操作不可撤销。',
 
             // ===== wallpaper-settings.js =====
+            'Storage path': '存储路径',
+            'Change path': '更改路径',
+            'Restore default': '恢复默认',
+            '(default)': '（默认）',
+            'Save': '保存',
+            'Move existing images to the new path?': '将现有图片迁移到新路径？',
+            'Move images back to the default path?': '将图片迁回默认路径？',
+            'Moved %d image(s), skipped %d': '已迁移 %d 张图片，跳过 %d 张',
             'Wallpapers': '壁纸管理',
             'Browse': '浏览',
             'Upload': '上传',

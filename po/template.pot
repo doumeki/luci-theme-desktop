@@ -421,6 +421,27 @@ msgid "?\n\nThis cannot be undone."
 msgstr ""
 
 # wallpaper-settings.js
+msgid "Storage path"
+msgstr ""
+
+msgid "Change path"
+msgstr ""
+
+msgid "Restore default"
+msgstr ""
+
+msgid "(default)"
+msgstr ""
+
+msgid "Move existing images to the new path?"
+msgstr ""
+
+msgid "Move images back to the default path?"
+msgstr ""
+
+msgid "Moved %d image(s), skipped %d"
+msgstr ""
+
 msgid "Wallpapers"
 msgstr ""
 
