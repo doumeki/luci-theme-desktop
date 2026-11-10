@@ -556,7 +556,8 @@
     opacity: 0.6;
 }
 .addr-quick-pop {
-    max-height: 384px;
+    /* viewport = exactly 8 rows (8 x 26 + padding); see 316 */
+    max-height: 218px;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
