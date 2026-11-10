@@ -16,6 +16,46 @@ module("luci.controller.desktop", package.seeall)
 -- tmp file + rename, so a crash never leaves a half-written JSON.
 local STICKYSYNC_FILE = "/etc/luci-theme-desktop/stickysync.json"
 
+-- Wallpaper storage directory (0.1.0-319): where saved/uploaded images
+-- live. Default keeps the stock static path; a custom path is stored in
+-- uci (desktop.settings.wallpaper_dir) and the static docroot child
+-- becomes a symlink, so the served URLs and all existing endpoints
+-- (list/upload/delete/save/confirm) keep working unchanged.
+local WALLPAPER_BG_DIR = "/www/luci-static/desktop/background/"
+
+local function wp_sq(s)
+    return "'" .. s:gsub("'", "'\''") .. "'"
+end
+
+local function wp_custom_dir()
+    local ok, v = pcall(function() return uci:get("desktop", "settings", "wallpaper_dir") end)
+    if ok and v and v ~= "" then return v end
+    return nil
+end
+
+-- Accept absolute paths only; reject traversal, control bytes, and overlong
+-- values. Returns the normalized value (no trailing slashes); for the stock
+-- path it returns nil with a "default" marker so the caller restores instead.
+local function wp_validate_dir(raw)
+    if type(raw) ~= "string" then return nil end
+    local dir = raw:gsub("^%s+", ""):gsub("%s+$", "")
+    if dir == "" or dir:sub(1, 1) ~= "/" then return nil end
+    if dir:find("%.%.") then return nil end
+    if dir:match("[%c]") then return nil end
+    if #dir > 200 then return nil end
+    dir = dir:gsub("/+$", "")
+    if dir == "" or dir == "/" then return nil end
+    if dir == WALLPAPER_BG_DIR:gsub("/+$", "") then return nil, "default" end
+    return dir
+end
+
+-- JSON-safe escape for a path value.
+local function wp_json_str(p)
+    local s = tostring(p):gsub("\", "\\"):gsub('"', '\"')
+    return s
+end
+
+
 local function stickysync_write(data)
     local ok = pcall(function()
         local tmp = STICKYSYNC_FILE .. ".tmp"
@@ -66,6 +106,14 @@ function index()
     local wp_confirm = entry({"admin", "desktop", "confirm_wallpaper"}, call("action_confirm_wallpaper"))
     wp_confirm.leaf = true
     wp_confirm.sysauth = false
+
+    local wp_gdir = entry({"admin", "desktop", "wallpaper_dir"}, call("action_get_wallpaper_dir"))
+    wp_gdir.leaf = true
+    wp_gdir.sysauth = false
+
+    local wp_sdir = entry({"admin", "desktop", "set_wallpaper_dir"}, call("action_set_wallpaper_dir"))
+    wp_sdir.leaf = true
+    wp_sdir.sysauth = false
 
     local log_api = entry({"admin", "desktop", "log"}, call("action_log"))
     log_api.leaf = true
@@ -991,6 +1039,141 @@ function action_confirm_wallpaper()
 end
 
 -- Fire-and-forget UI log (boot diagnostics → /var/log/desktop-ui.log)
+-- Report the effective wallpaper image directory (0.1.0-319).
+function action_get_wallpaper_dir()
+    local custom = wp_custom_dir()
+    local dir = custom or WALLPAPER_BG_DIR
+    luci.http.prepare_content("application/json")
+    luci.http.write('{"dir":"' .. wp_json_str(dir) .. '","custom":' ..
+        (custom and 'true' or 'false') .. ',"default":"' ..
+        wp_json_str(WALLPAPER_BG_DIR) .. '"}')
+end
+
+-- Switch the wallpaper storage directory (0.1.0-319): validate, make the
+-- target writable, migrate existing images from the old effective directory
+-- (same-name files skip, never clobbered), swap the static docroot child for
+-- a symlink, persist in uci. dir==default dissolves the symlink and restores
+-- the stock layout with the files moved back.
+function action_set_wallpaper_dir()
+    local fs = require "nixio.fs"
+    local raw = luci.http.formvalue("dir") or ""
+    local link_path = WALLPAPER_BG_DIR:gsub("/+$", "")
+
+    local function finish(ok, msg, moved, skipped, dir, custom)
+        local emsg = (msg or ''):gsub('[%c]', ' ')
+        server_log("set_wallpaper_dir ok=" .. tostring(ok) .. " msg=[" .. emsg ..
+            "] moved=" .. tostring(moved) .. " skipped=" .. tostring(skipped) ..
+            " dir=[" .. tostring(dir) .. "]")
+        luci.http.prepare_content("application/json")
+        local r = '{"ok":' .. (ok and 'true' or 'false') .. ',"msg":"' .. emsg .. '"'
+        if moved ~= nil then r = r .. ',"moved":' .. tostring(moved) end
+        if skipped ~= nil then r = r .. ',"skipped":' .. tostring(skipped) end
+        if dir ~= nil then r = r .. ',"dir":"' .. wp_json_str(dir) .. '"' end
+        if custom ~= nil then r = r .. ',"custom":' .. (custom and 'true' or 'false') end
+        luci.http.write(r .. '}')
+    end
+
+    local dir, why = wp_validate_dir(raw)
+    if dir == nil and why == "default" then dir = link_path end
+    if dir == nil then
+        finish(false, "Invalid path")
+        return
+    end
+
+    -- The effective directory today: symlink target, or the dir itself.
+    local is_link = false
+    local old_actual = link_path
+    local p = io.popen("readlink " .. wp_sq(link_path) .. " 2>/dev/null")
+    if p then
+        local out = (p:read("*l") or ""):gsub("%s+$", "")
+        p:close()
+        if out ~= "" then is_link = true; old_actual = out end
+    end
+
+    -- Move regular files (any extension; the manager treats this dir as a
+    -- flat image store) without ever clobbering same names in the target.
+    local function move_all(from_dir, to_dir)
+        local moved_n, skipped_n = 0, 0
+        if from_dir == to_dir then return 0, 0 end
+        local entries = {}
+        pcall(function()
+            for e in fs.dir(from_dir) do
+                if e ~= "." and e ~= ".." then
+                    local st = fs.stat(from_dir .. "/" .. e)
+                    if st and st.type ~= "directory" then entries[#entries + 1] = e end
+                end
+            end
+        end)
+        for _, e in ipairs(entries) do
+            local src = from_dir .. "/" .. e
+            local dst = to_dir .. "/" .. e
+            if fs.access(dst) then
+                skipped_n = skipped_n + 1
+            else
+                local ret = os.execute("/bin/mv " .. wp_sq(src) .. " " .. wp_sq(dst) .. " 2>/dev/null")
+                if ret == 0 then moved_n = moved_n + 1 else skipped_n = skipped_n + 1 end
+            end
+        end
+        return moved_n, skipped_n
+    end
+
+    if dir == link_path then
+        -- Restore stock layout: dissolve the symlink, move files back.
+        if not is_link then
+            finish(true, "Already default", 0, 0, WALLPAPER_BG_DIR, false)
+            return
+        end
+        os.execute("rm -f " .. wp_sq(link_path) .. " 2>/dev/null")
+        os.execute("mkdir -p " .. wp_sq(link_path) .. " 2>/dev/null")
+        local moved_n, skipped_n = move_all(old_actual, link_path)
+        os.execute("rmdir " .. wp_sq(old_actual) .. " 2>/dev/null")
+        pcall(function()
+            uci:delete("desktop", "settings", "wallpaper_dir")
+            uci:commit("desktop")
+        end)
+        finish(true, "Restored default storage", moved_n, skipped_n, WALLPAPER_BG_DIR, false)
+        return
+    end
+
+    -- Custom path: create it and make sure it is writable.
+    os.execute("mkdir -p " .. wp_sq(dir) .. " 2>/dev/null")
+    local wf = io.open(dir .. "/.wpwrite", "w")
+    if not wf then
+        finish(false, "Path not writable")
+        return
+    end
+    wf:write("ok"); wf:close()
+    os.remove(dir .. "/.wpwrite")
+
+    local moved_n, skipped_n = move_all(old_actual, dir)
+
+    -- Swap the static docroot child for the symlink.
+    if is_link then
+        os.execute("rm -f " .. wp_sq(link_path) .. " 2>/dev/null")
+    else
+        os.execute("/bin/mv " .. wp_sq(link_path) .. " " .. wp_sq(link_path .. ".old") .. " 2>/dev/null")
+    end
+    local ret = os.execute("ln -s " .. wp_sq(dir) .. " " .. wp_sq(link_path) .. " 2>/dev/null")
+    if ret ~= 0 then
+        -- Roll back: files return to the stock dir, symlink removed.
+        os.execute("rm -f " .. wp_sq(link_path) .. " 2>/dev/null")
+        os.execute("/bin/mv " .. wp_sq(link_path .. ".old") .. " " .. wp_sq(link_path) .. " 2>/dev/null")
+        if not is_link then move_all(dir, link_path) end
+        finish(false, "Symlink failed; images kept")
+        return
+    end
+    -- Best-effort cleanup of the renamed/empty leftovers.
+    if not is_link then
+        os.execute("rmdir " .. wp_sq(link_path .. ".old") .. " 2>/dev/null")
+    else
+        os.execute("rmdir " .. wp_sq(old_actual) .. " 2>/dev/null")
+    end
+
+    uci:set("desktop", "settings", "wallpaper_dir", dir)
+    uci:commit("desktop")
+    finish(true, "Storage path updated", moved_n, skipped_n, dir .. "/", true)
+end
+
 function action_log()
     local lines = luci.http.formvalue("lines") or ""
     local logfile = "/var/log/desktop-ui.log"
