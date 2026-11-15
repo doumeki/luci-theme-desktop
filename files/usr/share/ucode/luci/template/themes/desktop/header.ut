@@ -157,7 +157,7 @@
                 if ((si.node.action ?? {}).type == "firstchild") {
                     let first_kids = sorted_children(si.node);
                     if (length(first_kids) > 0)
-                        href = tree_url(cat_name, item.name, first_kids[0].name);
+                        href = dispatcher.build_url(cat_name, item.name, si.name, first_kids[0].name);
                 }
                 if (!href)
                     href = tree_url(cat_name, item.name, si.name);
@@ -419,7 +419,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#1a1a2e">
 
-<body class="lang_{{ dispatcher.lang }} {% if (is_embedded): %}embedded{% else: %}shell{% endif %}{% if (ctx.authsession): %} logged-in{% endif %}">
+<body class="lang_{{ dispatcher.lang }} {% if (is_embedded): %}embedded{% else %}shell{% endif %}{% if (ctx.authsession): %} logged-in{% endif %}">
     <!-- Poll status indicator. Old LuCI apps (legacy interface
          overview, ...) bind to $('xhr_poll_status').onclick and xhr.js
          flips it while polling; without the element their inline JS dies

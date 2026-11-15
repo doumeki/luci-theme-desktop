@@ -174,7 +174,7 @@ local function render_ucode(category)
                         if (child_node.action or {}).type == "firstchild" then
                             local fk = sorted_children(child_node)
                             if #fk > 0 then
-                                self_href = tree_url(cat, parent_name, fk[1].name)
+                                self_href = disp.build_url(cat, parent_name, child_name, fk[1].name)
                             end
                         end
                         if self_href then
