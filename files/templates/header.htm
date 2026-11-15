@@ -82,6 +82,23 @@
                 f:close()
             end
         end)
+    else
+        -- Plain (shell) renders need the era too: the XHR.poll stub in the
+        -- head below must stay alive on 19.07-era devices, where the hidden
+        -- shell copy doubles as the visible fallback when the shell does
+        -- not take over (boot failure, bounce race). deploy-theme.sh
+        -- writes tab_era=legacy on those targets and leaves it unset on
+        -- modern/master-family ones (unset = "modern" = zero change).
+        pcall(function()
+            local f = io.popen("uci -q get desktop.settings.tab_era 2>/dev/null")
+            if f then
+                local v = f:read('*l')
+                f:close()
+                if v and v:match("^%s*legacy%s*$") then
+                    era_legacy = true
+                end
+            end
+        end)
     end
 
     -- send as HTML5
@@ -187,10 +204,28 @@
     <script src="<%=resource%>/cbi.js"></script>
     <% end %>
     <script src="<%=resource%>/xhr.js"></script>
+    <% if not era_legacy then %>
     <script>
-        // Shell mode: prevent controller JS from XHR polling (content is hidden)
+        // Shell mode: the controller content is hidden (display:none below)
+        // and the desktop shows apps in embed iframes, so its polling is
+        // waste. The footer's XHR.halt() already stops the interval right
+        // after first paint, so the cost without a stub is a single request,
+        // not a stream.
+        //
+        // 19.07-era guard (template-level): deploy-theme.sh writes
+        // desktop.settings.tab_era=legacy on 19.07-era Lua devices, where
+        // this hidden copy doubles as the visible fallback whenever the
+        // shell does not take over (boot failure, app-iframe bounce race).
+        // A blanket stub left the interface block at its SSR placeholders
+        // ("Fetching...", "?") forever in those views (2026-11-15), so the
+        // whole block is skipped there. Modern and master-family devices
+        // leave tab_era unset (= "modern") and keep the blanket stub -
+        // zero change. Head-time JS cannot tell the families apart (same
+        // xhr.js statics, no L on the Lua track on either), which made the
+        // previous window.L/XHR.post gate flip FALSE on modern devices too.
         if (typeof XHR !== 'undefined') XHR.poll = function() {};
     </script>
+    <% end %>
 </head>
 <body class="lang_<%=luci.i18n.context.lang%> <% if is_embedded then %>embedded<% else %>shell<% end %><% if luci.dispatcher.context.authsession then %> logged-in<% end %>">
     <!-- Poll status indicator. Old LuCI apps (the legacy
