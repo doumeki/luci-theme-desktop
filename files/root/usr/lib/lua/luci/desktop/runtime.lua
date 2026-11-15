@@ -148,7 +148,14 @@ function apply(sid)
         uci:unload(cfg)
     end
     if #reload > 0 then
-        os.execute("/sbin/luci-reload " .. table.concat(reload, " ") .. " >/dev/null 2>&1")
+        -- 0.1.0-325: NEVER run luci-reload synchronously inside the request.
+        -- A service restart (netifd / firewall / dnsmasq) can drop or stall
+        -- the pending HTTP response, which is exactly the "stuck on
+        -- Applying…" symptom on 19.07-era Lua LuCI. The commit is already
+        -- durable, so hand the reload to a detached shell that sleeps one
+        -- second (enough for uhttpd to flush this JSON) and then reloads.
+        os.execute("nohup sh -c 'sleep 1; /sbin/luci-reload "
+            .. table.concat(reload, " ") .. " >/dev/null 2>&1' >/dev/null 2>&1 &")
     end
     return { ok = true }
 end
