@@ -242,6 +242,11 @@ end
 -- ===== Sibling tabs (embedded mode) =====
 
 local function _render_sibling_tabs_ucode(request, pcdata_fn)
+    -- Mirror of the header.ut guard: empty/single-segment paths (login,
+    -- bare root) never get a bar. The root tree itself is a firstchild
+    -- node, so without this guard a multi-child root would paint tabs
+    -- onto the login page.
+    if #request < 2 then return "" end
     local tree = disp.menu_json()
 
     -- Walk the whole request path to the dispatched node.
@@ -254,29 +259,18 @@ local function _render_sibling_tabs_ucode(request, pcdata_fn)
         end
     end
 
-    -- A firstchild parent (e.g. /admin/system/admin) is served by the
-    -- stock dispatcher as a client-side boot page that instantiates the
-    -- first satisfied child's view WITHOUT a tab bar, so SSH Access /
-    -- HTTP(S) Access etc. are unreachable from the parent URL. For those
-    -- pages the tabs are the node's own children and the first child is
-    -- active; for regular pages the tabs are the siblings under the
-    -- parent.
-    local is_fc = node.action and node.action.type == "firstchild"
-    local walklen = is_fc and #request or (#request - 1)
-
-    local parent = tree
+    -- Tab bars exist only around PURE firstchild aggregates (see header.ut
+    -- comment): the aggregate's own URL emits its children (first child
+    -- active), and 4-segment pages inside one emit their siblings (current
+    -- page active). Categories (preferred/recurse firstchildren) and plain
+    -- view pages get NO bar - a loose length guard once painted "all
+    -- category children" tabs onto every 3+ segment page (startup bug).
+    local na = node.action or {}
+    local parent, current
     local segs = {}
-    for i = 1, walklen do
-        if parent.children and parent.children[request[i]] then
-            parent = parent.children[request[i]]
-            segs[#segs + 1] = request[i]
-        else
-            return ""
-        end
-    end
-
-    local current
-    if is_fc then
+    if na.type == "firstchild" and not na.preferred and not na.recurse then
+        parent = node
+        for i = 1, #request do segs[#segs + 1] = request[i] end
         for name, child in pairs(parent.children or {}) do
             if child.satisfied ~= false and child.title and child.title ~= "" then
                 local o = child.order or 100
@@ -286,8 +280,23 @@ local function _render_sibling_tabs_ucode(request, pcdata_fn)
             end
         end
         if not current then return "" end
-    else
+    elseif #request >= 4 then
+        parent = tree
+        for i = 1, #request - 1 do
+            if parent.children and parent.children[request[i]] then
+                parent = parent.children[request[i]]
+                segs[#segs + 1] = request[i]
+            else
+                return ""
+            end
+        end
+        local pa = parent.action or {}
+        if pa.type ~= "firstchild" or pa.preferred or pa.recurse then
+            return ""
+        end
         current = {name = request[#request], order = 0}
+    else
+        return ""
     end
 
     local siblings = {}
@@ -303,7 +312,12 @@ local function _render_sibling_tabs_ucode(request, pcdata_fn)
     local parts = {'<ul class="tabs">'}
     for _, sib in ipairs(siblings) do
         local active = (sib.name == current.name) and ' active' or ''
-        local href = disp.build_url(unpack(segs), sib.name)
+        -- unpack() in a non-final argument position yields ONE value (Lua
+        -- truncation rule) - build the full segment list first, then pass
+        -- it as the only argument so it expands.
+        local href_args = {unpack(segs)}
+        href_args[#href_args + 1] = sib.name
+        local href = disp.build_url(unpack(href_args))
         parts[#parts + 1] = string.format(
             '<li class="tabmenu-item-%s%s"><a href="%s">%s</a></li>',
             sib.name, active,

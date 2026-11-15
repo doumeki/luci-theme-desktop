@@ -183,7 +183,7 @@
 
     // ===== Sibling tabs (embedded mode) =====
     function render_sibling_tabs() {
-        if (length(request_path) < 3) return '';
+        if (length(request_path) < 2) return '';
         let tree = dispatcher.menu_json();
 
         // Walk the whole request path to the dispatched node.
@@ -195,29 +195,26 @@
                 return '';
         }
 
-        // A firstchild parent (e.g. /admin/system/admin) is served by the
-        // stock dispatcher as a client-side boot page that instantiates
-        // the first satisfied child's view WITHOUT a tab bar, so SSH
-        // Access / HTTP(S) Access etc. are unreachable from the parent
-        // URL. For those pages the tabs are the node's own children and
-        // the first child is active; for regular pages the tabs are the
-        // siblings under the parent (as before).
-        let is_fc = node.action && node.action.type == 'firstchild';
-        let walklen = is_fc ? length(request_path) : length(request_path) - 1;
-
-        let parent = tree;
-        let segs = [];
-        for (let i = 0; i < walklen; i++) {
-            if (parent.children && parent.children[request_path[i]]) {
-                parent = parent.children[request_path[i]];
+        // Tab bars exist only around PURE firstchild aggregates - nodes
+        // that exist purely to hold child pages (firstchild action, no
+        // view, no preferred landing, no recurse), e.g. admin/system/admin:
+        //   - the aggregate's own URL is a stock client-side boot page
+        //     that instantiates the first child's view WITHOUT a tab bar,
+        //     so emit its children here (first child active);
+        //   - any 4-segment page inside such an aggregate emits its
+        //     siblings (current page active).
+        // Categories (preferred/recurse firstchildren such as admin/system,
+        // admin/status, admin/network) and plain view pages (e.g. admin/
+        // system/startup) get NO bar - a loose length guard once painted
+        // "all category children" tabs onto every 3+ segment page.
+        let na = node.action ?? {};
+        let parent, segs, current;
+        if (na.type == 'firstchild' && !na.preferred && !na.recurse) {
+            parent = node;
+            segs = [];
+            for (let i = 0; i < length(request_path); i++)
                 push(segs, request_path[i]);
-            } else {
-                return '';
-            }
-        }
-
-        let current;
-        if (is_fc) {
+            current = null;
             for (let name, child in parent.children ?? {}) {
                 if (child.satisfied != false && child.title && child.title != "") {
                     let o = child.order ?? 100;
@@ -226,8 +223,23 @@
                 }
             }
             if (!current) return '';
-        } else {
+        } else if (length(request_path) >= 4) {
+            parent = tree;
+            segs = [];
+            for (let i = 0; i < length(request_path) - 1; i++) {
+                if (parent.children && parent.children[request_path[i]]) {
+                    parent = parent.children[request_path[i]];
+                    push(segs, request_path[i]);
+                } else {
+                    return '';
+                }
+            }
+            let pa = parent.action ?? {};
+            if (pa.type != 'firstchild' || pa.preferred || pa.recurse)
+                return '';
             current = { name: request_path[length(request_path) - 1], order: 0 };
+        } else {
+            return '';
         }
 
         let siblings = [];

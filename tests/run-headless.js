@@ -1258,32 +1258,51 @@ function secretScanCheck() {
     console.log('✅ secret scan: ' + allFiles.length + ' public files, no device addresses/credentials');
 }
 
-// ===== runtime.lua 双格式规范化单测（tests/lua/test-runtime.lua） =====
-// uci:changes() 的数组/dict 格式规范化是历史最高频 bug 区（0.1.0-84 等），
-// Lua 侧此前零自动化覆盖。本地 lua5.1 可跑（staging hostpkg 或系统 lua5.1）。
-function runLuaRuntimeTests() {
-    const { spawnSync } = require('child_process');
+// ===== Lua 测试（tests/lua/*.lua，本地 lua5.1 可跑）=====
+// 候选解释器：staging hostpkg 或系统 lua5.1；找不到则整组跳过。
+
+function luaBin() {
     const fs = require('fs');
     const candidates = [
         process.env.LEDE_ROOT + '/staging_dir/hostpkg/bin/lua5.1',
         '/usr/bin/lua5.1', '/usr/bin/lua'
     ];
-    let lua = null;
     for (const c of candidates) {
-        if (c && fs.existsSync(c)) { lua = c; break; }
+        if (c && fs.existsSync(c)) return c;
     }
+    return null;
+}
+
+function runLuaScript(script) {
+    const { spawnSync } = require('child_process');
+    const lua = luaBin();
     if (!lua) {
-        console.log('⚠ lua5.1 not found — skipping tests/lua/test-runtime.lua (set LEDE_ROOT to enable)');
+        console.log('⚠ lua5.1 not found — skipping tests/lua/' + script + ' (set LEDE_ROOT to enable)');
         return;
     }
-    const r = spawnSync(lua, ['tests/lua/test-runtime.lua', process.cwd()], { encoding: 'utf8', timeout: 20000 });
+    const r = spawnSync(lua, ['tests/lua/' + script, process.cwd()], { encoding: 'utf8', timeout: 20000 });
     const out = (r.stdout || '') + (r.stderr || '');
     if (r.status === 0) {
         console.log('✅ ' + out.trim().split('\n').pop());
     } else {
-        console.log('❌ tests/lua/test-runtime.lua failed (lua=' + lua + '):\n' + out.slice(0, 800));
+        console.log('❌ tests/lua/' + script + ' failed (lua=' + lua + '):\n' + out.slice(0, 800));
         process.exit(1);
     }
+}
+
+// runtime.lua 双格式规范化单测：uci:changes() 的数组/dict 格式规范化是
+// 历史最高频 bug 区（0.1.0-84 等）。
+function runLuaRuntimeTests() {
+    runLuaScript('test-runtime.lua');
+}
+
+// sibling-tabs 纯聚合判据单测：从 compat.lua 源码提取真实的
+// _render_sibling_tabs_ucode 执行，覆盖几种 tab 方式（聚合自身 URL 首子
+// active / 聚合内 4 段兄弟条 / 分类与普通页无条 / preferred-recurse 边界 /
+// 单子聚合与 unsatisfied 排除），并哨兵校验 ut/compat 两轨判据 token 同步。
+// 设备级 embed 模式矩阵另见 tests/tabs-matrix.js（geckodriver 探针）。
+function runLuaTabsTests() {
+    runLuaScript('test-tabs.lua');
 }
 
 // ===== Run =====
@@ -1312,6 +1331,7 @@ if (require.main === module) (async () => {
         debugGateOrderCheck();
         testManifestCheck();
         runLuaRuntimeTests();
+        runLuaTabsTests();
         killAll();
         await new Promise(res => server.listen(HPORT, '127.0.0.1', res));
         console.log('verdict sink on http://127.0.0.1:' + HPORT);
