@@ -44,7 +44,7 @@ prints its own verdict line and exits non-zero on failure:
 Each gate is a normal function and can run standalone:
 `node -e "require('./tests/run-headless.js').templateSyncCheck()"`.
 
-Optional: with a local OpenWrt build tree, the Lua runtime tests run too:
+Optional: with a local OpenWrt build tree, the Lua tests run too (runtime change normalization + the sibling-tabs policy spec):
 
 ```sh
 LEDE_ROOT=/path/to/openwrt-sdk node tests/run-headless.js
@@ -62,7 +62,7 @@ ssh root@<router> 'lua5.1 /tmp/test-runtime.lua /'
 
 Pass the theme root as argv (defaults to `.`):
 `ssh root@<router> 'lua5.1 /tmp/test-runtime.lua /usr/lib/lua/luci'`
-Expected: 7/7 checks pass.
+Expected: 8/8 checks pass (7 normalization + the on-device newCursor write check; on a plain host the write check prints SKIP).
 
 ## Level 3 — device probes (optional, your own routers)
 
@@ -76,6 +76,20 @@ bash probe/deploy-theme.sh <device>    # build + deploy + smoke (package manager
 bash probe/deploy-theme.sh <device>
 bash probe/theme-ctl.sh desktop|argon [dev1|dev2]
 ```
+
+Device-level tab policy matrix (the sibling-tabs "modes" on a live page,
+embed-mode bars): `node tests/tabs-matrix.js` — logs in through
+`probe/lib.js` and asserts each mode: a pure firstchild aggregate's own URL
+shows its children with the first child active, pages inside an aggregate
+show sibling bars with themselves active, and category/plain pages plus
+full-shell (non-embed) visits show no bar at all.
+
+Device-level tab policy matrix (the sibling-tabs "modes" on a live page,
+embed-mode bars): `node tests/tabs-matrix.js` — logs in through
+`probe/lib.js` and asserts each mode: a pure firstchild aggregate's own URL
+shows its children with the first child active, pages inside an aggregate
+show sibling bars with themselves active, and category/plain pages plus
+full-shell (non-embed) visits show no bar at all.
 
 Browser probes (firefox headless via geckodriver) take the router from
 `PROBE_ROUTER` / `PROBE_SSH` environment variables.
