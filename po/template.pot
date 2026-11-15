@@ -222,6 +222,21 @@ msgstr ""
 msgid "Swipe Step"
 msgstr ""
 
+msgid "Tab Priority"
+msgstr ""
+
+msgid "Compatibility"
+msgstr ""
+
+msgid "Auto (titlebar)"
+msgstr ""
+
+msgid "In page (old LuCI 19.07)"
+msgstr ""
+
+msgid "In titlebar (modern)"
+msgstr ""
+
 msgid "Auto Refresh"
 msgstr ""
 

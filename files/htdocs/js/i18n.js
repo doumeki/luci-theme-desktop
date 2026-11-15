@@ -93,6 +93,11 @@
             'Angle': '角度',
             'Menu Hover': '菜单悬停切换',
             'Swipe Step': '滑动灵敏度',
+            'Tab Priority': 'Tab 优先',
+            'Compatibility': '兼容性',
+            'Auto (titlebar)': '自动（标题栏）',
+            'In page (old LuCI 19.07)': '页面内（老 LuCI 19.07）',
+            'In titlebar (modern)': '标题栏（现代）',
             'Auto Refresh': '自动刷新',
             'Picsum Auto Refresh': '登录刷新',
             // Layout section labels
