@@ -158,6 +158,88 @@ describe('WM.minimize(id) / WM.restore(id)', function() {
     });
 });
 
+// ===== Focus handoff (MRU) on close/minimize (2026-11-15) =====
+// User request: with several app windows open, closing (or minimizing) the
+// current window must activate the previously clicked window — the topmost
+// surviving entry of the focus-recency (MRU) stack that wm.js maintains in
+// focus(). Minimized windows are skipped; with no candidate the screen
+// stays unfocused (previous behavior).
+describe('Focus handoff (MRU) on close/minimize', function() {
+    it('closing the active window focuses the previously clicked window', function() {
+        setupDOM();
+        var a = createTestWindow('/a', 'A');
+        var b = createTestWindow('/b', 'B');
+        var c = createTestWindow('/c', 'C');   // opened last → active
+        WM.focus(b);                            // user last clicked B
+        var elB = LuCIDesktop.windows[b].el;
+        WM.close(b);
+        finishAnimation(elB);
+        assert.equal(LuCIDesktop.activeWindowId, c, 'focus hands to the previous clicked window (C)');
+        assert.ok(LuCIDesktop.windows[c].el.classList.contains('focused'), 'C carries the focused class');
+        assert.ok(!LuCIDesktop.windows[b], 'B removed from registry');
+    });
+
+    it('closing a non-active window leaves the current focus untouched', function() {
+        setupDOM();
+        var a = createTestWindow('/a', 'A');
+        var b = createTestWindow('/b', 'B');
+        var c = createTestWindow('/c', 'C');   // C active
+        WM.focus(b);                            // B clicked
+        WM.focus(c);                            // C clicked again → active
+        var elB = LuCIDesktop.windows[b].el;
+        WM.close(b);
+        finishAnimation(elB);
+        assert.equal(LuCIDesktop.activeWindowId, c, 'C stays focused');
+    });
+
+    it('closing the only window clears focus (no handoff candidate)', function() {
+        setupDOM();
+        var a = createTestWindow('/a', 'A');
+        var elA = LuCIDesktop.windows[a].el;
+        WM.close(a);
+        finishAnimation(elA);
+        assert.ok(LuCIDesktop.activeWindowId === null, 'no window left → no focus');
+    });
+
+    it('closing the active window skips minimized windows in the handoff', function() {
+        setupDOM();
+        var a = createTestWindow('/a', 'A');
+        var b = createTestWindow('/b', 'B');
+        var c = createTestWindow('/c', 'C');   // C active
+        WM.focus(b);                            // B active
+        WM.minimize(b);
+        finishAnimation(LuCIDesktop.windows[b].el);
+        assert.equal(LuCIDesktop.activeWindowId, c, 'minimize hands to the previous clicked (C)');
+        WM.close(c);
+        finishAnimation(LuCIDesktop.windows[c].el);
+        assert.equal(LuCIDesktop.activeWindowId, a, 'handoff skips minimized B → A focused');
+    });
+
+    it('focusing another window during the close animation is not overridden', function() {
+        setupDOM();
+        var b = createTestWindow('/b', 'B');
+        var c = createTestWindow('/c', 'C');   // C active
+        var elC = LuCIDesktop.windows[c].el;
+        WM.close(c);                            // close starts (animation pending)
+        WM.focus(b);                            // user clicks B meanwhile
+        finishAnimation(elC);
+        assert.equal(LuCIDesktop.activeWindowId, b, 'user choice stands, no handoff steal');
+    });
+
+    it('mobile minimize keeps the cleared focus (no visible candidates)', function() {
+        setupDOM();
+        var orig = LuCIDesktop.isMobile;
+        LuCIDesktop.isMobile = function() { return true; };
+        try {
+            var a = createTestWindow('/a', 'A');
+            WM.minimize(a);                     // mobile: instant hide
+            assert.ok(LuCIDesktop.activeWindowId === null, 'focus cleared on mobile');
+        } finally {
+            LuCIDesktop.isMobile = orig;
+        }
+    });
+});
+
 describe('WM.toggleMaximize(id)', function() {
     it('should toggle maximized class on the window', function() {
         setupDOM();
