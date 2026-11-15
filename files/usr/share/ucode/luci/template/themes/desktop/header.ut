@@ -33,8 +33,38 @@
     // shell renders and the front end auto-opens this path as an app
     // window (e.g. visiting /admin/status/overview opens the status app).
     let boot_app = "";
-    if (!is_embedded && ctx.authsession && length(request_path) > 0)
+    if (!is_embedded && ctx.authsession && length(request_path) > 0) {
         boot_app = "/cgi-bin/luci/" + join("/", request_path);
+        // Firstchild parent URLs render a client-side boot page without a
+        // tab bar; open the first satisfied child instead so the window
+        // lands on a full page (Administration -> Router Password + tabs).
+        // An explicit action.preferred (dispatcher semantics) wins.
+        let bn = dispatcher.menu_json();
+        let bwalk = true;
+        for (let i = 0; i < length(request_path); i++) {
+            if (bn.children && bn.children[request_path[i]])
+                bn = bn.children[request_path[i]];
+            else { bwalk = false; break; }
+        }
+        if (bwalk && bn.action && bn.action.type == 'firstchild') {
+            let bfirst = null;
+            let pref = bn.action.preferred;
+            if (pref && bn.children && bn.children[pref] &&
+                bn.children[pref].satisfied != false && bn.children[pref].title)
+                bfirst = { name: pref, o: 0 };
+            if (!bfirst) {
+                for (let name, child in bn.children ?? {}) {
+                    if (child.satisfied != false && child.title && child.title != "") {
+                        let o = child.order ?? 100;
+                        if (!bfirst || o < bfirst.o)
+                            bfirst = { name: name, o: o };
+                    }
+                }
+            }
+            if (bfirst)
+                boot_app += "/" + bfirst.name;
+        }
+    }
 
     // Embedded theme: read individual UCI keys for app colors
     let embed_dark_attr = '';
@@ -119,7 +149,18 @@
             let entry = { title: striptags(_(item.node.title)), id: item.name };
             let subs = [];
             for (let si in sorted_children(item.node)) {
-                let href = tree_url(cat_name, item.name, si.name);
+                // Firstchild sub-nodes (e.g. Administration): the parent
+                // URL renders a client-side boot page without a tab bar,
+                // so point the menu at the first satisfied child instead
+                // (the page that carries the sibling tabs).
+                let href = null;
+                if ((si.node.action ?? {}).type == "firstchild") {
+                    let first_kids = sorted_children(si.node);
+                    if (length(first_kids) > 0)
+                        href = tree_url(cat_name, item.name, first_kids[0].name);
+                }
+                if (!href)
+                    href = tree_url(cat_name, item.name, si.name);
                 if (href)
                     push(subs, { title: striptags(_(si.node.title)), href: href });
             }
@@ -142,16 +183,53 @@
 
     // ===== Sibling tabs (embedded mode) =====
     function render_sibling_tabs() {
-        if (length(request_path) < 4) return '';
+        if (length(request_path) < 3) return '';
         let tree = dispatcher.menu_json();
-        let parent = tree;
-        for (let i = 0; i < length(request_path) - 1; i++) {
-            if (parent.children && parent.children[request_path[i]])
-                parent = parent.children[request_path[i]];
+
+        // Walk the whole request path to the dispatched node.
+        let node = tree;
+        for (let i = 0; i < length(request_path); i++) {
+            if (node.children && node.children[request_path[i]])
+                node = node.children[request_path[i]];
             else
                 return '';
         }
-        let current = request_path[length(request_path) - 1];
+
+        // A firstchild parent (e.g. /admin/system/admin) is served by the
+        // stock dispatcher as a client-side boot page that instantiates
+        // the first satisfied child's view WITHOUT a tab bar, so SSH
+        // Access / HTTP(S) Access etc. are unreachable from the parent
+        // URL. For those pages the tabs are the node's own children and
+        // the first child is active; for regular pages the tabs are the
+        // siblings under the parent (as before).
+        let is_fc = node.action && node.action.type == 'firstchild';
+        let walklen = is_fc ? length(request_path) : length(request_path) - 1;
+
+        let parent = tree;
+        let segs = [];
+        for (let i = 0; i < walklen; i++) {
+            if (parent.children && parent.children[request_path[i]]) {
+                parent = parent.children[request_path[i]];
+                push(segs, request_path[i]);
+            } else {
+                return '';
+            }
+        }
+
+        let current;
+        if (is_fc) {
+            for (let name, child in parent.children ?? {}) {
+                if (child.satisfied != false && child.title && child.title != "") {
+                    let o = child.order ?? 100;
+                    if (!current || o < current.order)
+                        current = { name: name, order: o };
+                }
+            }
+            if (!current) return '';
+        } else {
+            current = { name: request_path[length(request_path) - 1], order: 0 };
+        }
+
         let siblings = [];
         for (let name, child in parent.children ?? {}) {
             if (child.satisfied != false && child.title && child.title != "")
@@ -159,12 +237,9 @@
         }
         if (length(siblings) <= 1) return '';
         sort(siblings, (a, b) => a.order - b.order);
-        let segs = [];
-        for (let i = 0; i < length(request_path) - 1; i++)
-            push(segs, request_path[i]);
         let parts = ['<ul class="tabs">'];
         for (let sib in siblings) {
-            let active = (sib.name == current) ? ' active' : '';
+            let active = (sib.name == current.name) ? ' active' : '';
             let href = dispatcher.build_url(...segs, sib.name);
             push(parts, sprintf('<li class="tabmenu-item-%s%s"><a href="%s">%s</a></li>',
                 sib.name, active, entityencode(href), striptags(_(sib.title))));
@@ -344,7 +419,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#1a1a2e">
 
-<body class="lang_{{ dispatcher.lang }} shell{% if (ctx.authsession): %} logged-in{% endif %}">
+<body class="lang_{{ dispatcher.lang }} {% if (is_embedded): %}embedded{% else: %}shell{% endif %}{% if (ctx.authsession): %} logged-in{% endif %}">
     <!-- Poll status indicator. Old LuCI apps (legacy interface
          overview, ...) bind to $('xhr_poll_status').onclick and xhr.js
          flips it while polling; without the element their inline JS dies
@@ -461,7 +536,7 @@
     <div id="desktop-pw-alert" onclick="this.style.display='none'">
         <span>{{ _('No password set!') }}</span>
         {% if (can_admin): %}
-        <a class="pw-alert-btn" href="{{ dispatcher.build_url("admin/system/admin") }}">{{ _('Go to password configuration...') }}</a>
+        <a class="pw-alert-btn" href="{{ dispatcher.build_url("admin/system/admin/password") }}">{{ _('Go to password configuration...') }}</a>
         {% endif %}
     </div>
     {% endif %}
@@ -720,7 +795,6 @@
     </script>
     <script src="{{ resource }}/cbi.js"></script>
 </head>
-<body class="lang_{{ dispatcher.lang }} embedded{% if (ctx.authsession): %} logged-in{% endif %}">
     <!-- LuCI 26 Unsaved-Changes indicator deliberately NOT mounted here:
          the desktop tray already surfaces unsaved changes via its bell +
          toast, so an in-app top-right indicator would be redundant. ui.js
@@ -732,7 +806,7 @@
         <h4>{{ _('No password set!') }}</h4>
         <p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
         {% if (can_admin): %}
-        <div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/admin") }}">{{ _('Go to password configuration...') }}</a></div>
+        <div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/admin/password") }}">{{ _('Go to password configuration...') }}</a></div>
         {% endif %}
     </div>
     {% endif %}

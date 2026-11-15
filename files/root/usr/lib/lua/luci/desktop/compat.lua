@@ -167,6 +167,24 @@ local function render_ucode(category)
                         end
                     end
                     if #sub_parts > 0 then
+                        -- Firstchild groups (e.g. Administration): the
+                        -- parent URL is a tabless client-side boot page;
+                        -- expose the first child as the group's own href.
+                        local self_href
+                        if (child_node.action or {}).type == "firstchild" then
+                            local fk = sorted_children(child_node)
+                            if #fk > 0 then
+                                self_href = tree_url(cat, parent_name, fk[1].name)
+                            end
+                        end
+                        if self_href then
+                            return string.format(
+                                '{"title":"%s","id":"%s","href":"%s","subs":[%s]}',
+                                json_escape(tr(child_node.title)),
+                                json_escape(child_name),
+                                json_escape(self_href),
+                                table.concat(sub_parts, ","))
+                        end
                         return string.format(
                             '{"title":"%s","id":"%s","subs":[%s]}',
                             json_escape(tr(child_node.title)),
@@ -225,18 +243,53 @@ end
 
 local function _render_sibling_tabs_ucode(request, pcdata_fn)
     local tree = disp.menu_json()
-    local parent = tree
 
-    -- Walk to the parent of the current page
-    for i = 1, #request - 1 do
-        if parent.children and parent.children[request[i]] then
-            parent = parent.children[request[i]]
+    -- Walk the whole request path to the dispatched node.
+    local node = tree
+    for i = 1, #request do
+        if node.children and node.children[request[i]] then
+            node = node.children[request[i]]
         else
             return ""
         end
     end
 
-    local current = request[#request]
+    -- A firstchild parent (e.g. /admin/system/admin) is served by the
+    -- stock dispatcher as a client-side boot page that instantiates the
+    -- first satisfied child's view WITHOUT a tab bar, so SSH Access /
+    -- HTTP(S) Access etc. are unreachable from the parent URL. For those
+    -- pages the tabs are the node's own children and the first child is
+    -- active; for regular pages the tabs are the siblings under the
+    -- parent.
+    local is_fc = node.action and node.action.type == "firstchild"
+    local walklen = is_fc and #request or (#request - 1)
+
+    local parent = tree
+    local segs = {}
+    for i = 1, walklen do
+        if parent.children and parent.children[request[i]] then
+            parent = parent.children[request[i]]
+            segs[#segs + 1] = request[i]
+        else
+            return ""
+        end
+    end
+
+    local current
+    if is_fc then
+        for name, child in pairs(parent.children or {}) do
+            if child.satisfied ~= false and child.title and child.title ~= "" then
+                local o = child.order or 100
+                if not current or o < current.order then
+                    current = {name = name, order = o}
+                end
+            end
+        end
+        if not current then return "" end
+    else
+        current = {name = request[#request], order = 0}
+    end
+
     local siblings = {}
     for name, child in pairs(parent.children or {}) do
         if child.satisfied ~= false and child.title and child.title ~= "" then
@@ -247,12 +300,9 @@ local function _render_sibling_tabs_ucode(request, pcdata_fn)
 
     table.sort(siblings, function(a, b) return a.order < b.order end)
 
-    local segs = {}
-    for i = 1, #request - 1 do segs[#segs + 1] = request[i] end
-
     local parts = {'<ul class="tabs">'}
     for _, sib in ipairs(siblings) do
-        local active = (sib.name == current) and ' active' or ''
+        local active = (sib.name == current.name) and ' active' or ''
         local href = disp.build_url(unpack(segs), sib.name)
         parts[#parts + 1] = string.format(
             '<li class="tabmenu-item-%s%s"><a href="%s">%s</a></li>',
@@ -300,10 +350,17 @@ end
 -- Public dispatcher for sibling tabs. Detects LuCI version automatically.
 -- Returns HTML string or "".
 function render_sibling_tabs(request, write_fn, pcdata_fn)
-    if not request or #request < 4 then return "" end
+    if not request or #request < 1 then return "" end
     if disp.menu_json then
+        -- ucode dispatcher: firstchild parent pages (3 segments and up,
+        -- e.g. /admin/system/admin) carry tabs too; the stock dispatcher
+        -- renders them as tabless client-side boot pages.
+        if #request < 3 then return "" end
         return _render_sibling_tabs_ucode(request, pcdata_fn)
     else
+        -- Old lua dispatcher: firstchild redirects to the first child
+        -- before any page renders, so only real child pages (4+) arrive.
+        if #request < 4 then return "" end
         return _render_sibling_tabs_lua(request, write_fn, pcdata_fn)
     end
 end
