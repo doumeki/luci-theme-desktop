@@ -368,7 +368,7 @@ window.LuCIDesktop = (function() {
                     { title: _('Security'), icon: '⚠️', type: 'error',
                       key: 'password', force: force,  // no duration: stays until dismissed
                       action: { label: _('Set password'), onClick: function() {
-                          WM.open('/cgi-bin/luci/admin/system/admin', _('Password'));
+                          WM.open('/cgi-bin/luci/admin/system/admin/password', _('Password'));
                       } } });
             }
         };
