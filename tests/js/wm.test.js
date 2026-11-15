@@ -458,4 +458,129 @@ describe('WM document.title', function() {
     });
 });
 
+// ===== Tab mirror era gate (DiskMan content tabs must stay in the page) =====
+// The embed header templates publish window.__DESKTOP_LUCI_ERA__ from
+// desktop.settings.tab_era ('legacy' when deploy-theme.sh set that key;
+// 'modern' when unset or any other value). On legacy, wm.js mirrors ONLY
+// the dispatcher page tab bar (ul.tabs); CBI content tabs (ul.cbi-tabmenu)
+// stay in the page flow.
+// The fixtures are real same-origin pages served by the L1 static server,
+// so the full wiring runs: iframe load → chrome-hider → syncWindowTabs.
+describe('WM tab mirror era gate (legacy vs modern)', function() {
+    var TIMEOUT_MS = 2000;
+
+    beforeEach(function() {
+        setupDOM();
+    });
+    afterEach(function() {
+        Object.keys(LuCIDesktop.windows).forEach(function(id) { WM.close(id); });
+        document.querySelectorAll('.window').forEach(function(w) {
+            finishAnimation(w); w.remove();
+        });
+    });
+
+    function winOf(id) { return LuCIDesktop.windows[id]; }
+    function frameDoc(id) {
+        var w = winOf(id);
+        return w && w.el ? w.el.querySelector('iframe').contentDocument : null;
+    }
+    function mirrorLabs(id) {
+        var w = winOf(id);
+        var btns = w.el.querySelectorAll('.titlebar-tabs .tb-tab');
+        var out = [];
+        for (var i = 0; i < btns.length; i++) out.push(btns[i].textContent);
+        return out;
+    }
+    // Resolved once the FIXTURE document (not the transient initial
+    // about:blank, which also gets a chrome-hider style from the first
+    // load event) is loaded, its probe element exists AND the load-time
+    // chrome-hider injection has run; settle a beat for the debounced
+    // re-scan before asserting.
+    function waitLoad(id, probeSel) {
+        return new Promise(function(resolve, reject) {
+            var deadline = Date.now() + TIMEOUT_MS;
+            (function poll() {
+                var doc = null;
+                try { doc = frameDoc(id); } catch (e) { doc = null; }
+                var ready = doc && doc.readyState === 'complete' && doc.body;
+                var st = ready ? doc.querySelector('style#__desktop-chrome-hider') : null;
+                var probe = ready ? doc.querySelector(probeSel) : null;
+                if (ready && st && probe) { setTimeout(resolve, 120); return; }
+                if (Date.now() > deadline) {
+                    var where = 'no-doc';
+                    try { where = doc && doc.location ? doc.location.href : where; } catch (eW) {}
+                    reject(new Error('fixture iframe not ready (probe ' + probeSel + '): ' + where));
+                    return;
+                }
+                setTimeout(poll, 60);
+            })();
+        });
+    }
+
+    it('eraTabSel: legacy marker narrows the selector to ul.tabs', function() {
+        var f = document.createElement('iframe');
+        document.body.appendChild(f);
+        try {
+            assert.ok(f.contentDocument, 'about:blank doc available synchronously');
+            var dw = f.contentDocument.defaultView;
+            dw.__DESKTOP_LUCI_ERA__ = 'legacy';
+            assert.equal(WM.eraTabSel(f.contentDocument), 'ul.tabs', 'legacy → ul.tabs');
+            dw.__DESKTOP_LUCI_ERA__ = 'modern';
+            assert.equal(WM.eraTabSel(f.contentDocument),
+                'ul.cbi-tabmenu, ul.tabs, ul.nav-tabs', 'modern → full selector');
+            delete dw.__DESKTOP_LUCI_ERA__;
+            assert.equal(WM.eraTabSel(f.contentDocument),
+                'ul.cbi-tabmenu, ul.tabs, ul.nav-tabs', 'absent marker → full selector');
+        } finally {
+            f.remove();
+        }
+    });
+
+    it('legacy + content tabs only (DiskMan case): no mirror, tab stays in page', function() {
+        var id = WM.open('/tests/fixtures/tab-era-legacy-cbi.html', 'Legacy CBI');
+        return waitLoad(id, 'ul.cbi-tabmenu').then(function() {
+            var doc = frameDoc(id);
+            var ul = doc.querySelector('ul.cbi-tabmenu');
+            assert.ok(ul, 'fixture tab bar present');
+            assert.notEqual(ul.style.display, 'none', 'cbi-tabmenu NOT hidden on legacy');
+            assert.equal(JSON.stringify(mirrorLabs(id)), '[]', 'no tabs mirrored into titlebar');
+            assert.notContains(winOf(id).el.className, 'has-tabs', 'window not marked has-tabs');
+            var st = doc.querySelector('style#__desktop-chrome-hider');
+            assert.ok(st, 'chrome-hider injected');
+            assert.notContains(st.textContent, 'body ul.cbi-tabmenu {',
+                'legacy sticky rule excludes cbi-tabmenu');
+        });
+    });
+
+    it('legacy + dispatcher tabs: ul.tabs still mirrors, content tab stays', function() {
+        var id = WM.open('/tests/fixtures/tab-era-legacy-tabs.html', 'Legacy Tabs');
+        return waitLoad(id, 'ul.tabs').then(function() {
+            var doc = frameDoc(id);
+            assert.equal(JSON.stringify(mirrorLabs(id)), JSON.stringify(['General', 'Logging']),
+                'only ul.tabs mirrored on legacy');
+            assert.notEqual(doc.querySelector('ul.cbi-tabmenu').style.display, 'none',
+                'cbi-tabmenu NOT hidden on legacy');
+            assert.equal(doc.querySelector('ul.tabs').style.display, 'none',
+                'mirrored ul.tabs hidden in page');
+            var st = doc.querySelector('style#__desktop-chrome-hider');
+            assert.contains(st.textContent, 'body ul.tabs {', 'ul.tabs still sticky on legacy');
+            assert.notContains(st.textContent, 'body ul.cbi-tabmenu {', 'legacy rule set');
+        });
+    });
+
+    it('modern (no marker): content tab mirrored + hidden — behaviour unchanged', function() {
+        var id = WM.open('/tests/fixtures/tab-era-modern.html', 'Modern CBI');
+        return waitLoad(id, 'ul.cbi-tabmenu').then(function() {
+            var doc = frameDoc(id);
+            assert.equal(JSON.stringify(mirrorLabs(id)), JSON.stringify(['Disk A', 'Disk B']),
+                'cbi-tabmenu mirrored on modern (current behaviour)');
+            assert.equal(doc.querySelector('ul.cbi-tabmenu').style.display, 'none',
+                'cbi-tabmenu hidden in page on modern');
+            var st = doc.querySelector('style#__desktop-chrome-hider');
+            assert.contains(st.textContent, 'body ul.cbi-tabmenu {',
+                'modern sticky rule includes cbi-tabmenu');
+        });
+    });
+});
+
 })();

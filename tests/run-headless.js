@@ -468,6 +468,9 @@ const TPL_TOKENS = [
     '__desktop-primary-override', '__desktop-dark-style', '__desktop-dark-data',
     'render_sibling_tabs', 'String.prototype.format',
     'wp_local_url', 'builtin_disabled',
+    // era marker script tag (embed bucket): both template tracks must publish
+    // the marker that the wm.js mirror / chrome-hider era gate reads.
+    '__DESKTOP_LUCI_ERA__',
 ];
 
 // Frozen current-state divergences (ratchet). side='ut'/'lua' marks the
@@ -1359,7 +1362,11 @@ if (require.main === module) (async () => {
         let lastNavAt = 0;
         let navigations = 0;
         while (Date.now() < deadline && !results) {
-            if (navigations === 0 || Date.now() - lastNavAt > 12000) {
+            /* Re-navigation grace: 60s (was 12s). Async fixture tests
+               legitimately take seconds; a blind reload every 12s restarts
+               the suite forever and livelocks until the deadline. 60s still
+               bounds a truly hung page to 3 retries inside 180s. */
+            if (navigations === 0 || Date.now() - lastNavAt > 60000) {
                 lastNavAt = Date.now();
                 navigations++;
                 try {
