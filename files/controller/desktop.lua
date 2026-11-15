@@ -1427,6 +1427,34 @@ button:disabled{opacity:.5;cursor:default}
     btnApply.onclick = function() {
         if (busy) return;
         lock(); st.textContent = txt.applying;
+        var settled = false;
+        function settleOk() {
+            if (settled) return;
+            settled = true;
+            notifyShell('apply');
+            st.textContent = txt.done;
+            reloadSoon();
+        }
+        // 0.1.0-325: a service restart (netifd/firewall/dnsmasq) right after
+        // the commit can drop the apply response — on 19.07-era Lua LuCI the
+        // reload runs inside the request, so onload/onerror never fire and
+        // the button sits on "Applying…" forever. The pending-change count
+        // is the source of truth: once it reaches zero the commit landed.
+        var wd = null, wdTries = 0;
+        wd = setInterval(function() {
+            if (settled) { clearInterval(wd); return; }
+            if (++wdTries > 30) { clearInterval(wd); return; }
+            var q = new XMLHttpRequest();
+            q.open('GET', '/cgi-bin/luci/admin/desktop/uci_changes', true);
+            q.onload = function() {
+                if (settled) return;
+                try {
+                    var j = JSON.parse(q.responseText);
+                    if (j && j.list && j.list.length === 0) { clearInterval(wd); settleOk(); }
+                } catch (e) {}
+            };
+            q.send();
+        }, 900);
         var x = new XMLHttpRequest();
         x.open('POST', '/cgi-bin/luci/admin/desktop/changes/apply', true);
         x.onload = function() {
@@ -1439,22 +1467,26 @@ button:disabled{opacity:.5;cursor:default}
                 setTimeout(function() {
                     var c = new XMLHttpRequest();
                     c.open('POST', '/cgi-bin/luci/admin/desktop/changes/confirm?token=' + r.token, true);
-                    c.onload = function() {
-                        notifyShell('apply');
-                        st.textContent = txt.done;
-                        reloadSoon();
-                    };
+                    c.onload = function() { settleOk(); };
                     c.onerror = function() {
+                        if (settled) return;
                         st.textContent = txt.confirmFail;
                         setTimeout(function() { location.reload(); }, 1500);
                     };
                     c.send();
                 }, 1200);
-            } else {
+            } else if (!settled) {
+                settled = true;
+                if (wd) clearInterval(wd);
                 st.textContent = txt.failed; unlock();
             }
         };
-        x.onerror = function() { st.textContent = txt.network; unlock(); };
+        x.onerror = function() {
+            if (settled) return;
+            // The response may be lost after a successful commit; the
+            // watchdog above decides. Show the hint but keep watching.
+            st.textContent = txt.network;
+        };
         x.send();
     };
     btnRevert.onclick = function() {
