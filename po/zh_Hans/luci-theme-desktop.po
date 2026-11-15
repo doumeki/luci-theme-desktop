@@ -222,6 +222,21 @@ msgstr "菜单悬停切换"
 msgid "Swipe Step"
 msgstr "滑动灵敏度"
 
+msgid "Tab Priority"
+msgstr "Tab 优先"
+
+msgid "Compatibility"
+msgstr "兼容性"
+
+msgid "Auto (titlebar)"
+msgstr "自动（标题栏）"
+
+msgid "In page (old LuCI 19.07)"
+msgstr "页面内（老 LuCI 19.07）"
+
+msgid "In titlebar (modern)"
+msgstr "标题栏（现代）"
+
 msgid "Auto Refresh"
 msgstr "自动刷新"
 

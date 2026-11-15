@@ -127,32 +127,14 @@ ssh "${OPT[@]}" "root@$HOST" '
 ' 2>/dev/null
 echo "== uci-defaults 兜底执行 (注册+激活主题, 幂等; 文件已被固件消费时自动跳过)"
 
-# ===== 内容 tab era (2026-11-15 diskman 修复配套) =====
-# 两台设备固件同构 (luci.js 两台都没有, 都是 Lua dispatcher + header.htm 轨),
-# 文件探测原理上分不开 —— era 由部署目标显式决定, 写入 desktop.settings.tab_era。
-# 两轨模板读键并发布 window.__DESKTOP_LUCI_ERA__, 供 wm.js 镜像 / bridge
-# chrome-hider 的 era 门使用:
-#   1.1 → legacy: CBI 内容 tab (ul.cbi-tabmenu) 留在页面, 不镜像进标题栏
-#   253 → 删除键: unset = modern = 修复前行为 (零变化红线)
-# 其他目标不触碰该键 (unset = modern)。
-case "$TARGET" in
-    1.1)
-        ssh "${OPT[@]}" "root@$HOST" '
-            uci -q set desktop.settings=settings
-            uci set desktop.settings.tab_era="legacy"
-            uci -q commit desktop
-            echo "tab_era=$(uci -q get desktop.settings.tab_era)"
-        ' 2>/dev/null
-        echo "== desktop.settings.tab_era=legacy (内容 tab 留页面)"
-        ;;
-    253)
-        ssh "${OPT[@]}" "root@$HOST" '
-            uci -q delete desktop.settings.tab_era
-            uci -q commit desktop
-        ' 2>/dev/null
-        echo "== desktop.settings.tab_era 已移除 (unset = modern = 保持现状)"
-        ;;
-esac
+# ===== 内容 tab era（2026-11-15）=====
+# 不再由部署脚本写 desktop.settings.tab_era：脚本不可能知道别人的固件属于
+# 哪一代 LuCI（两台的 luci.version 被 OEM 改成同一个假戳，luci.js 两台都没
+# 有，cbi.js 大小一致），按目标名硬编码只会把 1.1/253 绑死。
+# 现在它是设备上的设置项：设置 → 主题 → 兼容性 → 「Tab 优先」：
+#   自动（跟随设备，unset）/ 页面内（老 LuCI 19.07）/ 标题栏（现代）
+# 老 LuCI 设备由用户手动选「页面内」；unset / 自动 = 现代 = 修复前行为。
+echo "== Tab 优先 是设备设置项（设置→主题→兼容性），部署不写入 tab_era"
 
 # Lua track 模板缓存：装包不清的话 header.htm 渲染旧版（JS 静态文件不受影响）。
 # 单包双轨后两台目标都是 Lua track —— 无条件清（2026-11-15: EzOpWrt 换固件后
