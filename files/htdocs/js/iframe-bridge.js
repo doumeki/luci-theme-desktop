@@ -101,6 +101,21 @@
         '}'
     ].join('\n');
 
+    // Legacy (19.07-series) variant, selected by the era marker the embed
+    // template publishes (window.__DESKTOP_LUCI_ERA__, see header.htm /
+    // header.ut): on legacy LuCI ul.tabs is the dispatcher's page tab bar
+    // (mirrored into the titlebar by wm.js) while ul.cbi-tabmenu is a
+    // CONTENT tab inside CBI forms — content tabs must stay in the page
+    // flow, so no sticky pinning and no background backplate for them.
+    // An absent marker keeps TOP_TAB_CSS (modern behaviour, zero change).
+    var TOP_TAB_CSS_LEGACY = [
+        'body ul.tabs {',
+        '    position: sticky !important;',
+        '    top: 0 !important;',
+        '    z-index: 60 !important;',
+        '}'
+    ].join('\n');
+
     // CSS rules injected into each iframe to suppress its own chrome
     var CHROME_HIDER_CSS = [
         'body > header { display: none !important; }',
@@ -131,10 +146,27 @@
             // Prevent duplicate injection
             if (doc.querySelector('style#__desktop-chrome-hider')) return;
 
+            // Era gate (marker published by the embed template; absent →
+            // modern): on legacy 19.07-series LuCI only the dispatcher page
+            // tab bar (ul.tabs) counts as chrome; CBI content tabmenus
+            // (ul.cbi-tabmenu) stay in the page flow — no sticky pinning,
+            // no first-bar hiding (wm.js skips them on legacy too).
+            var eraLegacy = false;
+            try {
+                /* defaultView for real documents; ownerDocument.defaultView
+                   for the Element proxies the unit tests inject with. */
+                var dv = doc.defaultView ||
+                    (doc.ownerDocument && doc.ownerDocument.defaultView) || null;
+                eraLegacy = !!(dv && dv.__DESKTOP_LUCI_ERA__ === 'legacy');
+            } catch (eE) { eraLegacy = false; }
+            var tabSel = eraLegacy ? 'ul.tabs'
+                : 'ul.cbi-tabmenu, ul.tabs, ul.nav-tabs';
+
             // Use document.createElement (works for both Document and Element proxies)
             var style = document.createElement('style');
             style.id = '__desktop-chrome-hider';
-            style.textContent = CHROME_HIDER_CSS + '\n\n' + TOP_TAB_CSS;
+            style.textContent = CHROME_HIDER_CSS + '\n\n' +
+                (eraLegacy ? TOP_TAB_CSS_LEGACY : TOP_TAB_CSS);
 
             // doc.head works for Document; doc.querySelector('head') for Element proxies
             var head = doc.head || doc.querySelector('head');
@@ -150,7 +182,7 @@
             // inside forms — sticking all of them piles them on top of
             // each other at top:0 (2026-08-29: cbi-tabmenu appeared over
             // the main tabs). De-stick every later match.
-            var cands = doc.querySelectorAll('ul.cbi-tabmenu, ul.tabs, ul.nav-tabs');
+            var cands = doc.querySelectorAll(tabSel);
             /* multi-tab chrome: the page's own top bar moves into the
                window titlebar (wm.js mirrors it), so hide the first
                bar here. Later matches stay (they are form sub-tabs).

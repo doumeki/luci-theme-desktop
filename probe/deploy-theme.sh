@@ -127,6 +127,33 @@ ssh "${OPT[@]}" "root@$HOST" '
 ' 2>/dev/null
 echo "== uci-defaults 兜底执行 (注册+激活主题, 幂等; 文件已被固件消费时自动跳过)"
 
+# ===== 内容 tab era (2026-11-15 diskman 修复配套) =====
+# 两台设备固件同构 (luci.js 两台都没有, 都是 Lua dispatcher + header.htm 轨),
+# 文件探测原理上分不开 —— era 由部署目标显式决定, 写入 desktop.settings.tab_era。
+# 两轨模板读键并发布 window.__DESKTOP_LUCI_ERA__, 供 wm.js 镜像 / bridge
+# chrome-hider 的 era 门使用:
+#   1.1 → legacy: CBI 内容 tab (ul.cbi-tabmenu) 留在页面, 不镜像进标题栏
+#   253 → 删除键: unset = modern = 修复前行为 (零变化红线)
+# 其他目标不触碰该键 (unset = modern)。
+case "$TARGET" in
+    1.1)
+        ssh "${OPT[@]}" "root@$HOST" '
+            uci -q set desktop.settings=settings
+            uci set desktop.settings.tab_era="legacy"
+            uci -q commit desktop
+            echo "tab_era=$(uci -q get desktop.settings.tab_era)"
+        ' 2>/dev/null
+        echo "== desktop.settings.tab_era=legacy (内容 tab 留页面)"
+        ;;
+    253)
+        ssh "${OPT[@]}" "root@$HOST" '
+            uci -q delete desktop.settings.tab_era
+            uci -q commit desktop
+        ' 2>/dev/null
+        echo "== desktop.settings.tab_era 已移除 (unset = modern = 保持现状)"
+        ;;
+esac
+
 # Lua track 模板缓存：装包不清的话 header.htm 渲染旧版（JS 静态文件不受影响）。
 # 单包双轨后两台目标都是 Lua track —— 无条件清（2026-11-15: EzOpWrt 换固件后
 # 旧缓存遮蔽新菜单树，原 KEY 条件导致 1.1 目标漏清，故改无条件）

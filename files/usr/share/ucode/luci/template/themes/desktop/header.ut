@@ -71,6 +71,7 @@
     let embed_primary_light = '';
     let embed_primary_dark = '';
     let embed_dark_css = '';     // dark.css content (like argon)
+    let era_legacy = false;      // content-tab era (see marker below)
     if (is_embedded) {
         if ((uci.get("desktop", "settings", "app_dark_mode") ?? "") == "1") {
             embed_dark_attr = ' data-theme="dark"';
@@ -78,6 +79,9 @@
         }
         embed_primary_light = uci.get("desktop", "settings", "app_primary_color") ?? '';
         embed_primary_dark  = uci.get("desktop", "settings", "app_primary_color_dark") ?? '';
+        // Content-tab era: deploy-theme.sh writes tab_era="legacy" on devices
+        // whose apps render CBI content tabs; unset = "modern" (zero change).
+        era_legacy = (uci.get("desktop", "settings", "tab_era") ?? '') == 'legacy';
     }
 
     // No-password security warning (argon master convention: getuid() +
@@ -663,6 +667,21 @@
     {% if (embed_dark_css != ''): %}
     <script type="text/plain" id="__desktop-dark-data">{{ embed_dark_css }}</script>
     {% endif %}
+    {%
+        // LuCI era marker (keep in sync with files/templates/header.htm).
+        // Era comes from desktop.settings.tab_era, which deploy-theme.sh
+        // writes ("legacy") on devices whose apps render CBI content tabs
+        // that must stay in the page flow. Unset/any other value =
+        // "modern" = the pre-era behaviour (zero change). A previous
+        // draft probed /www/luci-static/resources/luci.js instead —
+        // unusable in practice: this fork's Lua-track LuCI ships no
+        // luci.js on ANY device, so a file probe cannot tell device
+        // families apart. wm.js and the shell-side chrome hider read
+        // window.__DESKTOP_LUCI_ERA__: on legacy, CONTENT tabs
+        // (ul.cbi-tabmenu) are not mirrored into the window titlebar and
+        // stay visible in the page.
+    %}
+    <script>window.__DESKTOP_LUCI_ERA__ = "{{ era_legacy ? 'legacy' : 'modern' }}";</script>
     <link rel="stylesheet" href="{{ media }}/css/embedded.css?v={{ theme_ver }}">
     <script src="{{ media }}/js/debug.js?v={{ theme_ver }}"></script>
     <script src="{{ media }}/js/color_calc-argon.js?v={{ theme_ver }}"></script>

@@ -298,7 +298,7 @@
                 try { doc = iframe.contentDocument; } catch (e) { doc = null; }
                 var ul = null;
                 if (doc && doc.body) {
-                    try { ul = doc.querySelector('ul.cbi-tabmenu, ul.tabs, ul.nav-tabs'); } catch (e2) { ul = null; }
+                    try { ul = doc.querySelector(eraTabSel(doc)); } catch (e2) { ul = null; }
                 }
                 if (!ul || !ul.parentNode) ul = null;
                 if (ul) {
@@ -339,7 +339,7 @@
                                         if (docL && docL.body) {
                                             var ulL = null;
                                             try {
-                                                ulL = docL.querySelector('ul.cbi-tabmenu, ul.tabs, ul.nav-tabs');
+                                                ulL = docL.querySelector(eraTabSel(docL));
                                             } catch (eL1) { ulL = null; }
                                             if (ulL && ulL.parentNode) {
                                                 var lisL = ulL.querySelectorAll(':scope > li');
@@ -868,7 +868,28 @@
         return div.innerHTML;
     }
 
+    /* Era-aware tab selector (see the era marker the embed header templates
+     * publish, from desktop.settings.tab_era): on legacy (tab_era=legacy)
+     * devices ul.tabs is the dispatcher's own page tab bar while
+     * ul.cbi-tabmenu is a CONTENT tab inside CBI forms (e.g. DiskMan's disk
+     * switcher) — content tabs must stay in the page flow, not be mirrored
+     * into the window titlebar. The embed template publishes the era as
+     * window.__DESKTOP_LUCI_ERA__; an absent marker means "modern"
+     * (current behaviour, zero change). Exposed as WM.eraTabSel for tests. */
+    function eraTabSel(doc) {
+        try {
+            if (doc.defaultView &&
+                doc.defaultView.__DESKTOP_LUCI_ERA__ === 'legacy') {
+                return 'ul.tabs';
+            }
+        } catch (e0) {}
+        return 'ul.cbi-tabmenu, ul.tabs, ul.nav-tabs';
+    }
+
     // Register as subsystem and expose as global WM
     DESKTOP.register('wm', WM);
+    // Era-aware tab selector — exposed for unit tests (wm.test.js); the
+    // mirror wiring itself stays private.
+    WM.eraTabSel = eraTabSel;
     window.WM = WM;
 })();
