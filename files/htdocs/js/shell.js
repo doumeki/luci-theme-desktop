@@ -508,6 +508,19 @@ window.LuCIDesktop = (function() {
                 return;
             }
 
+            // A window's XHR hit a dead login session (401 "auth"): the
+            // window already says so — offer the re-login here.
+            if (e.data.type === 'desktop-app-auth-expired') {
+                if (window.TrayManager) {
+                    TrayManager.notify(_('Login session has expired.'), {
+                        title: _('Configuration'), icon: '🔒', type: 'warn',
+                        key: 'auth-expired', duration: 0,
+                        action: { label: _('Log in again'), onClick: function() { location.reload(); } }
+                    });
+                }
+                return;
+            }
+
             // An app window submitted a form — check immediately (short delay
             // lets the server finish) instead of waiting for the poll. For
             // uci apply/revert pages, close the uci windows after submit.

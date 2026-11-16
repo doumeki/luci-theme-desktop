@@ -2100,6 +2100,16 @@ div > .table > .tbody > .tr:nth-of-type(2n) {
   background-color: #FFF;
   box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.16), 0 0 2px 0 rgba(0, 0, 0, 0.12);
 }
+/* stock ui.js notifications: Dismiss only adds the .fade-out class and
+   relies on a transition to fire `transitionend`, which then removes the
+   node. Without this rule the class has no effect and Dismiss does
+   nothing at all (2026-11-17 q652b: banner stayed fully visible). */
+.alert-message {
+  transition: opacity 0.25s ease;
+}
+.alert-message.fade-out {
+  opacity: 0;
+}
 /* argon look: error alerts get the warning-orange fill, white bold text
    (the bare `.error` color rule must not win over the fill) */
 .alert-message.error {

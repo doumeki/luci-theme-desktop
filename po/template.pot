@@ -92,6 +92,16 @@ msgstr ""
 msgid "Load failed"
 msgstr ""
 
+# session expiry (changes window + shell toast, 2026-11-17)
+msgid "Session expired. Please log in again."
+msgstr ""
+
+msgid "Login session has expired."
+msgstr ""
+
+msgid "Log in again"
+msgstr ""
+
 # theme-config.js
 msgid "Titlebar (active)"
 msgstr ""

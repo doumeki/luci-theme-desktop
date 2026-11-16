@@ -1359,7 +1359,8 @@ button:disabled{opacity:.5;cursor:default}
         network: ']] .. changes_escape(t("Network error")) .. [[',
         confirmFail: ']] .. changes_escape(t("Failed")) .. [[ (auto-rollback)',
         empty: ']] .. changes_escape(t("There are no pending changes.")) .. [[',
-        loadFailed: ']] .. changes_escape(t("Failed")) .. [[: load'
+        loadFailed: ']] .. changes_escape(t("Failed")) .. [[: load',
+        expired: ']] .. changes_escape(t("Session expired. Please log in again.")) .. [['
     };
     function esc(s) {
         var d = document.createElement('div');
@@ -1409,8 +1410,18 @@ button:disabled{opacity:.5;cursor:default}
     var x = new XMLHttpRequest();
     x.open('GET', '/cgi-bin/luci/admin/desktop/uci_changes', true);
     x.onload = function() {
-        try { renderList(JSON.parse(x.responseText)); }
-        catch (e) { document.getElementById('list').innerHTML = '<div class="empty">' + esc(txt.loadFailed) + '</div>'; }
+        var r = null;
+        try { r = JSON.parse(x.responseText); } catch (e) {}
+        if (r && r.list) { renderList(r); return; }
+        // Non-JSON reply: the dispatcher bounced us to the login page
+        // (expired session) or the endpoint failed — tell the two apart so
+        // the window explains itself instead of showing a bare failure.
+        if (x.status === 401 || (r && r.msg === 'auth') ||
+            String(x.responseText || '').indexOf('luci_username') >= 0) {
+            sessionDied();
+            return;
+        }
+        document.getElementById('list').innerHTML = '<div class="empty">' + esc(txt.loadFailed) + '</div>';
     };
     x.onerror = function() { document.getElementById('list').innerHTML = '<div class="empty">' + esc(txt.loadFailed) + '</div>'; };
     x.send();
@@ -1420,6 +1431,20 @@ button:disabled{opacity:.5;cursor:default}
     var busy = false;
     function notifyShell(type) {
         try { window.parent.postMessage({ type: 'desktop-app-save', submitType: type }, '*'); } catch (e) {}
+    }
+    // Session died between page render and an action (login timeout, a new
+    // login elsewhere, …): the XHRs still carry the cookie, but the server
+    // rejects it with 401 {"ok":false,"msg":"auth"} (q651/q652b evidence).
+    // Name the cause instead of a bare "Failed" and lock the buttons —
+    // nothing can succeed until the shell reloads into a fresh login — and
+    // tell the shell to pop its re-login toast.
+    function notifyShellAuth() {
+        try { window.parent.postMessage({ type: 'desktop-app-auth-expired' }, '*'); } catch (e) {}
+    }
+    function sessionDied() {
+        st.textContent = txt.expired;
+        lock();
+        notifyShellAuth();
     }
     function reloadSoon() { setTimeout(function() { location.reload(); }, 900); }
     function lock() { busy = true; btnApply.disabled = true; btnRevert.disabled = true; }
@@ -1478,6 +1503,7 @@ button:disabled{opacity:.5;cursor:default}
             } else if (!settled) {
                 settled = true;
                 if (wd) clearInterval(wd);
+                if (x.status === 401 || (r && r.msg === 'auth')) { sessionDied(); return; }
                 st.textContent = txt.failed; unlock();
             }
         };
@@ -1497,8 +1523,11 @@ button:disabled{opacity:.5;cursor:default}
         x.onload = function() {
             var r = null;
             try { r = JSON.parse(x.responseText); } catch (e) {}
-            if (r && r.ok) { notifyShell('revert'); st.textContent = txt.reverted; reloadSoon(); }
-            else { st.textContent = txt.failed; unlock(); }
+            if (r && r.ok) { notifyShell('revert'); st.textContent = txt.reverted; reloadSoon(); return; }
+            // Dead login session: 401 {"ok":false,"msg":"auth"} (q651) —
+            // name the cause and let the shell pop the re-login toast.
+            if (x.status === 401 || (r && r.msg === 'auth')) { sessionDied(); return; }
+            st.textContent = txt.failed; unlock();
         };
         x.onerror = function() { st.textContent = txt.network; unlock(); };
         x.send();
