@@ -49,6 +49,10 @@
             'User': '用户',
             'Memory': '内存',
             'Load failed': '加载失败',
+            // ===== session expiry (changes window + shell toast, 2026-11-17) =====
+            'Session expired. Please log in again.': '会话已过期，请重新登录。',
+            'Login session has expired.': '登录会话已过期。',
+            'Log in again': '重新登录',
             // ===== theme-config.js =====
             'Titlebar (active)': '标题栏（活动）',
             'Titlebar (inactive)': '标题栏（非活动）',

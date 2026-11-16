@@ -92,6 +92,16 @@ msgstr "内存"
 msgid "Load failed"
 msgstr "加载失败"
 
+# session expiry (changes window + shell toast, 2026-11-17)
+msgid "Session expired. Please log in again."
+msgstr "会话已过期，请重新登录。"
+
+msgid "Login session has expired."
+msgstr "登录会话已过期。"
+
+msgid "Log in again"
+msgstr "重新登录"
+
 # theme-config.js
 msgid "Titlebar (active)"
 msgstr "标题栏（活动）"
