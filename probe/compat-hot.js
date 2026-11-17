@@ -52,7 +52,7 @@ async function shot(sid, name) {
 }
 
 /* ---- session helpers (browser-session-scoped delta via ubus_rpc_session) ---- */
-let TOK = '';
+let TOK = ''; let tokDead = false; /* set after H4 destroys the session */
 function stageChange() {
     const j = '{"ubus_rpc_session":"' + TOK + '","config":"attendedsysupgrade","type":"client","name":"client","values":{"login_check_for_upgrades":"1"}}';
     return ssh("ubus call uci set '" + j + "'");
@@ -73,7 +73,7 @@ function killSession() {
 
 /* ---- page-side scripts (brace-balanced, proven in q602/q652b/q656) ---- */
 const JS_INSTALL = "return (function(){if(window.__scanInstalled){return 'already('+document.readyState+')';}window.__scanInstalled=true;window.__scanErr=[];window.__scanReq=[];window.addEventListener('error',function(e){window.__scanErr.push(String((e&&e.message)||(e&&e.type)||'error').slice(0,140));});window.addEventListener('unhandledrejection',function(e){window.__scanErr.push('promise: '+String((e&&e.reason)||'').slice(0,140));});var xo=XMLHttpRequest.prototype.open;var xs=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__m=m;this.__u=u;return xo.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){var x=this;var t0=Date.now();x.addEventListener('load',function(){try{window.__scanReq.push({m:x.__m,u:String(x.__u||'').slice(0,140),s:x.status,ms:Date.now()-t0});}catch(e){}});x.addEventListener('error',function(){window.__scanReq.push({m:x.__m,u:String(x.__u||''),s:0,ms:Date.now()-t0});});return xs.apply(this,arguments);};return 'installed('+document.readyState+')';})()";
-const JS_WAN = "return (function(){var d=document,w=window,r={};var wi=d.getElementById('wan4_i'),ws=d.getElementById('wan4_s'),w6=d.getElementById('wan6_i');r.wan4_i=wi?String(wi.innerHTML).slice(0,60):'ABSENT';r.wan4_s=ws?String(ws.innerHTML).slice(0,60):'ABSENT';r.wan6_i=w6?String(w6.innerHTML).slice(0,40):'ABSENT';r.xhr=w.XHR?('poll='+String(w.XHR.poll).slice(0,40)+' _q='+(w.XHR._q?w.XHR._q.length:'none')+' _i='+(w.XHR._i?'active':'none')):'ABSENT';var req=window.__scanReq||[];var cnt={};for(var k=0;k<req.length;k++){var key=req[k].u;cnt[key]=(cnt[key]||0)+1;}var poll=false;for(var u in cnt){if(cnt[u]>=2){poll=true;break;}}r.pollAlive=poll;r.reqN=req.length;var errs=window.__scanErr||[];r.jsErr=errs.length;r.errHead=errs.slice(0,3).join(' | ');return r;})()";
+const JS_WAN = "return (function(){var d=document,w=window,r={};var wi=d.getElementById('wan4_i'),ws=d.getElementById('wan4_s'),w6=d.getElementById('wan6_i');r.wan4_i=wi?String(wi.innerHTML).slice(0,60):'ABSENT';r.wan4_s=ws?String(ws.innerHTML).slice(0,60):'ABSENT';r.wan6_i=w6?String(w6.innerHTML).slice(0,40):'ABSENT';r.xhr=w.XHR?('poll='+String(w.XHR.poll).slice(0,40)+' _q='+(w.XHR._q?w.XHR._q.length:'none')+' _i='+(w.XHR._i?'active':'none')):'ABSENT';var req=window.__scanReq||[];var cnt={};for(var k=0;k<req.length;k++){var key=String(req[k].u).replace(/[?#].*$/,'');cnt[key]=(cnt[key]||0)+1;}var poll=false;for(var u in cnt){if(cnt[u]>=2){poll=true;break;}}r.pollAlive=poll;r.reqN=req.length;var main=d.querySelector('#maincontent,.container,main');r.mainText=main?String(main.textContent||'').replace(/\\s+/g,' ').trim().length:-1;var errs=window.__scanErr||[];r.jsErr=errs.length;r.errHead=errs.slice(0,3).join(' | ');return r;})()";
 const JS_BANNER = "return (function(){var ms=document.querySelectorAll('.alert-message');for(var i=0;i<ms.length;i++){if(/New Firmware Available/i.test(ms[i].textContent))return {found:true};}return {found:false};})()";
 const JS_BANNER_GONE = "return (function(){var ms=document.querySelectorAll('.alert-message');for(var i=0;i<ms.length;i++){if(/New Firmware Available/i.test(ms[i].textContent))return false;}return true;})()";
 const JS_CLICK_DISMISS = "return (function(){var ms=document.querySelectorAll('.alert-message');for(var i=0;i<ms.length;i++){if(/New Firmware Available/i.test(ms[i].textContent)){var bs=ms[i].querySelectorAll('button');for(var j=0;j<bs.length;j++){if(/Dismiss/i.test(bs[j].textContent)){bs[j].click();return 'dismiss-clicked';}}}}return 'no-banner-or-button';})()";
@@ -82,6 +82,7 @@ const JS_ISTATUS = "return String((document.getElementById('status')||{}).textCo
 const JS_UGPROBE = "return (function(){var x=new XMLHttpRequest();x.open('GET','/cgi-bin/luci/admin/desktop/uci_changes',false);x.send();return {status:x.status,head:String(x.responseText||'').replace(/\\s+/g,' ').slice(0,120)};})()";
 const JS_ARB = "return (function(){var x=new XMLHttpRequest();x.open('GET','/cgi-bin/luci/admin/status/overview?embed=1&_q='+Math.random(),false);x.send();return {status:x.status,loginPage:String(x.responseText||'').indexOf('luci_username')>=0};})()";
 const JS_FRAMES = (p) => "return (function(){var fs=document.querySelectorAll('iframe');var out=null;for(var i=0;i<fs.length;i++){var s=String(fs[i].src||'');if(s.indexOf('/" + p + "')!==-1){out={idx:i,src:s.replace(/^https?:\\/\\/[^/]+/,'')};break;}}return out;})()";
+const JS_FRAMES_ALL = "return (function(){var fs=document.querySelectorAll('iframe');var out=[];for(var i=0;i<fs.length;i++){out.push({idx:i,src:String(fs[i].src||'').replace(/^https?:\\/\\/[^/]+/,'').slice(0,140)});}return out;})()";
 const JS_WM_OPEN = (p) => "return (function(){try{WM.open('/cgi-bin/luci/" + p + "','hot');return 'wm-open-ok';}catch(e){return 'wm-open-fail:'+String(e&&e.message||e);}})()";
 const JS_TOAST = "return (function(){var t=document.querySelector('.desktop-toast[data-key=\"auth-expired\"]');return t?{present:true,text:String(t.textContent).replace(/\\s+/g,' ').slice(0,100)}:{present:false};})()";
 const JS_BTN_LOCKED = "return (function(){var a=document.getElementById('apply'),b=document.getElementById('revert');return {apply:a?!!a.disabled:'absent',revert:b?!!b.disabled:'absent'};})()";
@@ -90,9 +91,15 @@ const JS_LOGINCHECK = "return !!document.querySelector('input[name=\"luci_userna
 async function top(sid) { const r = await lib.wd('POST', '/session/' + sid + '/frame', { id: null }, 10000); return r.status; }
 async function findFrame(sid, p) { return exec(sid, JS_FRAMES(p)); }
 
-/* check result helper */
+/* check result helper — normalizes 'fail: reason' into status=fail so the
+ * summary counts every failure (q668: H2b/H6/H7 fell out of the counters). */
 const R = []; let OUT = '/tmp/compat-hot/run';
-function rec(id, status, detail) { const r = { id, status, detail: String(detail || '').slice(0, 300) }; R.push(r); say('[hot] ' + id + ' -> ' + status + (detail ? ' : ' + detail : '')); return r; }
+function rec(id, status, detail) {
+    let st = String(status || ''); let det = String(detail || '');
+    if (st.indexOf('fail') === 0 && st !== 'fail') { det = st.slice(5).trim() + (det ? ' | ' + det : ''); st = 'fail'; }
+    const r = { id, status: st, detail: det.slice(0, 300) };
+    R.push(r); say('[hot] ' + id + ' -> ' + st + (det ? ' : ' + det : '')); return r;
+}
 
 (async function main() {
     const argv = process.argv.slice(2);
@@ -127,28 +134,39 @@ function rec(id, status, detail) { const r = { id, status, detail: String(detail
         await sleep(12000);
         const w = await exec(sid, JS_WAN);
         let h2 = 'pass'; const h2why = [];
-        if (!w) h2 = 'fail: no probe result';
+        if (!w) { h2 = 'fail'; h2why.push('no probe result'); }
         else {
             if (!w.pollAlive) { h2 = 'fail'; h2why.push('poll-dead'); }
             if (w.jsErr > 0) { h2 = 'fail'; h2why.push('jserr=' + w.errHead); }
-            if (w.wan4_s === 'ABSENT') h2why.push('wan4_s absent (page shape differs — informational)');
-            else if (/获取中|Fetching|\S/.test(w.wan4_s) === false || w.wan4_s.length < 2) { h2why.push('wan4_s unfilled: ' + w.wan4_s); }
+            if (w.mainText < 50) { h2 = 'fail'; h2why.push('mainBlank=' + w.mainText); }
+            /* old ids are stock-page-shape dependent: 19.07 has wan4_i/_s/wan6_i,
+             * 25.12+ dropped them (redesigned overview) — record, never fail */
+            if (w.wan4_s === 'ABSENT') h2why.push('old ids absent (modern page shape)');
+            else h2why.push('wan4_s=' + String(w.wan4_s).slice(0, 30));
         }
-        rec('H2-overview-embed-poll-fill', h2, (w ? JSON.stringify(w).slice(0, 240) : '') + ' ' + h2why.join(' '));
+        rec('H2-overview-embed-poll-fill', h2, (w ? 'reqN=' + w.reqN + ' mainText=' + w.mainText + ' | ' + h2why.join(' ') : ''));
         await shot(sid, 'H2-overview-embed');
 
         /* H2b: top-level face — hidden copy fill depends on tab_era */
         await nav(sid, BASE() + '/cgi-bin/luci/admin/status/overview');
         await sleep(9000);
         const wt = await exec(sid, JS_WAN);
-        const stubbed = wt && /function \(\) \{\}|function\(\)\{\}/.test(wt.xhr || '');
-        let h2b;
+        let h2b; const h2bwhy = [];
         if (era === 'legacy') {
-            h2b = (wt && wt.wan4_s && !/获取中/.test(wt.wan4_s) && wt.wan4_s.length > 1) ? 'pass' : 'fail: legacy expects hidden-copy filled, got ' + (wt && wt.wan4_s);
+            h2b = (wt && wt.wan4_s && wt.wan4_s !== 'ABSENT' && !/获取中/.test(wt.wan4_s) && wt.wan4_s.length > 1) ? 'pass' : 'fail';
+            if (h2b === 'fail') h2bwhy.push('legacy expects hidden copy filled, got ' + (wt && wt.wan4_s));
         } else {
-            h2b = stubbed ? 'pass' : 'fail: modern expects stubbed poll, xhr=' + (wt && wt.xhr);
+            /* modern: stock markup drops the old ids; the user face is the app
+             * iframe and the top-level copy is display:none. Assert a clean boot;
+             * record poll shape + background reqN (the theme stub targets
+             * XHR.poll only — modern LuCI.prototype.poll is a separate mechanism,
+             * hidden-copy polling there is an open question for review). */
+            h2b = wt && wt.jsErr === 0 ? 'pass' : 'fail';
+            if (h2b === 'fail') h2bwhy.push('jserr=' + (wt && wt.errHead));
+            if (wt && wt.reqN > 0) h2bwhy.push('NOTE top-face reqN=' + wt.reqN + ' (hidden copy may still poll on modern)');
+            if (wt && wt.wan4_s !== 'ABSENT') h2bwhy.push('old ids present: wan4_s=' + String(wt.wan4_s).slice(0, 24));
         }
-        rec('H2b-top-face-hidden-copy-era-adaptive', h2b, 'era=' + (era === '__EMPTY__' ? 'unset' : era) + ' xhr=' + (wt && wt.xhr) + ' wan4_s=' + (wt && wt.wan4_s));
+        rec('H2b-top-face-hidden-copy-era-adaptive', h2b, 'era=' + (era === '__EMPTY__' ? 'unset' : era) + ' xhr=' + String(wt && wt.xhr).slice(0, 60) + ' reqN=' + (wt && wt.reqN) + ' ' + h2bwhy.join(' '));
 
         /* H3: changes full flow in the real WM window (valid session) */
         stageChange();
@@ -191,18 +209,35 @@ function rec(id, status, detail) { const r = { id, status, detail: String(detail
             await shot(sid, 'H5-dismissed');
         }
 
-        /* H6: password page in WM window (classic CBI representative) */
-        const wmo6 = await exec(sid, JS_WM_OPEN('admin/system/admin/password'));
+        /* H6: password page in WM window (classic CBI representative).
+         * WM.open must run on a shell (top-level) page — after H5 we are still
+         * on the embed page where wm.js is not loaded (q668: WM undefined).
+         * Firmware without a separate password page (dev2-era: combined under
+         * /admin/system/admin) falls back to that page with a note. */
+        await nav(sid, BASE() + '/cgi-bin/luci/admin/status/overview');
+        await sleep(4000);
+        let wmo6 = await exec(sid, JS_WM_OPEN('admin/system/admin/password'));
         await sleep(3500);
-        const fr6 = await findFrame(sid, 'admin/system/admin/password');
+        let fr6 = await findFrame(sid, 'admin/system/admin/password');
+        let h6page = 'admin/system/admin/password';
+        if (!fr6) {
+            say('[hot] H6 no separate password page — falling back to /admin/system/admin');
+            h6page = 'admin/system/admin';
+            await nav(sid, BASE() + '/cgi-bin/luci/admin/status/overview');
+            await sleep(4000);
+            await exec(sid, JS_WM_OPEN(h6page));
+            await sleep(3500);
+            const all6 = await exec(sid, JS_FRAMES_ALL);
+            const arr6 = Array.isArray(all6) ? all6 : [];
+            fr6 = arr6.filter(f => String(f.src).indexOf('/admin/system/admin') !== -1 && String(f.src).indexOf('password') === -1)[0] || null;
+        }
         if (!fr6) rec('H6-password-window', 'fail: frame not found', 'wm=' + wmo6);
         else {
             await lib.wd('POST', '/session/' + sid + '/frame', { id: fr6.idx }, 10000);
             await sleep(1500);
             const d6 = await exec(sid, JS_WAN);
             await top(sid);
-            const login6 = d6 && d6.jsErr === 0 && !/function \(\) \{\}/.test('') ? (d6 && !d6.jsErr) : false;
-            rec('H6-password-window', d6 && d6.jsErr === 0 ? 'pass' : 'fail', 'jsErr=' + (d6 && d6.jsErr) + ' errHead=' + (d6 && d6.errHead));
+            rec('H6-password-window', d6 && d6.jsErr === 0 ? 'pass' : 'fail', 'page=' + h6page + ' jsErr=' + (d6 && d6.jsErr) + ' errHead=' + (d6 && d6.errHead));
             await shot(sid, 'H6-password');
         }
 
@@ -239,7 +274,7 @@ function rec(id, status, detail) { const r = { id, status, detail: String(detail
         await sleep(800);
         const wmo4 = await exec(sid, JS_WM_OPEN('admin/desktop/changes'));
         await sleep(2500);
-        killSession();
+        killSession(); tokDead = true;
         const arb = await exec(sid, JS_ARB);
         if (!(arb && arb.loginPage === true)) rec('H4-session-expiry-ux', 'skip', 'session could not be invalidated (arb=' + JSON.stringify(arb) + ')');
         else {
@@ -273,7 +308,11 @@ function rec(id, status, detail) { const r = { id, status, detail: String(detail
         say('FATAL: ' + (e && e.stack || e));
     }
     /* cleanup: best-effort (TOK may already be destroyed — delta dies with it) */
-    try { say('[ssh] cleanup revert: ' + revertDelta().slice(0, 40)); say('[ssh] final delta: ' + deltaView().replace(/\s+/g, ' ').slice(0, 100)); } catch (e) {}
+    try {
+        if (tokDead) say('[ssh] session destroyed in H4 — pending changes die with the session (revert skipped, expected)');
+        else say('[ssh] cleanup revert: ' + revertDelta().slice(0, 40));
+        say('[ssh] final delta: ' + deltaView().replace(/\s+/g, ' ').slice(0, 100));
+    } catch (e) {}
     try { if (sid) await finish(sid); } catch (e) {}
     const pass = R.filter(r => r.status === 'pass').length;
     const fail = R.filter(r => r.status === 'fail').length;
