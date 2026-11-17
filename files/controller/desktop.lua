@@ -27,11 +27,24 @@ local function wp_sq(s)
     return "'" .. s:gsub("'", "'\\''") .. "'"
 end
 
+-- md5 of a file via busybox md5sum, or nil if unavailable (used only to
+-- drop byte-identical stock leftovers during reconciler migration).
+local function wp_md5(path)
+    local p = io.popen("md5sum " .. wp_sq(path) .. " 2>/dev/null")
+    if not p then return nil end
+    local out = (p:read("*l") or "")
+    p:close()
+    return out:match("^(%x+)") or nil
+end
+
 local function wp_custom_dir()
     local ok, v = pcall(function()
         return require("luci.desktop.runtime").newCursor():get("desktop", "settings", "wallpaper_dir")
     end)
-    if ok and v and v ~= "" then return v end
+    -- normalize trailing slashes: configs retained across upgrades may hold
+    -- the raw value the user typed, and the symlink-target comparison below
+    -- must not false-mismatch on a cosmetic slash
+    if ok and v and v ~= "" then return (tostring(v):gsub("/+$", "")) end
     return nil
 end
 
@@ -71,6 +84,10 @@ local function stickysync_write(data)
 end
 
 function index()
+    -- Re-establish the wallpaper storage invariant after theme-upgrade drift
+    -- (uci wallpaper_dir retained while the docroot child was restored to a
+    -- real stock directory). Passive when no custom dir is configured.
+    wp_reconcile_storage()
     local Runtime = require "luci.desktop.runtime"
     local page = entry({"admin", "desktop"}, firstchild(), "Desktop", 99)
     page.hidden = true
@@ -679,6 +696,120 @@ local function server_log(msg)
     end)
 end
 
+-- Move regular files (any extension; the wallpaper dir is a flat image
+-- store) without ever clobbering same names in the target. Shared by
+-- action_set_wallpaper_dir and the post-upgrade reconciler below.
+function wp_move_all(from_dir, to_dir)
+    local fs = require "nixio.fs"
+    local moved_n, skipped_n = 0, 0
+    if from_dir == to_dir then return 0, 0 end
+    local entries = {}
+    pcall(function()
+        for e in fs.dir(from_dir) do
+            if e ~= "." and e ~= ".." then
+                local st = fs.stat(from_dir .. "/" .. e)
+                if st and st.type ~= "directory" then entries[#entries + 1] = e end
+            end
+        end
+    end)
+    for _, e in ipairs(entries) do
+        local src = from_dir .. "/" .. e
+        local dst = to_dir .. "/" .. e
+        if fs.access(dst) then
+            skipped_n = skipped_n + 1
+        else
+            local ret = os.execute("/bin/mv " .. wp_sq(src) .. " " .. wp_sq(dst) .. " 2>/dev/null")
+            if ret == 0 then moved_n = moved_n + 1 else skipped_n = skipped_n + 1 end
+        end
+    end
+    return moved_n, skipped_n
+end
+
+-- Re-establish the wallpaper storage invariant after drift (2026-11-17 fix).
+-- A uci wallpaper_dir retained across a theme upgrade survives, but the
+-- reinstalled package restores the stock docroot directory, so the manager
+-- lists stock images while get_wallpaper_dir still reports the custom path
+-- (observed live: uci=/mnt/... custom=true, docroot child a real directory,
+-- no symlink). Repair = migrate a restored real dir's files into the custom
+-- store (same-name skip) and rebuild the docroot symlink. Passive by design:
+-- never creates the custom dir (a not-yet-mounted storage path must not be
+-- shadowed by a stray directory on the root fs); skips silently when the
+-- invariant already holds (one probe shell call, only when uci has a value).
+function wp_reconcile_storage()
+    local custom = wp_custom_dir()
+    if not custom then return end
+    local link_path = WALLPAPER_BG_DIR:gsub("/+$", "")
+    if custom == link_path then return end
+    local fs = require "nixio.fs"
+    local cst = fs.stat(custom)
+    if not cst or cst.type ~= "directory" then
+        server_log("wallpaper_dir reconcile skip: custom dir absent [" .. custom .. "]")
+        return
+    end
+    local kind, target = "missing", nil
+    local p = io.popen(
+        "if [ -L " .. wp_sq(link_path) .. " ]; then echo 'link|'$(readlink " .. wp_sq(link_path) .. ");" ..
+        " elif [ -d " .. wp_sq(link_path) .. " ]; then echo 'dir|';" ..
+        " elif [ -e " .. wp_sq(link_path) .. " ]; then echo 'other|';" ..
+        " else echo 'missing|'; fi 2>/dev/null")
+    if p then
+        local out = (p:read("*l") or "")
+        p:close()
+        kind = out:match("^([a-z]+)|") or kind
+        if kind == "link" then target = (out:match("^link|(.*)$") or ""):gsub("%s+$", "") end
+    end
+    if kind == "link" and target == custom then return end
+    -- Repair: relink FIRST, migrate files only after the link is confirmed —
+    -- a failure then rolls back with zero file movement.
+    local aside = nil
+    os.execute("rm -f " .. wp_sq(link_path) .. " 2>/dev/null")
+    if kind == "dir" then
+        aside = link_path .. ".old-" .. tostring(os.time())
+        if os.execute("/bin/mv " .. wp_sq(link_path) .. " " .. wp_sq(aside) .. " 2>/dev/null") ~= 0 then
+            server_log("wallpaper_dir reconcile fail: cannot aside the restored dir")
+            return
+        end
+    end
+    if os.execute("ln -s " .. wp_sq(custom) .. " " .. wp_sq(link_path) .. " 2>/dev/null") ~= 0 then
+        -- roll back to the pre-repair layout (no files were touched yet)
+        os.execute("rm -f " .. wp_sq(link_path) .. " 2>/dev/null")
+        if aside then
+            os.execute("/bin/mv " .. wp_sq(aside) .. " " .. wp_sq(link_path) .. " 2>/dev/null")
+        elseif kind == "link" and target and target ~= "" then
+            os.execute("ln -s " .. wp_sq(target) .. " " .. wp_sq(link_path) .. " 2>/dev/null")
+        end
+        server_log("wallpaper_dir reconcile fail: ln -s failed; previous layout restored")
+        return
+    end
+    local moved_n, skipped_n = 0, 0
+    if aside then
+        moved_n, skipped_n = wp_move_all(aside, custom)
+        -- Same-name files stay in the aside dir (skip = never clobber). The
+        -- aside side is package-restored stock, so a copy that is byte-
+        -- identical to the kept custom file is a pure duplicate: drop it.
+        -- Files still differing are left in the aside and reported below.
+        pcall(function()
+            for e in fs.dir(aside) do
+                if e ~= "." and e ~= ".." then
+                    local ma, mb = wp_md5(aside .. "/" .. e), wp_md5(custom .. "/" .. e)
+                    if ma and mb and ma == mb then
+                        os.execute("/bin/rm " .. wp_sq(aside .. "/" .. e) .. " 2>/dev/null")
+                    end
+                end
+            end
+        end)
+        if os.execute("rmdir " .. wp_sq(aside) .. " 2>/dev/null") == 0 then
+            aside = nil
+        else
+            aside = aside .. " KEPT(differs from custom versions)"
+        end
+    end
+    server_log("wallpaper_dir reconcile: relinked [" .. link_path .. "] -> [" .. custom ..
+        "] moved=" .. tostring(moved_n) .. " skipped=" .. tostring(skipped_n) ..
+        " previous=" .. kind .. (kind == "link" and (":" .. tostring(target)) or "") ..
+        (aside and (" leftover=[" .. aside .. "]") or ""))
+end
+
 function action_random_wallpaper()
     local mode    = luci.http.formvalue("mode") or "builtin"
     local force   = luci.http.formvalue("force") or ""
@@ -1094,31 +1225,8 @@ function action_set_wallpaper_dir()
     end
 
     -- Move regular files (any extension; the manager treats this dir as a
-    -- flat image store) without ever clobbering same names in the target.
-    local function move_all(from_dir, to_dir)
-        local moved_n, skipped_n = 0, 0
-        if from_dir == to_dir then return 0, 0 end
-        local entries = {}
-        pcall(function()
-            for e in fs.dir(from_dir) do
-                if e ~= "." and e ~= ".." then
-                    local st = fs.stat(from_dir .. "/" .. e)
-                    if st and st.type ~= "directory" then entries[#entries + 1] = e end
-                end
-            end
-        end)
-        for _, e in ipairs(entries) do
-            local src = from_dir .. "/" .. e
-            local dst = to_dir .. "/" .. e
-            if fs.access(dst) then
-                skipped_n = skipped_n + 1
-            else
-                local ret = os.execute("/bin/mv " .. wp_sq(src) .. " " .. wp_sq(dst) .. " 2>/dev/null")
-                if ret == 0 then moved_n = moved_n + 1 else skipped_n = skipped_n + 1 end
-            end
-        end
-        return moved_n, skipped_n
-    end
+    -- flat image store) without ever clobbering same names in the target:
+    -- shared module-level wp_move_all() above (also used by the reconciler).
 
     if dir == link_path then
         -- Restore stock layout: dissolve the symlink, move files back.
@@ -1128,7 +1236,7 @@ function action_set_wallpaper_dir()
         end
         os.execute("rm -f " .. wp_sq(link_path) .. " 2>/dev/null")
         os.execute("mkdir -p " .. wp_sq(link_path) .. " 2>/dev/null")
-        local moved_n, skipped_n = move_all(old_actual, link_path)
+        local moved_n, skipped_n = wp_move_all(old_actual, link_path)
         os.execute("rmdir " .. wp_sq(old_actual) .. " 2>/dev/null")
         local delok, delerr = pcall(function()
             uci:delete("desktop", "settings", "wallpaper_dir")
@@ -1156,7 +1264,7 @@ function action_set_wallpaper_dir()
     wf:write("ok"); wf:close()
     os.remove(dir .. "/.wpwrite")
 
-    local moved_n, skipped_n = move_all(old_actual, dir)
+    local moved_n, skipped_n = wp_move_all(old_actual, dir)
 
     -- Swap the static docroot child for the symlink.
     if is_link then
@@ -1169,7 +1277,7 @@ function action_set_wallpaper_dir()
         -- Roll back: files return to the stock dir, symlink removed.
         os.execute("rm -f " .. wp_sq(link_path) .. " 2>/dev/null")
         os.execute("/bin/mv " .. wp_sq(link_path .. ".old") .. " " .. wp_sq(link_path) .. " 2>/dev/null")
-        if not is_link then move_all(dir, link_path) end
+        if not is_link then wp_move_all(dir, link_path) end
         finish(false, "Symlink failed; images kept")
         return
     end
@@ -1187,7 +1295,7 @@ function action_set_wallpaper_dir()
     if not setok then
         os.execute("rm -f " .. wp_sq(link_path) .. " 2>/dev/null")
         os.execute("mkdir -p " .. wp_sq(link_path) .. " 2>/dev/null")
-        move_all(dir, link_path)
+        wp_move_all(dir, link_path)
         os.execute("rmdir " .. wp_sq(dir) .. " 2>/dev/null")
         finish(false, "uci persist failed; stock layout restored; " .. tostring(seterr or ""))
         return
