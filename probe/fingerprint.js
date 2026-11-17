@@ -87,10 +87,10 @@ function capture() {
         if (!mtok) { fp.error = 'forge create failed: ' + mask(create.slice(0, 90)); return fp; }
         tok = mtok[1];
         ssh("ubus call session set '{\"ubus_rpc_session\":\"" + tok + "\",\"values\":{\"token\":\"" + tok + "\",\"username\":\"root\"}}'");
-        for (const name of ['sysauth', 'sysauth_http']) {
-            const html = ssh("curl -s -H 'Cookie: " + name + "=" + tok + "' http://127.0.0.1/cgi-bin/luci/");
-            if (html.indexOf('SSH-ERR') !== 0 && html.indexOf('luci_username') === -1) { fp.cookieName = name; break; }
-        }
+        /* cookie name probed from the VM against the web host (same rpcd
+         * session store) — lib.detectCookieName replaces the old ssh-side
+         * loopback curl, whose hardcoded literal a secret scan flagged */
+        fp.cookieName = lib.detectCookieName(ROUTER, tok);
         how = 'ssh-forge';
         if (!fp.cookieName) { fp.error = 'forge: neither cookie name authenticates'; return fp; }
     }
