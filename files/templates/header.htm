@@ -125,6 +125,23 @@
     if not lang or lang == "" then
         lang = luci.sys.exec("uci -q get luci.main.lang 2>/dev/null"):match("[^\n]+") or "en"
     end
+
+    -- cbi.js cache buster (q685): key the URL on the file's own mtime
+    -- (luci-base rewrites cbi.js on every firmware upgrade; theme
+    -- redeploys must not bust it). The desktop theme previously shipped
+    -- cbi.js WITHOUT any version parameter, so a stale/corrupt cached
+    -- copy survived forever -> "cbi_update_table is not defined".
+    -- Computed at TOP LEVEL (before the is_embedded branch) exactly like
+    -- header.ut does: both embed and shell branches use it.
+    local cbi_ver = '0'
+    pcall(function()
+        local st
+        local okn, nixio = pcall(require, 'nixio')
+        if okn and nixio and nixio.fs and nixio.fs.stat then
+            st = nixio.fs.stat('/www/luci-static/resources/cbi.js')
+        end
+        if st and st.mtime then cbi_ver = tostring(st.mtime) end
+    end)
 -%>
 <!DOCTYPE html>
 <html lang="<%=lang%>"<%=embed_dark_attr%>>
@@ -201,7 +218,7 @@
     if(!String.format)String.format=function(f){var a=[].slice.call(arguments,1);return f.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
     </script>
     <% if luci.dispatcher.menu_json then %>
-    <script src="<%=resource%>/cbi.js"></script>
+    <script src="<%=resource%>/cbi.js?v=<%=cbi_ver%>"></script>
     <% end %>
     <script src="<%=resource%>/xhr.js"></script>
     <% if not era_legacy then %>
@@ -724,7 +741,7 @@
         style.textContent = css;
     });
     </script>
-    <script src="<%=resource%>/cbi.js"></script>
+    <script src="<%=resource%>/cbi.js?v=<%=cbi_ver%>"></script>
     <div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
     <% write(compat.render_sibling_tabs(request, write, pcdata)) %>
 <% end -- not is_embedded %>

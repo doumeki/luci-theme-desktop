@@ -8,7 +8,7 @@
 -#}
 
 {%
-    import { readfile, access, glob, basename, writefile } from 'fs';
+    import { readfile, access, glob, basename, writefile, stat } from 'fs';
     import { cursor } from 'uci';
     import { getuid, getspnam } from 'luci.core';
 
@@ -99,6 +99,15 @@
     // without a trailing newline; sprintf() coerces readfile's blob to a
     // string (readfile returns a blob, not a string, on this ucode).
     let theme_ver = sprintf("%s", readfile('/www/luci-static/desktop/version.txt') || '0');
+
+    // cbi.js cache buster (q685): cbi.js belongs to luci-base, so its
+    // content changes on every firmware upgrade — but the desktop theme
+    // ships the <script> tag WITHOUT any version parameter, so the browser
+    // may keep the old/corrupt cached copy forever ("cbi_update_table is
+    // not defined" survived re-login + hard reload for one user). Key the
+    // URL on the file's own mtime: firmware upgrades rewrite it (new URL),
+    // theme redeploys do not touch it (no gratuitous bust).
+    let cbi_ver = sprintf("%s", (stat('/www/luci-static/resources/cbi.js') || {}).mtime || 0);
 
     // send as HTML5
     http.prepare_content("text/html; charset=UTF-8");
@@ -506,7 +515,7 @@
          before cbi.js; without it every client-side L() call falls back to
          the English msgid (tab titles, buttons, table actions all English). -->
     <script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
-    <script src="{{ resource }}/cbi.js"></script>
+    <script src="{{ resource }}/cbi.js?v={{ cbi_ver }}"></script>
     {% endif %}
     <script src="{{ resource }}/xhr.js"></script>
     <script>
@@ -824,7 +833,7 @@
         style.textContent = css;
     });
     </script>
-    <script src="{{ resource }}/cbi.js"></script>
+    <script src="{{ resource }}/cbi.js?v={{ cbi_ver }}"></script>
 </head>
     <!-- LuCI 26 Unsaved-Changes indicator deliberately NOT mounted here:
          the desktop tray already surfaces unsaved changes via its bell +

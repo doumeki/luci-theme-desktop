@@ -328,6 +328,7 @@ window.LuCIDesktop = (function() {
         var _changesNotified = false;   // notify once per uncommitted batch
         var _pwNotified = false;        // notify once per session
         var _lastSubmitType = null;     // 'save' | 'apply' | 'revert' (from app-save msg)
+        var _authNotified = false;      // dead-login-session toast (q685), deduped
 
         // The "View" action opens a dedicated changes window — the official
         // uci-changes modal can only open inside a live LuCI page, which is
@@ -450,6 +451,26 @@ window.LuCIDesktop = (function() {
                     var r = JSON.parse(xhr.responseText);
                     _count = r.count || 0;
                     _noPw = !!r.no_password;
+
+                    // Dead login session (q685): the endpoint now carries the
+                    // session state it validated server-side. Pop the
+                    // re-login toast the moment the poll sees it — instead
+                    // of the user discovering a dead session on the next
+                    // Apply/Revert click. Reset (and retract the toast) when
+                    // a fresh login revives the session.
+                    if (r.session === false && !_authNotified) {
+                        _authNotified = true;
+                        if (window.TrayManager) {
+                            TrayManager.notify(_('Login session has expired.'), {
+                                title: _('Configuration'), icon: '🔒', type: 'warn',
+                                key: 'auth-expired', duration: 0,
+                                action: { label: _('Log in again'), onClick: function() { location.reload(); } }
+                            });
+                        }
+                    } else if (r.session === true && _authNotified) {
+                        _authNotified = false;
+                        if (window.TrayManager) TrayManager.dismiss('auth-expired');
+                    }
 
                     // Active notifications on state transitions
                     if (_count > 0 && _prevCount === 0 && !_changesNotified) {

@@ -34,9 +34,20 @@ function isUcode()
 end
 
 -- Lua track 的会话 cookie 名是 sysauth；ucode track 是 sysauth_http
--- （阶段 0 矩阵：lib.js/deploy-smoke 双路径实锤）。
+-- （阶段 0 矩阵：lib.js/deploy-smoke 双路径实锤）。ucode dispatcher 在
+-- HTTPS 下改用 sysauth_https（dispatcher.uc:963：getenv('HTTPS')=='on'），
+-- 主题端点必须镜像同一规则，否则 https 访问下 apply/revert/ttyd_status/
+-- uci_changes 的会话查询全部读空（q685：1.1 用户 https 必现
+-- "Session expired. Please log in again."，重新登录只刷新 sysauth_https、
+-- 永不自愈；curl 已复现）。
 function cookieName()
-    return isUcode() and "sysauth_http" or "sysauth"
+    if not isUcode() then return "sysauth" end
+    local https = false
+    pcall(function()
+        local v = luci.http and luci.http.getenv and luci.http.getenv("HTTPS")
+        https = (v == "on")
+    end)
+    return https and "sysauth_https" or "sysauth_http"
 end
 
 -- ucode track 的 uci apply 支持 90s rollback 窗口；Lua track（老 uci 包）
