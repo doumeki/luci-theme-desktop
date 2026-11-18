@@ -47,6 +47,14 @@ prints its own verdict line and exits non-zero on failure:
   luci-base rewrites the file on every firmware upgrade — a stale copy then
   breaks every form page ("cbi_update_table is not defined") until the user
   hand-clears the cache.
+- `controllerIndexEnvCheck` — controller `index()` environment safety (q685):
+  no bare call to a function defined in the same `files/controller/*.lua`
+  inside `index()`. Regression basis: `luci.dispatcher` runs `index()` under
+  `setfenv(idx, setmetatable({}, {__index = luci.dispatcher}))()`, so
+  controller-module globals are invisible by bare name — a bare
+  `wp_reconcile_storage()` call took the whole pagetree down with HTTP 500 on
+  0.1.0-329. Use `package.loaded["luci.controller.<name>"].fn(...)` or a
+  captured local instead.
 
 Each gate is a normal function and can run standalone:
 `node -e "require('./tests/run-headless.js').templateSyncCheck()"`.
