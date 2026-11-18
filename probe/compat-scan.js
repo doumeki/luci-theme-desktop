@@ -197,6 +197,7 @@ function classify(path, det, res404, exp, ms, detErr) {
         let domLinks = (harvest && harvest.links) || [];
         for (const l of domLinks) { if (links.indexOf(l) === -1) links.push(l); }
         say('[menu] dom=' + domLinks.length + ' union=' + links.length + ' menuDom=' + JSON.stringify(harvest && harvest.menuDom) + ' jsonTags=' + JSON.stringify(harvest && harvest.jsonTags));
+        if (menuSource === 'none' && links.length > 0) menuSource = 'dom';
         if (links.length < 25) {
             menuSource = menuSource === 'api' ? 'api+seed' : 'seed';
             say('[menu] thin harvest -> seeding (nav + re-harvest)');
