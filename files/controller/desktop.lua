@@ -87,7 +87,20 @@ function index()
     -- Re-establish the wallpaper storage invariant after theme-upgrade drift
     -- (uci wallpaper_dir retained while the docroot child was restored to a
     -- real stock directory). Passive when no custom dir is configured.
-    wp_reconcile_storage()
+    --
+    -- NOTE (q685): index() runs with its function ENV REPLACED
+    -- (luci.dispatcher process_lua_controller does
+    --  setfenv(idx, {__index = luci.dispatcher})()), so controller-module
+    -- globals are invisible by bare name: a plain wp_reconcile_storage()
+    -- here crashed the whole pagetree on first device deploy ("attempt to
+    -- call global 'wp_reconcile_storage' (a nil value)"). Only _G (and
+    -- package, via package.seeall) is reachable — go through the module
+    -- table explicitly, and never let this maintenance hook take the
+    -- pagetree down with it.
+    local selfmod = package.loaded["luci.controller.desktop"]
+    if selfmod and type(selfmod.wp_reconcile_storage) == "function" then
+        pcall(selfmod.wp_reconcile_storage)
+    end
     local Runtime = require "luci.desktop.runtime"
     local page = entry({"admin", "desktop"}, firstchild(), "Desktop", 99)
     page.hidden = true

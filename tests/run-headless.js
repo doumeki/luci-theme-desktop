@@ -983,6 +983,92 @@ function cbiCacheBusterCheck() {
     console.log('? cbi.js cache buster: every script URL carries ?v= keyed on the file mtime (both templates)');
 }
 
+// ===== controller index() environment gate (q685) =====
+// luci.dispatcher's process_lua_controller() runs a controller's index() with
+// its function environment REPLACED:
+//
+//   setfenv(idx, setmetatable({}, { __index = luci.dispatcher }))()
+//
+// The replacement table's __index chain is luci.dispatcher -> package.seeall
+// -> _G. Consequences for index() bodies:
+//   * dispatcher helpers (entry/call/firstchild/...) work -- found via __index.
+//   * _G globals (require, package, ...) work -- found via the chain.
+//   * globals DEFINED IN THE CONTROLLER FILE ITSELF are INVISIBLE as bare
+//     names. They only exist in the module table (package.loaded[...]).
+//
+// Regression basis (0.1.0-329): index() called a bare wp_reconcile_storage()
+// -- a helper defined in the same file. It worked in a plain require(), but
+// under the real dispatcher path it raised "attempt to call global
+// 'wp_reconcile_storage' (a nil value)" and took the entire pagetree down
+// with HTTP 500 on every /cgi-bin/luci/* request. This gate forbids bare
+// calls to file-local globals inside index(), so the same shape cannot ship
+// again. Correct forms: package.loaded["luci.controller.<name>"].fn, or a
+// local alias captured outside index().
+function controllerIndexEnvCheck() {
+    const problems = [];
+    try {
+        const file = 'files/controller/desktop.lua';
+        const src = readFile(file);
+        const lines = src.split(/\r?\n/);
+
+        // body of index(): from its "function index()" line up to the next
+        // top-level "function " / "local function " definition.
+        let start = -1;
+        for (let i = 0; i < lines.length; i++) {
+            if (/^function\s+index\s*\(/.test(lines[i])) { start = i; break; }
+        }
+        if (start < 0) {
+            problems.push(file + ': no top-level function index() found');
+        } else {
+            let end = lines.length;
+            for (let i = start + 1; i < lines.length; i++) {
+                if (/^(local\s+)?function\s+/.test(lines[i])) { end = i; break; }
+            }
+            const body = lines.slice(start + 1, end).join('\n');
+
+            // every global function defined in this controller file
+            const defined = [];
+            const defRe = /^(?:local\s+)?function\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+            let dm;
+            while ((dm = defRe.exec(src)) !== null) {
+                if (dm[1] !== 'index') defined.push(dm[1]);
+            }
+
+            // strip comments and string literals before scanning for calls
+            const clean = body
+                .replace(/--\[(=*)\[[\s\S]*?\]\1\]/g, ' ')
+                .replace(/--[^\n]*/g, ' ')
+                .replace(/'(?:[^'\\\n]|\\.)*'/g, "''")
+                .replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+
+            defined.forEach(function(name) {
+                // bare call: preceding char is not \w . : -- and not the
+                // "function " keyword itself (declarations are not calls).
+                const callRe = new RegExp('(^|[^A-Za-z0-9_.:])' + name + '\\s*\\(', 'g');
+                let cm;
+                while ((cm = callRe.exec(clean)) !== null) {
+                    const before = clean.slice(Math.max(0, cm.index - 40), cm.index + cm[0].length);
+                    if (/function\s+$/.test(before)) continue; // declaration, not a call
+                    const lineNo = start + 1 + clean.slice(0, cm.index).split('\n').length;
+                    problems.push(file + ':' + lineNo + ': index() calls file-local global ' +
+                        name + '() by bare name; its env is setfenv-replaced under ' +
+                        'luci.dispatcher -> use package.loaded["luci.controller.desktop"].' +
+                        name + '(...) or a captured local');
+                }
+            });
+        }
+    } catch (e) {
+        problems.push('controllerIndexEnvCheck failed: ' + e.message);
+    }
+    if (problems.length) {
+        console.log('❌ controller index() env gate broken:\n' +
+            problems.map(function(p) { return '  ' + p; }).join('\n') +
+            '\n  → q685: this shape took the whole pagetree down with HTTP 500 on 0.1.0-329');
+        process.exit(1);
+    }
+    console.log('✅ controller index() env: no bare calls to file-local globals (setfenv-safe)');
+}
+
 function debugGateOrderCheck() {
     // Debug-first contract (0.1.0-249): debug.js must be the FIRST theme /js/
     // script in every header template branch. Regression basis: the embed
@@ -1378,7 +1464,8 @@ function cleanup() {
 //   node -e "require('./tests/run-headless.js').secretScanCheck()"
 module.exports = { secretScanCheck: secretScanCheck, submenuHoverGraceCheck: submenuHoverGraceCheck,
     intervalOwnerCheck: intervalOwnerCheck,
-    templateSyncCheck: templateSyncCheck, cbiCacheBusterCheck: cbiCacheBusterCheck };
+    templateSyncCheck: templateSyncCheck, cbiCacheBusterCheck: cbiCacheBusterCheck,
+    controllerIndexEnvCheck: controllerIndexEnvCheck };
 
 if (require.main === module) (async () => {
     try {
@@ -1389,6 +1476,7 @@ if (require.main === module) (async () => {
         intervalOwnerCheck();
         templateSyncCheck();
         cbiCacheBusterCheck();
+        controllerIndexEnvCheck();
         submenuHoverGraceCheck();
         debugGateOrderCheck();
         testManifestCheck();
