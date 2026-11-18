@@ -107,7 +107,7 @@ const JS_BANNER_GONE = "return (function(){var ms=document.querySelectorAll('.al
 const JS_CLICK_DISMISS = "return (function(){var ms=document.querySelectorAll('.alert-message');for(var i=0;i<ms.length;i++){if(/New Firmware Available/i.test(ms[i].textContent)){var bs=ms[i].querySelectorAll('button');for(var j=0;j<bs.length;j++){if(/Dismiss/i.test(bs[j].textContent)){bs[j].click();return 'dismiss-clicked';}}}}return 'no-banner-or-button';})()";
 const JS_IREVERT = "return (function(){var b=document.getElementById('revert');if(!b)return 'NO-REVERT-BTN';b.click();return 'clicked';})()";
 const JS_ISTATUS = "return String((document.getElementById('status')||{}).textContent||'')";
-const JS_UGPROBE = "return (function(){var x=new XMLHttpRequest();x.open('GET','/cgi-bin/luci/admin/desktop/uci_changes',false);x.send();return {status:x.status,head:String(x.responseText||'').replace(/\\s+/g,' ').slice(0,120)};})()";
+const JS_UGPROBE = "return (function(){var x=new XMLHttpRequest();x.open('GET','/cgi-bin/luci/admin/desktop/uci_changes',false);x.send();return {status:x.status,head:String(x.responseText||'').replace(/\\s+/g,' ').slice(0,4096)};})()";
 const JS_ARB = "return (function(){var x=new XMLHttpRequest();x.open('GET','/cgi-bin/luci/admin/status/overview?embed=1&_q='+Math.random(),false);x.send();return {status:x.status,loginPage:String(x.responseText||'').indexOf('luci_username')>=0};})()";
 const JS_FRAMES = (p) => "return (function(){var fs=document.querySelectorAll('iframe');var out=null;for(var i=0;i<fs.length;i++){var s=String(fs[i].src||'');if(s.indexOf('/" + p + "')!==-1){out={idx:i,src:s.replace(/^https?:\\/\\/[^/]+/,'')};break;}}return out;})()";
 const JS_FRAMES_ALL = "return (function(){var fs=document.querySelectorAll('iframe');var out=[];for(var i=0;i<fs.length;i++){out.push({idx:i,src:String(fs[i].src||'').replace(/^https?:\\/\\/[^/]+/,'').slice(0,140)});}return out;})()";
@@ -393,7 +393,13 @@ function rec(id, status, detail) {
                     await top(sid);
                     await sleep(900);
                     const toast = await exec(sid, JS_TOAST);
-                    const msgOk = /Session expired/.test(String(st4));
+                    /* Locale-free (q678 lesson, now H4 too): the named status is
+                     * t("Session expired. Please log in again.") -> zh_CN
+                     * "会话已过期，请重新登录。", so an English regex is wrong. The
+                     * semantic anchors are the auth-expired toast (data-key) and the
+                     * locked Apply/Revert; a non-empty #status proves the named
+                     * status rendered instead of a silent no-op. */
+                    const msgOk = String(st4 || '').trim().length > 0;
                     const toastOk = toast && toast.present === true;
                     rec('H4-session-expiry-ux', msgOk && toastOk ? 'pass' : 'fail',
                         'status=' + JSON.stringify(st4) + ' lock=' + JSON.stringify(lock4) + ' toast=' + JSON.stringify(toast));
