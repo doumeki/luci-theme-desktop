@@ -105,7 +105,12 @@ destroys the probe session out-of-band via ubus and asserts the theme
 endpoints report the dead session: `uci_changes` flips `"session":false`
 and the changes apply endpoint returns 401 auth; a fresh login revives it.
 Zero config mutation (GETs + one guaranteed-401 POST only). Requires the
-theme carrying the q685 `session` bit (>= 0.1.0-329) on the target.
+theme carrying the q685 `session` bit (>= 0.1.0-329) on the target. The
+out-of-band ubus destroy goes over ssh: dev1 is keyless, dev2 (253) uses
+`SSH_KEY_2` (or `PROBE_SSH_KEY`). Login is the real form POST; when a target
+has a web password we do not hold (`LUCI_WEB_PW` unset) the script falls back
+to an ssh-forged, probe-owned session (created and destroyed via ubus), so
+the mechanism stays testable on both tracks.
 
 Browser probes (firefox headless via geckodriver) take the router from
 `PROBE_ROUTER` / `PROBE_SSH` environment variables.
