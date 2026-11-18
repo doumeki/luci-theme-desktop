@@ -40,11 +40,18 @@ prints its own verdict line and exits non-zero on failure:
   single side only anchor fails with a human-readable diff; known
   divergences are ratcheted in `TPL_SYNC_KNOWN` with a reason each.
   `TPL_DEBUG=1` prints every ratcheted row and per-pair anchor counts.
+- `cbiCacheBusterCheck` — cbi.js cache-buster (q685): every `<script src=
+  ".../cbi.js">` in both header templates must carry a `?v=` parameter, and
+  that parameter must be keyed on cbi.js's own file mtime (not `theme_ver`).
+  Regression basis: a bare cbi.js URL is cached by the browser forever while
+  luci-base rewrites the file on every firmware upgrade — a stale copy then
+  breaks every form page ("cbi_update_table is not defined") until the user
+  hand-clears the cache.
 
 Each gate is a normal function and can run standalone:
 `node -e "require('./tests/run-headless.js').templateSyncCheck()"`.
 
-Optional: with a local OpenWrt build tree, the Lua tests run too (runtime change normalization + the sibling-tabs policy spec):
+Optional: with a local OpenWrt build tree, the Lua tests run too (runtime change normalization + the q685 session-mechanism unit tests (`cookieName()` HTTPS semantics, `sessionValid()` contract) + the sibling-tabs policy spec):
 
 ```sh
 LEDE_ROOT=/path/to/openwrt-sdk node tests/run-headless.js
@@ -84,12 +91,13 @@ shows its children with the first child active, pages inside an aggregate
 show sibling bars with themselves active, and category/plain pages plus
 full-shell (non-embed) visits show no bar at all.
 
-Device-level tab policy matrix (the sibling-tabs "modes" on a live page,
-embed-mode bars): `node tests/tabs-matrix.js` — logs in through
-`probe/lib.js` and asserts each mode: a pure firstchild aggregate's own URL
-shows its children with the first child active, pages inside an aggregate
-show sibling bars with themselves active, and category/plain pages plus
-full-shell (non-embed) visits show no bar at all.
+Device-level session-expiry mechanism (q685): `bash
+tests/session-expiry-device.sh [1.1|253]` — logs in (real form POST), then
+destroys the probe session out-of-band via ubus and asserts the theme
+endpoints report the dead session: `uci_changes` flips `"session":false`
+and the changes apply endpoint returns 401 auth; a fresh login revives it.
+Zero config mutation (GETs + one guaranteed-401 POST only). Requires the
+theme carrying the q685 `session` bit (>= 0.1.0-329) on the target.
 
 Browser probes (firefox headless via geckodriver) take the router from
 `PROBE_ROUTER` / `PROBE_SSH` environment variables.

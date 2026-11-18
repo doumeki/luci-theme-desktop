@@ -261,6 +261,17 @@ function action_uci_changes()
         end
     end)
 
+    -- Session state bit (q685): lets the shell tray detect a dead login
+    -- session the moment the poll sees it, instead of the user discovering
+    -- it on the next Apply/Revert click ("Session expired" surprise).
+    -- sessionValid touches the rpcd session, doubling as the tray's
+    -- keepalive — same renewal semantics the poll already had via the
+    -- session-scoped changes query.
+    local session_ok = false
+    if sid ~= "" then
+        session_ok = Runtime.sessionValid(sid)
+    end
+
     luci.http.prepare_content("application/json")
     local parts = {}
     for _, e in ipairs(rows) do
@@ -269,6 +280,7 @@ function action_uci_changes()
             .. '","type":"' .. json_escape(e.type) .. '"}'
     end
     luci.http.write('{"count":' .. count .. ',"no_password":' .. (no_password and "true" or "false")
+        .. ',"session":' .. (session_ok and "true" or "false")
         .. ',"list":[' .. table.concat(parts, ",") .. ']}')
 end
 

@@ -933,6 +933,56 @@ function submenuHoverGraceCheck() {
 // failure mode the AGENTS.md rule warns about. The runner now verifies the
 // list against the directory instead of trusting it: extra, missing and
 // duplicated entries all fail with the exact file names to add/remove.
+// ===== cbi.js cache-buster gate (q685) =====
+// The desktop theme shipped <script src=".../cbi.js"> WITHOUT any version
+// parameter. cbi.js belongs to luci-base and its content changes on every
+// firmware upgrade, so the browser kept a stale/corrupt cached copy forever
+// ("cbi_update_table is not defined" survived re-login and hard reloads --
+// the URL never changed; bootstrap-dark masked this because luci-base's own
+// theme bakes ?v= in). Both header templates must:
+//   a) attach ?v= to EVERY cbi.js script URL (shell AND embed branch), and
+//   b) key that version on cbi.js's own mtime -- NOT on theme_ver: theme
+//      redeploys must not gratuitously bust a firmware-owned file.
+function cbiCacheBusterCheck() {
+    const problems = [];
+    const specs = [
+        { f: 'files/templates/header.htm',
+          stat: /nixio\.fs\.stat\('\/www\/luci-static\/resources\/cbi\.js'\)/ },
+        { f: 'files/usr/share/ucode/luci/template/themes/desktop/header.ut',
+          stat: /stat\('\/www\/luci-static\/resources\/cbi\.js'\)/ },
+    ];
+    try {
+        specs.forEach(function(spec) {
+            const t = readFile(spec.f);
+            // (a) every cbi.js script URL carries a version parameter
+            let n = 0;
+            const re = /<script src="([^"]*\/cbi\.js[^"]*)">/g;
+            let m;
+            while ((m = re.exec(t)) !== null) {
+                n++;
+                if (m[1].indexOf('?v=') === -1)
+                    problems.push(spec.f + ': cbi.js script WITHOUT ?v= ("' + m[1] + '")');
+            }
+            if (n < 2)
+                problems.push(spec.f + ': expected >=2 cbi.js script tags (shell + embed), found ' + n);
+            // (b) the version is keyed on cbi.js's own mtime, not theme_ver
+            if (!spec.stat.test(t) || !/\.mtime/.test(t))
+                problems.push(spec.f + ": cbi_ver must be computed from stat('/www/luci-static/resources/cbi.js').mtime (firmware upgrades rewrite it; theme redeploys must not bust it)");
+            if (/cbi\.js\?v=\{\{\s*theme_ver/.test(t) || /cbi\.js\?v=<%=theme_ver%>/.test(t))
+                problems.push(spec.f + ': cbi.js version parameter must NOT be theme_ver');
+        });
+    } catch (e) {
+        problems.push('cbiCacheBusterCheck failed: ' + e.message);
+    }
+    if (problems.length) {
+        console.log('? cbi.js cache-buster gate broken:\n' +
+            problems.map(function(p) { return '  ' + p; }).join('\n') +
+            '\n  \u2192 q685: a bare cbi.js URL means the browser caches a stale copy forever');
+        process.exit(1);
+    }
+    console.log('? cbi.js cache buster: every script URL carries ?v= keyed on the file mtime (both templates)');
+}
+
 function debugGateOrderCheck() {
     // Debug-first contract (0.1.0-249): debug.js must be the FIRST theme /js/
     // script in every header template branch. Regression basis: the embed
@@ -1308,6 +1358,14 @@ function runLuaTabsTests() {
     runLuaScript('test-tabs.lua');
 }
 
+// q685 会话机制单测:cookieName() 的 HTTPS 语义(镜像 dispatcher.uc:963)
+// + sessionValid() 契约(短 sid 不触发 ubus / token 判活)。
+// 根因:主题端点 cookie 名与 dispatcher 脱钩 → https 访问下
+// apply/revert 全部误报 "Session expired"。
+function runLuaSessionTests() {
+    runLuaScript('test-session.lua');
+}
+
 // ===== Run =====
 // process.exit() skips finally, so every exit path calls cleanup() first.
 let sessionId = null;
@@ -1320,7 +1378,7 @@ function cleanup() {
 //   node -e "require('./tests/run-headless.js').secretScanCheck()"
 module.exports = { secretScanCheck: secretScanCheck, submenuHoverGraceCheck: submenuHoverGraceCheck,
     intervalOwnerCheck: intervalOwnerCheck,
-    templateSyncCheck: templateSyncCheck };
+    templateSyncCheck: templateSyncCheck, cbiCacheBusterCheck: cbiCacheBusterCheck };
 
 if (require.main === module) (async () => {
     try {
@@ -1330,10 +1388,12 @@ if (require.main === module) (async () => {
         widgetStyleContractCheck();
         intervalOwnerCheck();
         templateSyncCheck();
+        cbiCacheBusterCheck();
         submenuHoverGraceCheck();
         debugGateOrderCheck();
         testManifestCheck();
         runLuaRuntimeTests();
+        runLuaSessionTests();
         runLuaTabsTests();
         killAll();
         await new Promise(res => server.listen(HPORT, '127.0.0.1', res));
