@@ -1,7 +1,7 @@
 {
  "label": "dev1",
  "fw": "OpenWrt 25.12.5 r33051-f5dae5ece4",
- "theme": "0.1.0-328",
+ "theme": "0.1.0-330",
  "cookieName": "sysauth_http",
  "resources": {
   "xhr.js": "unavailable(http 200)",
@@ -11,6 +11,6 @@
  },
  "menuHash": "393cceff",
  "pages": 21,
- "captured": "2026-11-17T12:18:39.267Z",
+ "captured": "2026-11-18T14:44:50.262Z",
  "note": "canonical profile captured by probe/fingerprint.js; gate rule in compat-scan.config.js (no softening)"
 }
