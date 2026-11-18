@@ -28,6 +28,13 @@ module.exports = {
     skip: [
         // { match: 'admin/reboot', reason: 'destructive' },
         // { match: 'admin/system/flash', reason: 'destructive' },
+        /* q685 dev1 (25.12.5): the stock nftables page calls fs.exec_direct()
+         * -> /cgi-bin/cgi-exec, but this firmware's rpcd ACL grants cgi-io
+         * "exec" only to package-manager commands. Verified device-side, not
+         * theme-side: even command=/bin/echo returns 403 "Access to command
+         * denied by ACL" with a fresh root login session. Page still renders;
+         * the rules table is simply empty. Re-check when the ACL grants change. */
+        { match: 'admin/status/nftables/iptables', reason: 'device ACL: cgi-exec exec denied for all commands (stock fs.js, verified /bin/echo 403)' },
     ],
 
     /* poll expectations: path regex -> 'poll' | 'none'.

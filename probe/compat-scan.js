@@ -2,8 +2,9 @@
  *
  * Purpose: the firmware-compat failures concentrate in UI/interaction and all
  * sit on the theme<->stock contracts. This scan walks EVERY page the firmware
- * exposes (harvested from the shell page's hidden LuCI menu DOM) and applies
- * the same cheap detectors everywhere — no per-page assertions:
+ * exposes — the device's own menu tree (/cgi-bin/luci/admin/menu JSON, q685)
+ * unioned with the shell page's hidden LuCI menu DOM — and applies the same
+ * cheap detectors everywhere — no per-page assertions:
  *
  *   login-bounce   session/nav death (the "Revert Failed" class)
  *   blank          empty/short main container (the overview-blank class)
@@ -82,6 +83,13 @@ const JS_DETECT = "return (function(){var out={};out.ready=document.readyState;o
 const JS_RES404 = "return (function(){var els=document.querySelectorAll('img[src],script[src],link[href]');var urls=[];var seen={};for(var i=0;i<els.length;i++){var e=els[i];var u=e.getAttribute('src')||e.getAttribute('href');if(!u)continue;if(/^(data:|blob:|javascript:|about:)/i.test(u))continue;if(u.indexOf('/')===0){u=location.origin+u;}else if(u.indexOf('http')!==0){u=location.origin+location.pathname.replace(/[^/]*$/,'')+u;}if(u.indexOf(location.origin)!==0)continue;if(seen[u])continue;seen[u]=1;urls.push(u);if(urls.length>=40)break;}var bad=[];for(var j=0;j<urls.length;j++){try{var x=new XMLHttpRequest();x.open('HEAD',urls[j],false);x.send();if(x.status>=400){bad.push(x.status+' '+urls[j].slice(location.origin.length));}}catch(err){bad.push('ERR '+urls[j].slice(location.origin.length));}}return {n:urls.length,bad:bad.slice(0,6)};})()";
 const JS_HARVEST = "return (function(){var out={links:[],menuDom:!!document.querySelector('.main-left,#mainmenu,.nav'),jsonTags:0};var acc={};var add=function(p){if(!p)return;p=String(p);if(p.charAt(0)!=='/')p='/'+p;if(p.indexOf('/admin/')!==0)return;if(p.indexOf('/logout')!==-1)return;if(p.length>90)return;acc[p]=1;};var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){var h=as[i].getAttribute('href')||'';var m=h.match(/\\/cgi-bin\\/luci(\\/admin\\/[^?#]*)/)||h.match(/^(\\/admin\\/[^?#]*)/)||h.match(/^(admin\\/[^?#]+)/);if(m)add(m[1]);}var scripts=document.querySelectorAll('script[type=\"application/json\"]');out.jsonTags=scripts.length;for(var j=0;j<scripts.length;j++){var t=String(scripts[j].textContent||'');var o=null;try{o=JSON.parse(t);}catch(e){}if(o){var walk=function(x){if(!x)return;if(typeof x==='string'){var mm=x.match(/admin\\/[a-z0-9\\-]+(?:\\/[a-z0-9\\-]+)*/g);if(mm)for(var z=0;z<mm.length;z++)add(mm[z]);return;}if(typeof x!=='object')return;if(Object.prototype.toString.call(x)==='[object Array]'&&x.length>1&&x[0]==='admin'){add(x.join('/'));return;}for(var k in x)walk(x[k]);};walk(o);}}if(out.links.length<25){var html=document.documentElement.innerHTML;var hm=html.match(/admin\\/[a-z0-9\\-]+(?:\\/[a-z0-9\\-]+)*/g);if(hm)for(var y=0;y<hm.length&&y<4000;y++)add(hm[y]);}for(var p3 in acc)out.links.push(p3);out.links.sort();return out;})()";
 const JS_PAGE_GET = (u) => "return (function(){try{var x=new XMLHttpRequest();x.open('GET'," + JSON.stringify(u) + ",false);x.send();return x.status+'\\n'+x.responseText;}catch(e){return '0\\nXHR-ERR '+e.message;}})()";
+/* q685: authoritative menu source. /cgi-bin/luci/admin/menu returns the full
+ * dispatcher menu tree as JSON (ucode track). Walk it and keep PAGE leaves
+ * only: view/cbi/template/alias. call/function leaves are ACTION endpoints
+ * (changes/apply, uci/apply_unchecked, logout, ...) — GET-scanning them would
+ * fire side effects, so they must never enter the page set. Old Lua track has
+ * no such endpoint; an empty/404 result simply falls back to the DOM harvest. */
+const JS_MENU_API = "return (function(){var out={links:[],endpoints:[],status:0,api:0,err:null};try{var x=new XMLHttpRequest();x.open('GET','/cgi-bin/luci/admin/menu',false);x.send();out.status=x.status;if(x.status!==200)return out;var root=JSON.parse(x.responseText||'{}');out.api=1;var acc={};var PAGE={view:1,cbi:1,template:1,alias:1};var add=function(p){if(!p)return;p=String(p);if(p.charAt(0)!=='/')p='/'+p;if(p.indexOf('/admin/')!==0)return;if(p.indexOf('/logout')!==-1)return;if(p.length>90)return;acc[p]=1;};var walk=function(n,path){if(!n||typeof n!=='object')return;if(n.satisfied===false)return;var kids=n.children||{};var keys=[];for(var k in kids)keys.push(k);if(!keys.length){var t=(n.action&&n.action.type)||'';if(PAGE[t]===1&&path.length>1)add(path.join('/'));else if(path.length>1)out.endpoints.push('/'+path.join('/'));return;}for(var i=0;i<keys.length;i++)walk(kids[keys[i]],path.concat([keys[i]]));};walk(root,[]);for(var p in acc)out.links.push(p);out.links.sort();out.endpoints.sort();}catch(e){out.err=String((e&&e.message)||e).slice(0,120);}return out;})()";
 const JS_WM_OPEN = (p) => "return (function(){try{WM.open('/cgi-bin/luci/" + p + "','scan');return 'wm-open-ok';}catch(e){return 'wm-open-fail:'+String(e&&e.message||e);}})()";
 const JS_FRAMES_ALL = "return (function(){var fs=document.querySelectorAll('iframe');var out=[];for(var i=0;i<fs.length;i++){out.push({idx:i,src:String(fs[i].src||'').replace(/^https?:\\/\\/[^/]+/,'').slice(0,140)});}return out;})()";
 
@@ -172,11 +180,25 @@ function classify(path, det, res404, exp, ms, detErr) {
         prof.trackLua = luaDir.indexOf('__EMPTY__') === -1 && luaDir.indexOf('SSH-ERR') === -1;
         say('[profile] ' + JSON.stringify(prof));
 
-        /* ---- menu harvest (shell page keeps a hidden LuCI DOM copy) ---- */
+        /* ---- menu harvest: device menu tree FIRST, DOM only as fallback ---- */
+        const api = await exec(sid, JS_MENU_API);
+        const apiLinks = (api && api.links) || [];
+        const apiEndpoints = (api && api.endpoints) || [];
+        let menuSource = 'none';
+        let links = [];
+        say('[menu] api=' + JSON.stringify({ status: api && api.status, api: api && api.api, pages: apiLinks.length, endpoints: apiEndpoints.length, err: api && api.err }));
+        if (apiLinks.length >= 10) {
+            links = apiLinks.slice();
+            menuSource = 'api';
+        }
+        /* The hidden LuCI menu DOM stays in the union: it is cheap, authenticated,
+         * and only contains navigation anchors (never action endpoints). */
         let harvest = await exec(sid, JS_HARVEST);
-        let links = (harvest && harvest.links) || [];
-        say('[menu] harvest=' + links.length + ' menuDom=' + JSON.stringify(harvest && harvest.menuDom) + ' jsonTags=' + JSON.stringify(harvest && harvest.jsonTags));
+        let domLinks = (harvest && harvest.links) || [];
+        for (const l of domLinks) { if (links.indexOf(l) === -1) links.push(l); }
+        say('[menu] dom=' + domLinks.length + ' union=' + links.length + ' menuDom=' + JSON.stringify(harvest && harvest.menuDom) + ' jsonTags=' + JSON.stringify(harvest && harvest.jsonTags));
         if (links.length < 25) {
+            menuSource = menuSource === 'api' ? 'api+seed' : 'seed';
             say('[menu] thin harvest -> seeding (nav + re-harvest)');
             for (const sp of cfg.seedPaths) {
                 await nav(sid, BASE() + '/cgi-bin/luci/' + sp + '?embed=1');
@@ -189,8 +211,17 @@ function classify(path, det, res404, exp, ms, detErr) {
             say('[menu] after seeds: ' + links.length);
         }
         links = links.slice(0, cfg.maxPages);
+        /* Safety: never GET an action endpoint (apply/revert/logout/...). The API
+         * keeps them in `endpoints`, so any overlap means the harvest leaked. */
+        const leaked = links.filter(function(l) { return apiEndpoints.indexOf(l) !== -1; });
+        if (leaked.length) {
+            say('[menu] FATAL: action endpoints leaked into the page set: ' + leaked.join(' '));
+            process.exit(2);
+        }
+        prof.menuSource = menuSource;
+        prof.apiPages = apiLinks.length;
         prof.menuHash = sha8(JSON.stringify(links.slice().sort()));
-        say('[profile] menuHash=' + prof.menuHash + ' pages=' + links.length);
+        say('[profile] menuSource=' + menuSource + ' apiPages=' + apiLinks.length + ' menuHash=' + prof.menuHash + ' pages=' + links.length);
 
         /* ---- wide pass: embed face, one budget per page ---- */
         const pages = [];
