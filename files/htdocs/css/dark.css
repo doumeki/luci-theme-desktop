@@ -863,7 +863,8 @@ fieldset[id^="cbi-apply-"] {
   filter: invert(1);
 }
 
-#view > .spinning {
+#view > .spinning,
+#maincontent > .spinning {
   background: #333333 !important;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03) !important;
 }

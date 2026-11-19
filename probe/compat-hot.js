@@ -329,7 +329,7 @@ function rec(id, status, detail) {
          *      actually carries luci-base's loading.svg (the spinner users
          *      see in argon/bootstrap — a hand-rolled CSS ring read as a
          *      flicker at 14px / 60% opacity, q690);
-         *   b) view-level loading (<div class="spinning"> in #view) is a
+         *   b) view-level loading (<div class="spinning"> in #view / #maincontent) is a
          *      visible centred card instead of an invisible empty div.
          * Runs on an EMBED page: the desktop shell loads only
          * shell/window/taskbar CSS — cascade.css lives in the app pages.
@@ -345,7 +345,7 @@ function rec(id, status, detail) {
                 "var o={bg:String(s.backgroundImage||'').slice(0,120),content:s.content||''," +
                 "  w:s.width||'',h:s.height||'',pad:getComputedStyle(b).paddingLeft||''};" +
                 "b.parentNode.removeChild(b);" +
-                "var v=document.getElementById('view');" +
+                "var v=document.getElementById('view')||document.getElementById('maincontent');" +
                 "if(v){var c=document.createElement('div');c.className='spinning';" +
                 "  c.textContent='x';c.style.cssText='left:-9999px';" +
                 "  v.appendChild(c);var cs=getComputedStyle(c);" +
