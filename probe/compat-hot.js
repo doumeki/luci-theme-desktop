@@ -65,32 +65,84 @@ async function shot(sid, name) {
  *     q676 grep=0), and the revert endpoint reverts anonymously as root.
  * Route rule: attendedsysupgrade config present -> ubus, else -> cli. */
 let TOK = ''; let tokDead = false; /* set after H4 destroys the session */
-let ROUTE = '';
+let COOKIE = ''; /* cookie name the login actually set (runtime authority) */
+let ROUTE = ''; let ASU = null;
+/* Firmware property, independent of how we stage: the stock upgrade-check
+ * config exists -> H5 has a banner source. */
+function hasAsu() {
+    if (ASU === null) ASU = /yes/.test(ssh('test -f /etc/config/attendedsysupgrade && echo yes || echo no'));
+    return ASU;
+}
+function ubusCall(method, obj) { return ssh("ubus call uci " + method + " '" + JSON.stringify(obj) + "'"); }
+function httpJson(path) {
+    try {
+        const args = ['-s', '-m', '8'];
+        if (COOKIE) args.push('-H', 'Cookie: ' + COOKIE + '=' + TOK);
+        args.push('http://' + lib.ROUTER + path);
+        return JSON.parse(execFileSync('curl', args, { encoding: 'utf8' }));
+    } catch (e) { return null; }
+}
+/* Route matrix (q687 — ImmortalWrt 25.12-SNAPSHOT / LuCI 26.203):
+ *   'ubus'      attendedsysupgrade present: stage the upgrade-check option in
+ *               the real login session (dev1 shape; also feeds H5's banner).
+ *   'ubus-sess' no ASU, but the build has uci:set_session_id() (dispatcher.lua
+ *               calls it), so the theme's endpoint reads the SESSION-scoped
+ *               delta. A root-CLI write lives in a different scope and the
+ *               changes page then correctly closes itself ("nothing
+ *               pending") — the iframe context disappears mid-probe. Stage
+ *               add+set with the session token instead.
+ *   'cli'       password box (dev2): no real login token; the root CLI delta
+ *               is the scope the endpoint reads on builds without
+ *               set_session_id.
+ * ubus-sess is self-verifying: stage a probe entry, then require the theme
+ * endpoint (with this session cookie) to show the key. If it does not, fall
+ * back to cli — no gate softening, the precondition check stays as-is. */
+function ubusSessStagingWorks() {
+    if (!TOK) return false;
+    const add = ubusCall('add', { ubus_rpc_session: TOK, config: 'system', type: 'h3probe' });
+    const m = String(add).match(/"section"\s*:\s*"([^"]+)"/);
+    if (!m) return false;
+    ubusCall('set', { ubus_rpc_session: TOK, config: 'system', section: m[1], values: { h3probe: '1' } });
+    const j = httpJson('/cgi-bin/luci/admin/desktop/uci_changes');
+    const ok = !!(j && j.count >= 1 && JSON.stringify(j.list || '').indexOf('h3probe') !== -1);
+    ubusCall('revert', { ubus_rpc_session: TOK, config: 'system' });
+    return ok;
+}
 function routeState() {
     if (ROUTE) return ROUTE;
-    ROUTE = /yes/.test(ssh('test -f /etc/config/attendedsysupgrade && echo yes || echo no')) ? 'ubus' : 'cli';
+    if (hasAsu()) ROUTE = 'ubus';
+    else if (ubusSessStagingWorks()) ROUTE = 'ubus-sess';
+    else ROUTE = 'cli';
     return ROUTE;
 }
 function stageKey() { return routeState() === 'ubus' ? 'login_check_for_upgrades' : 'h3probe'; }
 function stageChange() {
-    if (routeState() === 'ubus') {
+    const r = routeState();
+    if (r === 'ubus') {
         const j = '{"ubus_rpc_session":"' + TOK + '","config":"attendedsysupgrade","type":"client","name":"client","values":{"login_check_for_upgrades":"1"}}';
         return ssh("ubus call uci set '" + j + "'");
+    }
+    if (r === 'ubus-sess') {
+        const add = ubusCall('add', { ubus_rpc_session: TOK, config: 'system', type: 'h3probe' });
+        const m = String(add).match(/"section"\s*:\s*"([^"]+)"/);
+        if (!m) return add;
+        const st = ubusCall('set', { ubus_rpc_session: TOK, config: 'system', section: m[1], values: { h3probe: '1' } });
+        return String(add) + ' ' + String(st) + ' ' + deltaView();
     }
     return ssh('uci set system.h3probe=probe_h3 2>&1; uci set system.h3probe.x=1 2>&1; uci changes system 2>&1');
 }
 function revertDelta() {
-    if (routeState() === 'ubus') {
+    const r = routeState();
+    if (r === 'ubus') {
         const j = '{"ubus_rpc_session":"' + TOK + '","config":"attendedsysupgrade"}';
         return ssh("ubus call uci revert '" + j + "'");
     }
+    if (r === 'ubus-sess') return ubusCall('revert', { ubus_rpc_session: TOK, config: 'system' });
     return ssh('uci -q revert system 2>&1; uci -q changes system 2>&1; echo cli-revert-done');
 }
 function deltaView() {
-    if (routeState() === 'ubus') {
-        const j = '{"ubus_rpc_session":"' + TOK + '"}';
-        return ssh("ubus call uci changes '" + j + "'");
-    }
+    const r = routeState();
+    if (r === 'ubus' || r === 'ubus-sess') return ubusCall('changes', { ubus_rpc_session: TOK });
     return ssh('uci -q changes 2>&1');
 }
 function killSession() {
@@ -102,6 +154,14 @@ function killSession() {
 /* ---- page-side scripts (brace-balanced, proven in q602/q652b/q656) ---- */
 const JS_INSTALL = "return (function(){if(window.__scanInstalled){return 'already('+document.readyState+')';}window.__scanInstalled=true;window.__scanErr=[];window.__scanReq=[];window.addEventListener('error',function(e){var u=String((e&&e.filename)||'').replace(/^https?:\\/\\/[^/]+/,'');window.__scanErr.push((u?u+':'+String((e&&e.lineno)||0)+' | ':'')+String((e&&e.message)||(e&&e.type)||'error').slice(0,120));});window.addEventListener('unhandledrejection',function(e){window.__scanErr.push('promise: '+String((e&&e.reason)||'').slice(0,140));});var xo=XMLHttpRequest.prototype.open;var xs=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__m=m;this.__u=u;return xo.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){var x=this;var t0=Date.now();x.addEventListener('load',function(){try{window.__scanReq.push({m:x.__m,u:String(x.__u||'').slice(0,140),s:x.status,ms:Date.now()-t0});}catch(e){}});x.addEventListener('error',function(){window.__scanReq.push({m:x.__m,u:String(x.__u||''),s:0,ms:Date.now()-t0});});return xs.apply(this,arguments);};return 'installed('+document.readyState+')';})()";
 const JS_WAN = "return (function(){var d=document,w=window,r={};var wi=d.getElementById('wan4_i'),ws=d.getElementById('wan4_s'),w6=d.getElementById('wan6_i');r.wan4_i=wi?String(wi.innerHTML).slice(0,60):'ABSENT';r.wan4_s=ws?String(ws.innerHTML).slice(0,60):'ABSENT';r.wan6_i=w6?String(w6.innerHTML).slice(0,40):'ABSENT';r.xhr=w.XHR?('poll='+String(w.XHR.poll).slice(0,40)+' _q='+(w.XHR._q?w.XHR._q.length:'none')+' _i='+(w.XHR._i?'active':'none')):'ABSENT';var req=window.__scanReq||[];var cnt={};for(var k=0;k<req.length;k++){var key=String(req[k].u).replace(/[?#].*$/,'');cnt[key]=(cnt[key]||0)+1;}var poll=false;for(var u in cnt){if(cnt[u]>=2){poll=true;break;}}r.pollAlive=poll;r.reqN=req.length;var main=d.querySelector('#maincontent,.container,main');r.mainText=main?String(main.textContent||'').replace(/\\s+/g,' ').trim().length:-1;var errs=window.__scanErr||[];r.jsErr=errs.length;r.errHead=errs.slice(0,3).join(' | ');r.errs=errs.slice(0,8);return r;})()";
+/* Resource-timing snapshot (q687): counts every request the page made since
+ * load (XHR, fetch and navigations alike), independent of when the scan shim
+ * got injected. The H2 assertion keeps its semantic (the embedded stock page
+ * keeps polling) but no longer depends on the shim winning a race against a
+ * late page load — ImmortalWrt's overview polls /ubus/ over POST, which the
+ * old XHR-only counter missed whenever the install landed on the old
+ * document. */
+const JS_RES_SNAP = "return (function(){var e=performance.getEntriesByType('resource')||[];var m={};for(var i=0;i<e.length;i++){var k=String(e[i].name).replace(/^https?:\\/\\/[^/]+/,'').replace(/[?#].*$/,'');m[k]=(m[k]||0)+1;}return m;})()";
 const JS_BANNER = "return (function(){var ms=document.querySelectorAll('.alert-message');for(var i=0;i<ms.length;i++){if(/New Firmware Available/i.test(ms[i].textContent))return {found:true};}return {found:false};})()";
 const JS_BANNER_GONE = "return (function(){var ms=document.querySelectorAll('.alert-message');for(var i=0;i<ms.length;i++){if(/New Firmware Available/i.test(ms[i].textContent))return false;}return true;})()";
 const JS_CLICK_DISMISS = "return (function(){var ms=document.querySelectorAll('.alert-message');for(var i=0;i<ms.length;i++){if(/New Firmware Available/i.test(ms[i].textContent)){var bs=ms[i].querySelectorAll('button');for(var j=0;j<bs.length;j++){if(/Dismiss/i.test(bs[j].textContent)){bs[j].click();return 'dismiss-clicked';}}}}return 'no-banner-or-button';})()";
@@ -129,6 +189,36 @@ async function findFrameWait(sid, p, maxMs) {
         if (Date.now() - t0 >= maxMs) return null;
         await sleep(600);
     }
+}
+/* Enter the WM iframe for `p` with a readiness ping. Frame indices can be
+ * invalidated between lookup and switch when the app page re-renders (and a
+ * page that closes itself takes its context with it — q687). Re-resolve on a
+ * dead context; a genuinely missing frame still returns null for the caller
+ * to fail. */
+async function enterFrame(sid, p, maxMs) {
+    for (let i = 0; i < 3; i++) {
+        const fr = await findFrameWait(sid, p, maxMs);
+        if (!fr) return null;
+        await lib.wd('POST', '/session/' + sid + '/frame', { id: fr.idx }, 10000);
+        await sleep(400);
+        const ping = await exec(sid, 'return String(document.readyState);');
+        if (ping === 'interactive' || ping === 'complete' || ping === 'loading') return fr;
+        await top(sid);
+        await sleep(500);
+    }
+    return null;
+}
+/* In-frame read with the same re-resolve; returns { fr, v } or { fr:null } */
+async function inFrameExec(sid, p, js) {
+    for (let i = 0; i < 2; i++) {
+        const fr = await enterFrame(sid, p, 8000);
+        if (!fr) return { fr: null, v: null };
+        const v = await exec(sid, js);
+        if (JSON.stringify(v).indexOf('no such window') === -1) return { fr, v };
+        await top(sid);
+        await sleep(500);
+    }
+    return { fr: null, v: null };
 }
 /* the changes page renders its buttons late on slow boxes — poll for it */
 async function clickRevertWait(sid) {
@@ -174,6 +264,7 @@ function rec(id, status, detail) {
         sid = await newSession();
         const auth = await login(sid);
         TOK = (auth && auth.value) || '';
+        COOKIE = (auth && auth.name) || '';
         say('[lib] login cookie=' + (auth && auth.name) + ' tok=' + (TOK ? TOK.slice(0, 6) + '…' : 'NONE'));
         era = shl('uci -q get desktop.settings.tab_era');
         say('[lib] tab_era=' + (era === '__EMPTY__' ? '(unset=modern)' : era));
@@ -188,13 +279,27 @@ function rec(id, status, detail) {
         /* H2: overview embed — poll alive + interface block fills (adaptive) */
         await nav(sid, BASE() + '/cgi-bin/luci/admin/status/overview?embed=1');
         await sleep(3000);
+        const res0 = await exec(sid, JS_RES_SNAP);
         await exec(sid, JS_INSTALL);
         await sleep(12000);
+        const res1 = await exec(sid, JS_RES_SNAP);
         const w = await exec(sid, JS_WAN);
+        /* repeated dynamic request in the window = the page is polling. Any
+         * initiator counts (XHR/fetch): the semantic is "embed stays alive",
+         * not "it uses XMLHttpRequest". Static assets are excluded — a cache
+         * revalidation is not a poll. */
+        let perfPoll = 0;
+        if (res0 && res1 && typeof res0 === 'object' && typeof res1 === 'object') {
+            for (const k in res1) {
+                if (k.indexOf('/luci-static/') === 0) continue;
+                const d = (res1[k] || 0) - (res0[k] || 0);
+                if (d >= 2) { perfPoll = d; break; }
+            }
+        }
         let h2 = 'pass'; const h2why = [];
         if (!w) { h2 = 'fail'; h2why.push('no probe result'); }
         else {
-            if (!w.pollAlive) { h2 = 'fail'; h2why.push('poll-dead'); }
+            if (!w.pollAlive && !perfPoll) { h2 = 'fail'; h2why.push('poll-dead'); }
             if (w.mainText < 50) { h2 = 'fail'; h2why.push('mainBlank=' + w.mainText); }
             /* jserr attribution: only errors originating from theme files fail
              * the flow — stock/vendor plugin scripts are device-side. Every
@@ -210,7 +315,7 @@ function rec(id, status, detail) {
             if (w.wan4_s === 'ABSENT') h2why.push('old ids absent (stock overview shape differs)');
             else h2why.push('wan4_s=' + String(w.wan4_s).slice(0, 30));
         }
-        rec('H2-overview-embed-poll-fill', h2, (w ? 'reqN=' + w.reqN + ' mainText=' + w.mainText + ' | ' + h2why.join(' ') : ''));
+        rec('H2-overview-embed-poll-fill', h2, (w ? 'reqN=' + w.reqN + ' perfPoll=' + perfPoll + ' mainText=' + w.mainText + ' | ' + h2why.join(' ') : ''));
         await shot(sid, 'H2-overview-embed');
 
         /* H2b: top-level face — hidden copy fill depends on tab_era */
@@ -250,14 +355,12 @@ function rec(id, status, detail) {
             rec('H3-changes-full-flow', 'skip', 'stage precondition failed (route=' + routeState() + ', env/session not theme): ' + String(stg).replace(/\s+/g, ' ').slice(0, 90) + ' delta=' + String(dv0).replace(/\s+/g, ' ').slice(0, 40));
         } else {
             const wmo3 = await exec(sid, JS_WM_OPEN('admin/desktop/changes'));
-            const fr3 = await findFrameWait(sid, 'admin/desktop/changes', 10000);
-            if (!fr3) {
+            const h3f = await inFrameExec(sid, 'admin/desktop/changes', JS_UGPROBE);
+            const probe = h3f.v;
+            if (!probe) {
                 rec('H3-changes-full-flow', 'fail: changes frame not found', 'wm=' + wmo3 + ' frames=' + JSON.stringify(await exec(sid, JS_FRAMES_ALL)).slice(0, 200));
                 await shot(sid, 'H3-frames-missing');
             } else {
-                await lib.wd('POST', '/session/' + sid + '/frame', { id: fr3.idx }, 10000);
-                await sleep(800);
-                const probe = await exec(sid, JS_UGPROBE);
                 say('[hot] H3 in-frame uci_changes: ' + JSON.stringify(probe));
                 /* the window must actually SHOW the staged change — otherwise
                  * the revert proves nothing (empty-list degenerate case) */
@@ -287,7 +390,7 @@ function rec(id, status, detail) {
         /* H5: stock banner Dismiss. The banner source is the stock upgrade
          * check (attendedsysupgrade option staged into the session scope) —
          * firmware without that config has no banner mechanism at all. */
-        if (routeState() === 'cli') {
+        if (!hasAsu()) {
             rec('H5-stock-banner-dismiss', 'skip', 'no upgrade-check config (attendedsysupgrade absent) — no stock banner source on this firmware (q675)');
         } else {
             const stg5 = stageChange();
@@ -381,10 +484,9 @@ function rec(id, status, detail) {
             const arb = await exec(sid, JS_ARB);
             if (!(arb && arb.loginPage === true)) rec('H4-session-expiry-ux', 'skip', 'session could not be invalidated (arb=' + JSON.stringify(arb) + ')');
             else {
-                const fr4 = await findFrameWait(sid, 'admin/desktop/changes', 10000);
+                const fr4 = await enterFrame(sid, 'admin/desktop/changes', 10000);
                 if (!fr4) rec('H4-session-expiry-ux', 'fail: changes frame not found');
                 else {
-                    await lib.wd('POST', '/session/' + sid + '/frame', { id: fr4.idx }, 10000);
                     await sleep(600);
                     await clickRevertWait(sid);
                     await sleep(600);
@@ -422,16 +524,23 @@ function rec(id, status, detail) {
      * count 0); on the cli route the /tmp/.uci deltas are anonymous and
      * SURVIVE session death, so they are always swept via CLI. */
     try {
-        if (routeState() === 'cli') {
+        const cr = ROUTE || 'cli';
+        if (cr === 'cli') {
             /* uci revert needs a config argument (bare `uci revert` prints
              * usage — q678); sweep every config that has a delta file. */
             say('[ssh] cleanup cli sweep: ' + ssh('for c in $(ls /tmp/.uci 2>/dev/null); do uci -q revert "$c" 2>/dev/null; done; uci -q changes 2>&1; echo sweep-done').replace(/\s+/g, ' ').slice(0, 60));
-        } else {
+        } else if (cr === 'ubus') {
             if (tokDead) say('[ssh] session destroyed in H4 — session-scoped staged changes die with it (q652b C2)');
             else say('[ssh] cleanup revert: ' + revertDelta().slice(0, 40));
             say('[ssh] root sweep: ' + ssh("ubus call uci revert '{\"config\":\"attendedsysupgrade\"}'").replace(/\s+/g, ' ').slice(0, 40));
+        } else {
+            /* ubus-sess (q687): the session scope dies in H4; otherwise a
+             * token-scoped revert is exact. No attendedsysupgrade touch — the
+             * config does not exist on this firmware. */
+            if (tokDead) say('[ssh] session destroyed in H4 — session-scoped staged changes die with it (q652b C2)');
+            else say('[ssh] cleanup revert: ' + revertDelta().slice(0, 40));
         }
-        say('[ssh] final delta: ' + deltaView().replace(/\s+/g, ' ').slice(0, 100));
+        say('[ssh] final delta: ' + (ROUTE ? deltaView().replace(/\s+/g, ' ').slice(0, 100) : 'n/a (no staging route used)'));
     } catch (e) {}
     try { if (sid) await finish(sid); } catch (e) {}
     const pass = R.filter(r => r.status === 'pass').length;
