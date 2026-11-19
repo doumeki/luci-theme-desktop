@@ -319,6 +319,34 @@ function rec(id, status, detail) {
         rec('H2-overview-embed-poll-fill', h2, (w ? 'reqN=' + w.reqN + ' perfPoll=' + perfPoll + ' perf0=' + perfN(res0) + '/perf1=' + perfN(res1) + ' mainText=' + w.mainText + ' | ' + h2why.join(' ') : ''));
         await shot(sid, 'H2-overview-embed');
 
+        /* H11: stock .spinning button feedback (q689). luci-base's
+         * ui.createHandlerFn() adds .spinning to whatever button is running
+         * an async action (Startup -> Restart, package installs, ...). The
+         * theme must draw a spinner from that class; without a rule the
+         * button only fades to 60% opacity, which reads as "nothing
+         * happened". Runs on an EMBED page: the desktop shell loads only
+         * shell/window/taskbar CSS — cascade.css (which carries .btn) lives
+         * in the app pages (q689 diag). A throwaway button keeps the check
+         * side-effect free; one rule covers every stock app. */
+        let h11 = 'fail'; let h11d = '';
+        try {
+            const sp = await exec(sid, "return (function(){" +
+                "var b=document.createElement('button');" +
+                "b.className='btn cbi-button spinning';b.textContent='x';" +
+                "b.style.cssText='position:fixed;left:-9999px;top:0';" +
+                "document.body.appendChild(b);" +
+                "var s=getComputedStyle(b,'::before');" +
+                "var o={anim:s.animationName||'',content:s.content||'',w:s.width||'',h:s.height||''," +
+                "pad:getComputedStyle(b).paddingLeft||''};" +
+                "b.parentNode.removeChild(b);return o;})()");
+            const okAnim = !!(sp && sp.anim && sp.anim !== 'none');
+            const okGeom = !!(sp && parseFloat(sp.w) > 4 && parseFloat(sp.h) > 4);
+            h11 = (okAnim && okGeom) ? 'pass' : 'fail';
+            h11d = 'anim=' + (sp && sp.anim) + ' content=' + (sp && sp.content) +
+                   ' box=' + (sp && sp.w) + 'x' + (sp && sp.h) + ' pad=' + (sp && sp.pad);
+        } catch (e) { h11d = 'probe error: ' + (e && e.message); }
+        rec('H11-button-spinning-feedback', h11, h11d);
+
         /* H2b: top-level face — hidden copy fill depends on tab_era */
         await nav(sid, BASE() + '/cgi-bin/luci/admin/status/overview');
         await sleep(9000);

@@ -966,6 +966,39 @@ footer a {
   opacity: 0.6;
   box-shadow: none;
 }
+/* LuCI core marks a button that is running an async handler with .spinning
+   (ui.js createHandlerFn) and disables it. Bootstrap draws a spinner from
+   that class; without this rule every stock action button (Startup ->
+   Restart/Reload, package-manager actions, ...) only fades to 60% opacity,
+   which reads as "the click did nothing" (q689). One rule covers all apps:
+   the class is applied by luci-base, not by the individual views. */
+.btn.spinning,
+.cbi-button.spinning,
+button.spinning {
+  position: relative;
+  padding-left: 2rem !important;
+}
+.btn.spinning::before,
+.cbi-button.spinning::before,
+button.spinning::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.55rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: -0.4375rem;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: desktop-btn-spin 0.7s linear infinite;
+}
+@keyframes desktop-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .cbi-button-check {
   margin-top: 0.25rem !important;
 }
