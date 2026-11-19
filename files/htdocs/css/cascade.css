@@ -1866,6 +1866,23 @@ td.cbi-section-actions,
   white-space: nowrap;
   overflow-wrap: normal;
 }
+/* q697: inside a data cell, .nowrap is legacy markup (argon treats it the
+   same way). Neutralise it there, or a single tagged cell can push its column
+   wide again. Action cells keep their nowrap from the rule above. */
+.td.nowrap:not(.cbi-section-actions),
+td.nowrap:not(.cbi-section-actions),
+.td:not(.cbi-section-actions) .nowrap,
+td:not(.cbi-section-actions) .nowrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* q697: package/file listings carry version strings and byte sizes that have
+   no break opportunities; allow them to wrap inside their cell. */
+.td.version,
+.td.size {
+  white-space: normal !important;
+  word-break: break-word;
+}
 .th {
   font-weight: bold;
 }
@@ -1997,6 +2014,8 @@ select[multiple="multiple"] {
 }
 code {
   color: #0099CC;
+  /* q697: long command lines, hashes and paths have no break opportunities */
+  overflow-wrap: anywhere;
 }
 abbr {
   color: #005470;
