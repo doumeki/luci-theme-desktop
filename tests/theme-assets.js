@@ -79,7 +79,55 @@ function run() {
             });
         }
     }
-    return { files: files.length, refs: refs, luciBase: luciBase, problems: problems };
+
+    /* Only a var() WITHOUT a fallback must be defined: `var(--x, #fff)` is a
+       deliberate optional hook and degrades on its own. A bare `var(--x)` that
+       nobody provides computes to `unset` (for color: inherit) - which is how
+       --dark_webkit-any-link made every dark-mode link look like body text. */
+    const defined = new Set();
+    const used = [];
+    for (const f of files) {
+        const src = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const m of src.matchAll(/(^|[\s;{])(--[A-Za-z0-9_-]+)\s*:/g)) defined.add(m[2]);
+        for (const m of src.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)\s*\)/g)) {
+            used.push({ file: path.basename(f), line: src.slice(0, m.index).split('\n').length, name: m[1] });
+        }
+    }
+    /* Variables written by the theme's own JS/templates are part of the
+       contract too (theme-config.js, widget.js, color_calc-argon.js). Scan
+       those sources so a runtime-provided name is not reported as missing. */
+    function runtimeVars() {
+        const set = new Set();
+        const walk = (dir) => {
+            let entries = [];
+            try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+            for (const en of entries) {
+                const p = path.join(dir, en.name);
+                if (en.isDirectory()) { walk(p); continue; }
+                if (!/\.(js|ut|htm)$/.test(en.name)) continue;
+                const src = fs.readFileSync(p, 'utf8');
+                for (const m of src.matchAll(/--[A-Za-z0-9_-]+/g)) set.add(m[0]);
+            }
+        };
+        walk(path.join(THEME_ROOT, 'files', 'htdocs', 'js'));
+        walk(path.join(THEME_ROOT, 'files', 'usr', 'share', 'ucode', 'luci', 'template', 'themes', THEME));
+        walk(path.join(THEME_ROOT, 'files', 'templates'));
+        return set;
+    }
+    const runtime = runtimeVars();
+
+    /* Vars supplied by luci-base at runtime may be added here, deliberately. */
+    const KNOWN_EXTERNAL = new Set([]);
+    const varsChecked = used.length;
+    for (const u of used) {
+        if (defined.has(u.name) || runtime.has(u.name) || KNOWN_EXTERNAL.has(u.name)) continue;
+        problems.push({
+            file: u.file, line: u.line, url: 'var(' + u.name + ')', kind: 'undefined-var',
+            detail: 'custom property is neither defined in CSS nor written by the theme JS/templates'
+        });
+    }
+
+    return { files: files.length, refs: refs, luciBase: luciBase, vars: varsChecked, problems: problems };
 }
 
 module.exports = { run };
@@ -87,7 +135,7 @@ module.exports = { run };
 if (require.main === module) {
     const r = run();
     console.log('assets: ' + r.files + ' css, ' + r.refs + ' refs (' + r.luciBase + ' luci-base), ' +
-        r.problems.length + ' problem(s)');
+        r.vars + ' css vars, ' + r.problems.length + ' problem(s)');
     for (const p of r.problems) console.log('  ' + p.kind.toUpperCase() + ' ' + p.file + ':' + p.line + '  ' + p.url + '\n    ' + p.detail);
     process.exit(r.problems.length ? 1 : 0);
 }
