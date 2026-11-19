@@ -994,7 +994,8 @@ footer a {
    #view while a view loads. Argon floats that as a card in the middle of the
    page; with no rule it is an invisible empty div, so a slow page just looks
    stuck. */
-#view > .spinning {
+#view > .spinning,
+#maincontent > .spinning {
   position: fixed;
   top: 50%;
   left: 50%;
