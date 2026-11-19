@@ -88,6 +88,13 @@
     // getspnam() check; show an alert when root has no password set)
     let no_pw = (getuid() == 0 && getspnam('root')?.pwdp === '');
     let can_admin = dispatcher.lookup && dispatcher.lookup("admin/system/admin");
+    // Where the password form lives depends on the LuCI tree: ucode builds
+    // (>=24.10, apk) register admin/system/admin/password, while Lua-derived
+    // trees keep it on admin/system/admin itself. Resolve at render time so
+    // the banner never links to a 404 (q687: iStoreOS 24.10.5).
+    let pw_url = dispatcher.build_url(
+        (dispatcher.lookup && dispatcher.lookup("admin/system/admin/password"))
+            ? "admin/system/admin/password" : "admin/system/admin");
 
     // Static resource version: read version.txt written by postinst.
     // Without a query version browsers cache theme JS/CSS indefinitely —
@@ -561,7 +568,7 @@
     <div id="desktop-pw-alert" onclick="this.style.display='none'">
         <span>{{ _('No password set!') }}</span>
         {% if (can_admin): %}
-        <a class="pw-alert-btn" href="{{ dispatcher.build_url("admin/system/admin/password") }}">{{ _('Go to password configuration...') }}</a>
+        <a class="pw-alert-btn" href="{{ pw_url }}">{{ _('Go to password configuration...') }}</a>
         {% endif %}
     </div>
     {% endif %}
@@ -846,7 +853,7 @@
         <h4>{{ _('No password set!') }}</h4>
         <p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
         {% if (can_admin): %}
-        <div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/admin/password") }}">{{ _('Go to password configuration...') }}</a></div>
+        <div class="right"><a class="btn" href="{{ pw_url }}">{{ _('Go to password configuration...') }}</a></div>
         {% endif %}
     </div>
     {% endif %}

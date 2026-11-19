@@ -369,7 +369,14 @@ window.LuCIDesktop = (function() {
                     { title: _('Security'), icon: '⚠️', type: 'error',
                       key: 'password', force: force,  // no duration: stays until dismissed
                       action: { label: _('Set password'), onClick: function() {
-                          WM.open('/cgi-bin/luci/admin/system/admin/password', _('Password'));
+                          /* q687: the password form is a subroute of
+                           * admin/system/admin on ucode LuCI, but sits on
+                           * admin/system/admin itself on Lua-derived trees
+                           * (iStoreOS 24.10.5). footer.ut/footer.htm inject
+                           * __LUCI_RUNTIME__ long before a user can click. */
+                          WM.open((window.__LUCI_RUNTIME__ === 'ucode')
+                              ? '/cgi-bin/luci/admin/system/admin/password'
+                              : '/cgi-bin/luci/admin/system/admin', _('Password'));
                       } } });
             }
         };
