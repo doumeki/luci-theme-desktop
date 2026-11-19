@@ -848,3 +848,14 @@ fieldset[id^="cbi-apply-"] {
     box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
   }
 }
+/* q690: invert the stock loading.svg spinner (black spokes) on dark
+   surfaces, and give the view-level loading card a dark surface —
+   same treatment as argon's dark.css. */
+.spinning::before {
+  filter: invert(1);
+}
+
+#view > .spinning {
+  background: #333333 !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03) !important;
+}

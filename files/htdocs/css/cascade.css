@@ -966,38 +966,57 @@ footer a {
   opacity: 0.6;
   box-shadow: none;
 }
-/* LuCI core marks a button that is running an async handler with .spinning
-   (ui.js createHandlerFn) and disables it. Bootstrap draws a spinner from
-   that class; without this rule every stock action button (Startup ->
-   Restart/Reload, package-manager actions, ...) only fades to 60% opacity,
-   which reads as "the click did nothing" (q689). One rule covers all apps:
-   the class is applied by luci-base, not by the individual views. */
-.btn.spinning,
-.cbi-button.spinning,
-button.spinning {
+/* LuCI core marks the element that runs an async handler with .spinning
+   (ui.js createHandlerFn) and disables it: Startup -> Restart/Reload,
+   package-manager actions, ... The class is applied by luci-base, so one
+   rule covers every stock app — nothing is adapted per view.
+
+   Implemented the way luci-theme-argon does it (the look this shell
+   mirrors): a 32px icon column plus luci-base's 12-spoke loading.svg.
+   A hand-rolled CSS ring (q689) was wrong in practice: at 14px with a 2px
+   stroke and the button's 60% disabled opacity it reads as a flicker
+   rather than as "working" (q690). */
+.spinning {
   position: relative;
-  padding-left: 2rem !important;
+  padding-left: 32px !important;
 }
-.btn.spinning::before,
-.cbi-button.spinning::before,
-button.spinning::before {
-  content: "";
+.spinning::before {
   position: absolute;
-  top: 50%;
-  left: 0.55rem;
-  width: 0.875rem;
-  height: 0.875rem;
-  margin-top: -0.4375rem;
-  box-sizing: border-box;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: desktop-btn-spin 0.7s linear infinite;
+  top: 0;
+  bottom: 0;
+  left: 0.2em;
+  width: 32px;
+  content: "";
+  background: url(/luci-static/resources/icons/loading.svg) no-repeat center;
+  background-size: 16px;
 }
-@keyframes desktop-btn-spin {
-  to {
-    transform: rotate(360deg);
-  }
+/* View-level loading state: luci-base renders <div class="spinning"> inside
+   #view while a view loads. Argon floats that as a card in the middle of the
+   page; with no rule it is an invisible empty div, so a slow page just looks
+   stuck. */
+#view > .spinning {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-50%);
+  padding: 1rem;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  box-shadow: 0 0 1rem 0 rgba(136, 152, 170, 0.15);
+}
+/* Alerts can be several lines tall: keep the icon next to the first line
+   instead of stretching it down the whole box. */
+.alert-message.spinning,
+.modal.alert-message.spinning {
+  position: relative;
+}
+.alert-message.spinning::before,
+.modal.alert-message.spinning::before {
+  top: 2rem;
+  bottom: auto;
+  left: 0.5rem;
+  height: 16px;
+  width: 16px;
 }
 .cbi-button-check {
   margin-top: 0.25rem !important;
