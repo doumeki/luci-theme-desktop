@@ -52,13 +52,13 @@ check('A5 true green does not mask A6', () => {
   assert.strictEqual(summarize(fs).verdict, 'FAIL');
 });
 
-/* 4. content drift downgrades content-dependent checks but never A1/A5/A6 */
-check('content drift downgrades only content checks', () => {
+/* 4. content drift is reported, but never softens the structural checks */
+check('content drift is reported, structural checks hold', () => {
   const drifted = JSON.parse(JSON.stringify(desktop332));
   drifted.tables[0].rows = 60; /* 60 vs 142 = 58% drift */
   const f = byId(evaluate(drifted, bootstrap));
-  assert.strictEqual(f['GEO-A2'].level, 'NOTE', 'A2 downgraded under drift');
-  assert.strictEqual(f['GEO-A3'].level, 'NOTE', 'A3 downgraded under drift');
+  assert.strictEqual(f['GEO-A2'].level, 'FAIL', 'A2 is content-independent now');
+  assert.strictEqual(f['GEO-A3'].level, 'NOTE', 'A3 stays informational');
   assert.strictEqual(f['GEO-A1'].level, 'FAIL', 'A1 is content-independent');
   assert.strictEqual(f['GEO-A6'].level, 'FAIL', 'A6 is content-independent');
   assert.strictEqual(f['GEO-DRIFT'].level, 'NOTE');
@@ -85,16 +85,19 @@ check('scroll container is a NOTE, not a FAIL', () => {
 });
 
 /* 7. a naturally dominant column is not a regression: overview/routes/package
-      pages measure 63-69% under bootstrap too, so A2 is relative when a
-      reference exists (q695 sweep found this on 3 of 7 pages). */
-check('a wide column close to the reference is fine', () => {
+      pages run 63-70% under bootstrap too. A fitting table with one dominant
+      column is a NOTE; only an extreme share (or a table that fails A1) is a
+      hard failure. */
+check('a wide column in a fitting table is only a NOTE', () => {
   const s = JSON.parse(JSON.stringify(desktop332));
+  s.tables[0].w = 1564;              /* table fits its container */
+  s.tables[0].parentW = 1564;
   s.tables[0].cols[2].pct = 67;
   s.tables[0].cols[2].w = 1100;
   const b = JSON.parse(JSON.stringify(bootstrap));
   b.tables[0].cols[2].pct = 64;
   const f = byId(evaluate(s, b));
-  assert.strictEqual(f['GEO-A2'].level, 'PASS', '67% vs 64% is not a regression');
+  assert.strictEqual(f['GEO-A2'].level, 'NOTE', '67% with the table fitting is informational');
   assert.ok(/delta \+3pp/.test(f['GEO-A2'].detail));
 });
 
