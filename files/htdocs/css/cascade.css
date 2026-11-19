@@ -1834,12 +1834,15 @@ body.lang_pl.node-main-login .cbi-value-title {
 .tfoot {
   display: table-footer-group;
 }
+/* q696: cell padding follows the reference metrics (bootstrap 10px/9px). The
+   old 1rem made every row 73px tall once the action buttons (40px) are added;
+   0.5rem/0.75rem brings the row to ~57px without shrinking the controls. */
 .td,
 .th {
   vertical-align: middle;
   text-align: center;
   display: table-cell;
-  padding: 1rem;
+  padding: 0.5rem 0.75rem;
 }
 /* q694: nowrap belongs to headers, not data cells. The old rule applied it to
    every cell, so a table's min-content became the sum of its longest lines
