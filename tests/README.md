@@ -1,5 +1,7 @@
 # Tests
 
+> 端到端操作(换盘/启动/安装/跑测试)见 `docs/runbook.md`。
+
 Three levels, from zero-setup to full device verification.
 
 ## Level 1 — JS unit tests (any machine, runs in CI)
