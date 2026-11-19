@@ -288,6 +288,7 @@ function rec(id, status, detail) {
          * initiator counts (XHR/fetch): the semantic is "embed stays alive",
          * not "it uses XMLHttpRequest". Static assets are excluded — a cache
          * revalidation is not a poll. */
+        const perfN = (o) => (o && typeof o === 'object') ? Object.keys(o).length : -1;
         let perfPoll = 0;
         if (res0 && res1 && typeof res0 === 'object' && typeof res1 === 'object') {
             for (const k in res1) {
@@ -315,7 +316,7 @@ function rec(id, status, detail) {
             if (w.wan4_s === 'ABSENT') h2why.push('old ids absent (stock overview shape differs)');
             else h2why.push('wan4_s=' + String(w.wan4_s).slice(0, 30));
         }
-        rec('H2-overview-embed-poll-fill', h2, (w ? 'reqN=' + w.reqN + ' perfPoll=' + perfPoll + ' mainText=' + w.mainText + ' | ' + h2why.join(' ') : ''));
+        rec('H2-overview-embed-poll-fill', h2, (w ? 'reqN=' + w.reqN + ' perfPoll=' + perfPoll + ' perf0=' + perfN(res0) + '/perf1=' + perfN(res1) + ' mainText=' + w.mainText + ' | ' + h2why.join(' ') : ''));
         await shot(sid, 'H2-overview-embed');
 
         /* H2b: top-level face — hidden copy fill depends on tab_era */
@@ -436,7 +437,7 @@ function rec(id, status, detail) {
             fr6 = arr6.filter(f => String(f.src).indexOf('/admin/system/admin') !== -1 && String(f.src).indexOf('password') === -1)[0] || null;
             p6 = fr6 ? await probeWindowPage(sid, fr6.idx, 1500) : null;
         }
-        if (!fr6 || !p6) rec('H6-password-window', 'fail: frame not found', 'wm=' + wmo6);
+        if (!fr6 || !p6) rec('H6-password-window', 'fail: frame not found', 'wm=' + wmo6 + ' page=' + h6page + ' url=' + JSON.stringify(await exec(sid, 'return document.location.pathname;')) + ' frames=' + JSON.stringify(await exec(sid, JS_FRAMES_ALL)).slice(0, 240));
         else if (p6.nf) rec('H6-password-window', 'fail', 'page=' + h6page + ' dispatcher miss (notfound) inside window: ' + JSON.stringify(p6.nfObj));
         else rec('H6-password-window', p6.d && p6.d.jsErr === 0 ? 'pass' : 'fail', 'page=' + h6page + ' jsErr=' + (p6.d && p6.d.jsErr) + ' errHead=' + (p6.d && p6.d.errHead));
         await shot(sid, 'H6-password');
@@ -447,7 +448,7 @@ function rec(id, status, detail) {
         const wmo7 = await exec(sid, JS_WM_OPEN('admin/network/network'));
         await sleep(4000);
         const fr7 = await findFrameWait(sid, 'admin/network/network', 6000);
-        if (!fr7) rec('H7-network-window', 'fail: frame not found', 'wm=' + wmo7);
+        if (!fr7) rec('H7-network-window', 'fail: frame not found', 'wm=' + wmo7 + ' url=' + JSON.stringify(await exec(sid, 'return document.location.pathname;')) + ' frames=' + JSON.stringify(await exec(sid, JS_FRAMES_ALL)).slice(0, 240));
         else {
             const p7 = await probeWindowPage(sid, fr7.idx, 2000);
             rec('H7-network-window', (!p7.nf && p7.d && p7.d.jsErr === 0) ? 'pass' : 'fail', 'nf=' + JSON.stringify(p7.nfObj) + ' jsErr=' + (p7.d && p7.d.jsErr) + ' errHead=' + (p7.d && p7.d.errHead));

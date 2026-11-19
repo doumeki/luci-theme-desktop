@@ -486,10 +486,12 @@
     <% if no_pw then %>
     <!-- No-password security banner (argon master convention).
          Session-level dismiss via click; re-appears after reload
-         until a root password is set. -->
+         until a root password is set. Lua-track trees keep the password
+         form on the administration page itself (q687: iStoreOS 24.10.5
+         registers no separate password subroute). -->
     <div id="desktop-pw-alert" onclick="this.style.display='none'">
         <span><%:No password set!%></span>
-        <a class="pw-alert-btn" href="<%=luci.dispatcher.build_url("admin/system/admin/password")%>"><%:Go to password configuration...%></a>
+        <a class="pw-alert-btn" href="<%=luci.dispatcher.build_url("admin/system/admin")%>"><%:Go to password configuration...%></a>
     </div>
     <% end %>
 
