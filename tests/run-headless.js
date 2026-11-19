@@ -1113,8 +1113,32 @@ function debugGateOrderCheck() {
     console.log('✅ debug gate order: debug.js precedes every theme js script in both header templates');
 }
 
-function testManifestCheck() {
-    const RUNNER_HTML = 'tests/js/test-runner.html';
+// ===== theme geometry contract (q695) =====
+// Layout regressions (a table wider than its container, one column eating the
+// row, overflow hidden behind a clip) produce no console error and no missing
+// selector, so the static gates above cannot see them. The judgement layer is
+// pure, so it is unit-tested here with real device fixtures; the live probe is
+// tests/theme-geometry.js and probe/compat-scan.js runs the absolute checks
+// per page in L3.
+function geometryContractCheck() {
+    let r;
+    try {
+        r = require('./geom/evaluate.test.js').run();
+    } catch (e) {
+        console.log('❌ theme geometry: cannot load tests/geom/evaluate.test.js: ' + e.message);
+        process.exit(1);
+    }
+    if (r.failures.length) {
+        console.log('❌ theme geometry contract: ' + r.passed + '/' + r.total + '\n  ' +
+            r.failures.join('\n  ') +
+            '\n  → thresholds and judgement live in tests/geom/evaluate.js');
+        process.exit(1);
+    }
+    console.log('✅ theme geometry contract: ' + r.passed + '/' + r.total +
+        ' (container fit / column share / clipped overflow)');
+}
+
+function testManifestCheck() {    const RUNNER_HTML = 'tests/js/test-runner.html';
     const dir = path.join(THEME_DIR, 'tests/js');
     let onDisk = [];
     try {
@@ -1465,7 +1489,7 @@ function cleanup() {
 module.exports = { secretScanCheck: secretScanCheck, submenuHoverGraceCheck: submenuHoverGraceCheck,
     intervalOwnerCheck: intervalOwnerCheck,
     templateSyncCheck: templateSyncCheck, cbiCacheBusterCheck: cbiCacheBusterCheck,
-    controllerIndexEnvCheck: controllerIndexEnvCheck };
+    controllerIndexEnvCheck: controllerIndexEnvCheck, geometryContractCheck: geometryContractCheck };
 
 if (require.main === module) (async () => {
     try {
@@ -1480,6 +1504,7 @@ if (require.main === module) (async () => {
         submenuHoverGraceCheck();
         debugGateOrderCheck();
         testManifestCheck();
+        geometryContractCheck();
         runLuaRuntimeTests();
         runLuaSessionTests();
         runLuaTabsTests();

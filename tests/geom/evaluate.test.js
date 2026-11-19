@@ -84,6 +84,20 @@ check('scroll container is a NOTE, not a FAIL', () => {
   assert.strictEqual(f['GEO-A6'].dim, 'scrollable-overflow');
 });
 
+/* 7. a naturally dominant column is not a regression: overview/routes/package
+      pages measure 63-69% under bootstrap too, so A2 is relative when a
+      reference exists (q695 sweep found this on 3 of 7 pages). */
+check('a wide column close to the reference is fine', () => {
+  const s = JSON.parse(JSON.stringify(desktop332));
+  s.tables[0].cols[2].pct = 67;
+  s.tables[0].cols[2].w = 1100;
+  const b = JSON.parse(JSON.stringify(bootstrap));
+  b.tables[0].cols[2].pct = 64;
+  const f = byId(evaluate(s, b));
+  assert.strictEqual(f['GEO-A2'].level, 'PASS', '67% vs 64% is not a regression');
+  assert.ok(/delta \+3pp/.test(f['GEO-A2'].detail));
+});
+
 function run() {
   const failures = [];
   checks.forEach(c => {

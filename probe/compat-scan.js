@@ -37,6 +37,8 @@ const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const lib = require('./lib.js');
 const cfg = require('./compat-scan.config.js');
+const geomMeasure = require('../tests/geom/measure.js');
+const geomEval = require('../tests/geom/evaluate.js');
 const { sleep, exec, nav, startGecko, newSession, login, finish } = lib;
 
 const BASE = () => 'http://' + lib.ROUTER;
@@ -112,6 +114,27 @@ function isSkipped(path) {
         try { if (new RegExp(r.match).test(path)) return r.reason || 'skip'; } catch (e) {}
     }
     return null;
+}
+
+/* Geometry probe on the pages that render a table. Absolute invariants only:
+   no reference theme run, so the scan stays cheap. A failure means the page's
+   table does not fit its container, one column eats the row, or the overflow
+   is hidden behind a clip. */
+function isGeometryPage(path) {
+    return (cfg.geometryPages || []).some(p => String(path).indexOf(p) !== -1);
+}
+
+async function probeGeometry(sid, path) {
+    try {
+        const g = await exec(sid, geomMeasure.EXPR);
+        const gf = geomEval.evaluate(g, null);
+        const gs = geomEval.summarize(gf);
+        say('[geometry] ' + path + ' -> ' + gs.verdict + ' fail=' + gs.fail + ' note=' + gs.note);
+        for (const f of gf) if (f.level === 'FAIL') say('[geometry]   ' + f.id + ' ' + f.dim + ' ' + f.actual + ' (expect ' + f.expect + ')');
+        return { verdict: gs.verdict, fail: gs.fail, note: gs.note, findings: gf.filter(x => x.level !== 'PASS') };
+    } catch (e) {
+        return { error: String((e && e.message) || e).slice(0, 120) };
+    }
 }
 
 /* classify one page from detector results */
@@ -247,6 +270,10 @@ function classify(path, det, res404, exp, ms, detErr) {
             const res404 = await exec(sid, JS_RES404);
             const ms = Date.now() - pt0;
             const st = classify(p, det, res404, pollExpectFor(p), ms, null);
+            if (st.status === 'ok' && isGeometryPage(p)) {
+                st.geometry = await probeGeometry(sid, p);
+                if (st.geometry.verdict === 'FAIL') st.flags.push('geometry');
+            }
             pages.push(st);
             const detStr = typeof det === 'string' ? det : JSON.stringify(det);
             say('[page] ' + p + ' -> ' + st.status + (st.flags.length ? ' ' + st.flags.join(',') : '') + ' ms=' + ms + (st.status === 'ok' ? '' : ' det=' + detStr.slice(0, 220)));
@@ -300,15 +327,18 @@ function classify(path, det, res404, exp, ms, detErr) {
         const bad = pages.filter(p => p.status !== 'ok' && p.status !== 'skipped' && p.status !== 'slow');
         const slow = pages.filter(p => p.status === 'slow');
         const skipped = pages.filter(p => p.status === 'skipped');
+        const geomProbed = pages.filter(p => p.geometry && !p.geometry.error);
+        const geomBad = geomProbed.filter(p => p.geometry.verdict === 'FAIL');
         const report = {
             label: label, started: new Date(t0).toISOString(), durationMs: Date.now() - t0,
             meta: { router: '<masked-ip>', theme: shl('cat /www/luci-static/desktop/version.txt 2>/dev/null'), firmware: shl("source /etc/openwrt_release 2>/dev/null; echo $DISTRIB_DESCRIPTION") },
             profile: prof,
-            summary: { pages: pages.length, ok: pages.length - bad.length - slow.length - skipped.length, skipped: skipped.length, slow: slow.length, bad: bad.length, iframe: iframePages.length, mobile: mobilePages.length },
+            summary: { pages: pages.length, ok: pages.length - bad.length - slow.length - skipped.length, skipped: skipped.length, slow: slow.length, bad: bad.length, iframe: iframePages.length, mobile: mobilePages.length, geometry: { probed: geomProbed.length, bad: geomBad.length } },
             pages: pages, iframeFace: iframePages, mobileFace: mobilePages
         };
         fs.writeFileSync(OUT + '/report.json', JSON.stringify(report, null, 1));
         say('[summary] pages=' + report.summary.pages + ' ok=' + report.summary.ok + ' slow=' + report.summary.slow + ' bad=' + report.summary.bad + ' (bad list: ' + bad.map(b => b.page + ':' + b.status).join(' ') + ')');
+        say('[geometry] probed=' + geomProbed.length + ' bad=' + geomBad.length + (geomBad.length ? ' (list: ' + geomBad.map(b => b.page).join(' ') + ')' : ''));
 
         /* ---- baseline diff ---- */
         if (baseline) {

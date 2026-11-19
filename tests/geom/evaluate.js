@@ -9,6 +9,8 @@
 const T = {
   ratioMax: 1.05,      /* table / parent.clientWidth */
   colMaxPct: 60,       /* single column share of table width */
+  colDeltaPct: 15,     /* divergence from the reference theme (percentage points) */
+  colHardPct: 70,      /* absolute ceiling when there is no reference run */
   densityMax: 3.2,     /* row height / line height  (bootstrap 2.7, desktop 4.5) */
   padDeltaPx: 4,       /* per-side padding drift vs reference */
   fsLow: 0.85,         /* body font-size ratio vs reference */
@@ -54,14 +56,29 @@ function evaluate(sample, base, opts) {
       detail: 'table ' + t.w + 'px in parent ' + t.parentW + 'px'
     });
 
-    /* A2 - single column share. Also absolute: 60% is already generous. */
+    /* A2 - single column share. One wide column is normal (routes, package
+       lists, dashboard progress bars all measure 63-69% under bootstrap), so
+       the verdict is relative to the reference when there is one: a column
+       only FAILs when it also diverges by >= 15pp. Without a reference (L3
+       sweep) a 70% absolute ceiling still catches the Processes shape. */
     if (t.cols && t.cols.length) {
       const worst = t.cols.reduce((a, c) => (c.pct > a.pct ? c : a), t.cols[0]);
+      const refCol = b && b.cols ? b.cols.find(c => c.j === worst.j) : null;
+      let level, expect, extra = '';
+      if (refCol) {
+        const delta = round(worst.pct - refCol.pct, 1);
+        level = (delta > o.colDeltaPct && worst.pct > o.colMaxPct) ? (soft ? 'NOTE' : 'FAIL') : 'PASS';
+        expect = '<= ' + o.colMaxPct + '% and <= +' + o.colDeltaPct + 'pp vs reference';
+        extra = ' (reference ' + refCol.pct + '%, delta ' + (delta > 0 ? '+' : '') + delta + 'pp)';
+      } else {
+        level = worst.pct > o.colHardPct ? 'FAIL' : (worst.pct > o.colMaxPct ? 'NOTE' : 'PASS');
+        expect = '<= ' + o.colHardPct + '% without a reference run';
+      }
       out.push({
         id: 'GEO-A2', dim: 'column-share', table: t.i, col: worst.j,
-        actual: worst.pct + '%', expect: '<= ' + o.colMaxPct + '%',
-        level: worst.pct > o.colMaxPct ? (soft ? 'NOTE' : 'FAIL') : 'PASS',
-        detail: 'widest column ' + worst.j + ' at ' + worst.w + 'px',
+        actual: worst.pct + '%', expect: expect,
+        level: level,
+        detail: 'widest column ' + worst.j + ' at ' + worst.w + 'px' + extra,
         blame: (t.blame || []).find(x => x.j === worst.j) || null
       });
     }
