@@ -1840,7 +1840,28 @@ body.lang_pl.node-main-login .cbi-value-title {
   text-align: center;
   display: table-cell;
   padding: 1rem;
+}
+/* q694: nowrap belongs to headers, not data cells. The old rule applied it to
+   every cell, so a table's min-content became the sum of its longest lines
+   (Processes: 3216px inside a 1180px container). Keep headers on one line, let
+   data cells wrap, and break long unbreakable tokens so a single path cannot
+   push a column past the container. Both renderings are covered: the ucode
+   track uses .td/.th classes, the Lua track emits bare td/th. */
+.td,
+table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.th,
+table th {
   white-space: nowrap;
+}
+/* actions and explicit .nowrap stay on one line */
+.td.cbi-section-actions,
+td.cbi-section-actions,
+.nowrap {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 .th {
   font-weight: bold;
