@@ -319,15 +319,21 @@ function rec(id, status, detail) {
         rec('H2-overview-embed-poll-fill', h2, (w ? 'reqN=' + w.reqN + ' perfPoll=' + perfPoll + ' perf0=' + perfN(res0) + '/perf1=' + perfN(res1) + ' mainText=' + w.mainText + ' | ' + h2why.join(' ') : ''));
         await shot(sid, 'H2-overview-embed');
 
-        /* H11: stock .spinning button feedback (q689). luci-base's
-         * ui.createHandlerFn() adds .spinning to whatever button is running
-         * an async action (Startup -> Restart, package installs, ...). The
-         * theme must draw a spinner from that class; without a rule the
-         * button only fades to 60% opacity, which reads as "nothing
-         * happened". Runs on an EMBED page: the desktop shell loads only
-         * shell/window/taskbar CSS — cascade.css (which carries .btn) lives
-         * in the app pages (q689 diag). A throwaway button keeps the check
-         * side-effect free; one rule covers every stock app. */
+        /* H11: stock .spinning feedback (q689/q690). luci-base's
+         * ui.createHandlerFn() adds .spinning to whatever element is running
+         * an async action (Startup -> Restart, package installs, ...) and
+         * disables it; the theme must draw the indicator from that class, or
+         * the only feedback is 60% disabled opacity and a 2-3s restart looks
+         * like a dead click. Contract asserted here:
+         *   a) the element gets the 32px icon column, and its ::before
+         *      actually carries luci-base's loading.svg (the spinner users
+         *      see in argon/bootstrap — a hand-rolled CSS ring read as a
+         *      flicker at 14px / 60% opacity, q690);
+         *   b) view-level loading (<div class="spinning"> in #view) is a
+         *      visible centred card instead of an invisible empty div.
+         * Runs on an EMBED page: the desktop shell loads only
+         * shell/window/taskbar CSS — cascade.css lives in the app pages.
+         * Throwaway nodes keep it side-effect free. */
         let h11 = 'fail'; let h11d = '';
         try {
             const sp = await exec(sid, "return (function(){" +
@@ -336,14 +342,22 @@ function rec(id, status, detail) {
                 "b.style.cssText='position:fixed;left:-9999px;top:0';" +
                 "document.body.appendChild(b);" +
                 "var s=getComputedStyle(b,'::before');" +
-                "var o={anim:s.animationName||'',content:s.content||'',w:s.width||'',h:s.height||''," +
-                "pad:getComputedStyle(b).paddingLeft||''};" +
-                "b.parentNode.removeChild(b);return o;})()");
-            const okAnim = !!(sp && sp.anim && sp.anim !== 'none');
-            const okGeom = !!(sp && parseFloat(sp.w) > 4 && parseFloat(sp.h) > 4);
-            h11 = (okAnim && okGeom) ? 'pass' : 'fail';
-            h11d = 'anim=' + (sp && sp.anim) + ' content=' + (sp && sp.content) +
-                   ' box=' + (sp && sp.w) + 'x' + (sp && sp.h) + ' pad=' + (sp && sp.pad);
+                "var o={bg:String(s.backgroundImage||'').slice(0,120),content:s.content||''," +
+                "  w:s.width||'',h:s.height||'',pad:getComputedStyle(b).paddingLeft||''};" +
+                "b.parentNode.removeChild(b);" +
+                "var v=document.getElementById('view');" +
+                "if(v){var c=document.createElement('div');c.className='spinning';" +
+                "  c.textContent='x';c.style.cssText='left:-9999px';" +
+                "  v.appendChild(c);var cs=getComputedStyle(c);" +
+                "  o.cardPos=cs.position;o.cardBg=cs.backgroundColor;c.parentNode.removeChild(c);}" +
+                "return o;})()");
+            const okIcon = !!(sp && /loading\.svg/.test(sp.bg) && parseFloat(sp.w) > 8 && parseFloat(sp.h) > 8);
+            const okPad = !!(sp && parseFloat(sp.pad) >= 30);
+            const okCard = !!(sp && sp.cardPos === 'fixed');
+            h11 = (okIcon && okPad && okCard) ? 'pass' : 'fail';
+            h11d = 'icon=' + (/loading\.svg/.test(sp && sp.bg || '') ? 'loading.svg' : String(sp && sp.bg).slice(0, 40)) +
+                   ' box=' + (sp && sp.w) + 'x' + (sp && sp.h) + ' pad=' + (sp && sp.pad) +
+                   ' card=' + (sp && sp.cardPos);
         } catch (e) { h11d = 'probe error: ' + (e && e.message); }
         rec('H11-button-spinning-feedback', h11, h11d);
 
