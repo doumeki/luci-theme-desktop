@@ -59,9 +59,21 @@ module.exports = {
         'admin/network/network'
     ],
 
+    /* geometry probe (q695): pages that render a real table. Absolute
+     * invariants only (container fit / column share / clipped overflow), so no
+     * reference run is needed; one extra exec per page. */
+    geometryPages: [
+        'admin/status/processes',
+        'admin/status/overview',
+        'admin/network/network',
+        'admin/network/dhcp',
+        'admin/network/firewall',
+        'admin/status/routes',
+        'admin/system/package-manager'
+    ],
+
     /* 390px mobile sampling: count of pages drawn from the harvest */
-    mobileCount: 8,
-    mobileRect: { width: 390, height: 844 },
+    mobileCount: 8,    mobileRect: { width: 390, height: 844 },
     desktopRect: { width: 1600, height: 900 },
 
     /* menu-harvest fallback if DOM harvest comes up short */
