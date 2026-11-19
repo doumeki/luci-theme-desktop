@@ -1095,34 +1095,9 @@ form.inline + form.inline,
   display: inline-block;
   align-items: center;
 }
-/* Replace LuCI's default file and folder type icons */
-img[src="/luci-static/resources/cbi/reload.gif"] {
-  content: url("/luci-static/argon/img/reload.webp");
-}
-img[src="/luci-static/resources/cbi/file.gif"] {
-  content: url("/luci-static/argon/img/file.webp");
-}
-img[src="/luci-static/resources/cbi/add.gif"] {
-  content: url("/luci-static/argon/img/add.webp");
-}
-img[src="/luci-static/resources/cbi/remove.gif"] {
-  content: url("/luci-static/argon/img/remove.webp");
-}
-img[src="/luci-static/resources/cbi/edit.gif"] {
-  content: url("/luci-static/argon/img/edit.webp");
-}
-img[src="/luci-static/resources/cbi/fieldadd.gif"] {
-  content: url("/luci-static/argon/img/fieldadd.webp");
-}
-img[src="/luci-static/resources/cbi/link.gif"] {
-  content: url("/luci-static/argon/img/link.webp");
-}
-img[src="/luci-static/resources/cbi/find.gif"] {
-  content: url("/luci-static/argon/img/find.webp");
-}
-img[src="/luci-static/resources/cbi/folder.gif"] {
-  content: url("/luci-static/argon/img/folder.webp");
-}
+/* q699: the nine /luci-static/argon/img/*.webp replacements were removed.
+   That package does not ship these files, so every rule was a 404; the stock
+   resources/cbi/*.gif icons are used instead. */
 /* input */
 .cbi-value input[type="password"],
 .cbi-value input[type="text"] {

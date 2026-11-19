@@ -1120,6 +1120,27 @@ function debugGateOrderCheck() {
 // pure, so it is unit-tested here with real device fixtures; the live probe is
 // tests/theme-geometry.js and probe/compat-scan.js runs the absolute checks
 // per page in L3.
+// ===== theme asset contract (q699) =====
+// Every url() in the theme CSS must resolve to a file this package ships, or to
+// luci-base. A cross-theme reference (/luci-static/argon/...) is a 404 on any
+// firmware without that other theme, and the browser only shows a missing icon.
+function themeAssetCheck() {
+    let r;
+    try {
+        r = require('./theme-assets.js').run();
+    } catch (e) {
+        console.log('❌ theme assets: cannot load tests/theme-assets.js: ' + e.message);
+        process.exit(1);
+    }
+    if (r.problems.length) {
+        console.log('❌ theme assets: ' + r.problems.length + ' unresolved reference(s)\n  ' +
+            r.problems.map(p => p.kind.toUpperCase() + ' ' + p.file + ':' + p.line + ' ' + p.url +
+                '  (' + p.detail + ')').join('\n  '));
+        process.exit(1);
+    }
+    console.log('✅ theme assets: ' + r.refs + ' url() targets resolved (' + r.luciBase + ' from luci-base)');
+}
+
 function geometryContractCheck() {
     let r;
     try {
@@ -1489,7 +1510,8 @@ function cleanup() {
 module.exports = { secretScanCheck: secretScanCheck, submenuHoverGraceCheck: submenuHoverGraceCheck,
     intervalOwnerCheck: intervalOwnerCheck,
     templateSyncCheck: templateSyncCheck, cbiCacheBusterCheck: cbiCacheBusterCheck,
-    controllerIndexEnvCheck: controllerIndexEnvCheck, geometryContractCheck: geometryContractCheck };
+    controllerIndexEnvCheck: controllerIndexEnvCheck, geometryContractCheck: geometryContractCheck,
+    themeAssetCheck: themeAssetCheck };
 
 if (require.main === module) (async () => {
     try {
@@ -1505,6 +1527,7 @@ if (require.main === module) (async () => {
         debugGateOrderCheck();
         testManifestCheck();
         geometryContractCheck();
+        themeAssetCheck();
         runLuaRuntimeTests();
         runLuaSessionTests();
         runLuaTabsTests();
