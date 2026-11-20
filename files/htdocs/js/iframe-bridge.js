@@ -477,52 +477,73 @@
         injectTouchScrollGuard: function(doc) {
             if (!doc || doc.__desktopTouchGuard) return;
             doc.__desktopTouchGuard = true;
-            var moved = false, sx = 0, sy = 0, suppressUntil = 0;
+            var win = doc.defaultView || window;
+            var moved = false, sx = 0, sy = 0, suppressUntil = 0, startTarget = null;
 
             function inDropdown(t) {
                 return !!(t && t.closest && t.closest('.cbi-dropdown, ul.dropdown, [role="listbox"]'));
             }
+            function name(t) {
+                return t ? (t.tagName + '.' + String(t.className || '').slice(0, 30)) : '-';
+            }
+            function tlog(msg) {
+                try {
+                    var x = new XMLHttpRequest();
+                    x.open('GET', '/cgi-bin/luci/admin/desktop/log?lines=' +
+                        encodeURIComponent('[tguard] ' + msg + '\n'), true);
+                    x.send();
+                } catch (e) {}
+            }
 
-            doc.addEventListener('touchstart', function(e) {
-                suppressUntil = 0;   /* a new gesture re-enables selection */
+            /* window capture, not document: a document-level capture listener
+               registered by the app would otherwise run before ours. */
+            win.addEventListener('touchstart', function(e) {
+                suppressUntil = 0; moved = false;
                 if (e.touches && e.touches.length === 1) {
-                    sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
+                    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+                    startTarget = e.target;
                 }
             }, { passive: true, capture: true });
-            doc.addEventListener('touchmove', function(e) {
+
+            win.addEventListener('touchmove', function(e) {
                 if (!e.touches || e.touches.length !== 1) return;
                 if (Math.abs(e.touches[0].clientX - sx) > 8 ||
                     Math.abs(e.touches[0].clientY - sy) > 8) {
                     if (!moved) {
-                        /* Open the window as soon as the drag is real: on some
-                           browsers pointerup fires BEFORE touchend, so waiting
-                           for touchend lets the row react first. */
                         moved = true;
-                        suppressUntil = Date.now() + 350;
+                        suppressUntil = Date.now() + 400;
+                        tlog('arm move ' + name(e.target));
                     }
                 }
             }, { passive: true, capture: true });
 
-            /* Swallow every selection path, not just click: LuCI builds differ
-               in whether the row reacts to touchend, pointerup, mouseup or
-               click. Capture on the document runs before the row handler, and
-               stopImmediatePropagation keeps it from ever firing. */
             function block(e) {
                 if (!suppressUntil || Date.now() > suppressUntil) return;
                 if (!inDropdown(e.target)) return;
                 e.preventDefault();
                 e.stopImmediatePropagation();
+                tlog('block ' + e.type + ' ' + name(e.target));
             }
             ['pointerup', 'mouseup', 'click', 'pointerdown', 'mousedown'].forEach(function(t) {
-                doc.addEventListener(t, block, true);
+                win.addEventListener(t, block, true);
             });
 
-            doc.addEventListener('touchend', function(e) {
+            win.addEventListener('touchend', function(e) {
+                /* Some apps scroll with their own touchmove handler and never
+                   let the event reach us; if the release lands on a different
+                   element than the press, treat it as a scroll too. */
+                if (!moved && startTarget && e.target && e.target !== startTarget &&
+                    inDropdown(startTarget)) {
+                    moved = true;
+                    suppressUntil = Date.now() + 400;
+                    tlog('arm target-change ' + name(startTarget) + ' -> ' + name(e.target));
+                }
                 if (!moved || !inDropdown(e.target)) return;
-                suppressUntil = Math.max(suppressUntil, Date.now() + 350);
+                suppressUntil = Math.max(suppressUntil, Date.now() + 400);
                 moved = false;
                 e.preventDefault();
                 e.stopPropagation();
+                tlog('touchend suppressed');
             }, { passive: false, capture: true });
         },
 
