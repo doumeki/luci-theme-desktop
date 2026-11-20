@@ -496,4 +496,41 @@
 
     DESKTOP.register('startmenu', StartMenu);
     window.StartMenu = StartMenu;
+
+    // ===== Edge swipe: open the start menu (touch devices) =====
+    // Right swipe on the desktop surface opens the start menu. Thresholds are
+    // deliberately generous so a short drag or a scroll does not trigger it by
+    // accident (user request 2026-11-20): >= 90px horizontal, <= 45px vertical
+    // drift, and under 700ms. Touches that start inside a window, the menu,
+    // the app switcher, the taskbar or the widget layer are ignored, so
+    // in-app scrolling and dropdown selection keep working.
+    (function bindEdgeSwipe() {
+        var sx = 0, sy = 0, st = 0, tracking = false;
+        var MIN_DX = 90, MAX_DY = 45, MAX_MS = 700;
+
+        function onDesktopSurface(el) {
+            if (!el || !el.closest) return true;
+            return !el.closest('.window, #start-menu, #app-switcher, #taskbar, #widget-layer');
+        }
+
+        document.addEventListener('touchstart', function(e) {
+            if (e.touches.length !== 1 || !onDesktopSurface(e.target)) { tracking = false; return; }
+            var t = e.touches[0];
+            sx = t.clientX; sy = t.clientY; st = Date.now(); tracking = true;
+        }, { passive: true });
+
+        document.addEventListener('touchend', function(e) {
+            if (!tracking) return;
+            tracking = false;
+            var t = e.changedTouches && e.changedTouches[0];
+            if (!t) return;
+            var dx = t.clientX - sx, dy = t.clientY - sy;
+            if (Date.now() - st > MAX_MS) return;
+            if (dx < MIN_DX) return;
+            if (Math.abs(dy) > MAX_DY || Math.abs(dy) > dx * 0.5) return;
+            StartMenu.show();
+        }, { passive: true });
+
+        document.addEventListener('touchcancel', function() { tracking = false; }, { passive: true });
+    })();
 })();
