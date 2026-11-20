@@ -470,6 +470,35 @@
             } catch (e) {}
         },
 
+        // A drag inside a dropdown list still fires a click on the row under
+        // the finger at touchend, so scrolling selects the wrong option. Track
+        // the drag and swallow that one click. Scoped to dropdown rows, so
+        // ordinary links keep their normal behaviour.
+        injectTouchScrollGuard: function(doc) {
+            if (!doc || doc.__desktopTouchGuard) return;
+            doc.__desktopTouchGuard = true;
+            var moved = false, sx = 0, sy = 0;
+            doc.addEventListener('touchstart', function(e) {
+                if (e.touches && e.touches.length === 1) {
+                    sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
+                }
+            }, { passive: true, capture: true });
+            doc.addEventListener('touchmove', function(e) {
+                if (!e.touches || e.touches.length !== 1) return;
+                if (Math.abs(e.touches[0].clientX - sx) > 8 ||
+                    Math.abs(e.touches[0].clientY - sy) > 8) moved = true;
+            }, { passive: true, capture: true });
+            doc.addEventListener('click', function(e) {
+                if (!moved) return;
+                moved = false;
+                var t = e.target;
+                if (t && t.closest && t.closest('.cbi-dropdown, ul.dropdown, [role="listbox"]')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }, true);
+        },
+
         // Handle all iframe setup when an iframe loads
         onIframeLoad: function(iframe, winId) {
             try {
@@ -498,6 +527,7 @@
                 this.injectChromeHider(doc);
                 this.injectAppCss(doc);
                 this.injectLinkInterceptor(doc, winId);
+                this.injectTouchScrollGuard(doc);
                 this.injectFormInterceptor(doc);
                 this.injectFocusNotifier(doc, winId);
                 this.injectWindowOpenOverride(iframe.contentWindow, doc);
