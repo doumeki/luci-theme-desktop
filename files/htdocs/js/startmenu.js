@@ -518,7 +518,11 @@
     (function bindEdgeSwipe() {
         var sx = 0, sy = 0, st = 0, dx = 0, tracking = false, dragging = false;
         var menuEl = null, menuW = 0;
-        var MIN_DX = 90, MAX_DY = 45, MAX_MS = 800, DEAD = 28;
+        var lastX = 0, lastT = 0, vx = 0;
+        /* Phone-like page swipe: the panel follows almost immediately (12px is
+           only a direction/anti-jitter guard) and the release snaps by either
+           distance (30%) or flick velocity, like a home-screen page turn. */
+        var MIN_DX = 90, MAX_DY = 45, MAX_MS = 800, DEAD = 12;
 
         function onDesktopSurface(el) {
             if (!el || !el.closest) return true;
@@ -536,7 +540,7 @@
 
         function settle(open) {
             if (!menuEl) return;
-            menuEl.style.transition = 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease-out';
+            menuEl.style.transition = 'transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s ease-out';
             menuEl.style.transform = open ? 'translateX(0)' : 'translateX(-' + menuW + 'px)';
             menuEl.style.opacity = open ? '1' : '0';
             setTimeout(function() {
@@ -557,6 +561,7 @@
             if (e.touches.length !== 1 || !onDesktopSurface(e.target)) { tracking = false; return; }
             var t = e.touches[0];
             sx = t.clientX; sy = t.clientY; st = Date.now(); dx = 0;
+            lastX = sx; lastT = st; vx = 0;
             tracking = true; dragging = false;
             menuEl = document.getElementById('start-menu');
             menuW = menuEl ? menuEl.offsetWidth : 0;
@@ -567,6 +572,13 @@
             var t = e.touches[0];
             dx = t.clientX - sx;
             var dy = t.clientY - sy;
+            var now = Date.now();
+            /* velocity only over a real frame interval, so a synthetic or
+               coalesced pair of events cannot produce a bogus flick. */
+            if (now - lastT >= 8) {
+                vx = (t.clientX - lastX) / (now - lastT);
+                lastX = t.clientX; lastT = now;
+            }
             if (Math.abs(dy) > MAX_DY) return;
             if (!dragging && dx > DEAD && menuEl.style.display === 'none') {
                 /* class first, then display: otherwise the base menu-in
@@ -590,7 +602,8 @@
             if (dragging) {
                 dragging = false;
                 var progress = Math.min(menuW, Math.max(0, ddx - DEAD));
-                var open = progress > menuW * 0.35;
+                /* page-turn feel: distance OR flick velocity snaps it open */
+                var open = progress > menuW * 0.3 || vx > 0.45;
                 if (open) StartMenu.show();   /* sets visible=true, keeps our transform */
                 settle(open);
                 return;
