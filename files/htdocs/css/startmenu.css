@@ -50,7 +50,7 @@
    the left edge (the direction the finger moved), a bit longer than the click
    animation so it reads as "sliding out" rather than appearing. */
 #start-menu.menu-in-swipe {
-    animation: menu-swipe-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: menu-swipe-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 /* While the drawer follows the finger, no keyframe animation may run. */
 #start-menu.menu-drag {
@@ -58,7 +58,7 @@
     transition: none !important;
 }
 @keyframes menu-swipe-in {
-    from { opacity: 0.35; transform: translateX(-42px); }
+    from { opacity: 0.2; transform: translateX(-64px); }
     to   { opacity: 1; transform: translateX(0); }
 }
 @media (prefers-reduced-motion: reduce) {

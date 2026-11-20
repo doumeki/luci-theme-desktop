@@ -492,7 +492,15 @@
             doc.addEventListener('touchmove', function(e) {
                 if (!e.touches || e.touches.length !== 1) return;
                 if (Math.abs(e.touches[0].clientX - sx) > 8 ||
-                    Math.abs(e.touches[0].clientY - sy) > 8) moved = true;
+                    Math.abs(e.touches[0].clientY - sy) > 8) {
+                    if (!moved) {
+                        /* Open the window as soon as the drag is real: on some
+                           browsers pointerup fires BEFORE touchend, so waiting
+                           for touchend lets the row react first. */
+                        moved = true;
+                        suppressUntil = Date.now() + 350;
+                    }
+                }
             }, { passive: true, capture: true });
 
             /* Swallow every selection path, not just click: LuCI builds differ
@@ -511,7 +519,7 @@
 
             doc.addEventListener('touchend', function(e) {
                 if (!moved || !inDropdown(e.target)) return;
-                suppressUntil = Date.now() + 450;
+                suppressUntil = Math.max(suppressUntil, Date.now() + 350);
                 moved = false;
                 e.preventDefault();
                 e.stopPropagation();
