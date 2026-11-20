@@ -565,8 +565,11 @@
             var dy = t.clientY - sy;
             if (Math.abs(dy) > MAX_DY) return;
             if (!dragging && dx > DEAD && menuEl.style.display === 'none') {
-                menuEl.style.display = '';
+                /* class first, then display: otherwise the base menu-in
+                   keyframe runs for one frame before .menu-drag lands. */
                 menuEl.classList.add('menu-drag');
+                menuEl.style.animation = 'none';
+                menuEl.style.display = '';
                 menuW = menuEl.offsetWidth || menuW;
                 dragging = true;
             }
