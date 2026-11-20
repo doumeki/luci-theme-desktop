@@ -254,8 +254,14 @@
                     return '';
                 }
             }
+            // A landing entry is often an alias to its first child (passwall:
+            // admin/services/passwall -> .../settings). Its children are real
+            // pages, so they earn the same bar as a pure firstchild aggregate;
+            // categories (preferred/recurse) still get none.
             let pa = parent.action ?? {};
-            if (pa.type != 'firstchild' || pa.preferred || pa.recurse)
+            let pure = (pa.type == 'firstchild' && !pa.preferred && !pa.recurse) ||
+                       pa.type == 'alias';
+            if (!pure)
                 return '';
             current = { name: request_path[length(request_path) - 1], order: 0 };
         } else {

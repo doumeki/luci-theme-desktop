@@ -132,6 +132,27 @@ local TREE = {
                     x = { action = { type = 'view' }, title = 'Hidden', order = 10, satisfied = false },
                 },
             },
+            -- fixture：alias 入口（passwall 形态）。别名到首子，children 是真页面。
+            services = {
+                action = { type = 'firstchild', recurse = true },
+                title = 'Services', order = 90,
+                children = {
+                    passwall = {
+                        action = { type = 'alias', path = 'admin/services/passwall/settings' },
+                        title = 'PassWall', order = 30,
+                        children = {
+                            settings = { action = { type = 'view' }, title = 'Basic Settings', order = 1 },
+                            node_list = { action = { type = 'view' }, title = 'Node List', order = 2 },
+                            node_subscribe = { action = { type = 'view' }, title = 'Node Subscribe', order = 3 },
+                        },
+                    },
+                    soloalias = {
+                        action = { type = 'alias' }, title = 'SoloAlias', order = 40,
+                        children = { only = { action = { type = 'view' }, title = 'Only', order = 1 } },
+                    },
+                    barealias = { action = { type = 'alias' }, title = 'BareAlias', order = 50 },
+                },
+            },
         }},
     },
 }
@@ -254,12 +275,26 @@ eq(call({}), '', 'D6b 空 request 无条（守卫）')
 eq(call({ 'admin', 'system', 'nope' }), '', 'D6c walk 失败（未知 3 段）')
 eq(call({ 'admin', 'system', 'admin', 'nope' }), '', 'D6d walk 失败（未知 4 段）')
 
+-- ===== E alias 入口（passwall 形态：alias 到首子 + 多子页面）=====
+
+local e1 = call({ 'admin', 'services', 'passwall', 'settings' })
+eq(count(e1, '<li class="tabmenu-item-'), 3, 'E1 alias 入口子页出 3 个 tab（passwall 复现）')
+ok(e1:find('tabmenu-item-settings active', 1, true), 'E1 当前页 settings active')
+ok(e1:find('href="/admin/services/passwall/node_list"', 1, true), 'E1 兄弟 href 走 alias 父级')
+local e2 = call({ 'admin', 'services', 'passwall', 'node_list' })
+ok(e2:find('tabmenu-item-node_list active', 1, true), 'E2 切到 node_list 后 active 跟随')
+eq(call({ 'admin', 'services', 'passwall' }), '', 'E3 alias 入口自身 URL 由服务端重定向，不出条')
+eq(call({ 'admin', 'services' }), '', 'E4 分类（recurse firstchild）无条')
+eq(call({ 'admin', 'services', 'soloalias', 'only' }), '', 'E5 alias 单子不出条')
+eq(call({ 'admin', 'services', 'barealias' }), '', 'E6 无子 alias 不出条')
+
 -- ===== S 两轨判据 token 哨兵（防 ut/compat 漂移，与 templateSyncCheck 同思路）=====
 
 ok(src:find('#request < 2', 1, true), 'S compat 空/单段守卫在位')
 ok(src:find('PURE firstchild aggregates', 1, true), 'S compat 判据注释在位')
 ok(src:find('not na.preferred and not na.recurse', 1, true), 'S compat branch1 纯聚合条件')
-ok(src:find('pa.type ~= "firstchild" or pa.preferred or pa.recurse', 1, true), 'S compat branch2 纯聚合条件')
+ok(src:find('pa.type == "firstchild" and not pa.preferred and not pa.recurse', 1, true), 'S compat branch2 纯聚合条件')
+ok(src:find('or pa.type == "alias"', 1, true), 'S compat branch2 alias 入口条件')
 ok(src:find('#request >= 4', 1, true), 'S compat 4 段兄弟分支')
 
 local uf = assert(io.open(UT, 'r'))
@@ -269,7 +304,8 @@ ok(ut:find('render_sibling_tabs', 1, true), 'S ut render_sibling_tabs 在位')
 ok(ut:find('length(request_path) < 2', 1, true), 'S ut 空/单段守卫在位')
 ok(ut:find('PURE firstchild aggregates', 1, true), 'S ut 判据注释在位')
 ok(ut:find('!na.preferred && !na.recurse', 1, true), 'S ut branch1 纯聚合条件')
-ok(ut:find("pa.type != 'firstchild' || pa.preferred || pa.recurse", 1, true), 'S ut branch2 纯聚合条件')
+ok(ut:find("pa.type == 'firstchild' && !pa.preferred && !pa.recurse", 1, true), 'S ut branch2 纯聚合条件')
+ok(ut:find("pa.type == 'alias'", 1, true), 'S ut branch2 alias 入口条件')
 ok(ut:find('length(request_path) >= 4', 1, true), 'S ut 4 段兄弟分支')
 
 print(('test-tabs.lua: %d passed, %d failed'):format(pass, fail))
