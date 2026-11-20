@@ -486,27 +486,11 @@
             function inDropdown(t) {
                 return !!(t && t.closest && t.closest('.cbi-dropdown, ul.dropdown, [role="listbox"]'));
             }
-            function name(t) {
-                return t ? (t.tagName + '.' + String(t.className || '').slice(0, 30)) : '-';
-            }
-            function tlog(msg) {
-                try {
-                    var x = new XMLHttpRequest();
-                    x.open('GET', '/cgi-bin/luci/admin/desktop/log?lines=' +
-                        encodeURIComponent('[tguard] ' + msg + '\n'), true);
-                    x.send();
-                } catch (e) {}
-            }
-            tlog('install ' + (doc.location && doc.location.pathname || '?'));
 
             /* window capture, not document: a document-level capture listener
                registered by the app would otherwise run before ours. */
             win.addEventListener('touchstart', function(e) {
                 suppressUntil = 0; moved = false;
-                if (!doc.__tgTouchLogged) {
-                    doc.__tgTouchLogged = true;
-                    tlog('touchstart ' + name(e.target));
-                }
                 if (e.touches && e.touches.length === 1) {
                     sx = e.touches[0].clientX; sy = e.touches[0].clientY;
                     startTarget = e.target;
@@ -520,7 +504,6 @@
                     if (!moved) {
                         moved = true;
                         suppressUntil = Date.now() + 400;
-                        tlog('arm move ' + name(e.target));
                     }
                 }
             }, { passive: true, capture: true });
@@ -530,7 +513,6 @@
                 if (!inDropdown(e.target)) return;
                 e.preventDefault();
                 e.stopImmediatePropagation();
-                tlog('block ' + e.type + ' ' + name(e.target));
             }
             ['pointerup', 'mouseup', 'click', 'pointerdown', 'mousedown'].forEach(function(t) {
                 win.addEventListener(t, block, true);
@@ -544,14 +526,12 @@
                     inDropdown(startTarget)) {
                     moved = true;
                     suppressUntil = Date.now() + 400;
-                    tlog('arm target-change ' + name(startTarget) + ' -> ' + name(e.target));
                 }
                 if (!moved || !inDropdown(e.target)) return;
                 suppressUntil = Math.max(suppressUntil, Date.now() + 400);
                 moved = false;
                 e.preventDefault();
                 e.stopPropagation();
-                tlog('touchend suppressed');
             }, { passive: false, capture: true });
         },
 
