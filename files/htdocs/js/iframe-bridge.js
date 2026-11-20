@@ -497,6 +497,19 @@
                     e.stopPropagation();
                 }
             }, true);
+            /* The click guard above is not always enough: LuCI rows also react
+               to the synthetic mouse event, and some builds select on mousedown.
+               Suppressing default on touchend stops the browser from emitting
+               ANY of the compatibility mouse events, which is the only reliable
+               way to separate "scrolled" from "tapped". */
+            doc.addEventListener('touchend', function(e) {
+                if (!moved) return;
+                var t = e.target;
+                if (t && t.closest && t.closest('.cbi-dropdown, ul.dropdown, [role="listbox"]')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }, { passive: false, capture: true });
         },
 
         // Handle all iframe setup when an iframe loads
