@@ -1826,10 +1826,15 @@ body.lang_pl.node-main-login .cbi-value-title {
    data cells wrap, and break long unbreakable tokens so a single path cannot
    push a column past the container. Both renderings are covered: the ucode
    track uses .td/.th classes, the Lua track emits bare td/th. */
+/* q716: break-word, NOT anywhere. `anywhere` also drops a cell's
+   min-content to one character, so in a narrow (mobile) window the auto
+   layout collapses the column and splits MAC/IP values mid-token
+   (00:15:5D:0 / 2:F0:02). break-word only breaks a word that would
+   overflow its line; the column still sizes to its longest token. */
 .td,
 table td {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .th,
 table th {
@@ -1850,7 +1855,7 @@ td.nowrap:not(.cbi-section-actions),
 .td:not(.cbi-section-actions) .nowrap,
 td:not(.cbi-section-actions) .nowrap {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 /* q697: package/file listings carry version strings and byte sizes that have
    no break opportunities; allow them to wrap inside their cell. */
@@ -1991,7 +1996,7 @@ select[multiple="multiple"] {
 code {
   color: #0099CC;
   /* q697: long command lines, hashes and paths have no break opportunities */
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 abbr {
   color: #005470;
