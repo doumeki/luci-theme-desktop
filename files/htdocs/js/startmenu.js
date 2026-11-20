@@ -502,25 +502,69 @@
     window.StartMenu = StartMenu;
 
     // ===== Edge swipe: open the start menu (touch devices) =====
-    // Right swipe on the desktop surface opens the start menu. Thresholds are
-    // deliberately generous so a short drag or a scroll does not trigger it by
-    // accident (user request 2026-11-20): >= 90px horizontal, <= 45px vertical
-    // drift, and under 700ms. Touches that start inside a window, the menu,
-    // the app switcher, the taskbar or the widget layer are ignored, so
-    // in-app scrolling and dropdown selection keep working.
+    // The menu follows the finger: a right swipe reveals it progressively from
+    // the left edge, exactly as far as the finger has travelled (user request:
+    // "slide a little, show a little"). There is a 28px dead zone first so a
+    // tiny touch cannot reveal a sliver by accident; releasing past 35% of the
+    // panel width snaps it open, otherwise it animates back. A fast full swipe
+    // still opens it with the .menu-in-swipe animation.
     (function bindEdgeSwipe() {
-        var sx = 0, sy = 0, st = 0, tracking = false;
-        var MIN_DX = 90, MAX_DY = 45, MAX_MS = 700;
+        var sx = 0, sy = 0, st = 0, dx = 0, tracking = false, dragging = false;
+        var menuEl = null, menuW = 0;
+        var MIN_DX = 90, MAX_DY = 45, MAX_MS = 800, DEAD = 28;
 
         function onDesktopSurface(el) {
             if (!el || !el.closest) return true;
             return !el.closest('.window, #start-menu, #app-switcher, #taskbar, #widget-layer');
         }
 
+        function applyX(px) {
+            if (!menuEl) return;
+            menuEl.style.animation = 'none';
+            menuEl.style.transition = 'none';
+            menuEl.style.transform = 'translateX(' + px + 'px)';
+            var p = Math.max(0, Math.min(1, (menuW + px) / menuW));
+            menuEl.style.opacity = String(0.35 + 0.65 * p);
+        }
+
+        function settle(open) {
+            if (!menuEl) return;
+            menuEl.style.transition = 'transform 0.17s ease-out, opacity 0.17s ease-out';
+            menuEl.style.transform = open ? 'translateX(0)' : 'translateX(-' + menuW + 'px)';
+            menuEl.style.opacity = open ? '1' : '0';
+            setTimeout(function() {
+                if (!menuEl) return;
+                menuEl.style.transition = '';
+                menuEl.style.animation = '';
+                menuEl.style.transform = '';
+                menuEl.style.opacity = '';
+                menuEl.classList.remove('menu-drag');
+                if (!open) StartMenu.hide();
+            }, 190);
+        }
+
         document.addEventListener('touchstart', function(e) {
             if (e.touches.length !== 1 || !onDesktopSurface(e.target)) { tracking = false; return; }
             var t = e.touches[0];
-            sx = t.clientX; sy = t.clientY; st = Date.now(); tracking = true;
+            sx = t.clientX; sy = t.clientY; st = Date.now(); dx = 0;
+            tracking = true; dragging = false;
+            menuEl = document.getElementById('start-menu');
+            menuW = menuEl ? menuEl.offsetWidth : 0;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function(e) {
+            if (!tracking || !e.touches || e.touches.length !== 1 || !menuEl) return;
+            var t = e.touches[0];
+            dx = t.clientX - sx;
+            var dy = t.clientY - sy;
+            if (Math.abs(dy) > MAX_DY) return;
+            if (!dragging && dx > DEAD && menuEl.style.display === 'none') {
+                menuEl.style.display = '';
+                menuEl.classList.add('menu-drag');
+                menuW = menuEl.offsetWidth || menuW;
+                dragging = true;
+            }
+            if (dragging) applyX(-menuW + Math.min(menuW, Math.max(0, dx - DEAD)));
         }, { passive: true });
 
         document.addEventListener('touchend', function(e) {
@@ -528,10 +572,19 @@
             tracking = false;
             var t = e.changedTouches && e.changedTouches[0];
             if (!t) return;
-            var dx = t.clientX - sx, dy = t.clientY - sy;
+            var ddx = t.clientX - sx, ddy = t.clientY - sy;
+
+            if (dragging) {
+                dragging = false;
+                var progress = Math.min(menuW, Math.max(0, ddx - DEAD));
+                var open = progress > menuW * 0.35;
+                if (open) StartMenu.show();   /* sets visible=true, keeps our transform */
+                settle(open);
+                return;
+            }
             if (Date.now() - st > MAX_MS) return;
-            if (dx < MIN_DX) return;
-            if (Math.abs(dy) > MAX_DY || Math.abs(dy) > dx * 0.5) return;
+            if (ddx < MIN_DX) return;
+            if (Math.abs(ddy) > MAX_DY || Math.abs(ddy) > ddx * 0.5) return;
             StartMenu.show('swipe');
         }, { passive: true });
 
