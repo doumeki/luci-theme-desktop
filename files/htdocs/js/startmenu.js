@@ -210,6 +210,10 @@
             var self = this;
             var menuEl = document.getElementById('start-menu');
             if (!menuEl) return;
+            /* Scrolling the app list must not launch the app under the finger. */
+            if (window.LuCIDesktop && LuCIDesktop.suppressClickAfterDrag) {
+                LuCIDesktop.suppressClickAfterDrag(menuEl);
+            }
 
             // Hover to switch category (KDE-style) — checks setting dynamically
             menuEl.addEventListener('mouseover', function(e) {
