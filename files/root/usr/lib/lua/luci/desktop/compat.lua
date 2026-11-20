@@ -290,8 +290,14 @@ local function _render_sibling_tabs_ucode(request, pcdata_fn)
                 return ""
             end
         end
+        -- A landing entry is often an alias to its first child (passwall:
+        -- admin/services/passwall -> .../settings). Its children are real
+        -- pages, so they earn the same bar as a pure firstchild aggregate;
+        -- categories (preferred/recurse) still get none.
         local pa = parent.action or {}
-        if pa.type ~= "firstchild" or pa.preferred or pa.recurse then
+        local pure = (pa.type == "firstchild" and not pa.preferred and not pa.recurse)
+                  or pa.type == "alias"
+        if not pure then
             return ""
         end
         current = {name = request[#request], order = 0}
