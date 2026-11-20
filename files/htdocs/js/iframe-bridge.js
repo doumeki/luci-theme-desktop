@@ -1,4 +1,4 @@
-/* Desktop Theme - Iframe Bridge
+﻿/* Desktop Theme - Iframe Bridge
  *
  * Connects the desktop shell to iframe content:
  *   - CSS injection to hide iframe-internal chrome
@@ -171,9 +171,6 @@
                 window.addEventListener('message', this.handleMessage.bind(this));
                 messageRegistered = true;
             }
-            /* Dropdowns rendered in the top document (desktop settings panels,
-               start-menu search) need the same guard as app iframes. */
-            this.injectTouchScrollGuard(document);
         },
 
         // Inject CSS to hide the iframe page's internal chrome + pin the
@@ -473,68 +470,6 @@
             } catch (e) {}
         },
 
-        // A drag inside a dropdown list still fires a click on the row under
-        // the finger at touchend, so scrolling selects the wrong option. Track
-        // the drag and swallow that one click. Scoped to dropdown rows, so
-        // ordinary links keep their normal behaviour.
-        injectTouchScrollGuard: function(doc) {
-            if (!doc || doc.__desktopTouchGuard) return;
-            doc.__desktopTouchGuard = true;
-            var win = doc.defaultView || window;
-            var moved = false, sx = 0, sy = 0, suppressUntil = 0, startTarget = null;
-
-            function inDropdown(t) {
-                return !!(t && t.closest && t.closest('.cbi-dropdown, ul.dropdown, [role="listbox"]'));
-            }
-
-            /* window capture, not document: a document-level capture listener
-               registered by the app would otherwise run before ours. */
-            win.addEventListener('touchstart', function(e) {
-                suppressUntil = 0; moved = false;
-                if (e.touches && e.touches.length === 1) {
-                    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-                    startTarget = e.target;
-                }
-            }, { passive: true, capture: true });
-
-            win.addEventListener('touchmove', function(e) {
-                if (!e.touches || e.touches.length !== 1) return;
-                if (Math.abs(e.touches[0].clientX - sx) > 8 ||
-                    Math.abs(e.touches[0].clientY - sy) > 8) {
-                    if (!moved) {
-                        moved = true;
-                        suppressUntil = Date.now() + 400;
-                    }
-                }
-            }, { passive: true, capture: true });
-
-            function block(e) {
-                if (!suppressUntil || Date.now() > suppressUntil) return;
-                if (!inDropdown(e.target)) return;
-                e.preventDefault();
-                e.stopImmediatePropagation();
-            }
-            ['pointerup', 'mouseup', 'click', 'pointerdown', 'mousedown'].forEach(function(t) {
-                win.addEventListener(t, block, true);
-            });
-
-            win.addEventListener('touchend', function(e) {
-                /* Some apps scroll with their own touchmove handler and never
-                   let the event reach us; if the release lands on a different
-                   element than the press, treat it as a scroll too. */
-                if (!moved && startTarget && e.target && e.target !== startTarget &&
-                    inDropdown(startTarget)) {
-                    moved = true;
-                    suppressUntil = Date.now() + 400;
-                }
-                if (!moved || !inDropdown(e.target)) return;
-                suppressUntil = Math.max(suppressUntil, Date.now() + 400);
-                moved = false;
-                e.preventDefault();
-                e.stopPropagation();
-            }, { passive: false, capture: true });
-        },
-
         // Handle all iframe setup when an iframe loads
         onIframeLoad: function(iframe, winId) {
             try {
@@ -563,7 +498,6 @@
                 this.injectChromeHider(doc);
                 this.injectAppCss(doc);
                 this.injectLinkInterceptor(doc, winId);
-                this.injectTouchScrollGuard(doc);
                 this.injectFormInterceptor(doc);
                 this.injectFocusNotifier(doc, winId);
                 this.injectWindowOpenOverride(iframe.contentWindow, doc);
