@@ -76,6 +76,32 @@ window.LuCIDesktop = (function() {
               !window.matchMedia('(pointer: fine)').matches));
     };
 
+    // Scrolling a touch list and releasing must not also activate the element
+    // under the finger. Used by the app switcher (horizontal cards) and the
+    // start menu (vertical app list): after a drag of more than 8px the next
+    // click is swallowed once.
+    self.suppressClickAfterDrag = function(el) {
+        if (!el || el.__dragClickGuard) return;
+        el.__dragClickGuard = true;
+        var sx = 0, sy = 0, moved = false;
+        el.addEventListener('touchstart', function(e) {
+            if (e.touches && e.touches.length === 1) {
+                sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
+            }
+        }, { passive: true, capture: true });
+        el.addEventListener('touchmove', function(e) {
+            if (!e.touches || e.touches.length !== 1) return;
+            if (Math.abs(e.touches[0].clientX - sx) > 8 ||
+                Math.abs(e.touches[0].clientY - sy) > 8) moved = true;
+        }, { passive: true, capture: true });
+        el.addEventListener('click', function(e) {
+            if (!moved) return;
+            moved = false;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }, true);
+    };
+
     // Fire-and-forget server log (controller action_log → /var/log/desktop-ui.log).
     // Used for boot platform diagnostics — silent if no backend (file:// dev).
     self.log = function(msg) {
@@ -369,14 +395,7 @@ window.LuCIDesktop = (function() {
                     { title: _('Security'), icon: '⚠️', type: 'error',
                       key: 'password', force: force,  // no duration: stays until dismissed
                       action: { label: _('Set password'), onClick: function() {
-                          /* q687: the password form is a subroute of
-                           * admin/system/admin on ucode LuCI, but sits on
-                           * admin/system/admin itself on Lua-derived trees
-                           * (iStoreOS 24.10.5). footer.ut/footer.htm inject
-                           * __LUCI_RUNTIME__ long before a user can click. */
-                          WM.open((window.__LUCI_RUNTIME__ === 'ucode')
-                              ? '/cgi-bin/luci/admin/system/admin/password'
-                              : '/cgi-bin/luci/admin/system/admin', _('Password'));
+                          WM.open('/cgi-bin/luci/admin/system/admin/password', _('Password'));
                       } } });
             }
         };
