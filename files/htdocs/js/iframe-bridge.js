@@ -477,8 +477,14 @@
         injectTouchScrollGuard: function(doc) {
             if (!doc || doc.__desktopTouchGuard) return;
             doc.__desktopTouchGuard = true;
-            var moved = false, sx = 0, sy = 0;
+            var moved = false, sx = 0, sy = 0, suppressUntil = 0;
+
+            function inDropdown(t) {
+                return !!(t && t.closest && t.closest('.cbi-dropdown, ul.dropdown, [role="listbox"]'));
+            }
+
             doc.addEventListener('touchstart', function(e) {
+                suppressUntil = 0;   /* a new gesture re-enables selection */
                 if (e.touches && e.touches.length === 1) {
                     sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
                 }
@@ -488,27 +494,27 @@
                 if (Math.abs(e.touches[0].clientX - sx) > 8 ||
                     Math.abs(e.touches[0].clientY - sy) > 8) moved = true;
             }, { passive: true, capture: true });
-            doc.addEventListener('click', function(e) {
-                if (!moved) return;
-                moved = false;
-                var t = e.target;
-                if (t && t.closest && t.closest('.cbi-dropdown, ul.dropdown, [role="listbox"]')) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                }
-            }, true);
-            /* The click guard above is not always enough: LuCI rows also react
-               to the synthetic mouse event, and some builds select on mousedown.
-               Suppressing default on touchend stops the browser from emitting
-               ANY of the compatibility mouse events, which is the only reliable
-               way to separate "scrolled" from "tapped". */
+
+            /* Swallow every selection path, not just click: LuCI builds differ
+               in whether the row reacts to touchend, pointerup, mouseup or
+               click. Capture on the document runs before the row handler, and
+               stopImmediatePropagation keeps it from ever firing. */
+            function block(e) {
+                if (!suppressUntil || Date.now() > suppressUntil) return;
+                if (!inDropdown(e.target)) return;
+                e.preventDefault();
+                e.stopImmediatePropagation();
+            }
+            ['pointerup', 'mouseup', 'click', 'pointerdown', 'mousedown'].forEach(function(t) {
+                doc.addEventListener(t, block, true);
+            });
+
             doc.addEventListener('touchend', function(e) {
-                if (!moved) return;
-                var t = e.target;
-                if (t && t.closest && t.closest('.cbi-dropdown, ul.dropdown, [role="listbox"]')) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                }
+                if (!moved || !inDropdown(e.target)) return;
+                suppressUntil = Date.now() + 450;
+                moved = false;
+                e.preventDefault();
+                e.stopPropagation();
             }, { passive: false, capture: true });
         },
 
