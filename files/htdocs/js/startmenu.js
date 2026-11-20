@@ -540,7 +540,14 @@
 
         function settle(open) {
             if (!menuEl) return;
+            /* .menu-drag carries `transition: none !important`, which beats an
+               inline transition - drop the class (keeping animation:none so the
+               base menu-in keyframe does not restart) and force a reflow so the
+               transition starts from the current dragged position. */
+            menuEl.classList.remove('menu-drag');
+            menuEl.style.animation = 'none';
             menuEl.style.transition = 'transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s ease-out';
+            void menuEl.offsetWidth;
             menuEl.style.transform = open ? 'translateX(0)' : 'translateX(-' + menuW + 'px)';
             menuEl.style.opacity = open ? '1' : '0';
             setTimeout(function() {
