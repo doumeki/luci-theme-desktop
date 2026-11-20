@@ -532,7 +532,7 @@
 
         function settle(open) {
             if (!menuEl) return;
-            menuEl.style.transition = 'transform 0.17s ease-out, opacity 0.17s ease-out';
+            menuEl.style.transition = 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease-out';
             menuEl.style.transform = open ? 'translateX(0)' : 'translateX(-' + menuW + 'px)';
             menuEl.style.opacity = open ? '1' : '0';
             setTimeout(function() {
@@ -546,7 +546,7 @@
                 menuEl.style.opacity = '';
                 menuEl.classList.remove('menu-drag');
                 if (!open) StartMenu.hide();
-            }, 190);
+            }, 330);
         }
 
         document.addEventListener('touchstart', function(e) {
