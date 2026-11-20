@@ -171,6 +171,9 @@
                 window.addEventListener('message', this.handleMessage.bind(this));
                 messageRegistered = true;
             }
+            /* Dropdowns rendered in the top document (desktop settings panels,
+               start-menu search) need the same guard as app iframes. */
+            this.injectTouchScrollGuard(document);
         },
 
         // Inject CSS to hide the iframe page's internal chrome + pin the
@@ -494,11 +497,16 @@
                     x.send();
                 } catch (e) {}
             }
+            tlog('install ' + (doc.location && doc.location.pathname || '?'));
 
             /* window capture, not document: a document-level capture listener
                registered by the app would otherwise run before ours. */
             win.addEventListener('touchstart', function(e) {
                 suppressUntil = 0; moved = false;
+                if (!doc.__tgTouchLogged) {
+                    doc.__tgTouchLogged = true;
+                    tlog('touchstart ' + name(e.target));
+                }
                 if (e.touches && e.touches.length === 1) {
                     sx = e.touches[0].clientX; sy = e.touches[0].clientY;
                     startTarget = e.target;
