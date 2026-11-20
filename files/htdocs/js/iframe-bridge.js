@@ -78,6 +78,39 @@
         }
     ];
 
+    // passwall2 hides its table header below 1152px with
+    //   #cbi-passwall2-acl .cbi-section-table-titles { display:none !important }
+    // (view/passwall2/cbi/sortable.htm). An id + !important cannot be beaten by
+    // an injected stylesheet, so in a desktop-shell window (~1100px) the ACL /
+    // node tables lose their header row. Set the inline style instead - the
+    // only thing that outranks it - and keep it applied while the app
+    // re-renders rows.
+    var PASSWALL_TABLE_SEL = '.cbi-section-table-titles,.cbi-section-table-row';
+
+    function forcePasswallTables(doc) {
+        if (!doc || !doc.defaultView) return;
+        try {
+            if (doc.defaultView.innerWidth > 1152) return;
+            var rows = doc.querySelectorAll(PASSWALL_TABLE_SEL);
+            for (var i = 0; i < rows.length; i++) {
+                if (rows[i].style.getPropertyValue('display') !== 'table-row') {
+                    rows[i].style.setProperty('display', 'table-row', 'important');
+                }
+            }
+        } catch (e) {}
+    }
+
+    function watchPasswallTables(doc) {
+        forcePasswallTables(doc);
+        try {
+            var mo = new MutationObserver(function() { forcePasswallTables(doc); });
+            mo.observe(doc.body || doc, { childList: true, subtree: true });
+        } catch (e) {}
+        try {
+            doc.defaultView.addEventListener('resize', function() { forcePasswallTables(doc); });
+        } catch (e) {}
+    }
+
     // Universal top-tab-bar rule injected into EVERY iframe (no per-app
     // adaptation): LuCI apps render their top tabs as ul.nav-tabs (old
     // CBI), ul.cbi-tabmenu (new CBI) or ul.tabs (custom apps like
@@ -211,6 +244,7 @@
                 var entry = APP_CSS[i];
                 // case-insensitive: urls like /AdGuardHome must match
                 if (!entry || href.toLowerCase().indexOf(entry.match.toLowerCase()) === -1) continue;
+                if (entry.match.toLowerCase() === '/passwall2') watchPasswallTables(doc);
                 if (doc.getElementById(entry.id)) return;
                 fetch(entry.file).then(function(r) {
                     return r.ok ? r.text() : null;
