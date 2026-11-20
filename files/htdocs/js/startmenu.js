@@ -337,6 +337,9 @@
             // must be set before display flips so the animation starts with it.
             menuEl.classList.remove('menu-in-swipe');
             if (source === 'swipe') menuEl.classList.add('menu-in-swipe');
+            // A drag-open leaves animation:none inline; clear it so the
+            // keyframe animation can run again.
+            menuEl.style.animation = '';
             menuEl.style.display = '';
             visible = true;
             // Keep the panel inside the viewport whatever the taskbar
@@ -535,7 +538,10 @@
             setTimeout(function() {
                 if (!menuEl) return;
                 menuEl.style.transition = '';
-                menuEl.style.animation = '';
+                /* Keep animation disabled: removing .menu-drag would otherwise
+                   restart the base `menu-in` keyframes and the panel flashes
+                   once right after it has fully opened. show() re-enables it. */
+                menuEl.style.animation = 'none';
                 menuEl.style.transform = '';
                 menuEl.style.opacity = '';
                 menuEl.classList.remove('menu-drag');
