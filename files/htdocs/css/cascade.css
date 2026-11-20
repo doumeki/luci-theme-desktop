@@ -1826,6 +1826,15 @@ body.lang_pl.node-main-login .cbi-value-title {
    data cells wrap, and break long unbreakable tokens so a single path cannot
    push a column past the container. Both renderings are covered: the ucode
    track uses .td/.th classes, the Lua track emits bare td/th. */
+/* q718: the interface status cell is a list of <br> lines (runtime, MAC,
+   rx/tx, IPv4, IPv6). At phone width the column is ~200px, so values like
+   "(43432360 数据包)" and the IPv6 address wrapped mid-line. Keep each line
+   intact and let the table scroll horizontally (the 330 look). Scoped to the
+   network page so other tables keep wrapping. */
+#cbi-network .cbi-section-table td.cbi-value-field,
+[id^="cbi-network"] .cbi-section-table td.cbi-value-field {
+  white-space: nowrap;
+}
 /* q716: break-word, NOT anywhere. `anywhere` also drops a cell's
    min-content to one character, so in a narrow (mobile) window the auto
    layout collapses the column and splits MAC/IP values mid-token
