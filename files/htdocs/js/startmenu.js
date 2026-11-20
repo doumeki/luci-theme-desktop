@@ -212,7 +212,7 @@
             if (!menuEl) return;
             /* Scrolling the app list must not launch the app under the finger. */
             if (window.LuCIDesktop && LuCIDesktop.suppressClickAfterDrag) {
-                LuCIDesktop.suppressClickAfterDrag(menuEl);
+                LuCIDesktop.suppressClickAfterDrag(menuEl, 'menu');
             }
 
             // Hover to switch category (KDE-style) — checks setting dynamically

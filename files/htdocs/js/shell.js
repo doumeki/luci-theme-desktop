@@ -80,21 +80,30 @@ window.LuCIDesktop = (function() {
     // under the finger. Used by the app switcher (horizontal cards) and the
     // start menu (vertical app list): after a drag of more than 8px the next
     // click is swallowed once.
-    self.suppressClickAfterDrag = function(el) {
+    self.suppressClickAfterDrag = function(el, label) {
         if (!el || el.__dragClickGuard) return;
         el.__dragClickGuard = true;
-        var sx = 0, sy = 0, moved = false;
+        var sx = 0, sy = 0, moved = false, n = 0;
+        var L = function(m) {
+            if (n++ > 40) return;   /* temporary diagnostic, bounded */
+            try { self.log('[tap] ' + (label || '?') + ' ' + m); } catch (e) {}
+        };
+        function name(t) { return t ? (t.tagName + '.' + String(t.className || '').slice(0, 26)) : '-'; }
         el.addEventListener('touchstart', function(e) {
             if (e.touches && e.touches.length === 1) {
                 sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
+                L('start ' + name(e.target));
             }
         }, { passive: true, capture: true });
         el.addEventListener('touchmove', function(e) {
             if (!e.touches || e.touches.length !== 1) return;
             if (Math.abs(e.touches[0].clientX - sx) > 8 ||
-                Math.abs(e.touches[0].clientY - sy) > 8) moved = true;
+                Math.abs(e.touches[0].clientY - sy) > 8) {
+                if (!moved) { moved = true; L('drag ' + name(e.target)); }
+            }
         }, { passive: true, capture: true });
         el.addEventListener('click', function(e) {
+            L('click moved=' + moved + ' ' + name(e.target));
             if (!moved) return;
             moved = false;
             e.preventDefault();
