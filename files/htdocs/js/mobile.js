@@ -343,7 +343,7 @@
             scrollEl.addEventListener('scroll', onScroll, { passive: true });
             scrollEl.__parallaxBound = true;
             if (window.LuCIDesktop && LuCIDesktop.suppressClickAfterDrag) {
-                LuCIDesktop.suppressClickAfterDrag(scrollEl);
+                LuCIDesktop.suppressClickAfterDrag(scrollEl, 'switcher');
             }
         }
     };
