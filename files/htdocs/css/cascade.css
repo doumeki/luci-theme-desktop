@@ -1835,6 +1835,12 @@ body.lang_pl.node-main-login .cbi-value-title {
 [id^="cbi-network"] .cbi-section-table td.cbi-value-field {
   white-space: nowrap;
 }
+/* q752: on narrow screens the network badge and the status text sat almost
+   flush against each other. Give the first cell a column gap. */
+#cbi-network .cbi-section-table td.cbi-value-field:first-child,
+[id^="cbi-network"] .cbi-section-table td.cbi-value-field:first-child {
+  padding-right: 1.4rem !important;
+}
 /* q716: break-word, NOT anywhere. `anywhere` also drops a cell's
    min-content to one character, so in a narrow (mobile) window the auto
    layout collapses the column and splits MAC/IP values mid-token
