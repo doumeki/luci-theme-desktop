@@ -330,9 +330,13 @@
             }
         },
 
-        show: function() {
+        show: function(source) {
             var menuEl = document.getElementById('start-menu');
             if (!menuEl) return;
+            // q719: the swipe gesture gets its own horizontal slide-in. The class
+            // must be set before display flips so the animation starts with it.
+            menuEl.classList.remove('menu-in-swipe');
+            if (source === 'swipe') menuEl.classList.add('menu-in-swipe');
             menuEl.style.display = '';
             visible = true;
             // Keep the panel inside the viewport whatever the taskbar
@@ -528,7 +532,7 @@
             if (Date.now() - st > MAX_MS) return;
             if (dx < MIN_DX) return;
             if (Math.abs(dy) > MAX_DY || Math.abs(dy) > dx * 0.5) return;
-            StartMenu.show();
+            StartMenu.show('swipe');
         }, { passive: true });
 
         document.addEventListener('touchcancel', function() { tracking = false; }, { passive: true });
