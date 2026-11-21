@@ -206,34 +206,38 @@
         if (length(request_path) < 2) return '';
         let tree = dispatcher.menu_json();
 
-        // Walk the whole request path to the dispatched node.
-        let node = tree;
+        // Resolve the longest prefix of the request path that exists in the
+        // menu tree, keeping every resolved ancestor. Two vendor behaviors
+        // break the naive "request path == menu path" assumption:
+        //   - alias leaves are dispatched at their TARGET path
+        //     (oaf/app_filter -> oaf/app_filter/rules), i.e. one segment
+        //     deeper than the entry the user clicked;
+        //   - some pages carry synthetic trailing segments that are not
+        //     menu nodes at all.
+        // We therefore resolve as deep as the tree allows and treat alias
+        // leaves as TRANSPARENT when choosing the tab group.
+        let anc = [];
+        let cur = tree;
         for (let i = 0; i < length(request_path); i++) {
-            if (node.children && node.children[request_path[i]])
-                node = node.children[request_path[i]];
-            else
-                return '';
+            let child = (cur.children ? cur.children[request_path[i]] : null);
+            if (!child) break;
+            push(anc, { name: request_path[i], node: child });
+            cur = child;
         }
+        if (length(anc) < 2) return '';
 
-        // Tab bars exist only around PURE firstchild aggregates - nodes
-        // that exist purely to hold child pages (firstchild action, no
-        // view, no preferred landing, no recurse), e.g. admin/system/admin:
-        //   - the aggregate's own URL is a stock client-side boot page
-        //     that instantiates the first child's view WITHOUT a tab bar,
-        //     so emit its children here (first child active);
-        //   - any 4-segment page inside such an aggregate emits its
-        //     siblings (current page active).
-        // Categories (preferred/recurse firstchildren such as admin/system,
-        // admin/status, admin/network) and plain view pages (e.g. admin/
-        // system/startup) get NO bar - a loose length guard once painted
-        // "all category children" tabs onto every 3+ segment page.
-        let na = node.action ?? {};
+        let deep = anc[length(anc) - 1];
+        let node = deep.node;
         let parent, segs, current;
+
+        // (A) landing on a PURE firstchild aggregate: tabs = its children
+        //     (first child active). Categories (preferred/recurse) and plain
+        //     pages get no bar here.
+        let na = node.action ?? {};
         if (na.type == 'firstchild' && !na.preferred && !na.recurse) {
             parent = node;
             segs = [];
-            for (let i = 0; i < length(request_path); i++)
-                push(segs, request_path[i]);
+            for (let a in anc) push(segs, a.name);
             current = null;
             for (let name, child in parent.children ?? {}) {
                 if (child.satisfied != false && child.title && child.title != "") {
@@ -243,29 +247,34 @@
                 }
             }
             if (!current) return '';
-        } else if (length(request_path) >= 4) {
-            parent = tree;
-            segs = [];
-            for (let i = 0; i < length(request_path) - 1; i++) {
-                if (parent.children && parent.children[request_path[i]]) {
-                    parent = parent.children[request_path[i]];
-                    push(segs, request_path[i]);
-                } else {
-                    return '';
-                }
+        } else {
+            // (B) a page inside an app. Walk up to the tab group; while the
+            //     parent is an alias leaf, keep climbing and make the ALIAS
+            //     the active tab (that is the entry the user clicked -- its
+            //     target is an implementation detail). Depth stays >= 4 so
+            //     three-segment category pages never sprout tabs.
+            if (length(request_path) < 4 || length(anc) < 3) return '';
+            let idx = length(anc) - 2;
+            current = { name: deep.name, order: 0 };
+            while (idx >= 2) {
+                let p = anc[idx];
+                let pa = p.node.action ?? {};
+                if (pa.type != 'alias') break;
+                current = { name: p.name, order: 0 };
+                idx--;
             }
-            // A landing entry is often an alias to its first child (passwall:
-            // admin/services/passwall -> .../settings). Its children are real
-            // pages, so they earn the same bar as a pure firstchild aggregate;
-            // categories (preferred/recurse) still get none.
+            if (idx < 2) return '';
+            parent = anc[idx].node;
             let pa = parent.action ?? {};
             let pure = (pa.type == 'firstchild' && !pa.preferred && !pa.recurse) ||
                        pa.type == 'alias';
-            if (!pure)
-                return '';
-            current = { name: request_path[length(request_path) - 1], order: 0 };
-        } else {
-            return '';
+            if (!pure) return '';
+            // ucode arrays are 0-based: the parent's OWN name (anc[idx])
+            // must be in segs too, otherwise every tab href loses the app
+            // segment and 404s (admin/services/app_filter instead of
+            // admin/services/oaf/app_filter).
+            segs = [];
+            for (let i = 0; i <= idx; i++) push(segs, anc[i].name);
         }
 
         let siblings = [];
@@ -285,7 +294,6 @@
         push(parts, '</ul>');
         return join('', parts);
     }
-
     // ===== Theme list (switchable LuCI themes, start menu) =====
     function build_theme_list() {
         let themes_cfg = uci.get_all('luci', 'themes') ?? {};
