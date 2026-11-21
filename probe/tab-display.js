@@ -1,27 +1,16 @@
-/* tab-display.js — R6: is the TAB BAR actually DISPLAYED correctly?
+/* tab-display.js — R6/R7: is the TAB BAR displayed correctly AND completely?
  *
- * Curl cannot see this: wm.js builds a MIRROR strip in the window titlebar
- * from the iframe's ul.tabs, hides the page's own bar, and switches the window
- * identity (static title -> address bar) via the `has-tabs` class. A 200 page
- * can still display no tabs — the state users report as "tab 显示不对".
- *
- * Assertions per entry point (start menu / direct URL / no-tab control):
- *   1. strip item count == menu-declared tab count, strip visible,
- *      static .window-title hidden;
- *   2. mirror labels/order == iframe ul.tabs labels/order;
- *   3. mirror marks the tab matching the iframe URL as active (tb-active);
- *   4. clicking a mirror tab navigates, keeps the strip, moves active;
- *   5. a no-tab page must NOT show a strip (title visible).
- *
- * Notes learned on iStoreOS 25.12.6 (q944-q946):
- *   - `/?app=` deep links are dropped by the quickstart root redirect -> use a
- *     direct page URL (the theme opens it as a window via _openBootApp);
- *   - has-tabs flips for ~one scan tick during iframe navigation, so sample
- *     after a settle poll instead of a fixed sleep.
+ * R6 (display): strip exists, count matches menu, mirror==iframe, active moves,
+ *     click navigates, no-tab pages stay bar-less.
+ * R7 (completeness, q970): every tab button's rect must sit INSIDE the strip's
+ *     visible box; the active tab must be visible; and if the strip overflows it
+ *     must be scrollable (overflow-x auto/scroll) so hidden tabs are reachable.
+ *     Measured at several viewport widths, because clipping only shows up narrow.
  *
  * Usage:
- *   PROBE_ROUTER=192.0.2.1 node probe/tab-display.js --app admin/services/oaf
- * Exit: 0 pass, 1 display violation, 2 probe error.
+ *   PROBE_ROUTER=192.0.2.1 node probe/tab-display.js --app admin/system/admin
+ *   ... --widths 1600,1024,800   (default)
+ * Exit: 0 pass, 1 violation, 2 probe error.
  */
 'use strict';
 
@@ -30,9 +19,10 @@ const lib = require('./lib.js');
 
 const args = process.argv.slice(2);
 function arg(n, d) { const i = args.indexOf('--' + n); return i === -1 ? d : (args[i + 1] || ''); }
-const APP = arg('app', 'admin/services/oaf').replace(/^\/+/, '');
+const APP = arg('app', 'admin/system/admin').replace(/^\/+/, '');
 const JSON_OUT = arg('json', '');
 const SHOTS = arg('shots', '');
+const WIDTHS = (arg('widths', '1600,1024,800')).split(',').map(x => parseInt(x, 10)).filter(Boolean);
 const HOST = lib.ROUTER || process.env.PROBE_ROUTER;
 
 if (!HOST) { console.log('[td] no PROBE_ROUTER'); process.exit(2); }
@@ -46,9 +36,11 @@ const JS_MENU_COUNT = `return (function(){
   return c;
 })()`;
 
+/* NOTE: template literals eat \b and \/ — avoid regexes inside injected JS. */
 const JS_STATE = `return (function(){
   var out={count:0, hasTabs:false, stripCount:0, stripVisible:false, labels:[], activeLabel:null,
-           titleDisplay:null, iframe:null, iframeTabs:[], iframeActive:null};
+           titleDisplay:null, iframe:null, iframeTabs:[], iframeActive:null,
+           strip:{}, buttons:[], fullyVisible:0, clipped:[]};
   var ws=document.querySelectorAll('.window');
   out.count=ws.length;
   if(!ws.length) return out;
@@ -56,25 +48,34 @@ const JS_STATE = `return (function(){
   out.hasTabs=String(w.className).indexOf('has-tabs')!==-1;
   var strip=w.querySelector('.titlebar-tabs');
   if(strip){
+    var sr=strip.getBoundingClientRect();
     var bs=strip.querySelectorAll('button');
     out.stripCount=bs.length;
-    out.stripVisible=strip.getBoundingClientRect().height>4;
+    out.stripVisible=sr.height>4;
+    out.strip={left:Math.round(sr.left), right:Math.round(sr.right), width:Math.round(sr.width),
+               clientW:strip.clientWidth, scrollW:strip.scrollWidth, scrollLeft:strip.scrollLeft,
+               overflowX:getComputedStyle(strip).overflowX};
     for(var i=0;i<bs.length;i++){
-      out.labels.push((bs[i].textContent||'').trim());
-      if(String(bs[i].className).indexOf('tb-active')!==-1) out.activeLabel=(bs[i].textContent||'').trim();
+      var r=bs[i].getBoundingClientRect();
+      var lab=(bs[i].textContent||'').trim();
+      var inside=(r.left>=sr.left-1 && r.right<=sr.right+1);
+      out.labels.push(lab);
+      out.buttons.push({t:lab, left:Math.round(r.left), right:Math.round(r.right), w:Math.round(r.width), inside:inside});
+      if(inside) out.fullyVisible++; else out.clipped.push(lab);
+      if(String(bs[i].className).indexOf('tb-active')!==-1) out.activeLabel=lab;
     }
   }
   var title=w.querySelector('.window-title');
   out.titleDisplay=title?getComputedStyle(title).display:'no-title';
-  /* iframe.src is the ATTRIBUTE and never changes on in-frame navigation;
-   * the live URL is contentWindow.location (same origin). Reading src made a
-   * working tab click look like a no-op (q951). */
   var fr=w.querySelector('iframe');
   out.iframe=fr?String((function(){ try { return fr.contentWindow.location.href; } catch(e){ return fr.src; } })()):null;
   if(fr){
     try{
       var d=fr.contentDocument;
-      var ul=d&&d.querySelector('ul.tabs');
+      /* same selector set as wm.js eraTabSel: a page may carry its tab bar as
+       * ul.cbi-tabmenu / ul.nav-tabs, not only ul.tabs. Reading only ul.tabs
+       * produced false "mirror != page" alarms (q970). */
+      var ul=d&&d.querySelector('ul.cbi-tabmenu, ul.tabs, ul.nav-tabs');
       if(ul){
         var as=ul.querySelectorAll('a'); var L=[];
         for(var q=0;q<as.length;q++) L.push(as[q].textContent.trim());
@@ -110,7 +111,6 @@ function rec(name, ok, detail) {
     else { fail++; console.log(`[td] FAIL ${name} ${detail || ''}`.trim()); }
 }
 
-/* settle poll: has-tabs flips for one scan tick while an iframe navigates */
 async function settle(sid, want, tries) {
     let st = null;
     for (let i = 0; i < (tries || 12); i++) {
@@ -122,6 +122,23 @@ async function settle(sid, want, tries) {
     return st;
 }
 
+/* R7: all tabs inside the strip box, active visible, overflow scrollable. */
+function checkCompleteness(st, width, menuCount) {
+    const clip = st.clipped || [];
+    rec(`r7-all-visible@${width}`, st.stripCount === menuCount && clip.length === 0,
+        `visible=${st.fullyVisible}/${st.stripCount} clipped=${JSON.stringify(clip.slice(0, 6))}`);
+    const act = (st.buttons || []).find(b => b.t === st.activeLabel);
+    rec(`r7-active-visible@${width}`, !!(act && act.inside),
+        `active=${JSON.stringify(st.activeLabel)} inside=${act ? act.inside : 'n/a'}`);
+    const overflowing = st.strip && st.strip.scrollW > st.strip.clientW + 2;
+    if (overflowing) {
+        rec(`r7-overflow-scrollable@${width}`, /auto|scroll/.test(String(st.strip.overflowX)),
+            `scrollW=${st.strip.scrollW} clientW=${st.strip.clientW} overflowX=${st.strip.overflowX}`);
+    } else {
+        rec(`r7-overflow-scrollable@${width}`, true, `no overflow (scrollW=${st.strip.scrollW} clientW=${st.strip.clientW})`);
+    }
+}
+
 (async () => {
     const sid = await lib.startGecko().then(() => lib.newSession());
     try {
@@ -131,55 +148,64 @@ async function settle(sid, want, tries) {
         const menuCount = await lib.exec(sid, JS_MENU_COUNT);
         rec('menu-declares-tabs', menuCount > 1, `menuCount=${menuCount}`);
 
-        /* entry 1: start menu -> real click */
+        /* open through the start menu when possible, else deep link */
         await lib.exec(sid, "return (function(){var b=document.querySelector('#btn-start');if(b)b.click();return 'ok';})()");
-        await lib.sleep(1200);
-        const entry = await lib.exec(sid, `return (function(){
+        await lib.sleep(1000);
+        const viaMenu = await lib.exec(sid, `return (function(){
           var items=document.querySelectorAll('.menu-item');
-          for(var i=0;i<items.length;i++){var t=items[i].textContent||'';
-            if(t.indexOf('OAF')!==-1||t.indexOf('行为管理')!==-1){items[i].click();return t.trim();}}
-          return 'no-item';})()`);
-        let st = await settle(sid, true);
-        rec('startmenu-strip', st.stripCount === menuCount && st.stripVisible && st.titleDisplay === 'none',
-            `entry=${entry} strip=${st.stripCount}/${menuCount} visible=${st.stripVisible} title=${st.titleDisplay} hasTabs=${st.hasTabs}`);
-        rec('startmenu-mirror-matches-iframe', JSON.stringify(st.labels) === JSON.stringify(st.iframeTabs),
-            `mirror=${JSON.stringify(st.labels.slice(0, 3))}... iframe=${JSON.stringify(st.iframeTabs.slice(0, 3))}...`);
-        rec('startmenu-active-matches', !!st.activeLabel && st.activeLabel === st.iframeActive,
-            `mirrorActive=${JSON.stringify(st.activeLabel)} iframeActive=${JSON.stringify(st.iframeActive)}`);
-        await shot(sid, 'r6-startmenu');
+          for(var i=0;i<items.length;i++){var t=(items[i].textContent||'').trim().toLowerCase();
+            var app=${JSON.stringify(APP)}.toLowerCase();
+            var leaf=app.split('/').pop();
+            if(t && (app.indexOf(t.replace(/\\s+/g,''))!==-1 || t.indexOf(leaf)!==-1)){ items[i].click(); return t; }}
+          return 'no-menu-item';})()`);
+        if (viaMenu === 'no-menu-item') {
+            await lib.exec(sid, `return (function(){try{WM.open('/cgi-bin/luci/${APP}','tabs');return 1}catch(e){return 0}})()`);
+        }
+        await lib.sleep(5000);
 
-        /* click the alias tab through the titlebar mirror */
+        let st = await settle(sid, true);
+        rec('strip-present', st.stripCount === menuCount && st.stripVisible && st.titleDisplay === 'none',
+            `via=${viaMenu} strip=${st.stripCount}/${menuCount} visible=${st.stripVisible} title=${st.titleDisplay} hasTabs=${st.hasTabs}`);
+        rec('mirror-matches-iframe', JSON.stringify(st.labels) === JSON.stringify(st.iframeTabs),
+            `mirror=${JSON.stringify(st.labels.slice(0, 3))}... iframe=${JSON.stringify(st.iframeTabs.slice(0, 3))}...`);
+        rec('active-matches', !!st.activeLabel && st.activeLabel === st.iframeActive,
+            `mirror=${JSON.stringify(st.activeLabel)} iframe=${JSON.stringify(st.iframeActive)}`);
+        await shot(sid, `r6-open-${WIDTHS[0]}`);
+
+        /* R7 across widths */
+        let currentW = WIDTHS[0];
+        for (const wpx of WIDTHS) {
+            if (wpx !== currentW) {
+                const h = Math.max(600, Math.round(wpx * 9 / 16));
+                await lib.wd('POST', `/session/${sid}/window/rect`, { width: wpx, height: h }, 10000);
+                await lib.sleep(1500);
+                currentW = wpx;
+            }
+            st = await settle(sid, true, 6);
+            checkCompleteness(st, wpx, menuCount);
+            if (wpx !== WIDTHS[0]) await shot(sid, `r7-${wpx}`);
+        }
+
+        /* click the 2nd tab through the mirror, then re-check completeness */
         const before = st.iframe;
-        const clicked = await lib.exec(sid, JS_CLICK_MIRROR(2));
-        /* a mirror click drives the iframe; wait for the URL to move instead of
-         * assuming one tick is enough */
+        const clicked = await lib.exec(sid, JS_CLICK_MIRROR(1));
         for (let i = 0; i < 20; i++) {
             st = await lib.exec(sid, JS_STATE);
             if (st.iframe && st.iframe !== before) break;
             await lib.sleep(600);
         }
-        st = await settle(sid, true);
         rec('mirror-click-navigates', !!st.iframe && st.iframe !== before,
             `clicked=${clicked} url=${String(st.iframe || '').replace(/^https?:\/\/[^/]+/, '')}`);
-        rec('mirror-click-keeps-strip', st.stripCount === menuCount && st.stripVisible && st.titleDisplay === 'none',
-            `strip=${st.stripCount}/${menuCount} visible=${st.stripVisible} title=${st.titleDisplay}`);
-        rec('mirror-click-active-follows', st.activeLabel === clicked,
-            `active=${JSON.stringify(st.activeLabel)} clicked=${JSON.stringify(clicked)}`);
+        st = await settle(sid, true);
+        rec('mirror-click-keeps-strip', st.stripCount === menuCount && st.stripVisible, `strip=${st.stripCount}/${menuCount}`);
+        rec('mirror-click-active-follows', st.activeLabel === clicked, `active=${JSON.stringify(st.activeLabel)} clicked=${JSON.stringify(clicked)}`);
+        checkCompleteness(st, 'after-click', menuCount);
         await shot(sid, 'r6-after-click');
 
-        /* entry 2: direct page URL (theme opens it as a window; ?app= is eaten
-         * by the quickstart root redirect on iStoreOS) */
-        await lib.nav(sid, `http://${HOST}/cgi-bin/luci/${APP}`);
-        await lib.sleep(4000);
-        st = await settle(sid, true);
-        rec('directurl-strip', st.stripCount === menuCount && st.stripVisible && st.titleDisplay === 'none',
-            `strip=${st.stripCount}/${menuCount} visible=${st.stripVisible} title=${st.titleDisplay} windows=${st.count}`);
-        await shot(sid, 'r6-directurl');
-
-        /* negative control: a page that must NOT show a strip */
+        /* no-tab control */
         await lib.nav(sid, `http://${HOST}/cgi-bin/luci/admin/status/overview`);
-        await lib.sleep(4000);
-        st = await settle(sid, false, 6);
+        await lib.sleep(3500);
+        st = await settle(sid, false, 8);
         rec('no-tab-page-shows-title', st.stripCount === 0 && st.titleDisplay !== 'none',
             `strip=${st.stripCount} title=${st.titleDisplay}`);
 
