@@ -27,6 +27,15 @@ local function wp_sq(s)
     return "'" .. s:gsub("'", "'\\''") .. "'"
 end
 
+-- Sanitize a form-provided mode token before it can reach a shell command or a
+-- path. Only [A-Za-z0-9_-] survive; anything else is dropped (q1023 scan:
+-- mode= was interpolated into os.execute/io.popen unquoted).
+local function wp_mode(s, default)
+    s = tostring(s or ""):gsub("[^%w_%-]", "")
+    if s == "" then return default or "" end
+    return s
+end
+
 -- md5 of a file via busybox md5sum, or nil if unavailable (used only to
 -- drop byte-identical stock leftovers during reconciler migration).
 local function wp_md5(path)
@@ -836,7 +845,7 @@ function wp_reconcile_storage()
 end
 
 function action_random_wallpaper()
-    local mode    = luci.http.formvalue("mode") or "builtin"
+    local mode    = wp_mode(luci.http.formvalue("mode"), "builtin")
     local force   = luci.http.formvalue("force") or ""
     -- preview=1: download to cache only, do NOT touch the confirmed
     -- desktop baseline (_desktop.jpg) — the settings panel preview
@@ -904,7 +913,7 @@ function action_random_wallpaper()
         if remote_url and remote_url ~= "" then
             os.execute("mkdir -p " .. CACHE_DIR .. " 2>/dev/null")
             local tmp = CACHE_DIR .. "wallpaper_" .. mode .. "_" .. tostring(os.time()) .. ".jpg.tmp"
-            local ret = os.execute("/usr/bin/curl -fksL --max-time 15 -o " .. tmp .. " '" .. remote_url .. "' 2>/dev/null")
+            local ret = os.execute("/usr/bin/curl -fksL --max-time 15 -o " .. wp_sq(tmp) .. " " .. wp_sq(remote_url) .. " 2>/dev/null")
             server_log("random_wallpaper mode=" .. mode .. " curl_exit=" .. tostring(ret) .. " remote=" .. remote_url:sub(1,80))
             if ret == 0 then
                 os.execute("/bin/mv " .. tmp .. " " .. dst .. " 2>/dev/null")
@@ -1085,8 +1094,8 @@ local function findmd5(file_path, search_dir)
     local st = require("nixio.fs").stat(file_path)
     if not st or st.size <= 0 then return nil end
     local pipe = io.popen(
-        "src_md5=$(md5sum " .. file_path .. " | cut -d' ' -f1); " ..
-        "for f in $(find " .. search_dir .. " -maxdepth 1 -name '*.jpg' -size " .. st.size .. "c 2>/dev/null); do " ..
+        "src_md5=$(md5sum " .. wp_sq(file_path) .. " | cut -d' ' -f1); " ..
+        "for f in $(find " .. wp_sq(search_dir) .. " -maxdepth 1 -name '*.jpg' -size " .. st.size .. "c 2>/dev/null); do " ..
         "  if [ \"$(md5sum \"$f\" | cut -d' ' -f1)\" = \"$src_md5\" ]; then basename \"$f\"; break; fi; " ..
         "done 2>/dev/null")
     if pipe then
@@ -1098,7 +1107,7 @@ local function findmd5(file_path, search_dir)
 end
 
 function action_save_to_builtin()
-    local mode = luci.http.formvalue("mode") or ""
+    local mode = wp_mode(luci.http.formvalue("mode"))
     -- 0.1.0-261: the client passes the basename of the image it previews
     -- (check_saved already works the same way). Restrict to whitelisted
     -- cache names so the source can never leave the cache dir; anything
@@ -1165,8 +1174,11 @@ end
 
 -- Lightweight check: is the current cache image already saved to builtin?
 function action_check_saved()
-    local mode = luci.http.formvalue("mode") or ""
+    local mode = wp_mode(luci.http.formvalue("mode"))
     local file = luci.http.formvalue("file") or ""
+    -- basename only: no slashes, no traversal (this reaches an md5sum pipeline)
+    file = file:gsub("[^%w_%-%.]", "")
+    if file:find("%.%.") then file = "" end
     -- Use specified file if provided, otherwise fall back to cache file
     local check_file
     if file ~= "" then
@@ -1187,7 +1199,7 @@ end
 -- Confirm desktop wallpaper: copy cache to a separate desktop file
 -- so Refresh can update cache without changing the confirmed desktop.
 function action_confirm_wallpaper()
-    local mode = luci.http.formvalue("mode") or ""
+    local mode = wp_mode(luci.http.formvalue("mode"))
     local cache = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. ".jpg"
     local desktop = "/www/luci-static/desktop/cache/wallpaper_" .. mode .. "_desktop.jpg"
     local ret = os.execute("/bin/cp " .. cache .. " " .. desktop .. " 2>/dev/null")
