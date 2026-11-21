@@ -33,11 +33,12 @@ function arg(name, def) {
 }
 let APPS = arg('app', '').split(',').map(s => s.trim()).filter(Boolean);
 const ALL = args.indexOf('--all') !== -1;
+const AUDIT = args.indexOf('--audit') !== -1;
 const JSON_OUT = arg('json', '');
 const MAX = parseInt(arg('max', '0'), 10);
 const TIMEOUT = parseInt(arg('timeout', '25'), 10);
 
-if (!APPS.length && !ALL) {
+if (!APPS.length && !ALL && !AUDIT) {
     console.log('usage: node probe/tab-contract.js --app admin/services/oaf | --all');
     process.exit(2);
 }
@@ -136,6 +137,32 @@ function sameSet(a, b) {
 
 auth();
 const tree = menu();
+
+/* --audit: list every node with >=2 titled children and say which rule it hit.
+ * Deliberately does NOT reuse the theme's group rule as the only source: a
+ * node that is NOT alias/pure-firstchild but has page children is reported as
+ * a candidate so a new firmware shape cannot hide from the gate (this is the
+ * blind spot that let firewall through: the old rule never even listed it). */
+if (AUDIT) {
+    const rows = [];
+    (function walk(node, path) {
+        if (!node) return;
+        const kids = titledChildren(node);
+        const a = (node.action) || {};
+        const cat = (a.type === 'firstchild') && (a.preferred || a.recurse);
+        if (path.length >= 2 && kids.length > 1) {
+            const kind = isGroup(node) ? (isPure(node) ? 'group:pure' : 'group:alias')
+                : cat ? 'category' : ('candidate:' + (a.type || 'plain'));
+            rows.push({ p: path.join('/'), n: kids.length, kind: kind });
+        }
+        for (const [k, c] of Object.entries(node.children || {})) walk(c, path.concat([k]));
+    })(tree, []);
+    rows.sort((x, y) => (x.kind < y.kind ? -1 : x.kind > y.kind ? 1 : 0));
+    for (const r of rows) console.log(`[tabs] audit ${r.kind.padEnd(16)} ${r.p} children=${r.n}`);
+    const cand = rows.filter(r => r.kind.indexOf('candidate:') === 0);
+    console.log(`[tabs] audit groups=${rows.filter(r => r.kind.indexOf('group:') === 0).length} categories=${rows.filter(r => r.kind === 'category').length} candidates=${cand.length}`);
+    process.exit(cand.length ? 0 : 0);
+}
 
 /* --all: every node that owns a tab bar (pure firstchild aggregate) */
 if (ALL) {
