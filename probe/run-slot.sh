@@ -55,9 +55,26 @@ node probe/fingerprint.js 2>&1 | grep -E '^\[gate\]|^\[fingerprint\]'
 # same probe with the stock theme (argon) before blaming the theme.
 echo "--- app runtime (browser-level error surfaces) ---"
 APP=0
-APPS=\"${APPS:-admin/services/dockerman,admin/services/oaf,admin/services/linkease}\"
+APPS="${APPS:-admin/services/dockerman,admin/services/oaf,admin/services/linkease}"
 node probe/app-runtime.js --paths "$APPS" --json /tmp/app-$LABEL.json > /tmp/app-$LABEL.log 2>&1; APP=$?
 grep -E '^\[app\]' /tmp/app-$LABEL.log
+
+# Tab-bar contract (alias/call/template tabs must all keep the same bar).
+# Opt-in per firmware: app paths differ (OAF exists on iStoreOS only).
+#   TABS_APPS=admin/services/oaf,admin/system/admin probe/run-slot.sh ...
+echo "--- tab contract ---"
+TABS=0
+if [ -n "${TABS_APPS:-}" ]; then
+    node probe/tab-contract.js --app "$TABS_APPS" --json /tmp/tabs-$LABEL.json > /tmp/tabs-$LABEL.log 2>&1; TABS=$?
+    grep -E '^\[tabs\]' /tmp/tabs-$LABEL.log
+fi
+
+# Whole-tree UI contract (R1 menu sweep / R2 tab hrefs / R5 theme assets).
+# curl only, ~1-2 min; fail=0 with firmware dead-entry notes is a pass.
+echo "--- ui contract (menu sweep + tab hrefs + assets) ---"
+UI=0
+node probe/ui-contract.js --json /tmp/ui-$LABEL.json > /tmp/ui-$LABEL.log 2>&1; UI=$?
+grep -E '^\[ui\]' /tmp/ui-$LABEL.log
 
 if [ "$GEO" = 1 ]; then
     echo "--- geometry (table pages) ---"
@@ -65,4 +82,4 @@ if [ "$GEO" = 1 ]; then
         node tests/theme-geometry.js 2>&1 | grep -E '^(PASS|FAIL|SKIP)|^  (FAIL|NOTE)'
 fi
 
-echo "== done $LABEL: L4=$L4 L3=$L3 APP=$APP =="
+echo "== done $LABEL: L4=$L4 L3=$L3 APP=$APP TABS=${TABS:-0} UI=${UI:-0} =="

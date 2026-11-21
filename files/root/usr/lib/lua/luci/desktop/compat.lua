@@ -242,73 +242,71 @@ end
 -- ===== Sibling tabs (embedded mode) =====
 
 local function _render_sibling_tabs_ucode(request, pcdata_fn)
-    -- Mirror of the header.ut guard: empty/single-segment paths (login,
-    -- bare root) never get a bar. The root tree itself is a firstchild
-    -- node, so without this guard a multi-child root would paint tabs
-    -- onto the login page.
     if #request < 2 then return "" end
     local tree = disp.menu_json()
 
-    -- Walk the whole request path to the dispatched node.
-    local node = tree
+    -- Resolve the longest prefix of the request path that exists in the menu
+    -- tree, keeping every resolved ancestor. Alias leaves are dispatched at
+    -- their TARGET path (one segment deeper), and some vendor pages carry
+    -- synthetic trailing segments; alias leaves are therefore TRANSPARENT
+    -- when choosing the tab group. Keep in sync with header.ut.
+    local anc = {}
+    local cur = tree
     for i = 1, #request do
-        if node.children and node.children[request[i]] then
-            node = node.children[request[i]]
-        else
-            return ""
-        end
+        local child = cur.children and cur.children[request[i]]
+        if not child then break end
+        anc[#anc + 1] = { name = request[i], node = child }
+        cur = child
     end
+    if #anc < 2 then return "" end
 
-    -- Tab bars exist only around PURE firstchild aggregates (see header.ut
-    -- comment): the aggregate's own URL emits its children (first child
-    -- active), and 4-segment pages inside one emit their siblings (current
-    -- page active). Categories (preferred/recurse firstchildren) and plain
-    -- view pages get NO bar - a loose length guard once painted "all
-    -- category children" tabs onto every 3+ segment page (startup bug).
+    local deep = anc[#anc]
+    local node = deep.node
+    local parent, segs, current
+
     local na = node.action or {}
-    local parent, current
-    local segs = {}
     if na.type == "firstchild" and not na.preferred and not na.recurse then
+        -- (A) pure firstchild aggregate: tabs = its children.
         parent = node
-        for i = 1, #request do segs[#segs + 1] = request[i] end
+        segs = {}
+        for _, a in ipairs(anc) do segs[#segs + 1] = a.name end
+        current = nil
         for name, child in pairs(parent.children or {}) do
             if child.satisfied ~= false and child.title and child.title ~= "" then
                 local o = child.order or 100
                 if not current or o < current.order then
-                    current = {name = name, order = o}
+                    current = { name = name, order = o }
                 end
             end
         end
         if not current then return "" end
-    elseif #request >= 4 then
-        parent = tree
-        for i = 1, #request - 1 do
-            if parent.children and parent.children[request[i]] then
-                parent = parent.children[request[i]]
-                segs[#segs + 1] = request[i]
-            else
-                return ""
-            end
+    else
+        -- (B) a page inside an app: climb over alias leaves; the alias is the
+        -- active tab. Depth stays >= 4 so category pages never sprout tabs.
+        if #request < 4 or #anc < 3 then return "" end
+        local idx = #anc - 1
+        current = { name = deep.name, order = 0 }
+        while idx >= 2 do
+            local p = anc[idx]
+            local pa = p.node.action or {}
+            if pa.type ~= "alias" then break end
+            current = { name = p.name, order = 0 }
+            idx = idx - 1
         end
-        -- A landing entry is often an alias to its first child (passwall:
-        -- admin/services/passwall -> .../settings). Its children are real
-        -- pages, so they earn the same bar as a pure firstchild aggregate;
-        -- categories (preferred/recurse) still get none.
+        if idx < 2 then return "" end
+        parent = anc[idx].node
         local pa = parent.action or {}
         local pure = (pa.type == "firstchild" and not pa.preferred and not pa.recurse)
                   or pa.type == "alias"
-        if not pure then
-            return ""
-        end
-        current = {name = request[#request], order = 0}
-    else
-        return ""
+        if not pure then return "" end
+        segs = {}
+        for i = 1, idx do segs[#segs + 1] = anc[i].name end
     end
 
     local siblings = {}
     for name, child in pairs(parent.children or {}) do
         if child.satisfied ~= false and child.title and child.title ~= "" then
-            siblings[#siblings + 1] = {name = name, title = child.title, order = child.order or 100}
+            siblings[#siblings + 1] = { name = name, title = child.title, order = child.order or 100 }
         end
     end
     if #siblings <= 1 then return "" end
@@ -318,9 +316,6 @@ local function _render_sibling_tabs_ucode(request, pcdata_fn)
     local parts = {'<ul class="tabs">'}
     for _, sib in ipairs(siblings) do
         local active = (sib.name == current.name) and ' active' or ''
-        -- unpack() in a non-final argument position yields ONE value (Lua
-        -- truncation rule) - build the full segment list first, then pass
-        -- it as the only argument so it expands.
         local href_args = {unpack(segs)}
         href_args[#href_args + 1] = sib.name
         local href = disp.build_url(unpack(href_args))
