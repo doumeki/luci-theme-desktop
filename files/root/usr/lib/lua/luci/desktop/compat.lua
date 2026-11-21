@@ -245,11 +245,7 @@ local function _render_sibling_tabs_ucode(request, pcdata_fn)
     if #request < 2 then return "" end
     local tree = disp.menu_json()
 
-    -- Resolve the longest prefix of the request path that exists in the menu
-    -- tree, keeping every resolved ancestor. Alias leaves are dispatched at
-    -- their TARGET path (one segment deeper), and some vendor pages carry
-    -- synthetic trailing segments; alias leaves are therefore TRANSPARENT
-    -- when choosing the tab group. Keep in sync with header.ut.
+    -- Longest menu prefix + ancestor chain (alias targets / synthetic segments).
     local anc = {}
     local cur = tree
     for i = 1, #request do
@@ -260,57 +256,54 @@ local function _render_sibling_tabs_ucode(request, pcdata_fn)
     end
     if #anc < 2 then return "" end
 
+    local function titled(n)
+        local out = {}
+        for name, ch in pairs(n.children or {}) do
+            if ch.satisfied ~= false and ch.title and ch.title ~= "" then
+                out[#out + 1] = { name = name, title = ch.title, order = ch.order or 100 }
+            end
+        end
+        return out
+    end
+    -- group = app node (alias or pure firstchild) with >=2 titled children;
+    -- its parent does not matter (firewall under the recurse category network).
+    local function is_group(n)
+        local a = n.action or {}
+        local pure = (a.type == "firstchild" and not a.preferred and not a.recurse)
+                  or a.type == "alias"
+        return pure and #titled(n) > 1
+    end
+
     local deep = anc[#anc]
     local node = deep.node
     local parent, segs, current
 
-    local na = node.action or {}
-    if na.type == "firstchild" and not na.preferred and not na.recurse then
-        -- (A) pure firstchild aggregate: tabs = its children.
+    if is_group(node) then
         parent = node
         segs = {}
         for _, a in ipairs(anc) do segs[#segs + 1] = a.name end
-        current = nil
-        for name, child in pairs(parent.children or {}) do
-            if child.satisfied ~= false and child.title and child.title ~= "" then
-                local o = child.order or 100
-                if not current or o < current.order then
-                    current = { name = name, order = o }
-                end
-            end
+        for _, t in ipairs(titled(node)) do
+            if not current or t.order < current.order then current = { name = t.name, order = t.order } end
         end
-        if not current then return "" end
     else
-        -- (B) a page inside an app: climb over alias leaves; the alias is the
-        -- active tab. Depth stays >= 4 so category pages never sprout tabs.
-        if #request < 4 or #anc < 3 then return "" end
         local idx = #anc - 1
-        current = { name = deep.name, order = 0 }
         while idx >= 2 do
-            local p = anc[idx]
-            local pa = p.node.action or {}
-            if pa.type ~= "alias" then break end
-            current = { name = p.name, order = 0 }
-            idx = idx - 1
+            local cand = anc[idx].node
+            if is_group(cand) then
+                parent = cand
+                current = { name = anc[idx + 1].name, order = 0 }
+                break
+            end
+            local ca = cand.action or {}
+            if ca.type == "alias" then idx = idx - 1 else return "" end
         end
-        if idx < 2 then return "" end
-        parent = anc[idx].node
-        local pa = parent.action or {}
-        local pure = (pa.type == "firstchild" and not pa.preferred and not pa.recurse)
-                  or pa.type == "alias"
-        if not pure then return "" end
+        if not parent then return "" end
         segs = {}
         for i = 1, idx do segs[#segs + 1] = anc[i].name end
     end
 
-    local siblings = {}
-    for name, child in pairs(parent.children or {}) do
-        if child.satisfied ~= false and child.title and child.title ~= "" then
-            siblings[#siblings + 1] = { name = name, title = child.title, order = child.order or 100 }
-        end
-    end
+    local siblings = titled(parent)
     if #siblings <= 1 then return "" end
-
     table.sort(siblings, function(a, b) return a.order < b.order end)
 
     local parts = {'<ul class="tabs">'}
