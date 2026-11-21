@@ -90,15 +90,22 @@ const JS_RES404 = "return (function(){var els=document.querySelectorAll('img[src
  * silently dropped the real ones. HTML comments are stripped first: template
  * comments legitimately name routes (that is documentation, not navigation)
  * and were harvested as phantom pages. */
-const JS_HARVEST = "return (function(){var out={links:[],menuDom:!!document.querySelector('.main-left,#mainmenu,.nav'),jsonTags:0};var acc={};var add=function(p){if(!p)return;p=String(p);if(p.charAt(0)!=='/')p='/'+p;if(p.indexOf('/admin/')!==0)return;if(p.indexOf('/logout')!==-1)return;if(p.length>90)return;acc[p]=1;};var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){var h=as[i].getAttribute('href')||'';var m=h.match(/\\/cgi-bin\\/luci(\\/admin\\/[^?#]*)/)||h.match(/^(\\/admin\\/[^?#]*)/)||h.match(/^(admin\\/[^?#]+)/);if(m)add(m[1]);}var scripts=document.querySelectorAll('script[type=\"application/json\"]');out.jsonTags=scripts.length;for(var j=0;j<scripts.length;j++){var t=String(scripts[j].textContent||'');var o=null;try{o=JSON.parse(t);}catch(e){}if(o){var walk=function(x){if(!x)return;if(typeof x==='string'){var mm=x.match(/admin\\/[a-z0-9_\\-]+(?:\\/[a-z0-9_\\-]+)*/g);if(mm)for(var z=0;z<mm.length;z++)add(mm[z]);return;}if(typeof x!=='object')return;if(Object.prototype.toString.call(x)==='[object Array]'&&x.length>1&&x[0]==='admin'){add(x.join('/'));return;}for(var k in x)walk(x[k]);};walk(o);}}if(out.links.length<25){var html=document.documentElement.innerHTML.replace(/<!--[\\s\\S]*?-->/g,'');var hm=html.match(/admin\\/[a-z0-9_\\-]+(?:\\/[a-z0-9_\\-]+)*/g);if(hm)for(var y=0;y<hm.length&&y<4000;y++)add(hm[y]);}for(var p3 in acc)out.links.push(p3);out.links.sort();return out;})()";
+const JS_HARVEST = "return (function(){var out={links:[],anchorLinks:[],menuDom:!!document.querySelector('.main-left,#mainmenu,.nav'),jsonTags:0};var acc={};var add=function(p){if(!p)return;p=String(p);if(p.charAt(0)!=='/')p='/'+p;if(p.indexOf('/admin/')!==0)return;if(p.indexOf('/logout')!==-1)return;if(p.length>90)return;acc[p]=1;};var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){var h=as[i].getAttribute('href')||'';var m=h.match(/\\/cgi-bin\\/luci(\\/admin\\/[^?#]*)/)||h.match(/^(\\/admin\\/[^?#]*)/)||h.match(/^(admin\\/[^?#]+)/);if(m){add(m[1]);var ap=String(m[1]);if(ap.charAt(0)!=='/')ap='/'+ap;out.anchorLinks.push(ap);}}var scripts=document.querySelectorAll('script[type=\"application/json\"]');out.jsonTags=scripts.length;for(var j=0;j<scripts.length;j++){var t=String(scripts[j].textContent||'');var o=null;try{o=JSON.parse(t);}catch(e){}if(o){var walk=function(x){if(!x)return;if(typeof x==='string'){var mm=x.match(/admin\\/[a-z0-9_\\-]+(?:\\/[a-z0-9_\\-]+)*/g);if(mm)for(var z=0;z<mm.length;z++)add(mm[z]);return;}if(typeof x!=='object')return;if(Object.prototype.toString.call(x)==='[object Array]'&&x.length>1&&x[0]==='admin'){add(x.join('/'));return;}for(var k in x)walk(x[k]);};walk(o);}}if(out.links.length<25){var html=document.documentElement.innerHTML.replace(/<!--[\\s\\S]*?-->/g,'');var hm=html.match(/admin\\/[a-z0-9_\\-]+(?:\\/[a-z0-9_\\-]+)*/g);if(hm)for(var y=0;y<hm.length&&y<4000;y++)add(hm[y]);}for(var p3 in acc)out.links.push(p3);out.links.sort();return out;})()";
 const JS_PAGE_GET = (u) => "return (function(){try{var x=new XMLHttpRequest();x.open('GET'," + JSON.stringify(u) + ",false);x.send();return x.status+'\\n'+x.responseText;}catch(e){return '0\\nXHR-ERR '+e.message;}})()";
 /* q685: authoritative menu source. /cgi-bin/luci/admin/menu returns the full
- * dispatcher menu tree as JSON (ucode track). Walk it and keep PAGE leaves
- * only: view/cbi/template/alias. call/function leaves are ACTION endpoints
- * (changes/apply, uci/apply_unchecked, logout, ...) — GET-scanning them would
- * fire side effects, so they must never enter the page set. Old Lua track has
- * no such endpoint; an empty/404 result simply falls back to the DOM harvest. */
-const JS_MENU_API = "return (function(){var out={links:[],endpoints:[],status:0,api:0,err:null};try{var x=new XMLHttpRequest();x.open('GET','/cgi-bin/luci/admin/menu',false);x.send();out.status=x.status;if(x.status!==200)return out;var root=JSON.parse(x.responseText||'{}');out.api=1;var acc={};var PAGE={view:1,cbi:1,template:1,alias:1};var add=function(p){if(!p)return;p=String(p);if(p.charAt(0)!=='/')p='/'+p;if(p.indexOf('/admin/')!==0)return;if(p.indexOf('/logout')!==-1)return;if(p.length>90)return;acc[p]=1;};var walk=function(n,path){if(!n||typeof n!=='object')return;if(n.satisfied===false)return;var kids=n.children||{};var keys=[];for(var k in kids)keys.push(k);if(!keys.length){var t=(n.action&&n.action.type)||'';if(PAGE[t]===1&&path.length>1)add(path.join('/'));else if(path.length>1)out.endpoints.push('/'+path.join('/'));return;}for(var i=0;i<keys.length;i++)walk(kids[keys[i]],path.concat([keys[i]]));};walk(root,[]);for(var p in acc)out.links.push(p);out.links.sort();out.endpoints.sort();}catch(e){out.err=String((e&&e.message)||e).slice(0,120);}return out;})()";
+ * dispatcher menu tree as JSON (ucode track). Walk it and classify leaves:
+ *   - PAGE leaves: view/cbi/template/alias, OR any non-function leaf that
+ *     carries a non-empty title. A titled leaf is a user-visible menu entry;
+ *     iStoreOS ships whole apps as `call` leaves with titles (nas/cifs,
+ *     system/argon-config, ...) and they answer 200 text/html — verified
+ *     q862/q863 on iStoreOS 25.12.6: 17 titled call leaves, all real pages.
+ *     Excluding them both loses coverage and fakes a "leak" (q866).
+ *   - ACTION endpoints: untitled call/function leaves (changes/apply,
+ *     uci/apply_unchecked, docker prune, logout, ...). GET-scanning them would
+ *     fire side effects, so they must never enter the page set.
+ * Old Lua track has no such endpoint; an empty/404 result simply falls back
+ * to the DOM harvest. */
+const JS_MENU_API = "return (function(){var out={links:[],endpoints:[],status:0,api:0,err:null};try{var x=new XMLHttpRequest();x.open('GET','/cgi-bin/luci/admin/menu',false);x.send();out.status=x.status;if(x.status!==200)return out;var root=JSON.parse(x.responseText||'{}');out.api=1;var acc={};var PAGE={view:1,cbi:1,template:1,alias:1};var add=function(p){if(!p)return;p=String(p);if(p.charAt(0)!=='/')p='/'+p;if(p.indexOf('/admin/')!==0)return;if(p.indexOf('/logout')!==-1)return;if(p.length>90)return;acc[p]=1;};var walk=function(n,path){if(!n||typeof n!=='object')return;if(n.satisfied===false)return;var kids=n.children||{};var keys=[];for(var k in kids)keys.push(k);if(!keys.length){var t=(n.action&&n.action.type)||'';var ti=String(n.title||'').trim();var isPage=PAGE[t]===1||(t!=='function'&&ti!=='');if(isPage&&path.length>1)add(path.join('/'));else if(path.length>1)out.endpoints.push('/'+path.join('/'));return;}for(var i=0;i<keys.length;i++)walk(kids[keys[i]],path.concat([keys[i]]));};walk(root,[]);for(var p in acc)out.links.push(p);out.links.sort();out.endpoints.sort();}catch(e){out.err=String((e&&e.message)||e).slice(0,120);}return out;})()";
 const JS_WM_OPEN = (p) => "return (function(){try{WM.open('/cgi-bin/luci/" + p + "','scan');return 'wm-open-ok';}catch(e){return 'wm-open-fail:'+String(e&&e.message||e);}})()";
 const JS_FRAMES_ALL = "return (function(){var fs=document.querySelectorAll('iframe');var out=[];for(var i=0;i<fs.length;i++){out.push({idx:i,src:String(fs[i].src||'').replace(/^https?:\\/\\/[^/]+/,'').slice(0,140)});}return out;})()";
 
@@ -242,12 +249,24 @@ function classify(path, det, res404, exp, ms, detErr) {
             say('[menu] after seeds: ' + links.length);
         }
         links = links.slice(0, cfg.maxPages);
-        /* Safety: never GET an action endpoint (apply/revert/logout/...). The API
-         * keeps them in `endpoints`, so any overlap means the harvest leaked. */
-        const leaked = links.filter(function(l) { return apiEndpoints.indexOf(l) !== -1; });
-        if (leaked.length) {
-            say('[menu] FATAL: action endpoints leaked into the page set: ' + leaked.join(' '));
+        /* Safety: never GET an action endpoint (apply/revert/logout/...).
+         * A leak is only a real navigation bug when the endpoint appears as an
+         * ANCHOR (a theme rendering an action leaf as a menu link) -> FATAL.
+         * Embedded JSON (the shell menu tree) and the raw-HTML fallback
+         * legitimately mention untitled action leaves, so those strings are
+         * dropped instead of failing the run (q866: iStoreOS shell JSON names
+         * linkease/file + linkease_status). Titled call leaves are pages by
+         * design (see JS_MENU_API note). */
+        const anchorLinks = (harvest && harvest.anchorLinks) || [];
+        const leakedAnchors = anchorLinks.filter(function(l) { return apiEndpoints.indexOf(l) !== -1; });
+        if (leakedAnchors.length) {
+            say('[menu] FATAL: action endpoints rendered as navigation anchors: ' + leakedAnchors.join(' '));
             process.exit(2);
+        }
+        const droppedActions = links.filter(function(l) { return apiEndpoints.indexOf(l) !== -1; });
+        if (droppedActions.length) {
+            say('[menu] dropped action endpoint strings from JSON/HTML harvest: ' + droppedActions.join(' '));
+            links = links.filter(function(l) { return apiEndpoints.indexOf(l) === -1; });
         }
         prof.menuSource = menuSource;
         prof.apiPages = apiLinks.length;

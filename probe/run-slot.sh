@@ -38,15 +38,26 @@ echo "--- L4 cold (recorded, not a verdict) ---"
 node probe/compat-hot.js --label "${LABEL}-cold" 2>&1 | grep -E '^\[summary\]' || true
 
 echo "--- L4 warm ---"
-node probe/compat-hot.js --label "$LABEL" 2>&1 | grep -E '^\[hot\]|^\[summary\]'
-L4=$?
+node probe/compat-hot.js --label "$LABEL" > /tmp/hot-$LABEL.log 2>&1; L4=$?
+grep -E '^\[hot\]|^\[summary\]' /tmp/hot-$LABEL.log
 
 echo "--- L3 ---"
-node probe/compat-scan.js --label "$LABEL" 2>&1 | grep -E '^\[summary\]|^\[geometry\]|^\[profile\]|^\[menu\]'
-L3=$?
+node probe/compat-scan.js --label "$LABEL" > /tmp/scan-$LABEL.log 2>&1; L3=$?
+grep -E '^\[summary\]|^\[geometry\]|^\[profile\]|^\[menu\]' /tmp/scan-$LABEL.log
 
 echo "--- profile gate ---"
 node probe/fingerprint.js 2>&1 | grep -E '^\[gate\]|^\[fingerprint\]'
+
+# Browser-level app probe: transport OK is not "the app works". Third-party
+# apps are shells over their own daemons (dockerd, oafd, linkease :8897) and
+# render those daemons' raw errors inside a 200 page. APP=1 means an error
+# surface was visible; qualify firmware-side vs theme-side by re-running the
+# same probe with the stock theme (argon) before blaming the theme.
+echo "--- app runtime (browser-level error surfaces) ---"
+APP=0
+APPS=\"${APPS:-admin/services/dockerman,admin/services/oaf,admin/services/linkease}\"
+node probe/app-runtime.js --paths "$APPS" --json /tmp/app-$LABEL.json > /tmp/app-$LABEL.log 2>&1; APP=$?
+grep -E '^\[app\]' /tmp/app-$LABEL.log
 
 if [ "$GEO" = 1 ]; then
     echo "--- geometry (table pages) ---"
@@ -54,4 +65,4 @@ if [ "$GEO" = 1 ]; then
         node tests/theme-geometry.js 2>&1 | grep -E '^(PASS|FAIL|SKIP)|^  (FAIL|NOTE)'
 fi
 
-echo "== done $LABEL: L4=$L4 L3=$L3 =="
+echo "== done $LABEL: L4=$L4 L3=$L3 APP=$APP =="
