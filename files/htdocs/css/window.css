@@ -359,6 +359,18 @@
 .tb-tab:hover {
     background: rgba(255, 255, 255, 0.12);
 }
+.titlebar-tabs.tb-compact .tb-tab {
+    padding: 0 6px;
+    font-size: 11px;
+    height: 22px;
+    max-width: 130px;
+}
+.titlebar-tabs.tb-scroll {
+    /* still too many after compacting: keep the strip scrollable and show a
+       right-edge fade so hidden tabs are visibly announced (no silent clip) */
+    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+}
 .tb-tab.tb-active {
     background: rgba(255, 255, 255, 0.16);
     font-weight: 600;
