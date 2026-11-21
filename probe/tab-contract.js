@@ -31,13 +31,14 @@ function arg(name, def) {
     const i = args.indexOf('--' + name);
     return i === -1 ? def : (args[i + 1] || '');
 }
-const APPS = arg('app', '').split(',').map(s => s.trim()).filter(Boolean);
+let APPS = arg('app', '').split(',').map(s => s.trim()).filter(Boolean);
+const ALL = args.indexOf('--all') !== -1;
 const JSON_OUT = arg('json', '');
 const MAX = parseInt(arg('max', '0'), 10);
 const TIMEOUT = parseInt(arg('timeout', '25'), 10);
 
-if (!APPS.length) {
-    console.log('usage: node probe/tab-contract.js --app admin/services/oaf');
+if (!APPS.length && !ALL) {
+    console.log('usage: node probe/tab-contract.js --app admin/services/oaf | --all');
     process.exit(2);
 }
 
@@ -127,6 +128,19 @@ function sameSet(a, b) {
 
 auth();
 const tree = menu();
+
+/* --all: every node that owns a tab bar (pure firstchild aggregate) */
+if (ALL) {
+    (function walk(node, path) {
+        if (!node) return;
+        if (path.length >= 2 && isPure(node) && titledChildren(node).length > 1)
+            APPS.push(path.join('/'));
+        for (const [k, c] of Object.entries(node.children || {})) walk(c, path.concat([k]));
+    })(tree, []);
+    APPS = [...new Set(APPS)];
+    console.log(`[tabs] --all groups=${APPS.length}`);
+}
+
 const results = [];
 let pass = 0, fail = 0;
 
