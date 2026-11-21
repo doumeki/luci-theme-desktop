@@ -82,6 +82,14 @@ function isPure(node) {
     const a = (node && node.action) || {};
     return a.type === 'firstchild' && !a.preferred && !a.recurse;
 }
+/* A tab group owns >=2 titled children and is an app node: alias, or pure
+ * firstchild. Its PARENT is irrelevant (firewall sits under the recurse
+ * category admin/network and still owns its tabs). */
+function isGroup(node) {
+    const a = (node && node.action) || {};
+    const pure = (a.type === 'firstchild' && !a.preferred && !a.recurse) || a.type === 'alias';
+    return pure && titledChildren(node).length > 1;
+}
 function titledChildren(node) {
     const out = [];
     for (const [name, child] of Object.entries((node && node.children) || {})) {
@@ -102,7 +110,7 @@ function titledChildren(node) {
 function groupFor(tree, appPath) {
     const node = nodeAt(tree, appPath);
     if (!node) return { node: null, path: appPath, reason: 'not-in-menu' };
-    if (isPure(node)) return { node: node, path: appPath, reason: 'pure-aggregate' };
+    if (isGroup(node)) return { node: node, path: appPath, reason: isPure(node) ? 'pure-aggregate' : 'alias-group' };
     const a = node.action || {};
     if (a.type === 'alias') {
         const parent = nodeAt(tree, parentPath(appPath));
@@ -133,7 +141,7 @@ const tree = menu();
 if (ALL) {
     (function walk(node, path) {
         if (!node) return;
-        if (path.length >= 2 && isPure(node) && titledChildren(node).length > 1)
+        if (path.length >= 2 && isGroup(node))
             APPS.push(path.join('/'));
         for (const [k, c] of Object.entries(node.children || {})) walk(c, path.concat([k]));
     })(tree, []);

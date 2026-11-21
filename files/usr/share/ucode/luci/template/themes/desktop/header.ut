@@ -206,16 +206,9 @@
         if (length(request_path) < 2) return '';
         let tree = dispatcher.menu_json();
 
-        // Resolve the longest prefix of the request path that exists in the
-        // menu tree, keeping every resolved ancestor. Two vendor behaviors
-        // break the naive "request path == menu path" assumption:
-        //   - alias leaves are dispatched at their TARGET path
-        //     (oaf/app_filter -> oaf/app_filter/rules), i.e. one segment
-        //     deeper than the entry the user clicked;
-        //   - some pages carry synthetic trailing segments that are not
-        //     menu nodes at all.
-        // We therefore resolve as deep as the tree allows and treat alias
-        // leaves as TRANSPARENT when choosing the tab group.
+        // Longest menu prefix of the request path, with the ancestor chain.
+        // Alias pages are dispatched at their TARGET path and vendor pages may
+        // carry synthetic segments, so resolve as deep as the tree allows.
         let anc = [];
         let cur = tree;
         for (let i = 0; i < length(request_path); i++) {
@@ -226,62 +219,54 @@
         }
         if (length(anc) < 2) return '';
 
+        function titled(n) {
+            let out = [];
+            for (let name, ch in (n.children ?? {}))
+                if (ch.satisfied != false && ch.title && ch.title != "")
+                    push(out, { name: name, title: ch.title, order: ch.order ?? 100 });
+            return out;
+        }
+        // A tab GROUP is an app node: alias, or pure firstchild aggregate,
+        // with at least two titled children. Its PARENT does not matter --
+        // firewall lives under the recurse category admin/network and still
+        // owns six tabs (q986).
+        function isGroup(n) {
+            let a = n.action ?? {};
+            let pure = (a.type == 'firstchild' && !a.preferred && !a.recurse) || a.type == 'alias';
+            return pure && length(titled(n)) > 1;
+        }
+
         let deep = anc[length(anc) - 1];
         let node = deep.node;
-        let parent, segs, current;
+        let parent = null, segs = [], current = null;
 
-        // (A) landing on a PURE firstchild aggregate: tabs = its children
-        //     (first child active). Categories (preferred/recurse) and plain
-        //     pages get no bar here.
-        let na = node.action ?? {};
-        if (na.type == 'firstchild' && !na.preferred && !na.recurse) {
+        if (isGroup(node)) {
+            // landing on the group itself: show its children, first one active
             parent = node;
-            segs = [];
             for (let a in anc) push(segs, a.name);
-            current = null;
-            for (let name, child in parent.children ?? {}) {
-                if (child.satisfied != false && child.title && child.title != "") {
-                    let o = child.order ?? 100;
-                    if (!current || o < current.order)
-                        current = { name: name, order: o };
-                }
-            }
-            if (!current) return '';
+            for (let t in titled(node))
+                if (!current || t.order < current.order) current = { name: t.name, order: t.order };
         } else {
-            // (B) a page inside an app. Walk up to the tab group; while the
-            //     parent is an alias leaf, keep climbing and make the ALIAS
-            //     the active tab (that is the entry the user clicked -- its
-            //     target is an implementation detail). Depth stays >= 4 so
-            //     three-segment category pages never sprout tabs.
-            if (length(request_path) < 4 || length(anc) < 3) return '';
+            // page inside an app: climb to the nearest group; alias leaves that
+            // are not groups themselves are transparent (their target is an
+            // implementation detail, the alias is the user-visible tab).
             let idx = length(anc) - 2;
-            current = { name: deep.name, order: 0 };
-            while (idx >= 2) {
-                let p = anc[idx];
-                let pa = p.node.action ?? {};
-                if (pa.type != 'alias') break;
-                current = { name: p.name, order: 0 };
-                idx--;
+            while (idx >= 1) {
+                let cand = anc[idx].node;
+                if (isGroup(cand)) {
+                    parent = cand;
+                    current = { name: anc[idx + 1].name, order: 0 };
+                    break;
+                }
+                let ca = cand.action ?? {};
+                if (ca.type == 'alias') { idx--; continue; }
+                return '';
             }
-            if (idx < 2) return '';
-            parent = anc[idx].node;
-            let pa = parent.action ?? {};
-            let pure = (pa.type == 'firstchild' && !pa.preferred && !pa.recurse) ||
-                       pa.type == 'alias';
-            if (!pure) return '';
-            // ucode arrays are 0-based: the parent's OWN name (anc[idx])
-            // must be in segs too, otherwise every tab href loses the app
-            // segment and 404s (admin/services/app_filter instead of
-            // admin/services/oaf/app_filter).
-            segs = [];
+            if (!parent) return '';
             for (let i = 0; i <= idx; i++) push(segs, anc[i].name);
         }
 
-        let siblings = [];
-        for (let name, child in parent.children ?? {}) {
-            if (child.satisfied != false && child.title && child.title != "")
-                push(siblings, { name: name, title: child.title, order: child.order ?? 100 });
-        }
+        let siblings = titled(parent);
         if (length(siblings) <= 1) return '';
         sort(siblings, (a, b) => a.order - b.order);
         let parts = ['<ul class="tabs">'];
