@@ -80,7 +80,7 @@ const JS_STATE = `return (function(){
         var as=ul.querySelectorAll('a'); var L=[];
         for(var q=0;q<as.length;q++) L.push(as[q].textContent.trim());
         out.iframeTabs=L;
-        var act=ul.querySelector('li.active a');
+        var act=ul.querySelector('li.active a, li.cbi-tab a, a.active, a.selected');
         out.iframeActive=act?act.textContent.trim():null;
       }
     }catch(e){}
@@ -146,7 +146,11 @@ function checkCompleteness(st, width, menuCount) {
         await lib.nav(sid, `http://${HOST}/cgi-bin/luci/`);
         await lib.sleep(2500);
         const menuCount = await lib.exec(sid, JS_MENU_COUNT);
-        rec('menu-declares-tabs', menuCount > 1, `menuCount=${menuCount}`);
+        /* menuCount<=1 can be legitimate: some firmwares (24.10) build the bar
+         * client-side and the menu has no titled children. The strip/bar
+         * comparison below then uses the page bar as the expected set. */
+        rec('menu-declares-tabs', menuCount !== -1 && menuCount !== -2,
+            `menuCount=${menuCount}${menuCount <= 1 ? ' (client-side bar expected)' : ''}`);
 
         /* open through the start menu when possible, else deep link */
         await lib.exec(sid, "return (function(){var b=document.querySelector('#btn-start');if(b)b.click();return 'ok';})()");
@@ -164,8 +168,11 @@ function checkCompleteness(st, width, menuCount) {
         await lib.sleep(5000);
 
         let st = await settle(sid, true);
-        rec('strip-present', st.stripCount === menuCount && st.stripVisible && st.titleDisplay === 'none',
-            `via=${viaMenu} strip=${st.stripCount}/${menuCount} visible=${st.stripVisible} title=${st.titleDisplay} hasTabs=${st.hasTabs}`);
+        /* pages may build their bar client-side (24.10 System/DHCP): the menu
+         * has no titled children, so the page bar is the expected set. */
+        const expectN = menuCount > 1 ? menuCount : (st.iframeTabs || []).length;
+        rec('strip-present', st.stripCount === expectN && st.stripVisible && st.titleDisplay === 'none',
+            `via=${viaMenu} strip=${st.stripCount}/${expectN} visible=${st.stripVisible} title=${st.titleDisplay} hasTabs=${st.hasTabs}`);
         rec('mirror-matches-iframe', JSON.stringify(st.labels) === JSON.stringify(st.iframeTabs),
             `mirror=${JSON.stringify(st.labels.slice(0, 3))}... iframe=${JSON.stringify(st.iframeTabs.slice(0, 3))}...`);
         rec('active-matches', !!st.activeLabel && st.activeLabel === st.iframeActive,
@@ -182,7 +189,7 @@ function checkCompleteness(st, width, menuCount) {
                 currentW = wpx;
             }
             st = await settle(sid, true, 6);
-            checkCompleteness(st, wpx, menuCount);
+            checkCompleteness(st, wpx, menuCount > 1 ? menuCount : (st.iframeTabs || []).length);
             if (wpx !== WIDTHS[0]) await shot(sid, `r7-${wpx}`);
         }
 
@@ -194,12 +201,14 @@ function checkCompleteness(st, width, menuCount) {
             if (st.iframe && st.iframe !== before) break;
             await lib.sleep(600);
         }
-        rec('mirror-click-navigates', !!st.iframe && st.iframe !== before,
-            `clicked=${clicked} url=${String(st.iframe || '').replace(/^https?:\/\/[^/]+/, '')}`);
+        const urlMoved = !!st.iframe && st.iframe !== before;
+        const switched = st.activeLabel === clicked;
+        rec('mirror-click-works', urlMoved || switched,
+            `clicked=${clicked} urlMoved=${urlMoved} switchedInPlace=${switched} url=${String(st.iframe || '').replace(/^https?:\/\/[^/]+/, '')}`);
         st = await settle(sid, true);
-        rec('mirror-click-keeps-strip', st.stripCount === menuCount && st.stripVisible, `strip=${st.stripCount}/${menuCount}`);
+        rec('mirror-click-keeps-strip', st.stripCount === (menuCount > 1 ? menuCount : (st.iframeTabs || []).length) && st.stripVisible, `strip=${st.stripCount}/${menuCount > 1 ? menuCount : (st.iframeTabs || []).length}`);
         rec('mirror-click-active-follows', st.activeLabel === clicked, `active=${JSON.stringify(st.activeLabel)} clicked=${JSON.stringify(clicked)}`);
-        checkCompleteness(st, 'after-click', menuCount);
+        checkCompleteness(st, 'after-click', menuCount > 1 ? menuCount : (st.iframeTabs || []).length);
         await shot(sid, 'r6-after-click');
 
         /* no-tab control */

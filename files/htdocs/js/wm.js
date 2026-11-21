@@ -391,6 +391,18 @@
                         /* Window identity: static title in row 1 leaves,
                          * the tools-row address bar takes over. */
                         win.classList.add('has-tabs');
+                        /* Completeness before elegance: if the strip is too
+                         * narrow for every tab, compact it (smaller padding/
+                         * font) and re-measure. Only if it STILL overflows do
+                         * we keep horizontal scrolling and add a fade so the
+                         * hidden tail is announced instead of silently cut
+                         * (q977: DHCP page clipped PXE/TFTP at every width). */
+                        tabStrip.classList.remove('tb-compact', 'tb-scroll');
+                        if (tabStrip.scrollWidth > tabStrip.clientWidth + 1) {
+                            tabStrip.classList.add('tb-compact');
+                            if (tabStrip.scrollWidth > tabStrip.clientWidth + 1)
+                                tabStrip.classList.add('tb-scroll');
+                        }
                         alignTabStrip();
                         tabStrip.classList.remove('tb-fade');
                         void tabStrip.offsetWidth;
