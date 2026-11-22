@@ -125,7 +125,18 @@
             var v6 = (showIPv6 !== false && cur && cur.ip6) ? cur.ip6 : '';
             ip6Row.style.display = v6 ? '' : 'none';
             var ip6El = el.querySelector('.nt-ip6');
-            if (ip6El) ip6El.textContent = v6 || '--';
+            if (ip6El) {
+                if (v6) {
+                    // <wbr> after each colon: the address wraps on group
+                    // boundaries instead of mid-group. Escaped first — the
+                    // value comes from the controller, but stays data.
+                    var safe = v6.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                                  .replace(/>/g, '&gt;');
+                    ip6El.innerHTML = safe.split(':').join(':<wbr>');
+                } else {
+                    ip6El.textContent = '--';
+                }
+            }
         }
     }
 
