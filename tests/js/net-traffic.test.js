@@ -44,9 +44,7 @@ describe('net-traffic widget', function() {
         assert.ok(d.options.showIfaceInfo, 'interface-info toggle declared');
         assert.equal(d.options.showIfaceInfo.type, 'checkbox');
         assert.equal(d.options.showIfaceInfo.default, true, 'shown by default');
-        assert.ok(d.options.showIPv6, 'IPv6 toggle declared');
-        assert.equal(d.options.showIPv6.type, 'checkbox');
-        assert.equal(d.options.showIPv6.default, true, 'IPv6 shown when available');
+        assert.equal(d.data.ipMode, 'v4', 'IP row starts on IPv4');
     });
 
     it('render builds the skeleton with placeholders', function() {
@@ -56,8 +54,7 @@ describe('net-traffic widget', function() {
         assert.equal(el.querySelector('.nt-rx').textContent, '--', 'rx placeholder');
         assert.equal(el.querySelector('.nt-tx').textContent, '--', 'tx placeholder');
         assert.equal(el.querySelector('.nt-ip').textContent, '--', 'IP placeholder');
-        assert.equal(el.querySelector('.nt-ip6-row').style.display, 'none',
-            'IPv6 row hidden until the interface reports one');
+        assert.ok(el.querySelector('.nt-ip-row'), 'IP row exists');
         assert.equal(el.querySelector('.nt-uptime').textContent, '--', 'uptime placeholder');
         assert.equal(el.querySelector('.nt-iface').textContent, 'wan', 'default iface shown');
     });
@@ -68,18 +65,10 @@ describe('net-traffic widget', function() {
         assert.equal(el.querySelector('.nt-iface').textContent, 'br-lan');
     });
 
-    it('Show IPv6 checkbox controls the IPv6 row', function() {
-        WidgetManager.enable('net-traffic', { data: { showIPv6: false } });
-        var el = WidgetManager.instances['net-traffic-1'].el;
-        assert.ok(!el.querySelector('.nt-ip6-row'), 'IPv6 row absent when disabled');
-        assert.ok(el.querySelector('.nt-ip'), 'IPv4 row stays visible');
-    });
-
     it('Interface info checkbox controls the IP/uptime rows', function() {
         WidgetManager.enable('net-traffic', { data: { showIfaceInfo: false } });
         var el = WidgetManager.instances['net-traffic-1'].el;
         assert.ok(!el.querySelector('.nt-ip'), 'IP row hidden when disabled');
-        assert.ok(!el.querySelector('.nt-ip6-row'), 'IPv6 row hidden when disabled');
         assert.ok(!el.querySelector('.nt-uptime'), 'uptime row hidden when disabled');
         assert.ok(el.querySelector('.nt-rx') && el.querySelector('.nt-tx'),
             'rate rows stay visible');

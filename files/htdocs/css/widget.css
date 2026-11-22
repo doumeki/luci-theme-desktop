@@ -314,13 +314,17 @@
     text-transform: none;
     letter-spacing: 0;
 }
-/* IPv6 sits on ONE line, like the IPv4 row. The card is shrink-to-fit, so it
-   widens to the address length (the widget is resizable). overflow-wrap only
-   kicks in if the owner drags the card narrower than the address; the <wbr>
-   hints added by net-traffic.js then break it at the colons. */
-.widget-card-row .nt-ip6 {
-    font-size: 11px;
-    overflow-wrap: anywhere;
+/* IP row: click switches IPv4/IPv6. The value can shrink (flex:1,min-width:0)
+   so net-traffic.js can middle-elide a long IPv6 address in place — the card
+   keeps its width instead of growing, and both ends of the address stay
+   visible (plain text-overflow would cut the tail only). */
+.nt-ip-row { cursor: default; }
+.widget-card-row .nt-ip {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
 }
 /* Non-resizable Network Traffic keeps the historical fixed 190px card
  * width. A resizable instance gets its px size from the user's drag
