@@ -143,10 +143,10 @@
 
 /* ===== Desktop Clock widget =====
  * Digits follow the theme's default foreground (--widget-fg; the `fg`
- * option overrides it per-instance). Time and date share ONE frosted chip
- * (.widget-clock-face) — transparent fill + automatic backdrop blur, no
- * tint layer; `bg` only feeds the derived text/border colours.
- * The face is inline-block so
+ * option overrides it per-instance). Time and date share ONE chip
+ * (.widget-clock-face) — same tint layer + automatic backdrop blur as the
+ * info cards (analog mode fades the canvas instead); `bg` also feeds the
+ * derived text/border colours. The face is inline-block so
  * the chip is exactly as wide as the digits; the widget box itself
  * stays transparent. Analog mode renders a canvas with no face, so
  * bg/fg only affect digital mode. */
@@ -215,8 +215,9 @@
 /* Card tint — painted on its own layer so the opacity slider fades ONLY the
  * fill and the automatic backdrop blur stays visible underneath. opacity 0 is
  * the pure Maxthon 7 frost (transparent + blurred wallpaper); 1 is a solid
- * card. The clock chip has no tint layer on purpose: its slider fades the
- * analog canvas instead. */
+ * card. The digital clock chip uses the same layer; analog has no chip and
+ * fades its canvas instead. */
+.widget-clock-face::before,
 .widget-sysinfo::before,
 .widget-card::before {
     content: '';
@@ -229,19 +230,19 @@
     pointer-events: none;
 }
 
-/* Frost is automatic — fixed 8px, no setting. The tint layer sits on top,
+/* Frost is automatic — fixed 6px, no setting. The tint layer sits on top,
  * so lowering the opacity reveals the blurred wallpaper (the Maxthon look). */
 .widget-clock-face,
 .widget-sysinfo,
 .widget-card {
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
 }
 
 /* Analog clock: the dial is canvas CONTENT (there is no face card), so the
  * opacity slider must fade the canvas itself — otherwise it does nothing in
- * analog mode (q1092). Digital has no canvas: its chip keeps the same frost
- * as the info cards, so the slider leaves it alone. */
+ * analog mode (q1092). Digital has no canvas: its chip gets the same tint
+ * layer as the info cards, so the slider fades the chip fill instead. */
 .widget-instance[data-mode="analog"] .analog-clock-canvas {
     opacity: var(--widget-bg-alpha, 1);
 }
