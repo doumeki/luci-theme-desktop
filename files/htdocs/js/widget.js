@@ -811,6 +811,8 @@
                             '" style="display:flex;align-items:center;gap:8px;padding:4px 8px 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
                             '<input type="range" class="widget-opacity-all" min="0" max="1" step="0.05" ' +
                             'value="' + sharedOpacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
+                            '<span class="widget-opacity-val" style="font-size:10px;min-width:30px;">' +
+                            Math.round(sharedOpacity * 100) + '%</span>' +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
                             '<input type="checkbox" class="widget-ct-all"' + (sharedCT ? ' checked' : '') + '>' + _('Click-through') + '</label>' +
                             '</div>';
@@ -838,6 +840,8 @@
                     if (enabled) {
                         html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
                             '<input type="range" class="widget-opacity" min="0" max="1" step="0.05" value="' + opacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
+                            '<span class="widget-opacity-val" style="font-size:10px;min-width:30px;">' +
+                            Math.round(opacity * 100) + '%</span>' +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
                             '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>' + _('Click-through') + '</label>';
                         if (def.modes) {
@@ -1094,6 +1098,8 @@
                 slider.addEventListener('input', function() {
                     var typeId = slider.closest('.widget-shared-controls').getAttribute('data-type');
                     var val = parseFloat(slider.value);
+                    var out = slider.parentNode.querySelector('.widget-opacity-val');
+                    if (out) out.textContent = Math.round(val * 100) + '%';
                     self._instancesOf(typeId).forEach(function(iid) { self.setOpacity(iid, val); });
                 });
             });
@@ -1111,7 +1117,10 @@
                 slider.addEventListener('input', function() {
                     var row = slider.closest('.widget-instance-row') || slider.closest('.widget-settings-item');
                     var iid = row.getAttribute('data-instance');
-                    if (iid) self.setOpacity(iid, parseFloat(slider.value));
+                    var val = parseFloat(slider.value);
+                    var out = slider.parentNode.querySelector('.widget-opacity-val');
+                    if (out) out.textContent = Math.round(val * 100) + '%';
+                    if (iid) self.setOpacity(iid, val);
                 });
             });
 
