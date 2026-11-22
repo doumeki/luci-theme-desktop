@@ -5,7 +5,7 @@
  * Data source — the theme controller, no nlbwmon required:
  *   GET /cgi-bin/luci/admin/desktop/bandwidth
  *       → { iface: { rx: <cumulative rx bytes>, tx: <cumulative tx bytes>,
- *                    phy: <physical NIC or not> }, ... }
+ *                    phy: <physical NIC or not>, ip, ip6, uptime }, ... }
  *     (controller reads /proc/net/dev + /sys/class/net/<n>/device;
  *     sysauth=false like /interfaces so widget requests work regardless
  *     of cookie partitioning)
@@ -111,11 +111,22 @@
     // IP + interface uptime for the currently selected port. The controller
     // obtains these from ubus network.interface (l3_device/device mapping);
     // older controller versions omit the fields, so show '--' then.
-    function renderIfaceMeta(el, cur) {
+    function renderIfaceMeta(el, cur, showIPv6) {
         var ipEl = el.querySelector('.nt-ip');
         var upEl = el.querySelector('.nt-uptime');
         if (ipEl) ipEl.textContent = (cur && cur.ip) ? cur.ip : '--';
         if (upEl) upEl.textContent = (cur && cur.uptime != null) ? fmtUptime(cur.uptime) : '--';
+        // IPv6 (optional): the row is rendered only when the option is on, and
+        // shown only while the selected interface really has a global address
+        // (the controller filters link-local), so IPv4-only setups keep the
+        // compact card.
+        var ip6Row = el.querySelector('.nt-ip6-row');
+        if (ip6Row) {
+            var v6 = (showIPv6 !== false && cur && cur.ip6) ? cur.ip6 : '';
+            ip6Row.style.display = v6 ? '' : 'none';
+            var ip6El = el.querySelector('.nt-ip6');
+            if (ip6El) ip6El.textContent = v6 || '--';
+        }
     }
 
     // Picker options, sorted by the SAME rule as auto-adopt (ifaceScore:
@@ -172,6 +183,7 @@
             bg:           { type: 'color', label: _('Card background'), default: '#0a0e14' },
             hideBgAtZero: { type: 'checkbox', label: _('Hide background at 0% opacity'), default: false },
             showIfaceInfo:{ type: 'checkbox', label: _('Interface info'), default: true },
+            showIPv6:     { type: 'checkbox', label: _('Show IPv6'), default: true },
             iface: {
                 type: 'select',
                 label: _('Interface'),
@@ -198,6 +210,9 @@
                 infoHtml =
                     '<div class="widget-card-row"><span class="label nt-ip-label">' +
                         _('IP') + '</span><span class="value nt-ip">--</span></div>' +
+                    (data.showIPv6 !== false ?
+                    '<div class="widget-card-row nt-ip6-row" style="display:none;">' +
+                        '<span class="label">IPv6</span><span class="value nt-ip6"></span></div>' : '') +
                     '<div class="widget-card-row"><span class="label nt-uptime-label">' +
                         _('Uptime') + '</span><span class="value nt-uptime">--</span></div>';
             }
@@ -236,13 +251,13 @@
                         if (api && api.saveConfig) api.saveConfig();
                         cur = all[data.iface];
                     }
-                    if (!cur) { renderRate(el, null); renderIfaceMeta(el, null); return; }
+                    if (!cur) { renderRate(el, null); renderIfaceMeta(el, null, data.showIPv6); return; }
                     renderRate(el, selfDiff(data, cur));
-                    renderIfaceMeta(el, cur);
+                    renderIfaceMeta(el, cur, data.showIPv6);
                 })
                 .catch(function() {
                     renderRate(el, null);
-                    renderIfaceMeta(el, null);
+                    renderIfaceMeta(el, null, data.showIPv6);
                 });
         }
     });
