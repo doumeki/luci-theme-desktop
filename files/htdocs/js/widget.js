@@ -830,9 +830,11 @@
                     if (activeIds.length > 0) {
                         html += '<div class="widget-shared-controls" data-type="' + typeId +
                             '" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 8px 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
+                            (hasBlur ? '<span style="font-size:10px;">' + _('Tint') + '</span>' : '') +
                             '<input type="range" class="widget-opacity-all" min="0" max="1" step="0.05" ' +
                             'value="' + sharedOpacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
-                            (hasBlur ? '<input type="range" class="widget-blur-all" min="0" max="24" step="1" ' +
+                            (hasBlur ? '<span style="font-size:10px;">' + _('Blur') + '</span>' +
+                            '<input type="range" class="widget-blur-all" min="0" max="24" step="1" ' +
                             'value="' + sharedBlur + '" style="width:70px;" title="' + _('Blur') + '">' : '') +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
                             '<input type="checkbox" class="widget-ct-all"' + (sharedCT ? ' checked' : '') + '>' + _('Click-through') + '</label>' +
@@ -863,8 +865,10 @@
 
                     if (enabled) {
                         html += '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 0 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
+                            (hasBlur ? '<span style="font-size:10px;">' + _('Tint') + '</span>' : '') +
                             '<input type="range" class="widget-opacity" min="0" max="1" step="0.05" value="' + opacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
-                            (hasBlur ? '<input type="range" class="widget-blur" min="0" max="24" step="1" value="' + blur + '" style="width:70px;" title="' + _('Blur') + '">' : '') +
+                            (hasBlur ? '<span style="font-size:10px;">' + _('Blur') + '</span>' +
+                            '<input type="range" class="widget-blur" min="0" max="24" step="1" value="' + blur + '" style="width:70px;" title="' + _('Blur') + '">' : '') +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
                             '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>' + _('Click-through') + '</label>';
                         if (def.modes) {
