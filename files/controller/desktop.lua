@@ -457,9 +457,10 @@ end
 -- Interface metadata for the net-traffic widget: IPv4 address + uptime
 -- for the selected netdev. /proc/net/dev lists physical/device names, while
 -- ubus network.interface returns logical-interface records with
--- ipv4-address, uptime, l3_device and device. Map both l3_device and the
--- underlying device so selecting eth3 (WAN physical port) still shows the
--- WAN IP/uptime from the pppoe-wan logical record.
+-- ipv4-address, ipv6-address (and ipv6-prefix-assignment on the LAN),
+-- uptime, l3_device and device. Map both l3_device and the underlying
+-- device so selecting eth3 (WAN physical port) still shows the WAN
+-- IP/uptime from the pppoe-wan logical record.
 local function iface_meta_map()
     local map = {}
     local raw = ""
@@ -479,7 +480,31 @@ local function iface_meta_map()
             if type(addrs) == "table" and type(addrs[1]) == "table" then
                 ip = addrs[1].address
             end
-            local info = { ip = ip, uptime = tonumber(rec.uptime) }
+            -- IPv6: prefer a global address from ipv6-address; the LAN has
+            -- no ipv6-address of its own, only a delegated prefix whose
+            -- local-address is the router's address in that prefix.
+            -- Link-local (fe80::/10) is phone-book noise -- skip it.
+            local ip6 = nil
+            local v6 = rec["ipv6-address"]
+            if type(v6) == "table" then
+                for _, a in ipairs(v6) do
+                    local addr = type(a) == "table" and a.address or nil
+                    if type(addr) == "string" and not addr:lower():match("^fe80:") then
+                        ip6 = addr
+                        break
+                    end
+                end
+            end
+            if not ip6 then
+                local pa = rec["ipv6-prefix-assignment"]
+                if type(pa) == "table" and type(pa[1]) == "table" then
+                    local la = pa[1]["local-address"]
+                    if type(la) == "table" and type(la.address) == "string" then
+                        ip6 = la.address
+                    end
+                end
+            end
+            local info = { ip = ip, ip6 = ip6, uptime = tonumber(rec.uptime) }
             local function put(name)
                 if name and name ~= "" and not map[name] then map[name] = info end
             end
@@ -519,6 +544,7 @@ function action_bandwidth()
                 out[name] = {
                     rx = nums[1], tx = nums[9], phy = phy,
                     ip = m and m.ip or nil,
+                    ip6 = m and m.ip6 or nil,
                     uptime = m and m.uptime or nil
                 }
             end

@@ -314,6 +314,13 @@
     text-transform: none;
     letter-spacing: 0;
 }
+/* IPv6 is long: let the value wrap inside the card instead of overflowing it
+   (the row only exists while the Show IPv6 option is on). */
+.nt-ip6-row { flex-wrap: wrap; }
+.widget-card-row .nt-ip6 {
+    font-size: 11px;
+    word-break: break-all;
+}
 /* Non-resizable Network Traffic keeps the historical fixed 190px card
  * width. A resizable instance gets its px size from the user's drag
  * (framework width/height), so this must NOT match one — the exact
