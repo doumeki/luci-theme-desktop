@@ -151,9 +151,9 @@
  * Digits follow the theme's default foreground (--widget-fg; the `fg`
  * option overrides it per-instance). The optional `bg` widget option
  * supplies ONE card background for the whole digital face — time and
- * date rows share the same chip (.widget-clock-face) — via the same
- * color-mix chain as .widget-card (--widget-bg-color), so the opacity
- * slider fades it too, never the digits. The face is inline-block so
+ * date rows share the same chip (.widget-clock-face) — via the same solid
+ * layer as .widget-card (--widget-bg-color); the digits are never faded.
+ * The face is inline-block so
  * the chip is exactly as wide as the digits; the widget box itself
  * stays transparent. Analog mode renders a canvas with no face, so
  * bg/fg only affect digital mode. */
@@ -246,7 +246,8 @@
 
 /* Analog clock: the dial is canvas CONTENT (there is no face card), so the
  * opacity slider must fade the canvas itself — otherwise it does nothing in
- * analog mode (q1092). Digital keeps fading only its face background. */
+ * analog mode (q1092). Digital has no canvas: its chip uses the solid card
+ * layer, so the slider leaves it alone. */
 .widget-instance[data-mode="analog"] .analog-clock-canvas {
     opacity: var(--widget-bg-alpha, 1);
 }
