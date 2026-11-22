@@ -75,8 +75,27 @@
             match: '/passwall2',
             file: '/luci-static/desktop/css/apps/passwall2-shunt.css',
             id: '__desktop-app-css-passwall2'
+        },
+        {
+            // "运行日志" page: fill the window, no outer scroll (q1059).
+            // The body class is applied below only when #log_textarea exists.
+            match: '/passwall2',
+            file: '/luci-static/desktop/css/apps/passwall2-log.css',
+            id: '__desktop-app-css-passwall2-log'
         }
     ];
+
+    // log page marker: flex layout needs a body class (no :has() dependency)
+    var PSW_LOG_CLASS = 'desktop-psw-log';
+    function applyPasswallLogFit(doc) {
+        if (!doc || !doc.body) return;
+        try {
+            if (doc.getElementById('log_textarea'))
+                doc.body.classList.add(PSW_LOG_CLASS);
+            else
+                doc.body.classList.remove(PSW_LOG_CLASS);
+        } catch (e) {}
+    }
 
     // passwall2 hides its table header below 1152px with
     //   #cbi-passwall2-acl .cbi-section-table-titles { display:none !important }
@@ -240,12 +259,13 @@
         injectAppCss: function(doc) {
             var href = '';
             try { href = doc.location ? doc.location.href : ''; } catch (e) {}
+            var matchedPsw = false;
             for (var i = 0; i < APP_CSS.length; i++) {
                 var entry = APP_CSS[i];
                 // case-insensitive: urls like /AdGuardHome must match
                 if (!entry || href.toLowerCase().indexOf(entry.match.toLowerCase()) === -1) continue;
-                if (entry.match.toLowerCase() === '/passwall2') watchPasswallTables(doc);
-                if (doc.getElementById(entry.id)) return;
+                if (entry.match.toLowerCase() === '/passwall2') { watchPasswallTables(doc); matchedPsw = true; }
+                if (doc.getElementById(entry.id)) continue;
                 fetch(entry.file).then(function(r) {
                     return r.ok ? r.text() : null;
                 }).then(function(css) {
@@ -256,8 +276,9 @@
                     var head = doc.head || doc.querySelector('head');
                     if (head) head.appendChild(style);
                 }).catch(function() {});
-                return;
+                // keep going: several files may target the same app
             }
+            if (matchedPsw) applyPasswallLogFit(doc);
         },
 
         // Inject click interceptor into iframe document
