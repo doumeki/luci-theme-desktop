@@ -164,12 +164,13 @@
         // Interface picker: static options render immediately; loadOptions
         // replaces them with the live net.devices list once the panel opens.
         // accent colors the text (title + rates via --widget-accent); bg
-        // colors the card (--widget-bg-color, alpha from the opacity
-        // slider). Both ride WM._applyOptionStyles. Order matches
+        // feeds the derived text/border colours (the card fill is the fixed
+        // frost). Both ride WM._applyOptionStyles. Order matches
         // system-info (accent before bg).
         options: {
             accent:       { type: 'color', label: _('Accent color'), default: '#ffffff' },
-            bg:           { type: 'color', label: _('Card background'), default: '#0a0e14' },            hideBgAtZero: { type: 'checkbox', label: _('Hide background at 0% opacity'), default: false },
+            bg:           { type: 'color', label: _('Card background'), default: '#0a0e14' },
+            hideBgAtZero: { type: 'checkbox', label: _('Hide background at 0% opacity'), default: false },
             showIfaceInfo:{ type: 'checkbox', label: _('Interface info'), default: true },
             iface: {
                 type: 'select',

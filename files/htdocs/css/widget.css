@@ -17,23 +17,18 @@
 }
 
 /* 0% opacity policy (per-widget option "Hide background at 0%"):
- * The card background is solid by design (see the shared layer rule below),
- * so the opacity slider no longer fades it. With the option on, the widget's
- * render sets data-hide-bg="1" and a 0% background removes the layer, the
- * backdrop blur, the border and the shadow: nothing but text remains. It is
- * per-widget — system-info and net-traffic have their own toggle; the clock
- * offers it for its digital face only (analog has no card). data-opacity is
- * mirrored by WM.setOpacity. */
-.widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-sysinfo::before,
-.widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-card::before,
-.widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-clock-face::before {
-    opacity: 0 !important;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-}
+ * Cards are pure frosted glass (transparent fill + backdrop blur — the
+ * Maxthon 7 / Chromium 109 rendering, now the default on every engine), so
+ * the opacity slider does not tint them. With the option on, a 0% opacity
+ * removes the frost, the border and the shadow: nothing but text remains.
+ * It is per-widget — system-info and net-traffic have their own toggle; the
+ * clock offers it for its digital face only (analog has no card). data-opacity
+ * is mirrored by WM.setOpacity. */
 .widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-sysinfo,
 .widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-card,
 .widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-clock-face {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border-color: transparent;
     box-shadow: none;
 }
@@ -149,10 +144,9 @@
 
 /* ===== Desktop Clock widget =====
  * Digits follow the theme's default foreground (--widget-fg; the `fg`
- * option overrides it per-instance). The optional `bg` widget option
- * supplies ONE card background for the whole digital face — time and
- * date rows share the same chip (.widget-clock-face) — via the same solid
- * layer as .widget-card (--widget-bg-color); the digits are never faded.
+ * option overrides it per-instance). Time and date share ONE frosted chip
+ * (.widget-clock-face) — the same transparent fill + backdrop blur as the
+ * info cards; the optional `bg` only feeds the derived text/border colours.
  * The face is inline-block so
  * the chip is exactly as wide as the digits; the widget box itself
  * stays transparent. Analog mode renders a canvas with no face, so
@@ -172,10 +166,9 @@
 }
 .widget-clock-face {
     display: inline-block;
-    /* Background lives on ::before (see the shared layer rule below): opacity
-       works on Chromium 109 (Maxthon 7) where color-mix() does not exist. */
+    /* Frosted chip: transparent fill, the wallpaper behind is blurred (see
+       the shared frost rule below). */
     position: relative;
-    isolation: isolate;
     background: transparent;
     border: 1px solid var(--widget-border);
     border-radius: 14px;
@@ -197,11 +190,10 @@
  * on-desktop look is identical; System Info keeps the historical
  * .widget-sysinfo alias.
  *
- * Background: --widget-bg-color (set by the `bg` widget option, removed when
- * cleared) falls back to the theme's --widget-bg-rgb. The colour is painted
- * solid on every engine — Chromium 109 (Maxthon 7) could not do color-mix()
- * and always rendered it solid, and that look is now the default everywhere.
- * Text colour (--widget-fg) is separate. */
+ * Fill: transparent — the card is pure frosted glass (see the shared frost
+ * rule below), the look Maxthon 7 (Chromium 109) produced on its own. The
+ * `bg` option still feeds the derived text/border colours
+ * (deriveWidgetColors), not a fill. */
 .widget-sysinfo,
 .widget-card {
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;
@@ -209,7 +201,6 @@
     color: var(--widget-fg);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     position: relative;
-    isolation: isolate;
     background: transparent;
     /* Plain border/shadow — exactly the values Chromium 109 fell back to,
      * so every browser renders the same card (381). */
@@ -221,33 +212,22 @@
     transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
-/* Card background layer: plain `background` + `opacity` (supported since
- * Chromium 26) instead of color-mix() (Chromium 111+). Maxthon 7 = Chromium
- * 109 rendered only the solid fallback and looked completely different (q1090).
- * The layer sits behind the card content (isolation + z-index:-1). */
-.widget-clock-face::before,
-.widget-sysinfo::before,
-.widget-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)));
-    /* Solid by design: the card shows the chosen colour at full strength on
-     * every engine. Maxthon 7 (Chromium 109) could not do color-mix() and
-     * rendered the solid fallback; owners preferred that look, so it is now
-     * the default everywhere. The 0% + "hide background" option still hides
-     * the layer (opacity 0 !important below). */
-    opacity: 1;
-    z-index: -1;
+/* Frosted glass — the Maxthon 7 (Chromium 109) look, now on every engine:
+ * its color-mix() background was invalid at computed-value time, so the fill
+ * computed to transparent while backdrop-filter stayed, leaving the wallpaper
+ * visible but blurred. We reproduce that on purpose: transparent fill +
+ * backdrop blur, solid border/shadow. */
+.widget-clock-face,
+.widget-sysinfo,
+.widget-card {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 }
 
 /* Analog clock: the dial is canvas CONTENT (there is no face card), so the
  * opacity slider must fade the canvas itself — otherwise it does nothing in
- * analog mode (q1092). Digital has no canvas: its chip uses the solid card
- * layer, so the slider leaves it alone. */
+ * analog mode (q1092). Digital has no canvas: its chip keeps the same frost
+ * as the info cards, so the slider leaves it alone. */
 .widget-instance[data-mode="analog"] .analog-clock-canvas {
     opacity: var(--widget-bg-alpha, 1);
 }
