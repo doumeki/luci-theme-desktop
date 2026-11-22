@@ -376,10 +376,9 @@
             // the card until the user re-picked it. Widgets with an empty
             // default ('' = intentionally unset) still fall back to CSS.
             if (def.options.bg) {
-                // Background color as a CSS variable: widget.css consumes
-                // it in the color-mix chain alongside --widget-bg-alpha,
-                // so the opacity slider fades a custom background too.
-                // Set on the root; nested card shells inherit and consume it.
+                // Background color as a CSS variable: widget.css paints it
+                // as the solid card layer. Set on the root; nested card
+                // shells inherit and consume it.
                 if (data.bg) el.style.setProperty('--widget-bg-color', data.bg);
                 else if (def.options.bg.default) el.style.setProperty('--widget-bg-color', def.options.bg.default);
                 else el.style.removeProperty('--widget-bg-color');
@@ -533,8 +532,9 @@
             // NaN gets the default.
             var v = parseFloat(value);
             inst.opacity = Math.max(0, Math.min(1.0, isNaN(v) ? 0.7 : v));
-            // Background alpha only — the widget's TEXT stays fully
-            // opaque (see widget.css background: color-mix chain).
+            // Background alpha only — the widget's TEXT stays fully opaque.
+            // Cards are solid now, so this only drives the analog clock
+            // canvas (the sticky note keeps its own alpha).
             inst.el.style.setProperty('--widget-bg-alpha', inst.opacity);
             // Mirror onto data-opacity so CSS can hide a fully
             // transparent widget when the "hide at 0%" preference is on.
