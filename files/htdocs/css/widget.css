@@ -323,7 +323,10 @@
     gap: 0;
 }
 .widget-card-row .nt-ip6 {
-    width: 100%;
+    /* Cap the address at ~24 characters: a full IPv6 string at max-content
+       else widens the shrink-to-fit card (~246px) and it runs into the next
+       widget. Wrapping keeps the historical ~190px card. */
+    max-width: 24ch;
     font-size: 11px;
     word-break: break-all;
 }
