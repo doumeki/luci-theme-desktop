@@ -98,7 +98,7 @@
                 name: def.name || def.id,
                 multi: def.multi === true,       // default false: single-instance (opt-in)
                 maxInstances: def.maxInstances || 3,
-                defaults: Object.assign({ x: 100, y: 100, opacity: 0.7, clickThrough: true, scale: 1.0 }, def.defaults || {}),
+                defaults: Object.assign({ x: 100, y: 100, opacity: 0.7, blur: 8, clickThrough: true, scale: 1.0 }, def.defaults || {}),
                 render: def.render,
                 update: def.update || null,
                 destroy: def.destroy || null,
@@ -222,6 +222,7 @@
             el.style.cssText =
                 'position:absolute;left:' + x + 'px;top:' + y + 'px;' +
                 '--widget-bg-alpha:' + cfg.opacity + ';' +
+                '--widget-blur:' + cfg.blur + 'px;' +
                 'pointer-events:' + (cfg.clickThrough ? 'none' : 'auto') + ';' +
                 'transform:scale(' + cfg.scale + ');';
             // User-resized size (resizable widgets): px dims from config.
@@ -238,7 +239,8 @@
                 x: x, y: y,
                 _pctX: (x / window.innerWidth * 100),
                 _pctY: Math.max(0, y / (window.innerHeight - 44) * 100),
-                opacity: cfg.opacity, clickThrough: cfg.clickThrough, scale: cfg.scale,
+                opacity: cfg.opacity, blur: cfg.blur,
+                clickThrough: cfg.clickThrough, scale: cfg.scale,
                 width: cfg.width, height: cfg.height,
                 // Deep-copy the declared data: Object.assign only copies the
                 // top level, so nested objects (e.g. sticky-note's notes map)
@@ -376,9 +378,9 @@
             // the card until the user re-picked it. Widgets with an empty
             // default ('' = intentionally unset) still fall back to CSS.
             if (def.options.bg) {
-                // Background colour: feeds deriveWidgetColors below (text,
-                // border, text-shadow) and stays available to custom skins.
-                // The built-in card fill is the fixed frost, not this colour.
+                // Background colour: the card tint layer paints it (see
+                // widget.css) and deriveWidgetColors uses it for text/border/
+                // text-shadow. Set on the root so nested shells inherit it.
                 if (data.bg) el.style.setProperty('--widget-bg-color', data.bg);
                 else if (def.options.bg.default) el.style.setProperty('--widget-bg-color', def.options.bg.default);
                 else el.style.removeProperty('--widget-bg-color');
@@ -490,7 +492,8 @@
                 id: inst.id,
                 typeId: inst.typeId,
                 x: inst.x, y: inst.y,
-                opacity: inst.opacity, clickThrough: inst.clickThrough,
+                opacity: inst.opacity, blur: inst.blur,
+                clickThrough: inst.clickThrough,
                 scale: inst.scale, mode: inst.data.mode,
                 width: inst.width, height: inst.height,
                 data: extra,
@@ -533,8 +536,8 @@
             var v = parseFloat(value);
             inst.opacity = Math.max(0, Math.min(1.0, isNaN(v) ? 0.7 : v));
             // Background alpha only — the widget's TEXT stays fully opaque.
-            // Cards are frosted glass with no tint, so this only drives the
-            // analog clock canvas (the sticky note keeps its own alpha).
+            // This is the card TINT ("colour card"): 0 = pure frost, 1 =
+            // solid. The analog clock canvas fades with it too.
             inst.el.style.setProperty('--widget-bg-alpha', inst.opacity);
             // Mirror onto data-opacity so CSS can hide a fully
             // transparent widget when the "hide at 0%" preference is on.
@@ -545,6 +548,21 @@
             var def = this.registry[inst.typeId];
             if (def && def.sharedKeys && def.onStyleChange) {
                 def.onStyleChange.call(def, inst, 'opacity', inst.opacity);
+            }
+        },
+
+        setBlur: function(instanceId, value) {
+            var inst = this.instances[instanceId];
+            if (!inst) return;
+            // Backdrop blur radius in px. 0 disables the filter (sharp card),
+            // 24 is the heaviest useful frost; NaN falls back to the default.
+            var v = parseFloat(value);
+            inst.blur = Math.max(0, Math.min(24, isNaN(v) ? 8 : v));
+            inst.el.style.setProperty('--widget-blur', inst.blur + 'px');
+            this.saveConfig();
+            var def = this.registry[inst.typeId];
+            if (def && def.sharedKeys && def.onStyleChange) {
+                def.onStyleChange.call(def, inst, 'blur', inst.blur);
             }
         },
         setClickThrough: function(instanceId, bool) {
@@ -806,11 +824,16 @@
                     var firstActive = activeIds[0] ? self.instances[activeIds[0]] : null;
                     var sharedOpacity = firstActive ? firstActive.opacity : def.defaults.opacity;
                     var sharedCT = firstActive ? firstActive.clickThrough : def.defaults.clickThrough;
+                    var sharedBlur = firstActive ? firstActive.blur : def.defaults.blur;
+                    // Only card widgets (they declare `bg`) have a backdrop to blur.
+                    var hasBlur = !!(def.options && def.options.bg);
                     if (activeIds.length > 0) {
                         html += '<div class="widget-shared-controls" data-type="' + typeId +
-                            '" style="display:flex;align-items:center;gap:8px;padding:4px 8px 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
+                            '" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 8px 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
                             '<input type="range" class="widget-opacity-all" min="0" max="1" step="0.05" ' +
                             'value="' + sharedOpacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
+                            (hasBlur ? '<input type="range" class="widget-blur-all" min="0" max="24" step="1" ' +
+                            'value="' + sharedBlur + '" style="width:70px;" title="' + _('Blur') + '">' : '') +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
                             '<input type="checkbox" class="widget-ct-all"' + (sharedCT ? ' checked' : '') + '>' + _('Click-through') + '</label>' +
                             '</div>';
@@ -828,6 +851,9 @@
                     var enabled = !!inst;
                     var opacity = inst ? inst.opacity : def.defaults.opacity;
                     var ct = inst ? inst.clickThrough : def.defaults.clickThrough;
+                    var blur = inst ? inst.blur : def.defaults.blur;
+                    // Only card widgets (they declare `bg`) have a backdrop to blur.
+                    var hasBlur = !!(def.options && def.options.bg);
 
                     html += '<div class="widget-settings-item" data-widget-id="' + typeId +
                         '" data-instance="' + (iid || '') + '" data-type="' + typeId + '">' +
@@ -836,8 +862,9 @@
                         '<span>' + _(def.name) + '</span></label>';
 
                     if (enabled) {
-                        html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
+                        html += '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 0 4px 26px;font-size:11px;color:var(--theme-panel-muted);">' +
                             '<input type="range" class="widget-opacity" min="0" max="1" step="0.05" value="' + opacity + '" style="width:80px;" title="' + _('Opacity') + '">' +
+                            (hasBlur ? '<input type="range" class="widget-blur" min="0" max="24" step="1" value="' + blur + '" style="width:70px;" title="' + _('Blur') + '">' : '') +
                             '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;">' +
                             '<input type="checkbox" class="widget-ct"' + (ct ? ' checked' : '') + '>' + _('Click-through') + '</label>';
                         if (def.modes) {
@@ -1098,6 +1125,15 @@
                 });
             });
 
+            // Shared blur slider (applies to all instances of type)
+            panel.querySelectorAll('.widget-blur-all').forEach(function(slider) {
+                slider.addEventListener('input', function() {
+                    var typeId = slider.closest('.widget-shared-controls').getAttribute('data-type');
+                    var val = parseFloat(slider.value);
+                    self._instancesOf(typeId).forEach(function(iid) { self.setBlur(iid, val); });
+                });
+            });
+
             // Shared click-through toggle (applies to all instances of type)
             panel.querySelectorAll('.widget-ct-all').forEach(function(cb) {
                 cb.addEventListener('change', function() {
@@ -1112,6 +1148,15 @@
                     var row = slider.closest('.widget-instance-row') || slider.closest('.widget-settings-item');
                     var iid = row.getAttribute('data-instance');
                     if (iid) self.setOpacity(iid, parseFloat(slider.value));
+                });
+            });
+
+            // Per-instance blur slider
+            panel.querySelectorAll('.widget-blur').forEach(function(slider) {
+                slider.addEventListener('input', function() {
+                    var row = slider.closest('.widget-instance-row') || slider.closest('.widget-settings-item');
+                    var iid = row.getAttribute('data-instance');
+                    if (iid) self.setBlur(iid, parseFloat(slider.value));
                 });
             });
 
