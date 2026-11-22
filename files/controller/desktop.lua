@@ -506,7 +506,18 @@ local function iface_meta_map()
             end
             local info = { ip = ip, ip6 = ip6, uptime = tonumber(rec.uptime) }
             local function put(name)
-                if name and name ~= "" and not map[name] then map[name] = info end
+                if not name or name == "" then return end
+                local cur = map[name]
+                if not cur then
+                    map[name] = info
+                else
+                    -- Another logical record maps to the same netdev
+                    -- (wan + wan_6 on pppoe-wan/eth3). Keep the first
+                    -- record's IPv4/uptime, but let a later one fill a
+                    -- missing IPv6: `wan` only carries the link-local
+                    -- address we filtered, `wan_6` the global one.
+                    if not cur.ip6 and info.ip6 then cur.ip6 = info.ip6 end
+                end
             end
             put(rec.l3_device)
             put(rec.device)
