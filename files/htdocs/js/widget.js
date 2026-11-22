@@ -946,6 +946,12 @@
             var inst = this.instances[activeIds[0]];
             var html = '<div class="widget-options" data-type="' + def.id +
                 '" style="margin:4px 0 4px 26px;display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--theme-panel-muted);">';
+            // Optional one-line note about non-obvious interaction (e.g. the
+            // net-traffic IP row switching family on click).
+            if (def.hint) {
+                html += '<div class="widget-hint" style="font-size:10px;line-height:1.4;opacity:0.8;">' +
+                    _(def.hint) + '</div>';
+            }
             Object.keys(def.options).forEach(function(key) {
                 var opt = def.options[key];
                 var val = inst.data[key];
@@ -1209,6 +1215,7 @@
                 if (dragging) {
                     dragging = false;
                     el.classList.remove('widget-dragging');
+                    el.__draggedAt = Date.now();
                     WidgetManager.saveConfig();
                     inst = null;
                 }
@@ -1357,18 +1364,20 @@
         var iid = widgetEl.getAttribute('data-widget-id');
         var inst = WidgetManager.instances[iid];
         if (!inst) return;
-        dragState = { id: iid, startX: e.clientX, startY: e.clientY, origX: inst.x, origY: inst.y };
+        dragState = { id: iid, startX: e.clientX, startY: e.clientY, origX: inst.x, origY: inst.y, moved: false };
         widgetEl.style.pointerEvents = 'auto';
     });
     document.addEventListener('mousemove', function(e) {
         if (!dragState) return;
         var dx = e.clientX - dragState.startX, dy = e.clientY - dragState.startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragState.moved = true;
         WidgetManager.setPosition(dragState.id, dragState.origX + dx, dragState.origY + dy);
     });
     document.addEventListener('mouseup', function() {
         if (!dragState) return;
         var inst = WidgetManager.instances[dragState.id];
         if (inst && inst.clickThrough) inst.el.style.pointerEvents = 'none';
+        if (dragState.moved && inst && inst.el) inst.el.__draggedAt = Date.now();
         dragState = null;
         WidgetManager.saveConfig();
     });

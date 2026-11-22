@@ -326,6 +326,12 @@
     white-space: nowrap;
     overflow: hidden;
 }
+/* Touch: no hover for the title, so the full address wraps instead of being
+   middle-elided (net-traffic.js adds the class and the <wbr> breaks). */
+.widget-card-row .nt-ip.nt-ip-wrap {
+    white-space: normal;
+    overflow: visible;
+}
 /* Non-resizable Network Traffic keeps the historical fixed 190px card
  * width. A resizable instance gets its px size from the user's drag
  * (framework width/height), so this must NOT match one — the exact
