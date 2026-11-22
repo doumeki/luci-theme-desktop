@@ -17,13 +17,13 @@
 }
 
 /* 0% opacity policy (per-widget option "Hide background at 0%"):
- * Cards are pure frosted glass (transparent fill + backdrop blur — the
- * Maxthon 7 / Chromium 109 rendering, now the default on every engine), so
- * the opacity slider does not tint them. With the option on, a 0% opacity
- * removes the frost, the border and the shadow: nothing but text remains.
- * It is per-widget — system-info and net-traffic have their own toggle; the
- * clock offers it for its digital face only (analog has no card). data-opacity
- * is mirrored by WM.setOpacity. */
+ * The opacity slider is the card TINT alpha (0 = pure frost, 1 = solid) and
+ * the blur slider is the backdrop radius — two independent knobs. At 0%
+ * opacity the tint is already gone; with this option on, the frost, border
+ * and shadow go too: nothing but text remains. It is per-widget —
+ * system-info and net-traffic have their own toggle; the clock offers it for
+ * its digital face only (analog has no card). data-opacity is mirrored by
+ * WM.setOpacity. */
 .widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-sysinfo,
 .widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-card,
 .widget-instance[data-opacity="0"][data-hide-bg="1"] .widget-clock-face {
@@ -144,9 +144,9 @@
 
 /* ===== Desktop Clock widget =====
  * Digits follow the theme's default foreground (--widget-fg; the `fg`
- * option overrides it per-instance). Time and date share ONE frosted chip
- * (.widget-clock-face) — the same transparent fill + backdrop blur as the
- * info cards; the optional `bg` only feeds the derived text/border colours.
+ * option overrides it per-instance). Time and date share ONE chip
+ * (.widget-clock-face) — the same tint layer + backdrop blur as the info
+ * cards; `bg` also feeds the derived text/border colours.
  * The face is inline-block so
  * the chip is exactly as wide as the digits; the widget box itself
  * stays transparent. Analog mode renders a canvas with no face, so
@@ -190,10 +190,11 @@
  * on-desktop look is identical; System Info keeps the historical
  * .widget-sysinfo alias.
  *
- * Fill: transparent — the card is pure frosted glass (see the shared frost
- * rule below), the look Maxthon 7 (Chromium 109) produced on its own. The
- * `bg` option still feeds the derived text/border colours
- * (deriveWidgetColors), not a fill. */
+ * Fill: --widget-bg-color painted at --widget-bg-alpha (per-widget colour +
+ * opacity slider) on the layer below; the backdrop blur is its own slider
+ * (--widget-blur). At opacity 0 the fill is transparent — the pure Maxthon 7
+ * (Chromium 109) frost. `bg` also feeds the derived text/border colours
+ * (deriveWidgetColors). */
 .widget-sysinfo,
 .widget-card {
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;
@@ -212,16 +213,29 @@
     transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
-/* Frosted glass — the Maxthon 7 (Chromium 109) look, now on every engine:
- * its color-mix() background was invalid at computed-value time, so the fill
- * computed to transparent while backdrop-filter stayed, leaving the wallpaper
- * visible but blurred. We reproduce that on purpose: transparent fill +
- * backdrop blur, solid border/shadow. */
+/* Card tint — painted on its own layer so the opacity slider fades ONLY the
+ * fill and the backdrop blur stays visible underneath. opacity 0 is the pure
+ * Maxthon 7 frost (transparent + blurred wallpaper); 1 is a solid card. */
+.widget-clock-face::before,
+.widget-sysinfo::before,
+.widget-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)));
+    opacity: var(--widget-bg-alpha, 0);
+    z-index: -1;
+    pointer-events: none;
+}
+
+/* Blur radius — its own per-widget slider (--widget-blur, px; 0 = sharp).
+ * The tint layer sits on top, so tint and frost combine freely. */
 .widget-clock-face,
 .widget-sysinfo,
 .widget-card {
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(var(--widget-blur, 8px));
+    -webkit-backdrop-filter: blur(var(--widget-blur, 8px));
 }
 
 /* Analog clock: the dial is canvas CONTENT (there is no face card), so the

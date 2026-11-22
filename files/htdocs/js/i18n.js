@@ -116,6 +116,7 @@
             'Apply': '应用',
             'Apply *': '应用 *',
             'Opacity': '透明度',
+            'Blur': '虚化',
             'Manage': '管理',
             'Refresh': '刷新',
             'Back': '后退',

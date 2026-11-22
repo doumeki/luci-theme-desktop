@@ -195,6 +195,43 @@ describe('WidgetManager.setOpacity(id, value)', function() {
     });
 });
 
+describe('WidgetManager.setBlur(id, px)', function() {
+    beforeEach(function() {
+        setupWidgetDOM();
+        WidgetManager.register({
+            id: 'blur-test',
+            name: 'Blur Test',
+            render: function(el) { el.textContent = 'blur'; }
+        });
+        WidgetManager.enable('blur-test');
+    });
+
+    it('should default to 8px on the instance root', function() {
+        // Card tint (--widget-bg-alpha) and frost (--widget-blur) are two
+        // independent knobs; the default keeps the Maxthon frost.
+        var el = WidgetManager.instances['blur-test-1'].el;
+        assert.equal(el.style.getPropertyValue('--widget-blur'), '8px',
+            'default blur radius');
+    });
+
+    it('should clamp to 0-24px and update the CSS variable', function() {
+        WidgetManager.setBlur('blur-test-1', -3);
+        assert.equal(WidgetManager.instances['blur-test-1'].blur, 0, 'clamped to 0');
+        assert.equal(WidgetManager.instances['blur-test-1'].el.style
+            .getPropertyValue('--widget-blur'), '0px', '0px written');
+        WidgetManager.setBlur('blur-test-1', 99);
+        assert.equal(WidgetManager.instances['blur-test-1'].blur, 24, 'clamped to 24');
+        assert.equal(WidgetManager.instances['blur-test-1'].el.style
+            .getPropertyValue('--widget-blur'), '24px', '24px written');
+    });
+
+    it('should persist blur in the saved config', function() {
+        WidgetManager.setBlur('blur-test-1', 12);
+        var saved = WidgetManager._buildConfig(WidgetManager.instances['blur-test-1']);
+        assert.equal(saved.blur, 12, 'blur captured');
+    });
+});
+
 describe('WidgetManager.setClickThrough(id, bool)', function() {
     beforeEach(function() {
         setupWidgetDOM();
