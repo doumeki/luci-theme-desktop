@@ -314,19 +314,11 @@
     text-transform: none;
     letter-spacing: 0;
 }
-/* IPv6 is long: label on its own line, address across the full card width
-   and wrapping at any character. flex-wrap alone cannot help — the value's
-   min-width:auto keeps it at full width and it overflows the card. */
-.nt-ip6-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-}
+/* IPv6 sits on ONE line, like the IPv4 row. The card is shrink-to-fit, so it
+   widens to the address length (the widget is resizable). overflow-wrap only
+   kicks in if the owner drags the card narrower than the address; the <wbr>
+   hints added by net-traffic.js then break it at the colons. */
 .widget-card-row .nt-ip6 {
-    /* Cap the address at ~24 characters: a full IPv6 string at max-content
-       else widens the shrink-to-fit card (~246px) and it runs into the next
-       widget. Wrapping keeps the historical ~190px card. */
-    max-width: 24ch;
     font-size: 11px;
     overflow-wrap: anywhere;
 }
