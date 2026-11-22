@@ -30,8 +30,14 @@
         // Analog mode draws a canvas with its own fixed palette, so both
         // options only affect digital mode.
         options: {
-            fg: { type: 'color', label: _('Font color'), default: '#ffffff' },
-            bg: { type: 'color', label: _('Card background'), default: '#0a0e14' },
+            fg: {
+                type: 'color', label: _('Font color'), default: '#ffffff',
+                disabled: function(data) { return !data.mode || data.mode === 'analog'; }
+            },
+            bg: {
+                type: 'color', label: _('Card background'), default: '#0a0e14',
+                disabled: function(data) { return !data.mode || data.mode === 'analog'; }
+            },
             // Same 0% policy as the card widgets, but only the digital
             // face has a background — disabled (greyed) in analog mode.
             hideBgAtZero: {

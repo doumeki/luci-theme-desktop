@@ -980,8 +980,15 @@
                         html += '</select></label>';
                         break;
                     case 'color':
-                        html += '<label style="display:flex;align-items:center;gap:6px;"><span style="flex:1;">' + label + '</span>' +
-                            '<input type="color" data-option-key="' + key + '" value="' + (val || opt.default || '#000000') + '"></label>';
+                        // opt.disabled (boolean or fn of instance data): a colour
+                        // option that cannot affect the current mode (e.g. the
+                        // clock's fg/bg on the analog face) renders greyed out.
+                        var cdis = typeof opt.disabled === 'function'
+                            ? opt.disabled(inst.data) : !!opt.disabled;
+                        html += '<label style="display:flex;align-items:center;gap:6px;' +
+                            (cdis ? 'opacity:0.5;cursor:not-allowed;' : '') + '"><span style="flex:1;">' + label + '</span>' +
+                            '<input type="color" data-option-key="' + key + '" value="' + (val || opt.default || '#000000') + '"' +
+                            (cdis ? ' disabled' : '') + '></label>';
                         break;
                     default: // text
                         html += '<label style="display:flex;align-items:center;gap:6px;"><span style="flex:1;">' + label + '</span>' +
