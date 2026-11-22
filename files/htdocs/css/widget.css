@@ -314,10 +314,16 @@
     text-transform: none;
     letter-spacing: 0;
 }
-/* IPv6 is long: let the value wrap inside the card instead of overflowing it
-   (the row only exists while the Show IPv6 option is on). */
-.nt-ip6-row { flex-wrap: wrap; }
+/* IPv6 is long: label on its own line, address across the full card width
+   and wrapping at any character. flex-wrap alone cannot help — the value's
+   min-width:auto keeps it at full width and it overflows the card. */
+.nt-ip6-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+}
 .widget-card-row .nt-ip6 {
+    width: 100%;
     font-size: 11px;
     word-break: break-all;
 }
