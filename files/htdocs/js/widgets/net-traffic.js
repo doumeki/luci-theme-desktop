@@ -212,8 +212,6 @@
     WidgetManager.register({
         id: 'net-traffic',
         name: _('Network Traffic'),
-        // Shown at the top of the settings panel: the IP row is interactive.
-        hint: _('Click the IP row to switch IPv4 / IPv6'),
         updateInterval: 1000,
         resizable: true,   // bottom-right handle drags px width/height
         // clearable defaults to false (no user content) — nothing to declare
@@ -237,7 +235,11 @@
             accent:       { type: 'color', label: _('Accent color'), default: '#ffffff' },
             bg:           { type: 'color', label: _('Card background'), default: '#0a0e14' },
             hideBgAtZero: { type: 'checkbox', label: _('Hide background at 0% opacity'), default: false },
-            showIfaceInfo:{ type: 'checkbox', label: _('Interface info'), default: true },
+            showIfaceInfo:{
+                type: 'checkbox', label: _('Interface info'), default: true,
+                // The row this checkbox enables is clickable.
+                hint: _('Click the IP row to switch IPv4 / IPv6')
+            },
             iface: {
                 type: 'select',
                 label: _('Interface'),
