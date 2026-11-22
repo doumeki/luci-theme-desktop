@@ -47,3 +47,10 @@ body.desktop-psw-log #log_textarea {
     margin: 10px 0 8px 0 !important;
     resize: none;
 }
+
+/* keep the action button compact instead of stretching in the flex column */
+body.desktop-psw-log #_log_fieldset > input,
+body.desktop-psw-log #_log_fieldset > .btn {
+    align-self: flex-start;
+    flex: 0 0 auto;
+}
