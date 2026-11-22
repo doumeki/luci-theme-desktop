@@ -34,6 +34,10 @@
                 type: 'color', label: _('Font color'), default: '#ffffff',
                 disabled: function(data) { return !data.mode || data.mode === 'analog'; }
             },
+            bgSolid: {
+                type: 'checkbox', label: _('Solid background'), default: false,
+                disabled: function(data) { return !data.mode || data.mode === 'analog'; }
+            },
             bg: {
                 type: 'color', label: _('Card background'), default: '#0a0e14',
                 disabled: function(data) { return !data.mode || data.mode === 'analog'; }

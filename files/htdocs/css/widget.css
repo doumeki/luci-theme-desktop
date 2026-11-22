@@ -238,10 +238,30 @@
     inset: 0;
     border-radius: inherit;
     background: var(--widget-bg-color, rgb(var(--widget-bg-rgb, 10, 14, 20)));
-    opacity: var(--widget-bg-alpha, 0.55);
+    /* Solid by design: the card shows the chosen colour at full strength on
+     * every engine. Maxthon 7 (Chromium 109) could not do color-mix() and
+     * rendered the solid fallback; owners preferred that look, so it is now
+     * the default everywhere. The 0% + "hide background" option still hides
+     * the layer (opacity 0 !important below). */
+    opacity: 1;
     z-index: -1;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+}
+
+/* Solid background mode (per-widget option): the opaque look Maxthon 7's
+ * Chromium-109 fallback produced. The layer is fully opaque and border/shadow
+ * use their solid colours. */
+.widget-instance[data-bg-solid="1"] .widget-card::before,
+.widget-instance[data-bg-solid="1"] .widget-sysinfo::before,
+.widget-instance[data-bg-solid="1"] .widget-clock-face::before {
+    opacity: 1 !important;
+}
+.widget-instance[data-bg-solid="1"] .widget-card,
+.widget-instance[data-bg-solid="1"] .widget-sysinfo,
+.widget-instance[data-bg-solid="1"] .widget-clock-face {
+    border-color: var(--widget-border);
+    box-shadow: var(--widget-shadow);
 }
 
 /* Analog clock: the dial is canvas CONTENT (there is no face card), so the
