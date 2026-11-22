@@ -28,14 +28,15 @@
         // clearable defaults to false (no user content) — nothing to declare.
         // accent colors the title only (--widget-accent); the CPU / Mem /
         // Up / Temp VALUES are fixed light blue in widget.css so they stay
-        // readable whatever accent is picked. bg colors the card
-        // (--widget-bg-color, alpha from the opacity slider). Both ride
+        // readable whatever accent is picked. bg feeds the derived text and
+        // border colours (the card fill is the fixed frost). Both ride
         // WM._applyOptionStyles — widgets never write the application code
         // themselves.
         options: {
             showTemp:     { type: 'checkbox', label: _('Show temperature'), default: true },
             accent:       { type: 'color', label: _('Accent color'), default: '#ffffff' },
-            bg:           { type: 'color', label: _('Card background'), default: '#0a0e14' },            hideBgAtZero: { type: 'checkbox', label: _('Hide background at 0% opacity'), default: false },
+            bg:           { type: 'color', label: _('Card background'), default: '#0a0e14' },
+            hideBgAtZero: { type: 'checkbox', label: _('Hide background at 0% opacity'), default: false },
             refresh:      { type: 'number', label: _('Refresh interval (s)'), min: 1, max: 60, step: 1, default: 3, apply: false }
         },
         render: function(el, data) {
