@@ -413,6 +413,10 @@
             // touched: it is the CARD drop shadow (box-shadow), not text.
             var bgHex = data.bg || (def.options.bg && def.options.bg.default) || '';
             var fgOwned = !!(def.options.fg && (data.fg || def.options.fg.default));
+            // Accent is "owned" only when the USER picked one; the schema
+            // default (#ffffff) must not block the light-bg derivation, or a
+            // pale card keeps white values (q1083: cards looked blank).
+            var accentOwned = !!data.accent;
             var derived = deriveWidgetColors(bgHex);
             if (derived) {
                 // Re-derive on EVERY render: a value that lingers on the
@@ -421,6 +425,9 @@
                 // the card). The old guard checked the inline style instead.
                 if (!fgOwned) {
                     el.style.setProperty('--widget-fg', derived.fg);
+                }
+                if (!accentOwned && def.options.accent) {
+                    el.style.setProperty('--widget-accent', derived.fg);
                 }
                 el.style.setProperty('--widget-border', derived.border);
                 // Text shadow follows the BACKGROUND (dark card → dark
