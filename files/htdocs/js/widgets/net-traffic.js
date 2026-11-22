@@ -156,11 +156,27 @@
         if (mode === 'v4' && !v4 && v6) mode = 'v6';
         var text = mode === 'v6' ? v6 : v4;
         if (lblEl) lblEl.textContent = mode === 'v6' ? 'IPv6' : _('IP');
-        ipEl.textContent = text || '--';
-        fitMiddle(ipEl, text || '--');
+        // Touch has no hover, so the full address must stay readable: wrap it
+        // at the colons instead of middle-eliding it. On desktop the address
+        // keeps one line and the hover title carries the full value.
+        var mobile = !!(window.LuCIDesktop && LuCIDesktop.isMobile && LuCIDesktop.isMobile());
+        if (mobile) {
+            ipEl.classList.add('nt-ip-wrap');
+            if (text && text.indexOf(':') !== -1) {
+                var safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                              .replace(/>/g, '&gt;');
+                ipEl.innerHTML = safe.split(':').join(':<wbr>');
+            } else {
+                ipEl.textContent = text || '--';
+            }
+        } else {
+            ipEl.classList.remove('nt-ip-wrap');
+            ipEl.textContent = text || '--';
+            fitMiddle(ipEl, text || '--');
+        }
         var switchable = !!(v4 && v6);
         if (row) row.style.cursor = switchable ? 'pointer' : '';
-        ipEl.title = switchable ? _('Click to switch IPv4 / IPv6') : '';
+        ipEl.title = text || '';
     }
 
     // Picker options, sorted by the SAME rule as auto-adopt (ifaceScore:
@@ -196,6 +212,8 @@
     WidgetManager.register({
         id: 'net-traffic',
         name: _('Network Traffic'),
+        // Shown at the top of the settings panel: the IP row is interactive.
+        hint: _('Click the IP row to switch IPv4 / IPv6'),
         updateInterval: 1000,
         resizable: true,   // bottom-right handle drags px width/height
         // clearable defaults to false (no user content) — nothing to declare
@@ -263,6 +281,8 @@
             var ipRow = el.querySelector('.nt-ip-row');
             if (ipRow) {
                 ipRow.addEventListener('click', function() {
+                    // A drag that ends on the row must not also toggle it.
+                    if (el.__draggedAt && Date.now() - el.__draggedAt < 400) return;
                     var cur = el._ntCur;
                     if (!cur || !cur.ip || !cur.ip6) return;
                     data.ipMode = (data.ipMode === 'v6') ? 'v4' : 'v6';

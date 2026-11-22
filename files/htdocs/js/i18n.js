@@ -315,7 +315,7 @@
             'Network Traffic': '网络流量',
             'Interface': '接口',
             'Interface info': '接口信息',
-            'Click to switch IPv4 / IPv6': '点击切换 IPv4 / IPv6',
+            'Click the IP row to switch IPv4 / IPv6': '点击 IP 行可切换 IPv4 / IPv6',
             'Download': '下载',
             'IP': 'IP 地址',
             'Uptime': '已运行时间',
