@@ -223,9 +223,13 @@
     box-shadow: var(--widget-shadow-pos) color-mix(in srgb,
         var(--widget-shadow-color) calc(var(--widget-bg-alpha, 0.55) * 100%),
         transparent);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
 /* Card background layer: plain `background` + `opacity` (supported since
  * Chromium 26) instead of color-mix() (Chromium 111+). Maxthon 7 = Chromium
- * 109 rendered the solid fallback and looked completely different (q1090). */
+ * 109 rendered only the solid fallback and looked completely different (q1090).
+ * The layer sits behind the card content (isolation + z-index:-1). */
 .widget-clock-face::before,
 .widget-sysinfo::before,
 .widget-card::before {
@@ -239,9 +243,12 @@
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 }
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+
+/* Analog clock: the dial is canvas CONTENT (there is no face card), so the
+ * opacity slider must fade the canvas itself — otherwise it does nothing in
+ * analog mode (q1092). Digital keeps fading only its face background. */
+.widget-instance[data-mode="analog"] .analog-clock-canvas {
+    opacity: var(--widget-bg-alpha, 1);
 }
 .widget-sysinfo:hover,
 .widget-card:hover {
