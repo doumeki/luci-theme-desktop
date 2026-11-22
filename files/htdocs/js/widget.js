@@ -96,7 +96,6 @@
             this.registry[def.id] = {
                 id: def.id,
                 name: def.name || def.id,
-                hint: def.hint || null,          // one-line note in the settings panel
                 multi: def.multi === true,       // default false: single-instance (opt-in)
                 maxInstances: def.maxInstances || 3,
                 defaults: Object.assign({ x: 100, y: 100, opacity: 0.7, clickThrough: true, scale: 1.0 }, def.defaults || {}),
@@ -947,12 +946,6 @@
             var inst = this.instances[activeIds[0]];
             var html = '<div class="widget-options" data-type="' + def.id +
                 '" style="margin:4px 0 4px 26px;display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--theme-panel-muted);">';
-            // Optional one-line note about non-obvious interaction (e.g. the
-            // net-traffic IP row switching family on click).
-            if (def.hint) {
-                html += '<div class="widget-hint" style="font-size:10px;line-height:1.4;opacity:0.8;">' +
-                    _(def.hint) + '</div>';
-            }
             Object.keys(def.options).forEach(function(key) {
                 var opt = def.options[key];
                 var val = inst.data[key];
@@ -1013,6 +1006,12 @@
                             '<input type="text" data-option-key="' + key + '" value="' +
                             (val === undefined || val === null ? '' : String(val).replace(/"/g, '&quot;')) +
                             '" style="width:120px;"></label>';
+                }
+                // Optional per-option note (e.g. the net-traffic IP row
+                // switches family on click): shown under its own control.
+                if (opt.hint) {
+                    html += '<div class="widget-opt-hint" style="margin-left:22px;font-size:10px;line-height:1.4;opacity:0.75;">' +
+                        _(opt.hint) + '</div>';
                 }
             });
             html += '</div>';
