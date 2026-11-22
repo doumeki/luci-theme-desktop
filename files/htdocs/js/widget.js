@@ -96,6 +96,7 @@
             this.registry[def.id] = {
                 id: def.id,
                 name: def.name || def.id,
+                hint: def.hint || null,          // one-line note in the settings panel
                 multi: def.multi === true,       // default false: single-instance (opt-in)
                 maxInstances: def.maxInstances || 3,
                 defaults: Object.assign({ x: 100, y: 100, opacity: 0.7, clickThrough: true, scale: 1.0 }, def.defaults || {}),
