@@ -169,8 +169,7 @@
         // system-info (accent before bg).
         options: {
             accent:       { type: 'color', label: _('Accent color'), default: '#ffffff' },
-            bg:           { type: 'color', label: _('Card background'), default: '#0a0e14' },
-            hideBgAtZero: { type: 'checkbox', label: _('Hide background at 0% opacity'), default: false },
+            bg:           { type: 'color', label: _('Card background'), default: '#0a0e14' },            hideBgAtZero: { type: 'checkbox', label: _('Hide background at 0% opacity'), default: false },
             showIfaceInfo:{ type: 'checkbox', label: _('Interface info'), default: true },
             iface: {
                 type: 'select',
