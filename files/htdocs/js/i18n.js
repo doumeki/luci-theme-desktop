@@ -306,7 +306,6 @@
             'Accent color': '强调色',
             'Font color': '字体颜色',
             'Card background': '卡片背景',
-            'Solid background': '不透明背景',
             'Refresh interval (s)': '刷新间隔（秒）',
             'Resize': '调整大小',
             'd ': '天 ',

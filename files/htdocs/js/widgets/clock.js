@@ -25,17 +25,13 @@
         // the options schema, applied after every render — never hand-rolled
         // in the widget code): fg overrides the digits' font color
         // (--widget-fg; '' = theme default foreground), bg supplies ONE card
-        // background for the whole digital face via the same color-mix chain
-        // as .widget-card (opacity slider fades it; '' = theme default).
+        // background for the whole digital face via the same solid layer as
+        // .widget-card ('' = theme default).
         // Analog mode draws a canvas with its own fixed palette, so both
         // options only affect digital mode.
         options: {
             fg: {
                 type: 'color', label: _('Font color'), default: '#ffffff',
-                disabled: function(data) { return !data.mode || data.mode === 'analog'; }
-            },
-            bgSolid: {
-                type: 'checkbox', label: _('Solid background'), default: false,
                 disabled: function(data) { return !data.mode || data.mode === 'analog'; }
             },
             bg: {
