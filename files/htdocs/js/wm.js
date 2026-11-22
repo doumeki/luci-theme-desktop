@@ -118,6 +118,15 @@
             /* Monochrome svg glyphs for the chrome buttons: they inherit
              * hover / pinned tint via currentColor and stay crisp at any
              * row height (the old emoji + unicode arrows could not tint). */
+            /* Window-control glyphs as SVG: font glyphs (-, □, ✕) have
+             * different ink heights/baselines at different font sizes, so the
+             * square looked off-centre next to the dash and the cross. SVG ink
+             * is centred by flexbox exactly. */
+            var WINIC = {
+                min: '<svg class="win-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
+                max: '<svg class="win-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="1.2"/></svg>',
+                close: '<svg class="win-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'
+            };
             var TBIC = {
                 pin: '<svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>',
                 back: '<svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>',
@@ -140,9 +149,9 @@
                 '<div class="titlebar-tabs">' +
                 '</div>' +
                 '<div class="window-controls">' +
-                '<button class="btn-minimize" title="' + _('Minimize') + '">&minus;</button>' +
-                '<button class="btn-maximize" title="' + _('Maximize') + '">&#x25A1;</button>' +
-                '<button class="btn-close" title="' + _('Close') + '">&#x2715;</button>' +
+                '<button class="btn-minimize" title="' + _('Minimize') + '">' + WINIC.min + '</button>' +
+                '<button class="btn-maximize" title="' + _('Maximize') + '">' + WINIC.max + '</button>' +
+                '<button class="btn-close" title="' + _('Close') + '">' + WINIC.close + '</button>' +
                 '</div>' +
                 '</div>' +
                 '<div class="titlebar-row window-tools">' +
