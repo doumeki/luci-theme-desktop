@@ -10,6 +10,7 @@ window.LuCIDesktop = (function() {
 
     var self = {
         windows: {},
+        panels: {},
         nextZIndex: 100,
         nextWindowId: 1,
         activeWindowId: null,
@@ -180,6 +181,30 @@ window.LuCIDesktop = (function() {
         if (impl.init && typeof impl.init === 'function') {
             impl.init();
         }
+    };
+
+    // ===== Settings panels as mobile tasks =====
+    // Theme/widget/wallpaper settings are body-level panels, not WM windows.
+    // Registering one lets the mobile Home button and app switcher treat it
+    // like an ordinary app: Home hides it, the switcher lists it, and a card
+    // tap restores it. Desktop keeps the old floating-panel behavior.
+    self.registerPanel = function(id, def) {
+        if (!def) return;
+        def.id = def.id || id;
+        if (self.isMobile()) {
+            Object.keys(self.panels).forEach(function(pid) {
+                if (pid === id) return;
+                var p = self.panels[pid];
+                if (p && p.el) { p.el.style.display = 'none'; p.minimized = true; }
+            });
+        }
+        self.panels[id] = def;
+        self.emit('panel-opened', { id: id });
+    };
+    self.unregisterPanel = function(id) {
+        if (!self.panels[id]) return;
+        delete self.panels[id];
+        self.emit('panel-closed', { id: id });
     };
 
     // ucode-only LuCI: detect a dead theme controller and guide the user

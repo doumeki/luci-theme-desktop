@@ -22,6 +22,46 @@
  *
  * Full pitfall chain + history: notes §9.6 (doc).
  */
+/* Legacy Lua CBI templates (e.g. nlbw usage) still call LuCI's old `$()`
+ * helper, but the modern embed header no longer loads luci.js. Provide the
+ * exact alias they expect; do not override a page that ships its own. */
+if (typeof window.$ !== 'function') {
+    window.$ = function(id) { return document.getElementById(id); };
+}
+
+/* Old Lua pages also expect the legacy header's #xhr_poll_status toggle.
+ * The embed header uses the taskbar auto-refresh switch instead, so give
+ * them a hidden stub: their init code only binds onclick to it, and the
+ * polling itself is driven by XHR.poll / the bridge. */
+(function() {
+    if (document.getElementById('xhr_poll_status')) return;
+    var el = document.createElement('span');
+    el.id = 'xhr_poll_status';
+    el.style.display = 'none';
+    (document.body || document.documentElement).appendChild(el);
+})();
+
+/* Show the first uncaught embed-page error in a small red strip. This is a
+ * diagnostic aid: on a phone there is no console, and a stale cached theme JS
+ * or a legacy page null-deref otherwise only shows a blank/placeholder list. */
+(function() {
+    if (window.__DESKTOP_EMBED_ERR_BOUND__) return;
+    window.__DESKTOP_EMBED_ERR_BOUND__ = true;
+    window.addEventListener('error', function(e) {
+        var msg = e && (e.message || (e.error && e.error.message));
+        if (!msg) return;
+        try { console.error('[desktop-embed]', msg, e.filename, e.lineno); } catch (err) {}
+        if (document.getElementById('desktop-embed-err')) return;
+        var el = document.createElement('div');
+        el.id = 'desktop-embed-err';
+        el.textContent = 'Embed JS error: ' + msg + '  (截图反馈)';
+        el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;' +
+            'background:#b00020;color:#fff;font:12px/1.4 monospace;padding:5px 10px;';
+        (document.body || document.documentElement).appendChild(el);
+        setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 30000);
+    }, true);
+})();
+
 (function() {
 'use strict';
 

@@ -1,4 +1,4 @@
-/* Desktop Theme - Start Menu
+﻿/* Desktop Theme - Start Menu
  *
  * Two-panel start menu rendered from LuCIMenuData (JSON set by header.htm).
  * Category list on left, sub-items on right. Search/filter at top.
@@ -77,7 +77,23 @@
     }
 
     var StartMenu = {
+        // Mobile swipe focus: 'categories' (vertical swipe changes category)
+        // or 'apps' (vertical swipe moves the highlighted app row). The two-
+        // column layout itself is unchanged.
+        _focus: 'categories',
+        _activeCategory: null,
+        _selectedApp: {},
+        _suppressTapUntil: 0,
+        _calib: null,        // fitted thumb curve (localStorage)
+        _showCurve: false,   // draw the saved curve on the start menu
+        _debugGestures: false,
+        _gestureLog: [],
+        _gestureSeq: 0,
+
         init: function() {
+            // Calibration was removed from the theme: always use the default
+            // straight-vertical gesture model (no localStorage profile).
+            this._calib = null;
             this.render();
             this.bindEvents();
         },
@@ -166,23 +182,12 @@
                 '</div>';
 
             menuEl.innerHTML = html;
+            this._afterRender();
         },
 
-        // Continuous paging: one 48px notch of accumulated drag = one
-        // category step (0 = not far enough yet). Direction mirrors the
-        // desktop HOVER behaviour — dragging DOWN walks down the sidebar
-        // list (= next), dragging UP walks back; horizontal drags work the
-        // same way (left = next). Called repeatedly while dragging, so a
-        // long swipe pages several categories instead of one.
-        _swipeNotch: function(acc, vertical, step) {
-            if (Math.abs(acc) < (step || 48)) return 0;
-            var sign = acc > 0 ? 1 : -1;
-            return vertical ? sign : -sign;
-        },
-
-        // Swipe left/right on the apps area → previous/next category.
-        // Mobile only in practice (touch events); mouse users keep clicking
-        // the sidebar. No wrap-around: the ends simply stop, like clicking.
+        // Vertical drag → previous/next category (48px per step). Wraps
+        // around: past the last category continues at the first, and past
+        // the first continues at the last (user request 2026-11-24).
         _swipeCategory: function(step) {
             var menuEl = document.getElementById('start-menu');
             if (!menuEl) return false;
@@ -193,13 +198,826 @@
                 if (cats[i].classList.contains('active')) { idx = i; break; }
             }
             if (idx === -1) idx = 0;
-            var next = idx + step;
-            if (next < 0 || next >= cats.length) return false;
+            var n = cats.length;
+            var next = ((idx + step) % n + n) % n;
             this.showCategory(cats[next].getAttribute('data-category'));
-            if (cats[next].scrollIntoView) {
-                try { cats[next].scrollIntoView({ block: 'nearest' }); } catch (e) {}
-            }
+            // Scroll only the category column: scrollIntoView would also
+            // scroll the overflow:hidden menu box horizontally.
+            this._scrollPaneTo(menuEl.querySelector('.menu-categories'), cats[next]);
             return true;
+        },
+
+        // ===== Mobile swipe focus =====
+        // The two-column layout is untouched. A right swipe moves the vertical
+        // swipe target into the app list (highlighting its current row); a
+        // left swipe moves it back to the categories. A tap on the app
+        // column's blank area opens the highlighted app.
+        _isMobile: function() {
+            return !!(window.LuCIDesktop && LuCIDesktop.isMobile && LuCIDesktop.isMobile());
+        },
+
+        _menuEl: function() {
+            return document.getElementById('start-menu');
+        },
+
+        _menuWidth: function() {
+            var m = this._menuEl();
+            return (m && m.clientWidth) || window.innerWidth || 320;
+        },
+
+        _activePanel: function(catId) {
+            var menuEl = this._menuEl();
+            if (!menuEl || !catId) return null;
+            var panels = menuEl.querySelectorAll('.menu-category');
+            for (var i = 0; i < panels.length; i++) {
+                if (panels[i].getAttribute('data-category') === catId) return panels[i];
+            }
+            return null;
+        },
+
+        _visibleItems: function(catId) {
+            var panel = this._activePanel(catId);
+            if (!panel) return [];
+            return Array.prototype.filter.call(panel.querySelectorAll('.menu-item'), function(el) {
+                return el.style.display !== 'none';
+            });
+        },
+
+        _itemKey: function(item) {
+            return (item.getAttribute('data-href') || item.getAttribute('data-title') || '').trim();
+        },
+
+        _setFocus: function(focus) {
+            var menuEl = this._menuEl();
+            if (!menuEl) return;
+            if (!this._isMobile()) {
+                this._focus = 'categories';
+                menuEl.classList.remove('focus-apps');
+                menuEl.classList.remove('focus-categories');
+                this._clearAppSelection();
+                return;
+            }
+            var from = this._focus;
+            this._focus = (focus === 'apps') ? 'apps' : 'categories';
+            menuEl.classList.toggle('focus-apps', this._focus === 'apps');
+            menuEl.classList.toggle('focus-categories', this._focus === 'categories');
+            if (this._focus === 'apps') this._syncAppSelection(this._activeCategory);
+            else this._clearAppSelection();
+            if (from !== this._focus) {
+                this._logGesture({ ev: 'focus', from: from, to: this._focus });
+            }
+        },
+
+        _clearAppSelection: function() {
+            var menuEl = this._menuEl();
+            if (!menuEl) return;
+            menuEl.querySelectorAll('.menu-item.selected').forEach(function(el) {
+                el.classList.remove('selected');
+                el.setAttribute('aria-selected', 'false');
+            });
+        },
+
+        // Highlight the remembered row (or the first one) of the current
+        // category — only while the app column owns the swipe focus.
+        _syncAppSelection: function(catId) {
+            var menuEl = this._menuEl();
+            if (!menuEl) return;
+            this._clearAppSelection();
+            if (!this._isMobile() || this._focus !== 'apps') return;
+            var items = this._visibleItems(catId);
+            if (!items.length) return;
+            var want = this._selectedApp[catId];
+            var idx = 0;
+            if (want) {
+                for (var i = 0; i < items.length; i++) {
+                    if (this._itemKey(items[i]) === want) { idx = i; break; }
+                }
+            }
+            this._selectItem(items[idx], catId);
+        },
+
+        _selectItem: function(item, catId) {
+            var menuEl = this._menuEl();
+            if (!menuEl || !item) return;
+            this._clearAppSelection();
+            item.classList.add('selected');
+            item.setAttribute('aria-selected', 'true');
+            this._selectedApp[catId || this._activeCategory] = this._itemKey(item);
+            this._scrollPaneTo(menuEl.querySelector('.menu-items'), item);
+        },
+
+        _moveAppSelection: function(step) {
+            if (!step) return false;
+            var items = this._visibleItems(this._activeCategory);
+            if (!items.length) return false;
+            var idx = -1;
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].classList.contains('selected')) { idx = i; break; }
+            }
+            if (idx < 0) idx = 0;
+            var n = items.length;
+            // Wrap around so a long swipe cycles through the list.
+            var next = ((idx + step) % n + n) % n;
+            if (next === idx) return false;
+            this._selectItem(items[next]);
+            return true;
+        },
+
+        // Tap on the app column's blank area = open the highlighted row.
+        _confirmSelection: function() {
+            if (!this._isMobile() || this._focus !== 'apps') return false;
+            var items = this._visibleItems(this._activeCategory);
+            var sel = null;
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].classList.contains('selected')) { sel = items[i]; break; }
+            }
+            if (!sel) return false;
+            var href = sel.getAttribute('data-href');
+            if (!href) return false;
+            WM.open(href, sel.getAttribute('data-title') || '');
+            this.hide();
+            return true;
+        },
+
+        _afterRender: function() {
+            var menuEl = this._menuEl();
+            if (!menuEl) return;
+            var first = menuEl.querySelector('.menu-category-item');
+            var active = this._activeCategory;
+            var found = false;
+            if (active) {
+                menuEl.querySelectorAll('.menu-category-item').forEach(function(el) {
+                    if (el.getAttribute('data-category') === active) found = true;
+                });
+            }
+            if (!found) this._activeCategory = first ? first.getAttribute('data-category') : null;
+            this._setFocus('categories');
+            if (this._activeCategory) this.showCategory(this._activeCategory);
+            this._updateCurveOverlay();
+        },
+
+        // Keep an item visible inside its own column. scrollIntoView cannot be
+        // used: it also scrolls the overflow:hidden menu box sideways (the
+        // 200% app/category panes used to shift the whole menu).
+        _scrollPaneTo: function(pane, item, headH) {
+            if (!pane || !item) return;
+            var pr = pane.getBoundingClientRect();
+            var ir = item.getBoundingClientRect();
+            var top = pr.top + (headH || 0);
+            if (ir.top < top) pane.scrollTop -= (top - ir.top) + 4;
+            else if (ir.bottom > pr.bottom) pane.scrollTop += (ir.bottom - pr.bottom) + 4;
+        },
+
+        // ===== Thumb-curve calibration =====
+        // On-menu calibration: fit the local slope k(u) = k0 + k1*u from the
+        // up/down round trip. Only the vertical motion is calibrated;
+        // left/right keeps the fixed thresholds. Stored in localStorage only.
+        _loadCalibration: function() {
+            try {
+                var s = localStorage.getItem('luci-desktop-gesture-calib');
+                var c = s ? JSON.parse(s) : null;
+                // v5 stores the slope-by-height profile (k0/k1); v4 and older
+                // store dx = a*dy + b*dy² and are kept as a fallback until the
+                // user recalibrates on the menu.
+                this._calib = (c && (typeof c.k0 === 'number' || typeof c.a === 'number')) ? c : null;
+            } catch (e) { this._calib = null; }
+        },
+
+        _saveCalibration: function(c) {
+            this._calib = c;
+            try { localStorage.setItem('luci-desktop-gesture-calib', JSON.stringify(c)); } catch (e) {}
+            this._updateCurveOverlay();
+        },
+
+        _resetCalibration: function() {
+            this._calib = null;
+            try { localStorage.removeItem('luci-desktop-gesture-calib'); } catch (e) {}
+            this._updateCurveOverlay();
+        },
+
+        _loadGestureDebug: function() {
+            try {
+                // Default on: the user asked for the curve on the desktop;
+                // unchecking it stores '0' and is remembered.
+                this._showCurve = localStorage.getItem('luci-desktop-gesture-show-curve') !== '0';
+            } catch (e) { this._showCurve = true; }
+        },
+
+        _logGesture: function(rec) {
+            if (!this._debugGestures) return;
+            rec.t = Date.now();
+            this._gestureLog.push(rec);
+            if (this._gestureLog.length > 600) this._gestureLog.splice(0, 200);
+        },
+
+        // Diagnostic: draw the fitted curve (and the local horizontal ticks)
+        // over the start menu, with a one-line readout of the last gesture.
+        // Enabled from the calibration sheet; pointer-events stay off so the
+        // menu keeps working normally.
+        _updateCurveOverlay: function() {
+            if (this._calibMode) return;
+            var menuEl = this._menuEl();
+            if (!menuEl) return;
+            var old = menuEl.querySelector('.menu-curve-overlay');
+            if (old) old.remove();
+            if (!this._showCurve || !this._calib) return;
+
+            var w = menuEl.clientWidth, h = menuEl.clientHeight;
+            if (!w || !h) return;
+            var box = document.createElement('div');
+            box.className = 'menu-curve-overlay';
+            box.innerHTML = '<canvas></canvas>';
+            menuEl.appendChild(box);
+
+            var canvas = box.querySelector('canvas');
+            var dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            var ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+
+            var c = this._calib;
+            var ref = c.ref || {};
+
+            if (typeof c.k0 === 'number') {
+                // Slope-by-height profile: integrate k(u) from the recorded
+                // bottom anchor. u=0 is the menu bottom, u=1 the top.
+                var sx = (typeof ref.ox === 'number' ? ref.ox : 0.5) * w;
+                var u0 = (typeof ref.u0 === 'number' ? ref.u0 : 0);
+                var u1 = (typeof ref.u1 === 'number' ? ref.u1 : 1);
+                if (u1 < u0) { var tmp = u0; u0 = u1; u1 = tmp; }
+                var y0 = (1 - u0) * h, y1 = (1 - u1) * h;
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(sx, y0); ctx.lineTo(sx, y1); ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.strokeStyle = 'rgba(90,200,255,0.95)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(sx, y0);
+                var steps = 80, du = (u1 - u0) / steps;
+                var x = sx;
+                for (var i = 1; i <= steps; i++) {
+                    var um = u0 + du * (i - 0.5);
+                    x -= this._curveSlope(um) * du * h;
+                    ctx.lineTo(x, h * (1 - (u0 + du * i)));
+                }
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(255,190,120,0.9)';
+                ctx.lineWidth = 1;
+                var tx = sx;
+                for (var j = 1; j <= steps; j++) {
+                    var uj = u0 + du * j;
+                    var kj = this._curveSlope(u0 + du * (j - 0.5));
+                    tx -= kj * du * h;
+                    if (j % 16 === 0) {
+                        var nn = 1 / Math.sqrt(1 + kj * kj);
+                        ctx.beginPath();
+                        ctx.moveTo(tx, h * (1 - uj));
+                        ctx.lineTo(tx + nn * 14, h * (1 - uj) - kj * nn * 14);
+                        ctx.stroke();
+                    }
+                }
+            } else {
+                var a = c.a, b = c.b || 0;
+                var cx = w * 0.5, cy = h / 2;
+                var sx2, sy2, dy0, dy1;
+                if (ref && typeof ref.ox === 'number') {
+                    sx2 = ref.ox * w; sy2 = ref.oy * h;
+                    dy0 = ref.y0 * h; dy1 = ref.y1 * h;
+                } else {
+                    sx2 = cx; sy2 = cy; dy0 = -h / 2; dy1 = h / 2;
+                }
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(sx2, sy2 + dy0);
+                ctx.lineTo(sx2, sy2 + dy1);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.strokeStyle = 'rgba(90,200,255,0.95)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (var q = 0; q <= 1.0001; q += 1 / 80) {
+                    var dy = dy0 + (dy1 - dy0) * q;
+                    var x2 = sx2 + a * dy + b * dy * dy;
+                    var y2 = sy2 + dy;
+                    if (q === 0) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
+                }
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(255,190,120,0.9)';
+                ctx.lineWidth = 1;
+                for (var q2 = 0.1; q2 < 1; q2 += 0.2) {
+                    var dy2 = dy0 + (dy1 - dy0) * q2;
+                    var k = a + 2 * b * dy2;
+                    var x3 = sx2 + a * dy2 + b * dy2 * dy2;
+                    var y3 = sy2 + dy2;
+                    var n = 1 / Math.sqrt(1 + k * k);
+                    ctx.beginPath();
+                    ctx.moveTo(x3, y3);
+                    ctx.lineTo(x3 + n * 14, y3 - k * n * 14);
+                    ctx.stroke();
+                }
+            }
+
+            var lastGid = null, last = null, peak = 0;
+            for (var i = this._gestureLog.length - 1; i >= 0; i--) {
+                if (this._gestureLog[i].gid != null) { lastGid = this._gestureLog[i].gid; break; }
+            }
+            for (var j = 0; j < this._gestureLog.length; j++) {
+                var rec = this._gestureLog[j];
+                if (rec.gid !== lastGid) continue;
+                if (rec.hAcc != null) {
+                    last = rec;
+                    if (Math.abs(rec.hAcc) > peak) peak = Math.abs(rec.hAcc);
+                }
+            }
+            last = last || {};
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            ctx.font = '10px monospace';
+            if (typeof c.k0 === 'number') {
+                ctx.fillText('k0=' + c.k0.toFixed(2) + ' k1=' + (c.k1 || 0).toFixed(2), 8, 14);
+            } else {
+                ctx.fillText('a=' + c.a.toFixed(2) + ' b=' + (c.b || 0).toFixed(4), 8, 14);
+            }
+            ctx.fillText('axis=' + (last.axis || '-') +
+                         ' peak=' + Math.round(peak) +
+                         ' focus=' + (last.focus || this._focus), 8, h - 8);
+        },
+
+        // Least-squares fit of dx = a*dy + b*dy² through the stroke origin.
+        // Points closer than 12px vertically are ignored (touch settling).
+        _fitThumbCurve: function(points) {
+            var n = 0, s2 = 0, s3 = 0, s4 = 0, t1 = 0, t2 = 0;
+            var i, x, y;
+            for (i = 0; i < points.length; i++) {
+                x = points[i].dx; y = points[i].dy;
+                if (Math.abs(y) < 12) continue;
+                s2 += y * y; s3 += y * y * y; s4 += y * y * y * y;
+                t1 += x * y; t2 += x * y * y; n++;
+            }
+            if (n < 8) return null;
+            var det = s2 * s4 - s3 * s3;
+            if (Math.abs(det) < 1e-6) return null;
+            var a = (t1 * s4 - t2 * s3) / det;
+            var b = (s2 * t2 - s3 * t1) / det;
+            var ss = 0, max = 0, m = 0;
+            for (i = 0; i < points.length; i++) {
+                x = points[i].dx; y = points[i].dy;
+                if (Math.abs(y) < 12) continue;
+                var e = x - (a * y + b * y * y);
+                ss += e * e; m++;
+                if (Math.abs(e) > max) max = Math.abs(e);
+            }
+            if (!m) return null;
+            return { a: a, b: b, sigma: Math.sqrt(ss / m), maxRes: max, n: m };
+        },
+
+        // A fast flick counts even below the distance threshold. Used for the
+        // raw-x judgments only (a gesture that starts left/right, and the
+        // post-curve part of a vertical-first one); the curve's own drift can
+        // therefore never produce a flick.
+        _flickTarget: function(focus, dx, vx, minV) {
+            var v = (minV == null) ? 0.5 : minV;
+            if (Math.abs(dx) < 16) return focus;
+            if (vx > v && focus === 'categories') return 'apps';
+            if (vx < -v && focus === 'apps') return 'categories';
+            return focus;
+        },
+
+        // One step of horizontal movement in the thumb's local frame.
+        //
+        // The fitted curve dx = a*dy + b*dy² is the natural lateral drift of
+        // an up/down stroke. At vertical offset y the tangent is (k, 1), so
+        // the local horizontal (normal) component of a step is
+        //     (dx - k*dy) / sqrt(1 + k²).
+        // Walking along the curve contributes zero, however much it drifts
+        // near the top.
+        //
+        // A step within 35° of the local vertical is still vertical: a hand
+        // that scrolls straight (or only slightly off the drawn arc) must not
+        // charge a horizontal switch a few pixels at a time. Only a clear
+        // sideways step counts; the caller resets its accumulator when this
+        // returns 0.
+        //
+        // Without a calibration, assume an unknown symmetric drift and absorb
+        // up to 35% of the vertical travel from each step.
+        // Sliding-window pointer velocity over the last ~120ms. A long, slow
+        // drift has a low velocity; only a deliberate sideways movement should
+        // reach the switch thresholds.
+        _windowVel: function(g, now, x, y) {
+            var h = g.hist;
+            h.push({ t: now, x: x, y: y });
+            while (h.length > 2 && now - h[0].t > 120) h.shift();
+            var a = h[0], b = h[h.length - 1];
+            var dt = b.t - a.t;
+            if (dt < 16) return { vx: 0, vy: 0 };
+            return { vx: (b.x - a.x) / dt, vy: (b.y - a.y) / dt };
+        },
+
+        _swipeStep: function(dx, dy, y, u) {
+            var c = this._calib;
+            if (c && typeof c.k0 === 'number') {
+                var k = this._curveSlope(u);
+                if (k == null) k = 0;
+                var n = ((dx || 0) - k * (dy || 0)) / Math.sqrt(1 + k * k);
+                var len = Math.sqrt((dx || 0) * (dx || 0) + (dy || 0) * (dy || 0));
+                // Signed and symmetric: positive = right of the curve,
+                // negative = left. The dead zone uses |n|.
+                if (len < 1 || Math.abs(n) < len * 0.574) return 0;
+                return n;
+            }
+            if (c && typeof c.a === 'number') {
+                var at = (y || 0) + (dy || 0) / 2;
+                var k2 = c.a + 2 * (c.b || 0) * at;
+                var n2 = ((dx || 0) - k2 * (dy || 0)) / Math.sqrt(1 + k2 * k2);
+                var len2 = Math.sqrt((dx || 0) * (dx || 0) + (dy || 0) * (dy || 0));
+                if (len2 < 1 || Math.abs(n2) < len2 * 0.574) return 0;
+                return n2;
+            }
+            // No calibration: use the default straight-vertical curve
+            // (k(u) = 0). The same 35° gate absorbs the natural drift.
+            var n0 = dx || 0;
+            var len0 = Math.sqrt(n0 * n0 + (dy || 0) * (dy || 0));
+            if (len0 < 1 || Math.abs(n0) < len0 * 0.574) return 0;
+            return n0;
+        },
+
+        // ===== On-menu gesture calibration =====
+        // Calibration happens on the real start menu: the drawn path and the
+        // gesture share one coordinate space. The menu dims, its normal
+        // gestures are suspended, and the user draws one natural up/down
+        // round trip. The local slope k = dx/dy is fitted as a function of
+        // normalized height u (0 = bottom, 1 = top).
+        _curveSlope: function(u) {
+            var c = this._calib;
+            if (!c || typeof c.k0 !== 'number') return null;
+            u = Math.max(0, Math.min(1, u || 0));
+            var k = c.k0 + (c.k1 || 0) * u;
+            return Math.max(-2, Math.min(2, k));
+        },
+
+        // Weighted least squares k(u) = k0 + k1*u from mostly-vertical
+        // segments of the strokes drawn on the menu.
+        _fitThumbSlope: function(strokes, height) {
+            var samples = [];
+            (strokes || []).forEach(function(s) {
+                for (var i = 1; i < s.points.length; i++) {
+                    var p0 = s.points[i - 1], p1 = s.points[i];
+                    var dx = p1.x - p0.x, dy = p1.y - p0.y;
+                    if (Math.abs(dy) < 4) continue;
+                    var k = dx / dy;
+                    if (Math.abs(k) > 2) continue;
+                    var u = 1 - ((p0.y + p1.y) / 2) / height;
+                    if (u < 0 || u > 1) continue;
+                    samples.push({ u: u, k: k, w: Math.abs(dy) });
+                }
+            });
+            if (samples.length < 8) return null;
+            var sw = 0, su = 0, sk = 0, suu = 0, suk = 0;
+            samples.forEach(function(s) {
+                sw += s.w; su += s.w * s.u; sk += s.w * s.k;
+                suu += s.w * s.u * s.u; suk += s.w * s.u * s.k;
+            });
+            var det = sw * suu - su * su;
+            if (Math.abs(det) < 1e-6) return null;
+            var k0 = (sk * suu - suk * su) / det;
+            var k1 = (sw * suk - su * sk) / det;
+            var ss = 0, max = 0, m = 0;
+            samples.forEach(function(s) {
+                var e = s.k - (k0 + k1 * s.u);
+                ss += s.w * e * e; m += s.w;
+                if (Math.abs(e) > max) max = Math.abs(e);
+            });
+            return { k0: k0, k1: k1, sigma: Math.sqrt(ss / m), maxRes: max, n: samples.length };
+        },
+
+        _openCalibration: function(onDone) {
+            return this._startCalibration(onDone);
+        },
+
+        _startCalibration: function(onDone) {
+            var self = this;
+            var menuEl = this._menuEl();
+            if (!menuEl || this._calibMode) return;
+            this._calibMode = true;
+            this.show();
+            menuEl.classList.add('menu-calibrating');
+
+            var box = document.createElement('div');
+            box.className = 'menu-calib-overlay';
+            box.innerHTML =
+                '<canvas class="menu-calib-canvas"></canvas>' +
+                '<div class="menu-calib-head">' +
+                    '<div class="menu-calib-title">' + _('Gesture calibration') + '</div>' +
+                    '<div class="menu-calib-tip">' + _('Purpose: learn the natural sideways drift of your up/down swipe so it is not mistaken for a left/right switch.') + '</div>' +
+                    '<div class="menu-calib-tip">' + _('Draw once from bottom to top and back on the menu, then tap Save. Without calibration, a default vertical curve is used.') + '</div>' +
+                    '<div class="menu-calib-legend">' +
+                        '<span><i class="lg-saved"></i>' + _('Saved') + '</span>' +
+                        '<span><i class="lg-stroke"></i>' + _('Stroke') + '</span>' +
+                        '<span><i class="lg-fit"></i>' + _('Fit') + '</span>' +
+                    '</div>' +
+                    '<div class="menu-calib-status"></div>' +
+                '</div>' +
+                '<div class="menu-calib-actions">' +
+                    '<label class="menu-calib-show"><input type="checkbox" class="menu-calib-show-curve"' + (self._showCurve ? ' checked' : '') + '> ' + _('Show curve on desktop') + '</label>' +
+                    '<span class="menu-calib-spacer"></span>' +
+                    '<button type="button" class="menu-calib-reset">' + _('Reset') + '</button>' +
+                    '<button type="button" class="menu-calib-cancel">' + _('Cancel') + '</button>' +
+                    '<button type="button" class="menu-calib-save" disabled>' + _('Save') + '</button>' +
+                '</div>';
+            menuEl.appendChild(box);
+            box.addEventListener('mousedown', function(e) { e.stopPropagation(); });
+
+            var canvas = box.querySelector('.menu-calib-canvas');
+            var status = box.querySelector('.menu-calib-status');
+            var saveBtn = box.querySelector('.menu-calib-save');
+            var ctx = canvas.getContext('2d');
+            var strokes = [];
+            var cur = null;
+            var fit = null;
+            var saveBusy = false;
+            var W = 0, H = 0;
+            var DPR = window.devicePixelRatio || 1;
+
+            function size() {
+                var r = canvas.getBoundingClientRect();
+                W = Math.max(120, r.width);
+                H = Math.max(120, r.height);
+                canvas.width = Math.round(W * DPR);
+                canvas.height = Math.round(H * DPR);
+                ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+                redraw();
+            }
+
+            function drawStroke(s, color) {
+                if (!s.points.length) return;
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(s.points[0].x, s.points[0].y);
+                for (var i = 1; i < s.points.length; i++) ctx.lineTo(s.points[i].x, s.points[i].y);
+                ctx.stroke();
+            }
+
+            function bounds() {
+                var minY = H, maxY = 0, minX = W, maxX = 0;
+                strokes.forEach(function(s) {
+                    s.points.forEach(function(p) {
+                        if (p.y < minY) minY = p.y;
+                        if (p.y > maxY) maxY = p.y;
+                        if (p.x < minX) minX = p.x;
+                        if (p.x > maxX) maxX = p.x;
+                    });
+                });
+                return { minY: minY, maxY: maxY, minX: minX, maxX: maxX };
+            }
+
+            // Draw the profile that is currently saved (green), so reopening
+            // the calibration shows what is in effect.
+            function drawSavedCurve() {
+                var c = self._calib;
+                if (!c) return;
+                var ref = c.ref || {};
+                ctx.strokeStyle = 'rgba(90,230,140,0.95)';
+                ctx.lineWidth = 2;
+                if (typeof c.k0 === 'number') {
+                    var sx = (typeof ref.ox === 'number' ? ref.ox : 0.5) * W;
+                    var u0 = (typeof ref.u0 === 'number' ? ref.u0 : 0);
+                    var u1 = (typeof ref.u1 === 'number' ? ref.u1 : 1);
+                    if (u1 < u0) { var tmp = u0; u0 = u1; u1 = tmp; }
+                    var y0 = (1 - u0) * H;
+                    var x = sx;
+                    ctx.beginPath();
+                    ctx.moveTo(x, y0);
+                    var steps = 80, du = (u1 - u0) / steps;
+                    for (var i = 1; i <= steps; i++) {
+                        var um = u0 + du * (i - 0.5);
+                        x -= (c.k0 + (c.k1 || 0) * um) * du * H;
+                        ctx.lineTo(x, H * (1 - (u0 + du * i)));
+                    }
+                    ctx.stroke();
+                } else if (typeof c.a === 'number') {
+                    var sx2 = (typeof ref.ox === 'number' ? ref.ox : 0.5) * W;
+                    var sy2 = (typeof ref.oy === 'number' ? ref.oy : 0.5) * H;
+                    var dy0 = (typeof ref.y0 === 'number' ? ref.y0 : -0.5) * H;
+                    var dy1 = (typeof ref.y1 === 'number' ? ref.y1 : 0.5) * H;
+                    ctx.beginPath();
+                    for (var q = 0; q <= 1.0001; q += 1 / 80) {
+                        var dy = dy0 + (dy1 - dy0) * q;
+                        var x2 = sx2 + c.a * dy + (c.b || 0) * dy * dy;
+                        var y2 = sy2 + dy;
+                        if (q === 0) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
+                    }
+                    ctx.stroke();
+                }
+            }
+
+            // Draw the fitted k(u) through the bottom-most point, over the
+            // drawn vertical range, so it can be compared with the stroke.
+            function drawFit() {
+                if (!fit || !strokes.length) return;
+                var b = bounds();
+                if (b.maxY - b.minY < 1) return;
+                var bottom = null;
+                strokes.forEach(function(s) {
+                    s.points.forEach(function(p) {
+                        if (!bottom || p.y > bottom.y) bottom = p;
+                    });
+                });
+                var u0 = 1 - b.maxY / H, u1 = 1 - b.minY / H;
+                var x = bottom.x;
+                ctx.strokeStyle = 'rgba(255,190,120,0.95)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 4]);
+                ctx.beginPath();
+                ctx.moveTo(x, b.maxY);
+                var steps = 80, du = (u1 - u0) / steps;
+                for (var i = 1; i <= steps; i++) {
+                    var um = u0 + du * (i - 0.5);
+                    x -= (fit.k0 + fit.k1 * um) * du * H;
+                    ctx.lineTo(x, H * (1 - (u0 + du * i)));
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            function redraw() {
+                ctx.clearRect(0, 0, W, H);
+                ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+                drawSavedCurve();
+                strokes.forEach(function(s) { drawStroke(s, 'rgba(120,190,255,0.9)'); });
+                drawFit();
+                if (cur) drawStroke(cur, 'rgba(255,255,255,0.95)');
+            }
+
+            function begin(x, y) {
+                cur = { points: [{ x: x, y: y }] };
+            }
+
+            function move(x, y) {
+                if (!cur) return;
+                var p = cur.points[cur.points.length - 1];
+                if (Math.abs(x - p.x) + Math.abs(y - p.y) < 4) return;
+                cur.points.push({ x: x, y: y });
+                redraw();
+            }
+
+            function end() {
+                if (!cur) return;
+                var pts = cur.points;
+                if (pts.length < 6) {
+                    status.textContent = _('draw a longer up/down stroke');
+                    cur = null; redraw(); return;
+                }
+                var minY = H, maxY = 0, pathV = 0, pathH = 0;
+                for (var i = 0; i < pts.length; i++) {
+                    if (pts[i].y < minY) minY = pts[i].y;
+                    if (pts[i].y > maxY) maxY = pts[i].y;
+                    if (i) {
+                        pathV += Math.abs(pts[i].y - pts[i - 1].y);
+                        pathH += Math.abs(pts[i].x - pts[i - 1].x);
+                    }
+                }
+                if (maxY - minY < 120 || pathV < pathH * 1.2) {
+                    status.textContent = _('draw a longer up/down stroke');
+                    cur = null; redraw(); return;
+                }
+                strokes.push(cur);
+                fit = self._fitThumbSlope(strokes, H);
+                if (fit) {
+                    status.textContent = _('Fit') + ': k=' + fit.k0.toFixed(2) +
+                        '→' + (fit.k0 + fit.k1).toFixed(2) +
+                        ' · ' + _('wobble:') + ' ' + Math.round(fit.maxRes * 100) / 100;
+                    saveBtn.disabled = false;
+                } else {
+                    status.textContent = _('draw a longer up/down stroke');
+                    saveBtn.disabled = true;
+                }
+                cur = null;
+                redraw();
+            }
+
+            function evPos(e) {
+                var t = (e.touches && e.touches[0]) || e;
+                var r = canvas.getBoundingClientRect();
+                return { x: t.clientX - r.left, y: t.clientY - r.top };
+            }
+
+            canvas.addEventListener('touchstart', function(e) {
+                e.preventDefault(); e.stopPropagation();
+                var p = evPos(e); begin(p.x, p.y);
+            }, { passive: false });
+            canvas.addEventListener('touchmove', function(e) {
+                e.preventDefault(); e.stopPropagation();
+                var p = evPos(e); move(p.x, p.y);
+            }, { passive: false });
+            canvas.addEventListener('touchend', function(e) {
+                e.preventDefault(); e.stopPropagation();
+                end();
+            }, { passive: false });
+            canvas.addEventListener('touchcancel', function() { cur = null; redraw(); });
+            canvas.addEventListener('mousedown', function(e) {
+                e.stopPropagation();
+                var p = evPos(e); begin(p.x, p.y);
+            });
+            canvas.addEventListener('mousemove', function(e) {
+                if (!cur) return;
+                var p = evPos(e); move(p.x, p.y);
+            });
+            canvas.addEventListener('mouseup', function() { end(); });
+
+            function finish(saved) {
+                if (!self._calibMode) return;
+                self._calibMode = false;
+                menuEl.classList.remove('menu-calibrating');
+                box.remove();
+                document.removeEventListener('keydown', onKey);
+                if (saved && typeof onDone === 'function') onDone();
+                self._updateCurveOverlay();
+            }
+
+            function commit() {
+                if (saveBusy || !fit || !strokes.length) return;
+                saveBusy = true;
+                var b = bounds();
+                var bottom = null;
+                strokes.forEach(function(s) {
+                    s.points.forEach(function(p) {
+                        if (!bottom || p.y > bottom.y) bottom = p;
+                    });
+                });
+                var ref = {
+                    ox: bottom.x / W,
+                    u0: 1 - b.maxY / H,
+                    u1: 1 - b.minY / H
+                };
+                self._saveCalibration({
+                    v: 5,
+                    k0: fit.k0, k1: fit.k1,
+                    sigma: fit.sigma, maxRes: fit.maxRes,
+                    ref: ref, ts: Date.now()
+                });
+                status.textContent = _('Calibration saved');
+                setTimeout(function() { finish(true); }, 350);
+            }
+
+            function reset() {
+                strokes = [];
+                cur = null;
+                fit = null;
+                self._resetCalibration();
+                status.textContent = _('Calibration reset');
+                saveBtn.disabled = true;
+                redraw();
+                if (typeof onDone === 'function') onDone();
+            }
+
+            function onKey(e) {
+                if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+            }
+            document.addEventListener('keydown', onKey);
+
+            var showCurve = box.querySelector('.menu-calib-show-curve');
+            showCurve.addEventListener('change', function() {
+                self._showCurve = showCurve.checked;
+                try {
+                    localStorage.setItem('luci-desktop-gesture-show-curve', showCurve.checked ? '1' : '0');
+                } catch (e) {}
+                self._updateCurveOverlay();
+            });
+
+            // Delegate the action buttons. A tap can end as pointerup/touchend
+            // before the synthetic click (some mobile/WebDriver paths do not
+            // deliver the click to a button over a canvas), so all three are
+            // accepted with a short debounce.
+            var lastAction = 0;
+            function action(e) {
+                var el = e.target.closest && e.target.closest('.menu-calib-save, .menu-calib-cancel, .menu-calib-reset');
+                if (!el) return;
+                var now = Date.now();
+                if (now - lastAction < 300) return;
+                lastAction = now;
+                if (el.classList.contains('menu-calib-save')) commit();
+                else if (el.classList.contains('menu-calib-cancel')) finish(false);
+                else reset();
+            }
+            box.addEventListener('click', action);
+            box.addEventListener('pointerup', action);
+            box.addEventListener('touchend', action);
+            box.__commit = commit;
+
+            size();
+            if (window.requestAnimationFrame) window.requestAnimationFrame(size);
         },
 
         bindEvents: function() {
@@ -217,6 +1035,7 @@
 
             // Hover to switch category (KDE-style) — checks setting dynamically
             menuEl.addEventListener('mouseover', function(e) {
+                if (self._calibMode) return;
                 if (!self._readSetting('menu_hover_mode', true)) return;
                 var catItem = e.target.closest('.menu-category-item');
                 if (catItem) {
@@ -225,16 +1044,26 @@
                 }
             });
 
-            // Category switching (click for touch)
+            // Clicks: category switch, app open, blank-area confirm (mobile).
             menuEl.addEventListener('click', function(e) {
+                if (self._calibMode) return;
+                // Swipe suppression backstop (the shared guard also covers it).
+                if (Date.now() < (self._suppressTapUntil || 0)) {
+                    e.preventDefault();
+                    return;
+                }
+
                 var catItem = e.target.closest('.menu-category-item');
                 if (catItem) {
                     var catId = catItem.getAttribute('data-category');
+                    // Tapping the category column returns the swipe focus to
+                    // it; the right column still switches category (399 look).
+                    if (self._isMobile()) self._setFocus('categories');
                     self.showCategory(catId);
                     return;
                 }
 
-                // Menu item click
+                // Menu item click — direct open.
                 var item = e.target.closest('.menu-item');
                 if (item) {
                     var href = item.getAttribute('data-href');
@@ -243,48 +1072,244 @@
                         WM.open(href, title);
                         self.hide();
                     }
+                    return;
+                }
+
+                // Mobile: a tap on the app column's blank area opens the
+                // highlighted row. Scrollbar-gutter clicks are ignored.
+                if (self._isMobile() && self._focus === 'apps') {
+                    var pane = e.target.closest && e.target.closest('.menu-items');
+                    if (pane) {
+                        var rect = pane.getBoundingClientRect();
+                        if (e.clientX <= rect.left + pane.clientWidth + 1) {
+                            self._confirmSelection();
+                        }
+                    }
                 }
             });
 
-            // ===== Touch gestures: drag to page through categories =====
-            // Continuous (follow-the-finger) paging that mimics the desktop
-            // hover effect: one step per 48px of travel, several steps in a
-            // long drag. Vertical: down = next, up = previous. Horizontal
-            // works too (left = next). The search field is excluded so
-            // caret/selection keep working; desktop is untouched (touch
-            // events never fire there).
-            var tx = 0, ty = 0, tracking = false, acc = 0, vert = true;
-            var STEP = 48;   // theme setting 'swipe_step' (read per gesture)
+            // ===== Touch gestures =====
+            // Mobile: vertical swipe moves the category (focus=categories) or
+            // the highlighted app row (focus=apps, entered with a right
+            // swipe); a left swipe returns to the categories. A gesture that
+            // starts left/right uses fixed thresholds; one that starts up/down
+            // measures its lateral part against the calibrated thumb curve
+            // (one switch per touch, vertical keeps running). Desktop touch
+            // screens keep the old vertical category paging. The two-column
+            // layout itself never moves.
+            var g = null;
+            var STEP = 48;
+
             menuEl.addEventListener('touchstart', function(e) {
-                tracking = false;
-                if (e.touches.length !== 1) return;
+                g = null;
+                if (self._calibMode) return;
+                if (!e.touches || e.touches.length !== 1) return;
                 if (e.target.closest && e.target.closest('.menu-search')) return;
-                tx = e.touches[0].clientX; ty = e.touches[0].clientY;
-                acc = 0; vert = true;
-                // Read per gesture so a settings change applies immediately.
+                var t = e.touches[0];
                 STEP = self._readSettingNum('swipe_step', 48);
-                tracking = true;
+                self._suppressTapUntil = 0;   // a new touch re-arms taps
+                var gid = ++self._gestureSeq;
+                var mr = menuEl.getBoundingClientRect();
+                g = {
+                    gid: gid,
+                    sx: t.clientX, sy: t.clientY,
+                    lastX: t.clientX, lastY: t.clientY,
+                    moved: false,
+                    edge: t.clientX < 24,
+                    steps: 0,     // legacy desktop-touch accumulator
+                    vAcc: 0,      // vertical step remainder
+                    lastT: Date.now(), lastVX: t.clientX, vx: 0,
+                    axis: null,   // 'v' or 'h', fixed after 24px of travel
+                    hy: 0,        // vertical offset for the legacy curve
+                    hAcc: 0,      // horizontal displacement in the judgment space
+                    hx: 0,        // raw x after the curve's one switch
+                    curveUsed: false,
+                    menuTop: mr.top, menuH: mr.height || 1,
+                    hist: []
+                };
+                self._logGesture({ ev: 'start', gid: gid, x: t.clientX, y: t.clientY, focus: self._focus });
             }, { passive: true });
+
             menuEl.addEventListener('touchmove', function(e) {
-                if (!tracking || e.touches.length !== 1) return;
-                var cx = e.touches[0].clientX, cy = e.touches[0].clientY;
-                var dx = cx - tx, dy = cy - ty;
-                tx = cx; ty = cy;
-                // One axis owns the gesture: whichever moved more overall.
-                if (Math.abs(dx) > Math.abs(dy)) { vert = false; acc += dx; }
-                else { vert = true; acc += dy; }
-                while (true) {
-                    var notch = self._swipeNotch(acc, vert, STEP);
-                    if (!notch) break;
-                    if (!self._swipeCategory(notch)) { acc = 0; break; }   // hit an end
-                    acc -= (vert ? notch : -notch) * STEP;
+                if (self._calibMode) return;
+                if (!g || !e.touches || e.touches.length !== 1) return;
+                var t = e.touches[0];
+                var dx = t.clientX - g.lastX;
+                var dy = t.clientY - g.lastY;
+                g.lastX = t.clientX;
+                g.lastY = t.clientY;
+                if (Math.abs(t.clientX - g.sx) > 10 || Math.abs(t.clientY - g.sy) > 10) g.moved = true;
+
+                // Desktop touch: legacy vertical category paging. Horizontal
+                // contributes nothing (the old "left = next" alias is gone).
+                if (!self._isMobile()) {
+                    if (Math.abs(dy) < Math.abs(dx)) return;
+                    var total0 = Math.trunc((t.clientY - g.sy) / STEP);
+                    var delta0 = total0 - g.steps;
+                    g.steps = total0;
+                    if (delta0) {
+                        var d0 = delta0 > 0 ? 1 : -1;
+                        for (var n0 = 0; n0 < Math.abs(delta0); n0++) {
+                            if (!self._swipeCategory(d0)) break;
+                        }
+                    }
+                    return;
                 }
+
+                // Decide the gesture axis once, but not from the first few
+                // pixels: the thumb's own arc makes a vertical start lean
+                // sideways. Wait for 24px of travel and require a clear
+                // horizontal majority (1.5× the vertical part); vertical is
+                // the default. The travel already spent is carried into the
+                // chosen accumulator so nothing is lost.
+                if (!g.axis) {
+                    var tdx = t.clientX - g.sx;
+                    var tdy = t.clientY - g.sy;
+                    if (Math.abs(tdx) + Math.abs(tdy) >= 24) {
+                        g.axis = (Math.abs(tdx) > Math.abs(tdy) * 1.5 &&
+                                  Math.abs(tdx) >= 20) ? 'h' : 'v';
+                        if (g.axis === 'h') g.hx = tdx - dx;
+                        else g.hy = tdy - dy;
+                    }
+                }
+
+                // Horizontal flick velocity, sampled over real frame gaps.
+                var now = Date.now();
+                var win = self._windowVel(g, now, t.clientX, t.clientY);
+                var dtV = now - g.lastT;
+                if (dtV >= 8) {
+                    g.vx = (t.clientX - g.lastVX) / dtV;
+                    g.lastVX = t.clientX;
+                    g.lastT = now;
+                }
+
+                // Edge gestures belong to the system back: never take their
+                // horizontal movement.
+                if (!g.edge) {
+                    if (e.cancelable) e.preventDefault();
+                    var w = self._menuWidth();
+                    // Direct left/right (option A) plus the vertical-first
+                    // rules. A switch needs a distance AND either a clear
+                    // sideways velocity or a larger deliberate distance; a
+                    // long slow drift can never accumulate into a return.
+                    var ENTER = 0.08, ENTER_SLOW = 0.15, V_ENTER = 0.30;
+                    var BACK = 0.45, BACK_SLOW = 0.55, V_BACK = 0.35;
+                    var DIRECT_ENTER = 0.06, DIRECT_BACK = 0.30, FLICK = 0.5;
+                    var step = 0;
+                    if (g.axis === 'h') {
+                        // Started left/right: raw x, never the curve.
+                        g.hx += dx;
+                        var flick = self._flickTarget(self._focus, g.hx, win.vx, FLICK);
+                        if (g.hx > w * DIRECT_ENTER || (flick === 'apps' && self._focus !== 'apps')) {
+                            if (self._focus !== 'apps') self._setFocus('apps');
+                            g.hx = 0;
+                        } else if (g.hx < -w * DIRECT_BACK || (flick === 'categories' && self._focus !== 'categories')) {
+                            if (self._focus !== 'categories') self._setFocus('categories');
+                            g.hx = 0;
+                        }
+                    } else if (g.axis === 'v' && !g.curveUsed) {
+                        // Started up/down: project every step onto the curve's
+                        // local normal. A vertical step clears the accumulator,
+                        // so a long straight scroll never builds a switch.
+                        // Current finger height in the menu: 0 = bottom,
+                        // 1 = top. The slope profile is a function of this.
+                        var uNow = 1 - (t.clientY - g.menuTop) / g.menuH;
+                        uNow = Math.max(0, Math.min(1, uNow));
+                        var kv = self._curveSlope(uNow);
+                        var vlat = win.vx;
+                        if (kv != null) {
+                            vlat = (win.vx - kv * win.vy) / Math.sqrt(1 + kv * kv);
+                        }
+                        step = self._swipeStep(dx, dy, g.hy, uNow);
+                        g.hy += dy;
+                        if (step) g.hAcc += step;
+                        else g.hAcc = 0;
+                        // The signed normal picks the side: positive = right
+                        // of the curve (toward apps), negative = left (toward
+                        // categories). One profile serves both sides; only the
+                        // thresholds differ (enter vs deliberate return).
+                        if (g.hAcc > w * ENTER &&
+                            (vlat > V_ENTER || g.hAcc > w * ENTER_SLOW)) {
+                            if (self._focus !== 'apps') {
+                                self._setFocus('apps');
+                                g.curveUsed = true;
+                                g.hx = 0;
+                            }
+                            g.hAcc = 0;
+                        } else if (g.hAcc < -w * BACK &&
+                                   (vlat < -V_BACK || g.hAcc < -w * BACK_SLOW)) {
+                            if (self._focus !== 'categories') {
+                                self._setFocus('categories');
+                                g.curveUsed = true;
+                                g.hx = 0;
+                            }
+                            g.hAcc = 0;
+                        }
+                    } else if (g.axis === 'v') {
+                        // The curve already made its one switch. Keep using a
+                        // local baseline: a mostly-vertical step re-centers it,
+                        // so slow drift cannot add up to a return.
+                        if (Math.abs(dx) < Math.abs(dy) * 0.58) g.hx = 0;
+                        else g.hx += dx;
+                        if (g.hx > w * ENTER &&
+                            (win.vx > V_ENTER || g.hx > w * ENTER_SLOW)) {
+                            if (self._focus !== 'apps') self._setFocus('apps');
+                            g.hx = 0;
+                        } else if (g.hx < -w * BACK &&
+                                   (win.vx < -V_BACK || g.hx < -w * BACK_SLOW)) {
+                            if (self._focus !== 'categories') self._setFocus('categories');
+                            g.hx = 0;
+                        }
+                    }
+                }
+
+                // Vertical runs independently of the horizontal judgment:
+                // right → apps, then straight down (or back up) in the same
+                // touch. The axis only selects the horizontal rule; it never
+                // blocks vertical movement.
+                if (dy) {
+                    g.vAcc += dy;
+                    while (Math.abs(g.vAcc) >= STEP) {
+                        var dir = g.vAcc > 0 ? 1 : -1;
+                        if (self._focus === 'apps') self._moveAppSelection(dir);
+                        else self._swipeCategory(dir);
+                        g.vAcc -= dir * STEP;
+                    }
+                }
+
+                self._logGesture({
+                    ev: 'move', gid: g.gid, dx: dx, dy: dy,
+                    axis: g.axis, hy: Math.round(g.hy),
+                    step: Math.round(step * 10) / 10,
+                    hAcc: Math.round(g.hAcc * 10) / 10,
+                    hx: Math.round(g.hx * 10) / 10,
+                    focus: self._focus
+                });
+            }, { passive: false });
+
+            menuEl.addEventListener('touchend', function() {
+                if (self._calibMode) return;
+                if (!g) return;
+                var was = g;
+                g = null;
+                if (was.moved) self._suppressTapUntil = Date.now() + 350;
+                self._logGesture({
+                    ev: 'end', gid: was.gid, axis: was.axis,
+                    hAcc: Math.round(was.hAcc * 10) / 10,
+                    hx: Math.round(was.hx * 10) / 10,
+                    focus: self._focus
+                });
             }, { passive: true });
-            menuEl.addEventListener('touchend', function() { tracking = false; }, { passive: true });
-            menuEl.addEventListener('touchcancel', function() { tracking = false; }, { passive: true });
+
+            menuEl.addEventListener('touchcancel', function() {
+                if (self._calibMode) return;
+                g = null;
+            }, { passive: true });
 
             // Right-click on menu item → Pin to Desktop
-            menuEl.addEventListener('contextmenu', function(e) {                var item = e.target.closest('.menu-item');
+            menuEl.addEventListener('contextmenu', function(e) {
+                if (self._calibMode) return;
+                var item = e.target.closest('.menu-item');
                 if (!item) return;
                 var href = item.getAttribute('data-href');
                 var title = item.getAttribute('data-title') || '';
@@ -303,6 +1328,7 @@
 
             // Close on outside click
             document.addEventListener('mousedown', function(e) {
+                if (self._calibMode) return;
                 if (visible && !menuEl.contains(e.target) && e.target.id !== 'btn-start') {
                     self.hide();
                 }
@@ -320,6 +1346,7 @@
 
             // Close on Escape
             document.addEventListener('keydown', function(e) {
+                if (self._calibMode) return;
                 if (e.key === 'Escape' && visible) {
                     self.hide();
                 }
@@ -346,6 +1373,9 @@
             menuEl.style.animation = '';
             menuEl.style.display = '';
             visible = true;
+            // Mobile always reopens with the swipe focus on the categories;
+            // the active category/app memory is kept.
+            if (this._isMobile()) this._setFocus('categories');
             // Keep the panel inside the viewport whatever the taskbar
             // position or the configured height. Measured at open time:
             // a bottom taskbar anchors the panel above it, a top taskbar
@@ -373,7 +1403,7 @@
             if (verEl && window.__DESKTOP_THEME_VERSION__) {
                 verEl.textContent = _('Desktop Theme v') + window.__DESKTOP_THEME_VERSION__;
             }
-
+            this._updateCurveOverlay();
             // Focus search input (desktop only — on mobile the autofocus
             // pops the soft keyboard, which covers the menu)
             setTimeout(function() {
@@ -384,6 +1414,7 @@
         },
 
         hide: function() {
+            if (this._calibMode) return;   // Cancel/Save leaves calibration
             var menuEl = document.getElementById('start-menu');
             if (!menuEl) return;
             menuEl.style.display = 'none';
@@ -448,6 +1479,11 @@
             panels.forEach(function(panel) {
                 panel.style.display = panel.getAttribute('data-category') === catId ? '' : 'none';
             });
+
+            this._activeCategory = catId;
+            // While the app column owns the focus, keep its highlighted row
+            // in sync with the selected category.
+            if (this._isMobile() && this._focus === 'apps') this._syncAppSelection(catId);
         },
 
         filter: function(query) {
@@ -478,6 +1514,10 @@
                 });
                 cat.style.display = hasVisible ? '' : 'none';
             });
+
+            // Filtering can hide the highlighted row: re-apply the selection
+            // over the visible rows while the app column owns the focus.
+            if (this._isMobile() && this._focus === 'apps') this._syncAppSelection(this._activeCategory);
         },
 
         // Numeric theme setting (range fields are stored as strings).

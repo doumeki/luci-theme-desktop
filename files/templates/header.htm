@@ -142,6 +142,27 @@
         end
         if st and st.mtime then cbi_ver = tostring(st.mtime) end
     end)
+
+    -- Theme asset cache buster. Defined at TOP LEVEL (before the is_embedded
+    -- branch) so the embed pages get a non-empty ?v= too; previously the
+    -- embed branch saw an undefined variable and every theme JS/CSS kept the
+    -- stale cached copy.
+    local theme_ver = '0'
+    local tf = io.open('/www/luci-static/desktop/version.txt')
+    if tf then
+        theme_ver = (tf:read('*l') or '0'):gsub('%s+', '')
+        tf:close()
+    end
+    if theme_ver == '' or theme_ver == '0' then
+        pcall(function()
+            local st
+            local okn, nixio = pcall(require, 'nixio')
+            if okn and nixio and nixio.fs and nixio.fs.stat then
+                st = nixio.fs.stat('/www/luci-static/desktop/js/cbi-compat.js')
+            end
+            if st and st.mtime then theme_ver = tostring(st.mtime) end
+        end)
+    end
 -%>
 <!DOCTYPE html>
 <html lang="<%=lang%>"<%=embed_dark_attr%>>
@@ -186,15 +207,6 @@
             location.hash);
     })();
     </script>
-    <%
-        local tf = io.open('/www/luci-static/desktop/version.txt')
-        local theme_ver = '0'
-        if tf then
-            local v1 = (tf:read('*l') or '0'):gsub('%s+', '')
-            theme_ver = v1
-            tf:close()
-        end
-    %>
     <link rel="stylesheet" href="<%=media%>/css/shell.css?v=<%=theme_ver%>">
     <link rel="stylesheet" href="<%=media%>/css/window.css?v=<%=theme_ver%>">
     <link rel="stylesheet" href="<%=media%>/css/taskbar.css?v=<%=theme_ver%>">

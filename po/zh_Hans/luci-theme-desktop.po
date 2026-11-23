@@ -333,6 +333,57 @@ msgstr "保存到内置"
 msgid "Save"
 msgstr "保存"
 
+msgid "Calibrate"
+msgstr "校准"
+
+msgid "Calibrate swipes"
+msgstr "校准滑动"
+
+msgid "Start menu gestures"
+msgstr "开始菜单手势"
+
+msgid "Calibrated"
+msgstr "已校准"
+
+msgid "Not calibrated"
+msgstr "未校准"
+
+msgid "Purpose: learn the natural sideways drift of your up/down swipe so it is not mistaken for a left/right switch."
+msgstr "目的：学习你上下滑时拇指自然的横向偏移，避免把上下误判成左右。"
+
+msgid "Draw once from bottom to top and back on the menu, then tap Save. Without calibration, a default vertical curve is used."
+msgstr "在菜单上从下往上画一次，再原路画回，然后点保存；不校准则使用默认竖直曲线。"
+
+msgid "Draw one natural up→down round trip on the menu; left/right keeps the fixed thresholds."
+msgstr "在菜单上画一次自然的上→下往返；左右仍用固定阈值。"
+
+msgid "Show curve on desktop"
+msgstr "在桌面显示曲线"
+
+msgid "Stroke"
+msgstr "轨迹"
+
+msgid "Fit"
+msgstr "拟合"
+
+msgid "Gesture calibration"
+msgstr "手势校准"
+
+msgid "wobble:"
+msgstr "抖动："
+
+msgid "draw a longer up/down stroke"
+msgstr "再画一条更长的上下弧线"
+
+msgid "Calibration saved"
+msgstr "校准已保存"
+
+msgid "Calibration reset"
+msgstr "校准已重置"
+
+msgid "Reset"
+msgstr "重置"
+
 msgid "Theme Settings"
 msgstr "主题设置"
 
@@ -811,6 +862,9 @@ msgstr "接口"
 
 msgid "Interface info"
 msgstr "接口信息"
+
+msgid "Click the IP row to switch IPv4 / IPv6"
+msgstr "点击 IP 行可切换 IPv4 / IPv6"
 
 msgid "Download"
 msgstr "下载"

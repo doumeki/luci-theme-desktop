@@ -206,7 +206,8 @@
             id: def.id,
             label: def.label,
             build: function(vals, cfg) {
-                return { html: renderFields(def.fields, vals) };
+                // `extra`: optional HTML/controls placed before the fields.
+                return { html: (def.extra ? def.extra(vals, cfg) : '') + renderFields(def.fields, vals) };
             }
         };
     }
@@ -214,6 +215,7 @@
         if (def.fields && !def.build) { TABS.push(_formTab(def)); return; }
         TABS.push(def);
     }
+
     registerTab({ id: 'theme',  label: _('Theme'),  fields: C.layout.theme });
     registerTab({ id: 'colors', label: _('Colors'), fields: C.layout.main });
     registerTab({ id: 'fonts',  label: _('Fonts'),  fields: C.layout.fonts });
@@ -804,6 +806,17 @@
         p.addEventListener('mousedown', function(e) { e.stopPropagation(); });
         document.body.appendChild(p);
 
+        // Mobile task: Home/switcher treat the panel like an app window.
+        if (window.LuCIDesktop && LuCIDesktop.registerPanel) {
+            LuCIDesktop.registerPanel('theme-settings', {
+                id: 'theme-settings',
+                title: _('Theme Settings'),
+                icon: '⚙',
+                el: p,
+                close: function() { _doClose(p, wpEl); }
+            });
+        }
+
         PanelHelper.makeMovable(p);
         PanelHelper.makeResizable(p);
         PanelHelper.fadeIn(p);
@@ -894,7 +907,10 @@
         var oldWp = wpEl ? wpEl.style.backgroundImage : '';
         DBG('[close] AFTER revert: --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                     ' wp_bg=' + oldWp.substring(0, 60));
-        p.remove();    }
+        if (window.LuCIDesktop && LuCIDesktop.unregisterPanel)
+            LuCIDesktop.unregisterPanel('theme-settings');
+        p.remove();
+    }
     // Tab 优先 is rendered at template time (poll stub / tab mirroring), so a
     // change only takes effect after a reload — do it automatically.
     // Compare against the SAVED value in the `settings` section (theme-config
@@ -942,7 +958,11 @@
         var r = document.documentElement.style;
         DBG('[ok] --taskbar-bg=' + r.getPropertyValue('--taskbar-bg').trim() +
                     ' select_mode=' + m + ' preview_url=' + u);
-        bgTab.applyWallpaper(m, u, function() { p.remove(); }, 'ok');
+        bgTab.applyWallpaper(m, u, function() {
+            if (window.LuCIDesktop && LuCIDesktop.unregisterPanel)
+                LuCIDesktop.unregisterPanel('theme-settings');
+            p.remove();
+        }, 'ok');
         if (v) _reloadIfTabEraChanged(prevEra, v.tab_era);
     }
     function _doDiag(p, btn) {
@@ -1014,7 +1034,20 @@
     window.ThemeSettings = {
         open: function() {
             var p = document.getElementById('theme-settings-panel');
-            if (p) { p.remove(); return; }
+            if (p) {
+                // Hidden by Home/switcher: reopening restores it instead of
+                // toggling it away.
+                if (p.style.display === 'none') {
+                    if (window.LuCIDesktop && LuCIDesktop.mobile && LuCIDesktop.mobile.showPanel)
+                        LuCIDesktop.mobile.showPanel('theme-settings');
+                    else p.style.display = '';
+                    return;
+                }
+                if (window.LuCIDesktop && LuCIDesktop.unregisterPanel)
+                    LuCIDesktop.unregisterPanel('theme-settings');
+                p.remove();
+                return;
+            }
 
             dirty = false;
             wpLockNewSession();

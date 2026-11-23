@@ -162,6 +162,17 @@ html:not([data-theme="dark"]) .menu-category-item.active:hover { background: var
 }
 .menu-item:hover { background: var(--startmenu-hover-bg, rgba(255, 255, 255, 0.2)); }
 html:not([data-theme="dark"]) .menu-item:hover { background: rgba(0, 0, 0, 0.12); }
+/* App row highlighted while the mobile swipe focus is on the app column
+ * (same visual language as an active category). */
+.menu-item.selected,
+.menu-item.selected:hover {
+    background: var(--startmenu-sel, var(--accent-color, rgba(74, 144, 217, 0.2)));
+    color: var(--startmenu-sel-fg, #fff);
+}
+html:not([data-theme="dark"]) .menu-item.selected,
+html:not([data-theme="dark"]) .menu-item.selected:hover {
+    background: var(--startmenu-sel, var(--accent-color, rgba(74, 144, 217, 0.3)));
+}
 .menu-empty { padding: 40px; text-align: center; color: var(--startmenu-fg-muted, rgba(255, 255, 255, 0.4)); }
 
 .menu-footer {
@@ -193,4 +204,124 @@ html:not([data-theme="dark"]) .menu-item:hover { background: rgba(0, 0, 0, 0.12)
     color: #fff;
     border-color: var(--startmenu-fg-muted, rgba(255,255,255,0.15));
     background: rgba(255,255,255,0.06);
+}
+
+/* Mobile: the menu owns its swipe gestures (vertical highlight stepping and
+ * the right swipe that moves the focus to the app column). Nothing pans or
+ * zooms natively; the layout itself stays the 399 two-column one. */
+@media (max-width: 768px) {
+    #start-menu .menu-panels { touch-action: none; }
+}
+
+/* Swipe calibration: a small button in the footer opens this overlay. The
+ * overlay lives on <body> (z-index above the menu) so drawing and the buttons
+ * are not intercepted by the menu's gesture/click suppression. */
+.menu-calib-btn {
+    display: none;
+    margin-left: 8px;
+    padding: 2px 8px;
+    font-size: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--startmenu-fg-muted, rgba(255, 255, 255, 0.15));
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--startmenu-fg-muted, rgba(255, 255, 255, 0.55));
+    cursor: pointer;
+}
+/* Gesture calibration runs on the menu itself: the menu dims, a full-size
+ * canvas catches the drawing, and the head/actions float above it. */
+#start-menu.menu-calibrating > *:not(.menu-calib-overlay) {
+    opacity: 0.22;
+    pointer-events: none;
+}
+.menu-calib-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+}
+.menu-calib-overlay .menu-calib-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.18);
+    touch-action: none;
+    cursor: crosshair;
+}
+.menu-calib-head {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 8px 10px;
+    background: linear-gradient(rgba(10, 16, 28, 0.92), rgba(10, 16, 28, 0.65));
+    pointer-events: none;
+}
+.menu-calib-title { font-size: 13px; font-weight: 600; }
+.menu-calib-tip { font-size: 11px; opacity: 0.75; margin-top: 2px; line-height: 1.35; }
+.menu-calib-legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 10px;
+    opacity: 0.8;
+    margin-top: 4px;
+}
+.menu-calib-legend span { display: flex; align-items: center; gap: 4px; }
+.menu-calib-legend i { display: inline-block; width: 12px; height: 2px; }
+.menu-calib-legend .lg-saved { background: #5ae68c; }
+.menu-calib-legend .lg-stroke { background: #78beff; }
+.menu-calib-legend .lg-fit { background: #ffbe78; }
+.menu-calib-status { font-size: 11px; min-height: 15px; margin-top: 3px; opacity: 0.85; }
+.menu-calib-actions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 9px;
+    background: rgba(10, 16, 28, 0.92);
+}
+.menu-calib-spacer { flex: 1; }
+.menu-calib-show {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    opacity: 0.8;
+}
+.menu-calib-show input { width: 14px; height: 14px; margin: 0; }
+.menu-calib-actions button {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e0e0e0;
+    cursor: pointer;
+}
+.menu-calib-actions button:disabled { opacity: 0.4; cursor: default; }
+.menu-calib-actions .menu-calib-save {
+    background: var(--accent-color, #4a90d9);
+    border-color: transparent;
+    color: #fff;
+}
+
+/* Optional desktop curve overlay: absolute, transparent, and never takes
+ * pointer events, so the two-column list underneath stays visible and usable. */
+.menu-curve-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+}
+.menu-curve-overlay canvas { display: block; width: 100%; height: 100%; }
+
+/* The footer shortcut is mobile-only. This block must come AFTER the base
+ * `.menu-calib-btn { display:none }` rule above: same specificity, so source
+ * order decides (it was invisible on phones while it sat before the base). */
+@media (max-width: 768px) {
+    .menu-calib-btn { display: inline-block; }
 }

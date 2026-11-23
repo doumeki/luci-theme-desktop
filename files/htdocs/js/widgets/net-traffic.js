@@ -83,10 +83,10 @@
 
     function fmtRate(bytesPerSec) {
         if (bytesPerSec == null || isNaN(bytesPerSec)) return '--';
-        var v = bytesPerSec * 8;   // bits/s
-        if (v >= 1e6) return (v / 1e6).toFixed(1) + ' Mb/s';
-        if (v >= 1e3) return (v / 1e3).toFixed(0) + ' kb/s';
-        return v.toFixed(0) + ' b/s';
+        var v = bytesPerSec;
+        if (v >= 1048576) return (v / 1048576).toFixed(1) + ' MB/s';
+        if (v >= 1024) return (v / 1024).toFixed(0) + ' KB/s';
+        return v.toFixed(0) + ' B/s';
     }
 
     function fmtUptime(seconds) {

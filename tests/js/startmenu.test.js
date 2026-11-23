@@ -342,11 +342,10 @@ describe('Start menu: swipe between categories', function() {
         assert.equal(StartMenu._lastShown, 'b', 'category B shown');
         assert.equal(StartMenu._swipeCategory(1), true, 'moved forward again');
         assert.equal(StartMenu._lastShown, 'c', 'category C shown');
-        assert.equal(StartMenu._swipeCategory(1), false, 'stops at the last category');
-        assert.equal(StartMenu._swipeCategory(-1), true, 'moved back');
-        assert.equal(StartMenu._lastShown, 'b', 'category B shown again');
-        assert.equal(StartMenu._swipeCategory(-1), true, 'moved back to the first');
-        assert.equal(StartMenu._swipeCategory(-1), false, 'stops at the first category');
+        assert.equal(StartMenu._swipeCategory(1), true, 'wraps to the first category');
+        assert.equal(StartMenu._lastShown, 'a', 'category A shown again');
+        assert.equal(StartMenu._swipeCategory(-1), true, 'wraps back to the last');
+        assert.equal(StartMenu._lastShown, 'c', 'category C shown again');
     });
 
     it('is a no-op when there is only one category', function() {
@@ -356,37 +355,9 @@ describe('Start menu: swipe between categories', function() {
     });
 });
 
-// ===== Continuous paging: 48px notch, down/left = next =====
-describe('Start menu: swipe notch', function() {
-    it('honours a configured step size', function() {
-        assert.equal(StartMenu._swipeNotch(40, true, 32), 1, 'smaller step pages sooner');
-        assert.equal(StartMenu._swipeNotch(40, true, 64), 0, 'larger step needs more travel');
-        assert.equal(StartMenu._swipeNotch(47, true), 0, 'no step argument → default 48');
-        assert.equal(StartMenu._swipeNotch(48, true), 1, 'default 48 still pages');
-    });
-
-    it('needs a full notch before stepping', function() {
-        assert.equal(StartMenu._swipeNotch(47, true), 0, 'below the threshold → no step');
-        assert.equal(StartMenu._swipeNotch(-47, true), 0, 'below the threshold (up) → no step');
-    });
-
-    it('vertical: down = next, up = previous (mirrors hover)', function() {
-        assert.equal(StartMenu._swipeNotch(48, true), 1, 'drag down → next');
-        assert.equal(StartMenu._swipeNotch(-48, true), -1, 'drag up → previous');
-        assert.equal(StartMenu._swipeNotch(120, true), 1, 'long drag → next (consumed notch by notch)');
-    });
-
-    it('horizontal: left = next', function() {
-        assert.equal(StartMenu._swipeNotch(-48, false), 1, 'drag left → next');
-        assert.equal(StartMenu._swipeNotch(48, false), -1, 'drag right → previous');
-    });
-});
-
 // ===== End-to-end: real touch events drive the category change =====
-// The pure _swipeNotch tests could not catch the "edge gate made the
-// gesture a no-op" bug — only wiring the actual listeners can.
 describe('Start menu: touch swipe through real events', function() {
-    var menuEl, shown;
+    var menuEl, shown, origShow;
 
     function touch(type, x, y) {
         var ev = new Event(type, { bubbles: true, cancelable: true });
@@ -407,6 +378,7 @@ describe('Start menu: touch swipe through real events', function() {
             '</div><div class="menu-items" data-category="a"></div></div>';
         menuEl.style.display = '';
         shown = [];
+        origShow = StartMenu.showCategory;   // restore after this suite
         StartMenu.showCategory = function(id) {
             shown.push(id);
             menuEl.querySelectorAll('.menu-category-item').forEach(function(el) {
@@ -414,6 +386,10 @@ describe('Start menu: touch swipe through real events', function() {
             });
         };
         StartMenu.bindEvents();          // idempotent
+    });
+
+    afterEach(function() {
+        StartMenu.showCategory = origShow;
     });
 
     it('a downward drag walks to the next category (hover direction)', function() {
@@ -442,10 +418,10 @@ describe('Start menu: touch swipe through real events', function() {
         assert.equal(shown[0], 'b', 'drag up → previous');
     });
 
-    it('stops at the ends instead of wrapping', function() {
+    it('wraps around at the ends', function() {
         touch('touchstart', 100, 100);
-        touch('touchmove', 100, 400);    // far past the last category
-        assert.equal(shown.join(','), 'b,c', 'stops at the last category');
+        touch('touchmove', 100, 250);    // +150 → 3 notches: b, c, then back to a
+        assert.equal(shown.join(','), 'b,c,a', 'wraps from the last back to the first');
     });
 
     it('ignores gestures that start in the search field', function() {
@@ -495,6 +471,601 @@ describe('Start menu: panel viewport clamp', function() {
         assert.equal(menuEl.style.bottom, 'auto', 'not bottom-anchored');
         assert.ok(parseInt(menuEl.style.top, 10) >= 40, 'opens below the taskbar');
         assert.ok(parseInt(menuEl.style.maxHeight, 10) <= window.innerHeight - 40, 'height capped to the space left');
+    });
+});
+// ===== Mobile: swipe focus on the app column + blank-area confirm =====
+describe('Start menu: mobile swipe focus', function() {
+    var origMobile, origOpen, menuEl;
+
+    function touch(el, type, x, y) {
+        var ev = new Event(type, { bubbles: true, cancelable: true });
+        ev.touches = (type === 'touchend' || type === 'touchcancel') ? [] : [{ clientX: x, clientY: y }];
+        el.dispatchEvent(ev);
+    }
+
+    // Reset suppressClickAfterDrag's internal "moved" flag between tests.
+    function resetTapGuard(el) {
+        touch(el, 'touchstart', 200, 200);
+        touch(el, 'touchend', 200, 200);
+    }
+
+    function selected() {
+        return menuEl.querySelector('.menu-item.selected');
+    }
+
+    beforeEach(function() {
+        origMobile = LuCIDesktop.isMobile;
+        LuCIDesktop.isMobile = function() { return true; };
+        StartMenu._focus = 'categories';
+        StartMenu._activeCategory = null;
+        StartMenu._selectedApp = {};
+        StartMenu._suppressTapUntil = 0;
+        StartMenu._calib = null;
+        setupStartMenuData();
+        StartMenu.render();
+        StartMenu.bindEvents();
+        menuEl = document.getElementById('start-menu');
+        menuEl.style.display = '';
+    });
+
+    afterEach(function() {
+        LuCIDesktop.isMobile = origMobile;
+        cleanup();
+    });
+
+    it('keeps the 399 two-column layout and starts on categories', function() {
+        assert.ok(menuEl.querySelector('.menu-categories'), 'category column');
+        assert.ok(menuEl.querySelector('.menu-items'), 'app column');
+        assert.ok(menuEl.classList.contains('focus-categories'), 'category focus');
+        assert.ok(!menuEl.classList.contains('focus-apps'), 'app focus off');
+        assert.ok(!menuEl.classList.contains('pane-apps'), 'no page layout');
+        assert.equal(menuEl.querySelector('.menu-item.selected'), null, 'no app row highlighted');
+    });
+
+    it('right swipe moves the highlight into the app column', function() {
+        var pane = menuEl.querySelector('.menu-items');
+        touch(pane, 'touchstart', 200, 300);
+        touch(pane, 'touchmove', 260, 300);
+        touch(pane, 'touchmove', 900, 300);
+        touch(pane, 'touchend', 900, 300);
+
+        assert.ok(menuEl.classList.contains('focus-apps'), 'app focus');
+        assert.ok(!menuEl.classList.contains('focus-categories'), 'category focus off');
+        var sel = selected();
+        assert.ok(sel, 'app row highlighted');
+        assert.equal(sel.getAttribute('data-title'), '概览', 'first app highlighted');
+    });
+
+    it('left swipe moves the focus back to the categories', function() {
+        StartMenu._setFocus('apps');
+        var pane = menuEl.querySelector('.menu-items');
+        touch(pane, 'touchstart', 900, 300);
+        touch(pane, 'touchmove', 840, 300);
+        touch(pane, 'touchmove', 200, 300);
+        touch(pane, 'touchend', 200, 300);
+
+        assert.ok(menuEl.classList.contains('focus-categories'), 'category focus');
+        assert.equal(selected(), null, 'app highlight cleared');
+    });
+
+    it('only a clear sideways step is horizontal, not a vertical scroll', function() {
+        StartMenu._calib = { a: 0.30, b: 0.0004 };
+        var y = 300, dy = 20;
+        var k = 0.30 + 2 * 0.0004 * (y + dy / 2);
+        assert.equal(StartMenu._swipeStep(k * dy, dy, y), 0,
+            'movement along the curve is vertical');
+
+        StartMenu._calib = { a: 0.60, b: 0 };
+        assert.equal(StartMenu._swipeStep(0, 20, 0), 0,
+            'a straight up/down step is still vertical');
+        assert.equal(StartMenu._swipeStep(10, 20, 0), 0,
+            'a gentle lateral lean is still vertical');
+
+        // A clear sideways step uses the local normal, and the same raw
+        // movement means less horizontal distance near the top.
+        StartMenu._calib = { a: 0.30, b: 0.0004 };
+        var n = StartMenu._swipeStep(60, 0, 300);
+        var k2 = 0.30 + 2 * 0.0004 * 300;
+        assert.ok(n > 0, 'right of the curve counts');
+        assert.ok(Math.abs(n - 60 / Math.sqrt(1 + k2 * k2)) < 1e-9,
+            'the normal component is used');
+        var top = StartMenu._swipeStep(60, 0, 500);
+        var mid = StartMenu._swipeStep(60, 0, 100);
+        assert.ok(top < mid, 'the local frame leans more near the top');
+    });
+
+    it('without a calibration, uses the default vertical curve', function() {
+        StartMenu._calib = null;
+        assert.equal(StartMenu._swipeStep(100, 0, 0), 100, 'pure horizontal counts');
+        assert.equal(StartMenu._swipeStep(60, 200, 0), 0, 'natural drift within 35° is absorbed');
+        assert.equal(StartMenu._swipeStep(-60, 200, 0), 0, 'absorbed in both directions');
+        assert.equal(StartMenu._swipeStep(150, 200, 0), 150, 'a clear sideways step counts');
+    });
+
+    it('a fast flick crosses the focus even below the distance threshold', function() {
+        assert.equal(StartMenu._flickTarget('categories', 20, 0.8), 'apps',
+            'fast right flick enters the app column');
+        assert.equal(StartMenu._flickTarget('categories', 20, 0.4), 'categories',
+            'slow short drag does nothing');
+        assert.equal(StartMenu._flickTarget('apps', -20, -0.8), 'categories',
+            'fast left flick returns');
+        assert.equal(StartMenu._flickTarget('apps', -20, -0.3), 'apps',
+            'slow left drag does nothing');
+        assert.equal(StartMenu._flickTarget('categories', 10, 2), 'categories',
+            'a flick still needs a minimal 16px of travel');
+        assert.equal(StartMenu._flickTarget('categories', 20, 0.6, 0.9), 'categories',
+            'an explicit higher velocity floor is honoured');
+    });
+
+    it('a lateral drift while scrolling apps does not return to categories', function() {
+        StartMenu._setFocus('apps');
+        var pane = menuEl.querySelector('.menu-items');
+        touch(pane, 'touchstart', 300, 200);
+        touch(pane, 'touchmove', 240, 260);   // -60 x, +60 y: inside the thumb arc
+        assert.ok(menuEl.classList.contains('focus-apps'), 'still on the app column');
+        assert.equal(selected().getAttribute('data-title'), '路由表', 'vertical step still ran');
+        touch(pane, 'touchend', 240, 260);
+    });
+
+    it('can move right, down, left and down again without lifting', function() {
+        var seen = [];
+        var orig = StartMenu.showCategory;
+        StartMenu.showCategory = function(id) { seen.push(id); return orig.apply(this, arguments); };
+        var pane = menuEl.querySelector('.menu-items');
+
+        touch(pane, 'touchstart', 200, 300);
+        touch(pane, 'touchmove', 270, 300);   // right 70 → apps
+        assert.ok(menuEl.classList.contains('focus-apps'), 'focus moved right');
+        assert.equal(selected().getAttribute('data-title'), '概览', 'app highlighted');
+
+        touch(pane, 'touchmove', 270, 360);   // down 60 → next app
+        assert.equal(selected().getAttribute('data-title'), '路由表', 'app stepped down');
+
+        touch(pane, 'touchmove', 50, 360);   // left 220 (past 30% + arc) → categories
+        assert.ok(menuEl.classList.contains('focus-categories'), 'focus moved back left');
+        assert.equal(selected(), null, 'app highlight cleared');
+
+        touch(pane, 'touchmove', 50, 420);   // down 60 → next category
+        assert.equal(seen.join(','), 'system', 'category stepped down');
+
+        touch(pane, 'touchend', 200, 420);
+        StartMenu.showCategory = orig;
+        assert.ok(menuEl.classList.contains('focus-categories'), 'ends on categories');
+    });
+
+    it('focuses and highlights immediately, then steps vertically without lifting', function() {
+        var pane = menuEl.querySelector('.menu-items');
+        touch(pane, 'touchstart', 200, 300);
+        touch(pane, 'touchmove', 260, 300);   // lock horizontal
+        touch(pane, 'touchmove', 400, 300);   // threshold crossed → focus now
+        assert.ok(menuEl.classList.contains('focus-apps'), 'focused before release');
+        assert.equal(selected().getAttribute('data-title'), '概览', 'highlighted immediately');
+
+        touch(pane, 'touchmove', 400, 360);   // same finger continues down
+        assert.equal(selected().getAttribute('data-title'), '路由表', 'stepped without lifting');
+        touch(pane, 'touchend', 400, 360);
+        assert.equal(selected().getAttribute('data-title'), '路由表', 'selection kept');
+    });
+
+    it('vertical swipe in the app focus moves the highlighted row', function() {
+        StartMenu._setFocus('apps');
+        assert.equal(selected().getAttribute('data-title'), '概览', 'first row');
+
+        var pane = menuEl.querySelector('.menu-items');
+        touch(pane, 'touchstart', 300, 300);
+        touch(pane, 'touchmove', 300, 350);   // +50 → one row
+        touch(pane, 'touchend', 300, 350);
+        assert.equal(selected().getAttribute('data-title'), '路由表', 'second row');
+
+        touch(pane, 'touchstart', 300, 300);
+        touch(pane, 'touchmove', 300, 250);   // -50 → back
+        touch(pane, 'touchend', 300, 250);
+        assert.equal(selected().getAttribute('data-title'), '概览', 'back to the first row');
+
+        // Wrap at both ends (user request 2026-11-24): up from the first row
+        // jumps to the last, down from the last returns to the first.
+        touch(pane, 'touchstart', 300, 300);
+        touch(pane, 'touchmove', 300, 250);   // -50 from the first → last
+        touch(pane, 'touchend', 300, 250);
+        assert.equal(selected().getAttribute('data-title'), '系统日志', 'wrapped to the last row');
+
+        touch(pane, 'touchstart', 300, 300);
+        touch(pane, 'touchmove', 300, 350);   // +50 from the last → first
+        touch(pane, 'touchend', 300, 350);
+        assert.equal(selected().getAttribute('data-title'), '概览', 'wrapped back to the first row');
+    });
+
+    it('vertical swipe in the category focus still switches categories', function() {
+        var seen = [];
+        var orig = StartMenu.showCategory;
+        StartMenu.showCategory = function(id) { seen.push(id); return orig.apply(this, arguments); };
+        var pane = menuEl.querySelector('.menu-items');
+        touch(pane, 'touchstart', 300, 300);
+        touch(pane, 'touchmove', 300, 360);
+        touch(pane, 'touchend', 300, 360);
+        StartMenu.showCategory = orig;
+        assert.equal(seen.join(','), 'system', 'next category selected');
+        assert.ok(menuEl.classList.contains('focus-categories'), 'focus unchanged');
+    });
+
+    it('a tap on the app column blank area opens the highlighted app', function() {
+        StartMenu._setFocus('apps');
+        resetTapGuard(menuEl);
+        var opened = null;
+        origOpen = WM.open;
+        WM.open = function(url) { opened = url; };
+        menuEl.querySelector('.menu-items').click();
+        WM.open = origOpen;
+        assert.equal(opened, '/admin/status/overview', 'highlighted app opened');
+    });
+
+    it('blank tap does nothing while the focus is on the categories', function() {
+        resetTapGuard(menuEl);
+        var opened = null;
+        origOpen = WM.open;
+        WM.open = function(url) { opened = url; };
+        menuEl.querySelector('.menu-items').click();
+        WM.open = origOpen;
+        assert.equal(opened, null, 'no app opened');
+    });
+
+    it('the tap after a swipe does not open the app under the finger', function() {
+        StartMenu._setFocus('apps');
+        var pane = menuEl.querySelector('.menu-items');
+        touch(pane, 'touchstart', 900, 300);
+        touch(pane, 'touchmove', 840, 300);
+        touch(pane, 'touchmove', 200, 300);
+        touch(pane, 'touchend', 200, 300);
+
+        var opened = null;
+        origOpen = WM.open;
+        WM.open = function(url) { opened = url; };
+        menuEl.querySelector('.menu-category .menu-item').click();
+        WM.open = origOpen;
+        assert.equal(opened, null, 'click suppressed after the drag');
+    });
+
+    it('ignores a right swipe that starts at the system edge', function() {
+        var pane = menuEl.querySelector('.menu-items');
+        touch(pane, 'touchstart', 10, 300);
+        touch(pane, 'touchmove', 100, 300);
+        touch(pane, 'touchmove', 800, 300);
+        touch(pane, 'touchend', 800, 300);
+        assert.ok(menuEl.classList.contains('focus-categories'), 'edge gesture left to the system');
+    });
+
+    it('an empty category has no highlight and blank taps do nothing', function() {
+        window.LuCIMenuData.push({ title: '空分类', id: 'empty' });
+        StartMenu.render();
+        StartMenu.showCategory('empty');
+        StartMenu._setFocus('apps');
+        resetTapGuard(menuEl);
+        assert.equal(selected(), null, 'nothing highlighted');
+        var opened = null;
+        origOpen = WM.open;
+        WM.open = function(url) { opened = url; };
+        menuEl.querySelector('.menu-items').click();
+        WM.open = origOpen;
+        assert.equal(opened, null, 'no app opened');
+    });
+
+    it('show() returns the focus to the categories', function() {
+        StartMenu._setFocus('apps');
+        resetTapGuard(menuEl);
+        StartMenu.show();
+        assert.ok(menuEl.classList.contains('focus-categories'), 'category focus');
+        assert.equal(selected(), null, 'app highlight cleared');
+    });
+});
+
+// ===== Desktop regression: no focus classes, clicks unchanged =====
+describe('Start menu: desktop regression', function() {
+    var origMobile, menuEl;
+
+    function tapReset(el) {
+        var ev = new Event('touchstart', { bubbles: true });
+        ev.touches = [{ clientX: 200, clientY: 200 }];
+        el.dispatchEvent(ev);
+        var up = new Event('touchend', { bubbles: true });
+        up.touches = [];
+        el.dispatchEvent(up);
+    }
+
+    beforeEach(function() {
+        origMobile = LuCIDesktop.isMobile;
+        LuCIDesktop.isMobile = function() { return false; };
+        StartMenu._focus = 'categories';
+        StartMenu._activeCategory = null;
+        StartMenu._selectedApp = {};
+        StartMenu._suppressTapUntil = 0;
+        StartMenu._calib = null;
+        setupStartMenuData();
+        StartMenu.render();
+        StartMenu.bindEvents();
+        menuEl = document.getElementById('start-menu');
+        menuEl.style.display = '';
+        tapReset(menuEl);
+    });
+
+    afterEach(function() {
+        LuCIDesktop.isMobile = origMobile;
+        cleanup();
+    });
+
+    it('keeps two columns and no focus classes', function() {
+        assert.ok(!menuEl.classList.contains('focus-apps'), 'no app focus');
+        assert.ok(!menuEl.classList.contains('focus-categories'), 'no category focus class');
+        assert.equal(menuEl.querySelector('.menu-item.selected'), null, 'no app row highlight');
+    });
+
+    it('clicking a category still switches the right column', function() {
+        menuEl.querySelector('.menu-category-item[data-category="system"]').click();
+        assert.equal(menuEl.querySelector('.menu-category[data-category="system"]').style.display, '',
+            'system panel visible');
+        assert.equal(menuEl.querySelector('.menu-category[data-category="status"]').style.display, 'none',
+            'status panel hidden');
+    });
+
+    it('clicking an app still opens it', function() {
+        var opened = null;
+        var orig = WM.open;
+        WM.open = function(url) { opened = url; };
+        menuEl.querySelector('.menu-category[data-category="status"] .menu-item').click();
+        WM.open = orig;
+        assert.equal(opened, '/admin/status/overview', 'app opened');
+        assert.equal(menuEl.style.display, 'none', 'menu closed');
+    });
+});
+// ===== Thumb-curve calibration: fit, thresholds, overlay =====
+describe('Start menu: thumb calibration', function() {
+    var origMobile;
+
+    beforeEach(function() {
+        origMobile = LuCIDesktop.isMobile;
+        LuCIDesktop.isMobile = function() { return true; };
+        StartMenu._calib = null;
+        StartMenu._focus = 'categories';
+        StartMenu._activeCategory = null;
+        StartMenu._selectedApp = {};
+        StartMenu._suppressTapUntil = 0;
+        StartMenu._calibMode = false;
+        StartMenu._gestureLog = [];
+        setupStartMenuData();
+        StartMenu.render();
+        StartMenu.bindEvents();
+        document.getElementById('start-menu').style.display = '';
+    });
+
+    afterEach(function() {
+        LuCIDesktop.isMobile = origMobile;
+        StartMenu._calibMode = false;
+        var menuEl = document.getElementById('start-menu');
+        if (menuEl) menuEl.classList.remove('menu-calibrating');
+        var ov = document.querySelector('.menu-calib-overlay');
+        if (ov) ov.remove();
+        cleanup();
+    });
+
+    it('fits dx = a*dy + b*dy² from a stroke', function() {
+        var pts = [];
+        for (var y = -220; y <= 220; y += 10) {
+            if (Math.abs(y) < 12) continue;
+            pts.push({ dx: 0.30 * y + 0.0004 * y * y, dy: y });
+        }
+        var fit = StartMenu._fitThumbCurve(pts);
+        assert.ok(fit, 'fit returned');
+        assert.ok(Math.abs(fit.a - 0.30) < 1e-6, 'a recovered');
+        assert.ok(Math.abs(fit.b - 0.0004) < 1e-8, 'b recovered');
+        assert.ok(fit.sigma < 1e-6, 'no residual on a clean curve');
+    });
+
+    it('uses the calibrated curve in a vertical-first gesture', function() {
+        StartMenu._calib = { a: 0.60, b: 0 };
+        var menuEl = document.getElementById('start-menu');
+        var pane = menuEl.querySelector('.menu-items');
+        function ev(type, x, y) {
+            var e = new Event(type, { bubbles: true, cancelable: true });
+            e.touches = (type === 'touchend') ? [] : [{ clientX: x, clientY: y }];
+            pane.dispatchEvent(e);
+        }
+        ev('touchstart', 200, 300);
+        ev('touchmove', 320, 500);   // dx 120, dy 200: exactly the fitted arc
+        assert.ok(menuEl.classList.contains('focus-categories'),
+            'arc-following stroke does not switch');
+        ev('touchend', 320, 500);
+    });
+
+    it('a vertical-first gesture uses the curve for one switch and keeps going', function() {
+        StartMenu._calib = { a: 0.60, b: 0 };
+        var menuEl = document.getElementById('start-menu');
+        var pane = menuEl.querySelector('.menu-items');
+        function ev(type, x, y) {
+            var e = new Event(type, { bubbles: true, cancelable: true });
+            e.touches = (type === 'touchend') ? [] : [{ clientX: x, clientY: y }];
+            pane.dispatchEvent(e);
+        }
+        function selected() { return menuEl.querySelector('.menu-item.selected'); }
+        ev('touchstart', 200, 300);
+        ev('touchmove', 200, 330);   // starts vertical: 30px down, below a step
+        assert.ok(menuEl.classList.contains('focus-categories'), 'still on categories');
+
+        ev('touchmove', 265, 330);   // 65px right of the curve → enters apps
+        assert.ok(menuEl.classList.contains('focus-apps'), 'curve switched once');
+
+        ev('touchmove', 265, 390);   // down 60: vertical still runs
+        assert.equal(selected().getAttribute('data-title'), '路由表', 'app row stepped');
+
+        ev('touchmove', 40, 390);    // deliberate 225px left → categories
+        assert.ok(menuEl.classList.contains('focus-categories'), 'horizontal is not locked');
+        ev('touchend', 40, 390);
+    });
+
+    it('a v5 profile keeps the app focus while scrolling with a slight left drift', function() {
+        StartMenu._calib = { k0: 0.30, k1: 0 };
+        var menuEl = document.getElementById('start-menu');
+        var pane = menuEl.querySelector('.menu-items');
+        function ev(type, x, y) {
+            var e = new Event(type, { bubbles: true, cancelable: true });
+            e.touches = (type === 'touchend') ? [] : [{ clientX: x, clientY: y }];
+            pane.dispatchEvent(e);
+        }
+        ev('touchstart', 200, 300);
+        ev('touchmove', 200, 330);   // vertical start
+        ev('touchmove', 280, 330);   // right 80 → apps
+        assert.ok(menuEl.classList.contains('focus-apps'), 'entered apps');
+
+        var x = 280, y = 330;
+        for (var i = 0; i < 10; i++) { x -= 5; y -= 20; ev('touchmove', x, y); }
+        assert.ok(menuEl.classList.contains('focus-apps'), 'vertical drift does not return');
+
+        for (var j = 0; j < 32; j++) { x -= 5; ev('touchmove', x, y); }
+        assert.ok(menuEl.classList.contains('focus-apps'), 'slow left under 55% does not return');
+        ev('touchend', x, y);
+    });
+
+    it('a sideways-leaning vertical start is still vertical', function() {
+        StartMenu._calib = { a: 0.60, b: 0 };
+        var menuEl = document.getElementById('start-menu');
+        var pane = menuEl.querySelector('.menu-items');
+        function ev(type, x, y) {
+            var e = new Event(type, { bubbles: true, cancelable: true });
+            e.touches = (type === 'touchend') ? [] : [{ clientX: x, clientY: y }];
+            pane.dispatchEvent(e);
+        }
+        ev('touchstart', 200, 300);
+        ev('touchmove', 218, 314);   // 18 right, 14 down: leans sideways...
+        assert.ok(menuEl.classList.contains('focus-categories'), '...but stays vertical');
+        // 60 right while going 100 down: exactly on the a=0.6 curve.
+        ev('touchmove', 278, 414);
+        assert.ok(menuEl.classList.contains('focus-categories'),
+            'the curve absorbs it instead of entering apps');
+        ev('touchend', 278, 414);
+    });
+
+    it('a long straight vertical scroll never builds a sideways switch', function() {
+        StartMenu._calib = { a: 0.30, b: 0.0004 };
+        var menuEl = document.getElementById('start-menu');
+        var pane = menuEl.querySelector('.menu-items');
+        function ev(type, x, y) {
+            var e = new Event(type, { bubbles: true, cancelable: true });
+            e.touches = (type === 'touchend') ? [] : [{ clientX: x, clientY: y }];
+            pane.dispatchEvent(e);
+        }
+        ev('touchstart', 250, 700);
+        for (var y = 680; y >= 100; y -= 20) ev('touchmove', 250, y);
+        assert.ok(menuEl.classList.contains('focus-categories'),
+            '600px of straight scrolling stays on the categories');
+        ev('touchend', 250, 100);
+    });
+
+    it('a gesture that starts left/right never uses the curve', function() {
+        StartMenu._calib = { a: 0.60, b: 0 };
+        var menuEl = document.getElementById('start-menu');
+        StartMenu._setFocus('apps');
+        var pane = menuEl.querySelector('.menu-items');
+        function ev(type, x, y) {
+            var e = new Event(type, { bubbles: true, cancelable: true });
+            e.touches = (type === 'touchend') ? [] : [{ clientX: x, clientY: y }];
+            pane.dispatchEvent(e);
+        }
+        ev('touchstart', 200, 300);
+        ev('touchmove', 160, 300);   // 40px left: clear horizontal start
+        ev('touchmove', 160, 900);   // 600px down; the curve would call this
+                                     // a large left deviation, raw x stays -40
+        assert.ok(menuEl.classList.contains('focus-apps'), 'curve ignored for an h-start');
+        ev('touchend', 160, 900);
+    });
+
+    it('has no on-menu calibration entry (removed from the theme)', function() {
+        var menuEl = document.getElementById('start-menu');
+        assert.ok(!menuEl.querySelector('.menu-calib-btn'), 'no footer calibration button');
+        assert.ok(!menuEl.querySelector('.menu-calib-overlay'), 'no calibration overlay');
+    });
+
+    it('fits the local slope as a function of height', function() {
+        var H = 600;
+        var points = [{ x: 0, y: H }];
+        var x = 0;
+        for (var y = H; y > 0; y -= 10) {
+            var u = 1 - (y - 5) / H;
+            var k = 0.20 + 0.40 * u;
+            x += k * -10;
+            points.push({ x: x, y: y - 10 });
+        }
+        var fit = StartMenu._fitThumbSlope([{ points: points }], H);
+        assert.ok(fit, 'fit returned');
+        assert.ok(Math.abs(fit.k0 - 0.20) < 0.03, 'k0 recovered');
+        assert.ok(Math.abs(fit.k1 - 0.40) < 0.03, 'k1 recovered');
+    });
+
+    it('uses the slope at the current height, not the touch start', function() {
+        StartMenu._calib = { k0: 0.20, k1: 0.40 };
+        var dy = 20, u = 1, k = 0.60;
+        assert.equal(StartMenu._swipeStep(k * dy, dy, 0, u), 0, 'along the curve');
+        assert.equal(StartMenu._swipeStep(0, dy, 0, u), 0, 'straight vertical within 35°');
+        assert.equal(StartMenu._swipeStep(0, dy, 0, 0), 0, 'still vertical at the bottom');
+        var n = StartMenu._swipeStep(60, 0, 0, u);
+        assert.ok(n > 0, 'clear sideways counts');
+        assert.ok(Math.abs(n - 60 / Math.sqrt(1 + k * k)) < 1e-9, 'normal component');
+    });
+
+    it('is symmetric around the curve for right and left steps', function() {
+        var dy = 20, d = 40, u = 0.5;
+        StartMenu._calib = { k0: 0.30, k1: 0 };
+        var r = StartMenu._swipeStep(0.30 * dy + d, dy, 0, u);
+        var l = StartMenu._swipeStep(0.30 * dy - d, dy, 0, u);
+        assert.ok(r > 0 && l < 0, 'the normal is signed by side');
+        assert.ok(Math.abs(r + l) < 1e-9, 'mirror steps have equal magnitude');
+
+        StartMenu._calib = { k0: -0.30, k1: 0 };
+        var r2 = StartMenu._swipeStep(-0.30 * dy + d, dy, 0, u);
+        var l2 = StartMenu._swipeStep(-0.30 * dy - d, dy, 0, u);
+        assert.ok(r2 > 0 && l2 < 0, 'a left-leaning curve is symmetric too');
+        assert.ok(Math.abs(r2 + l2) < 1e-9, 'same magnitude on both sides');
+    });
+
+    it('saves a v5 slope profile drawn on the menu', function() {
+        StartMenu._startCalibration();
+        var menuEl = document.getElementById('start-menu');
+        var ov = menuEl.querySelector('.menu-calib-overlay');
+        assert.ok(ov, 'calibration mode');
+        var canvas = ov.querySelector('.menu-calib-canvas');
+        var r = canvas.getBoundingClientRect();
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        function ev(type, x, y) {
+            var e = new Event(type, { bubbles: true, cancelable: true });
+            e.touches = (type === 'touchend') ? [] : [{ clientX: x, clientY: y }];
+            canvas.dispatchEvent(e);
+        }
+        // one natural round trip: up, then back down along the same path
+        ev('touchstart', cx, cy + 100);
+        for (var t = 20; t <= 200; t += 20) ev('touchmove', cx - 0.3 * t, cy + 100 - t);
+        for (var t2 = 180; t2 >= 0; t2 -= 20) ev('touchmove', cx - 0.3 * t2, cy + 100 - t2);
+        ev('touchend', 0, 0);
+        var save = ov.querySelector('.menu-calib-save');
+        assert.ok(!save.disabled, 'save enabled');
+        ov.__commit();
+
+        assert.equal(StartMenu._calib && StartMenu._calib.v, 5, 'v5 profile');
+        assert.ok(typeof StartMenu._calib.k0 === 'number', 'k0 saved');
+        assert.ok(typeof StartMenu._calib.k1 === 'number', 'k1 saved');
+        assert.ok(StartMenu._calib.ref, 'recorded position');
+        assert.ok(Math.abs(StartMenu._calib.k0 - 0.3) < 0.05, 'slope fitted');
+        StartMenu._calibMode = false;   // the 350ms close timer must not leak
+    });
+
+    it('draws the desktop curve out of flow so the list stays intact', function() {
+        StartMenu._calib = { k0: 0.30, k1: 0, ref: { ox: 0.5, u0: 0.2, u1: 0.8 } };
+        StartMenu._showCurve = true;
+        StartMenu._updateCurveOverlay();
+        var ov = document.querySelector('#start-menu .menu-curve-overlay');
+        assert.ok(ov, 'overlay added');
+        assert.equal(getComputedStyle(ov).position, 'absolute', 'overlay is out of flow');
+        assert.equal(getComputedStyle(ov).pointerEvents, 'none', 'overlay does not take touches');
+        assert.ok(document.querySelector('#start-menu .menu-items'), 'app list still present');
+        assert.ok(document.querySelector('#start-menu .menu-category-item'), 'category list still present');
+        StartMenu._showCurve = false;
+        StartMenu._updateCurveOverlay();
     });
 });
 })();

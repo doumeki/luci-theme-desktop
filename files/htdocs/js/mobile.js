@@ -192,11 +192,45 @@
         requestAnimationFrame(updateParallax);
     }
 
+    // ===== Settings panels are mobile tasks =====
+    // Theme/widget/wallpaper settings register themselves in
+    // LuCIDesktop.panels. They are body-level panels, not WM windows, so the
+    // switcher and Home need their own handling to make them behave like apps.
+    function panelList() {
+        var out = [];
+        var reg = DESKTOP.panels || {};
+        Object.keys(reg).forEach(function(id) {
+            var p = reg[id];
+            if (p && p.el && p.el.parentNode) out.push(p);
+        });
+        return out;
+    }
+    function hidePanels() {
+        panelList().forEach(function(p) {
+            p.el.style.display = 'none';
+            p.minimized = true;
+        });
+    }
+    function showPanel(id) {
+        // Single-task mobile model: hide windows, show only this panel.
+        Object.keys(DESKTOP.windows).forEach(function(wid) {
+            var w = DESKTOP.windows[wid];
+            if (w && w.el) { w.el.style.display = 'none'; w.minimized = true; }
+        });
+        DESKTOP.activeWindowId = null;
+        panelList().forEach(function(p) {
+            var on = (p.id === id);
+            p.el.style.display = on ? '' : 'none';
+            p.minimized = !on;
+        });
+    }
+
     // ===== Render current windows as thumbnail cards =====
     function renderCards() {
         scrollEl.innerHTML = '';
         var ids = Object.keys(DESKTOP.windows);
-        if (ids.length === 0) {
+        var panels = panelList();
+        if (ids.length === 0 && panels.length === 0) {
             // No apps left — the switcher closes itself
             closeSwitcher();
             return;
@@ -252,6 +286,43 @@
                 if (window.WM) WM.close(id);
                 DBG('[switcher] after WM.close, windows=' + Object.keys(DESKTOP.windows).length);
                 slog('after close windows=' + Object.keys(DESKTOP.windows).length);
+                renderCards();
+            });
+
+            scrollEl.appendChild(card);
+        });
+
+        // Settings panels (theme/widget/wallpaper) are tasks too.
+        panels.forEach(function(p, pidx) {
+            var card = document.createElement('div');
+            card.className = 'switcher-card' + (p.el.style.display !== 'none' ? ' active' : '');
+            card.setAttribute('data-panel', p.id);
+            card.style.animationDelay = ((ids.length + pidx) * 0.06) + 's';
+
+            var thumb = document.createElement('div');
+            thumb.className = 'switcher-thumb';
+            thumb.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;' +
+                'width:100%;height:100%;font-size:44px;opacity:0.85;">' +
+                (p.icon || '⚙') + '</div>';
+            card.appendChild(thumb);
+
+            var meta = document.createElement('div');
+            meta.className = 'switcher-meta';
+            meta.innerHTML =
+                '<span class="switcher-name">' + escName(p.title || p.id) + '</span>' +
+                '<button class="switcher-kill" title="' + (_('Close') || 'Close') + '">✕</button>';
+            card.appendChild(meta);
+
+            if (p.el.style.display === 'none') card.classList.add('hidden');
+
+            card.addEventListener('click', function(e) {
+                if (e.target.classList.contains('switcher-kill')) return;
+                showPanel(p.id);
+                closeSwitcher();
+            });
+            card.querySelector('.switcher-kill').addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (typeof p.close === 'function') p.close();
                 renderCards();
             });
 
@@ -321,6 +392,7 @@
         homeBtn.addEventListener('click', function() {
             slog('HOME clicked, windows=' + Object.keys(DESKTOP.windows).length);
             closeSwitcher();
+            hidePanels();
             var n = 0;
             Object.keys(DESKTOP.windows).forEach(function(id) {
                 var w = DESKTOP.windows[id];
@@ -373,7 +445,12 @@
         }
     });
 
-        DESKTOP.mobile = { openSwitcher: openSwitcher, closeSwitcher: closeSwitcher };
+        DESKTOP.mobile = {
+            openSwitcher: openSwitcher,
+            closeSwitcher: closeSwitcher,
+            hidePanels: hidePanels,
+            showPanel: showPanel
+        };
     }
 
     // Boot once with the natural verdict. reinit re-runs initMobile and
@@ -385,6 +462,16 @@
             if (DESKTOP.mobile) DESKTOP.mobile.reinit = makeReinit();
         };
     }
+    // A window becoming active (start menu app, switcher card, desktop icon)
+    // must hide any settings panel: the panel floats above the window layer,
+    // so leaving it visible would cover the app. It stays registered, so the
+    // switcher can bring it back.
+    DESKTOP.on('window-focused', function() {
+        if (DESKTOP.mobile && typeof DESKTOP.mobile.hidePanels === 'function') {
+            DESKTOP.mobile.hidePanels();
+        }
+    });
+
     initMobile(false);
     DESKTOP.mobile.reinit = makeReinit();
 })();
