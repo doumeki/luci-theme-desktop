@@ -143,8 +143,8 @@ describe('Widget API: async update runtime', function() {
             assert.equal(inst.el.querySelector('.nt-uptime').textContent, '1h',
                 'selected iface uptime rendered on first tick');
             // Second tick after a real time gap: rx/tx grew by 10000/2000
-            // bytes over ~1s → ≈73 kb/s / ≈15 kb/s. selfDiff needs dt > 0, and
-            // the deltas are sized so the formatted unit stays kb/s even if a
+            // bytes over ~1s → ≈73 KB/s / ≈15 KB/s. selfDiff needs dt > 0, and
+            // the deltas are sized so the formatted unit stays KB/s even if a
             // slow machine stretches the sleep (2000 bytes × 8 / dt ≥ 1000
             // holds up to dt ≈ 16s); match the unit-level value, not an exact
             // string.
@@ -153,9 +153,9 @@ describe('Widget API: async update runtime', function() {
                 return d.update.call(d, inst.el, inst.data, inst._api);
             });
         }).then(function() {
-            assert.ok(/^\d+ kb\/s$/.test(inst.el.querySelector('.nt-rx').textContent),
+            assert.ok(/^\d+ KB\/s$/.test(inst.el.querySelector('.nt-rx').textContent),
                 'rx rate rendered (got ' + inst.el.querySelector('.nt-rx').textContent + ')');
-            assert.ok(/^\d+ kb\/s$/.test(inst.el.querySelector('.nt-tx').textContent),
+            assert.ok(/^\d+ KB\/s$/.test(inst.el.querySelector('.nt-tx').textContent),
                 'tx rate rendered (got ' + inst.el.querySelector('.nt-tx').textContent + ')');
             assert.equal(inst.el.querySelector('.nt-ip').textContent, '192.0.2.10',
                 'IP remains after later ticks');

@@ -1350,4 +1350,20 @@ describe('Settings panel has no Notifications tab', function() {
     });
 });
 
+// ===== Start-menu gesture calibration entry (removed) =====
+describe('Theme Settings: start-menu gestures', function() {
+    beforeEach(setupDOM);
+    afterEach(function() {
+        var p = document.getElementById('theme-settings-panel');
+        if (p) p.remove();
+    });
+
+    it('does not show calibration controls anymore', function() {
+        var p = openPanel();
+        assert.ok(!p.querySelector('.ts-gesture-calib'), 'no calibrate button');
+        assert.ok(!p.querySelector('.ts-gesture-reset'), 'no reset button');
+        assert.ok(!p.querySelector('.ts-gesture-state'), 'no state label');
+    });
+});
+
 })();

@@ -1,4 +1,4 @@
-/* i18n — Multi-language support
+﻿/* i18n — Multi-language support
  *
  * Usage: _('English string') → translated string (or English if not found)
  * Language auto-detected from <html lang="..."> attribute.
@@ -133,6 +133,23 @@
             'Theme': '主题',
             'Save to Built-in': '保存到内置',
             'Save': '保存',
+            'Calibrate': '校准',
+            'Calibrate swipes': '校准滑动',
+            'Start menu gestures': '开始菜单手势',
+            'Calibrated': '已校准',
+            'Not calibrated': '未校准',
+            'Purpose: learn the natural sideways drift of your up/down swipe so it is not mistaken for a left/right switch.': '目的：学习你上下滑时拇指自然的横向偏移，避免把上下误判成左右。',
+            'Draw once from bottom to top and back on the menu, then tap Save. Without calibration, a default vertical curve is used.': '在菜单上从下往上画一次，再原路画回，然后点保存；不校准则使用默认竖直曲线。',
+            'Draw one natural up→down round trip on the menu; left/right keeps the fixed thresholds.': '在菜单上画一次自然的上→下往返；左右仍用固定阈值。',
+            'Show curve on desktop': '在桌面显示曲线',
+            'Stroke': '轨迹',
+            'Fit': '拟合',
+            'Gesture calibration': '手势校准',
+            'wobble:': '抖动：',
+            'draw a longer up/down stroke': '再画一条更长的上下弧线',
+            'Calibration saved': '校准已保存',
+            'Calibration reset': '校准已重置',
+            'Reset': '重置',
             'Theme Settings': '主题设置',
             'OK': '确定',
             'Defaults': '默认值',

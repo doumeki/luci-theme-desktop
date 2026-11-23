@@ -113,7 +113,17 @@
 
     var WallpaperManager = {
         open: function() {
-            if (panel) { panel.remove(); panel = null; return; }
+            if (panel) {
+                if (panel.style.display === 'none') {
+                    if (window.LuCIDesktop && LuCIDesktop.mobile && LuCIDesktop.mobile.showPanel)
+                        LuCIDesktop.mobile.showPanel('wallpaper-settings');
+                    else panel.style.display = '';
+                    return;
+                }
+                if (window.LuCIDesktop && LuCIDesktop.unregisterPanel)
+                    LuCIDesktop.unregisterPanel('wallpaper-settings');
+                panel.remove(); panel = null; return;
+            }
 
             loadSnapshot();
 
@@ -159,6 +169,22 @@
             PanelHelper.makeResizable(panel);
             PanelHelper.fadeIn(panel);
 
+            function closePanel(doRevert) {
+                if (doRevert) revert();
+                if (panel) { panel.remove(); panel = null; }
+                if (window.LuCIDesktop && LuCIDesktop.unregisterPanel)
+                    LuCIDesktop.unregisterPanel('wallpaper-settings');
+            }
+            if (window.LuCIDesktop && LuCIDesktop.registerPanel) {
+                LuCIDesktop.registerPanel('wallpaper-settings', {
+                    id: 'wallpaper-settings',
+                    title: _('Wallpapers'),
+                    icon: '🖼',
+                    el: panel,
+                    close: function() { closePanel(true); }
+                });
+            }
+
             var self = this;
 
             this._loadDir();
@@ -166,22 +192,20 @@
             // X (top-right) = same as Cancel
             panel.querySelector('#wps-close').addEventListener('click', function() {
                 DBG('[wp-manager] close (X) — reverting');
-                revert();
-                panel.remove(); panel = null;
+                closePanel(true);
             });
 
             // Cancel (bottom) = revert + close
             panel.querySelector('#wps-cancel').addEventListener('click', function() {
                 DBG('[wp-manager] Cancel — reverting');
-                revert();
-                panel.remove(); panel = null;
+                closePanel(true);
             });
 
             // OK (bottom-right) = commit + close
             panel.querySelector('#wps-ok').addEventListener('click', function() {
                 DBG('[wp-manager] OK — committing');
                 commit();
-                panel.remove(); panel = null;
+                closePanel(false);
             });
 
             // Check all / Uncheck all

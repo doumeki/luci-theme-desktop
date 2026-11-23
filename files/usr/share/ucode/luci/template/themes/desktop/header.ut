@@ -106,6 +106,10 @@
     // without a trailing newline; sprintf() coerces readfile's blob to a
     // string (readfile returns a blob, not a string, on this ucode).
     let theme_ver = sprintf("%s", readfile('/www/luci-static/desktop/version.txt') || '0');
+    // Keep a non-empty cache buster even if version.txt is missing/empty on
+    // this runtime: the theme JS/CSS must refetch after a redeploy.
+    if (!theme_ver || theme_ver == '0')
+        theme_ver = sprintf("%s", (stat('/www/luci-static/desktop/js/cbi-compat.js') || {}).mtime || 0);
 
     // cbi.js cache buster (q685): cbi.js belongs to luci-base, so its
     // content changes on every firmware upgrade — but the desktop theme

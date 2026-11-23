@@ -709,8 +709,19 @@
 
         // ===== [13] Settings panel =====
         openSettings: function() {
+            var self = this;
             var existing = document.getElementById('widget-settings');
-            if (existing) existing.remove();
+            if (existing) {
+                if (existing.style.display === 'none') {
+                    if (window.LuCIDesktop && LuCIDesktop.mobile && LuCIDesktop.mobile.showPanel)
+                        LuCIDesktop.mobile.showPanel('widget-settings');
+                    else existing.style.display = '';
+                    return;
+                }
+                if (window.LuCIDesktop && LuCIDesktop.unregisterPanel)
+                    LuCIDesktop.unregisterPanel('widget-settings');
+                existing.remove();
+            }
 
             var panel = document.createElement('div');
             panel.id = 'widget-settings';
@@ -721,11 +732,23 @@
             PanelHelper.makeResizable(panel);
             document.body.appendChild(panel);
             PanelHelper.fadeIn(panel);
+            // Mobile task: Home/switcher treat the panel like an app window.
+            if (window.LuCIDesktop && LuCIDesktop.registerPanel) {
+                LuCIDesktop.registerPanel('widget-settings', {
+                    id: 'widget-settings',
+                    title: _('Desktop Widgets'),
+                    icon: '🧩',
+                    el: panel,
+                    close: function() { self.closeSettings(); }
+                });
+            }
             this._bindSettingsEvents(panel);
         },
 
         closeSettings: function() {
             var panel = document.getElementById('widget-settings');
+            if (window.LuCIDesktop && LuCIDesktop.unregisterPanel)
+                LuCIDesktop.unregisterPanel('widget-settings');
             if (panel) panel.remove();
         },
 

@@ -333,6 +333,57 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
+msgid "Calibrate"
+msgstr ""
+
+msgid "Calibrate swipes"
+msgstr ""
+
+msgid "Start menu gestures"
+msgstr ""
+
+msgid "Calibrated"
+msgstr ""
+
+msgid "Not calibrated"
+msgstr ""
+
+msgid "Purpose: learn the natural sideways drift of your up/down swipe so it is not mistaken for a left/right switch."
+msgstr ""
+
+msgid "Draw once from bottom to top and back on the menu, then tap Save. Without calibration, a default vertical curve is used."
+msgstr ""
+
+msgid "Draw one natural up→down round trip on the menu; left/right keeps the fixed thresholds."
+msgstr ""
+
+msgid "Show curve on desktop"
+msgstr ""
+
+msgid "Stroke"
+msgstr ""
+
+msgid "Fit"
+msgstr ""
+
+msgid "Gesture calibration"
+msgstr ""
+
+msgid "wobble:"
+msgstr ""
+
+msgid "draw a longer up/down stroke"
+msgstr ""
+
+msgid "Calibration saved"
+msgstr ""
+
+msgid "Calibration reset"
+msgstr ""
+
+msgid "Reset"
+msgstr ""
+
 msgid "Theme Settings"
 msgstr ""
 
@@ -810,6 +861,9 @@ msgid "Interface"
 msgstr ""
 
 msgid "Interface info"
+msgstr ""
+
+msgid "Click the IP row to switch IPv4 / IPv6"
 msgstr ""
 
 msgid "Download"

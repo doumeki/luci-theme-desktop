@@ -185,4 +185,76 @@ describe('Mobile switcher auto-refresh toggle', function() {
         window.XMLHttpRequest = origXHR;
     });
 });
+// ===== Settings panels are mobile tasks (Home hides, switcher restores) =====
+describe('Mobile: settings panels behave like apps', function() {
+    var panel, closed;
+
+    function makePanel() {
+        panel = document.createElement('div');
+        panel.className = 'widget-settings';
+        panel.textContent = 'settings panel';
+        document.body.appendChild(panel);
+        closed = 0;
+        LuCIDesktop.registerPanel('test-settings', {
+            id: 'test-settings',
+            title: 'Test Settings',
+            icon: '⚙',
+            el: panel,
+            close: function() {
+                closed++;
+                LuCIDesktop.unregisterPanel('test-settings');
+                if (panel && panel.parentNode) panel.remove();
+            }
+        });
+    }
+
+    beforeEach(function() {
+        var old = document.getElementById('app-switcher');
+        if (old) old.remove();
+        makePanel();
+        LuCIDesktop.mobile.reinit(true);
+    });
+
+    afterEach(function() {
+        LuCIDesktop.unregisterPanel('test-settings');
+        if (panel && panel.parentNode) panel.remove();
+        LuCIDesktop.mobile.reinit(false);
+        var el = document.getElementById('app-switcher');
+        if (el) el.remove();
+    });
+
+    it('Home hides the panel; the switcher lists it and restores it', function() {
+        document.getElementById('btn-home').click();
+        assert.equal(panel.style.display, 'none', 'Home hides the settings panel');
+
+        LuCIDesktop.mobile.openSwitcher();
+        var overlay = document.getElementById('app-switcher');
+        assert.ok(overlay, 'switcher opened');
+        var card = overlay.querySelector('.switcher-card[data-panel="test-settings"]');
+        assert.ok(card, 'settings panel appears as a switcher card');
+
+        card.click();
+        assert.notEqual(panel.style.display, 'none', 'card tap restores the panel');
+        assert.ok(overlay.classList.contains('switcher-closing') ||
+                  overlay.style.display === 'none', 'switcher closes');
+    });
+
+    it('the switcher kill button closes and unregisters the panel', function() {
+        document.getElementById('btn-home').click();
+        LuCIDesktop.mobile.openSwitcher();
+        var overlay = document.getElementById('app-switcher');
+        var card = overlay.querySelector('.switcher-card[data-panel="test-settings"]');
+        assert.ok(card, 'panel card exists');
+        card.querySelector('.switcher-kill').click();
+        assert.equal(closed, 1, 'panel close hook ran');
+        assert.ok(!LuCIDesktop.panels['test-settings'], 'panel unregistered');
+    });
+
+    it('focusing an app window hides the panel (it stays restorable)', function() {
+        assert.notEqual(panel.style.display, 'none', 'panel visible first');
+        LuCIDesktop.emit('window-focused', { id: 'fake-window' });
+        assert.equal(panel.style.display, 'none', 'window focus hides the panel');
+        assert.ok(LuCIDesktop.panels['test-settings'], 'panel stays registered');
+    });
+});
 })();
