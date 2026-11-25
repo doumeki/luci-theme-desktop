@@ -640,6 +640,23 @@
                 case 'uci-changed':
                     DESKTOP.emit('uci-changed', { count: msg.count || 0 });
                     break;
+
+                case 'embed-error':
+                    /* Embed pages report uncaught errors as diagnostics
+                     * (no in-page banner). Keep a shell-side copy so the
+                     * desktop console can inspect them:
+                     *   copy(JSON.stringify(window.__DESKTOP_EMBED_ERRORS__))
+                     */
+                    try {
+                        var elog = window.__DESKTOP_EMBED_ERRORS__ =
+                            window.__DESKTOP_EMBED_ERRORS__ || [];
+                        var erec = msg.error || { message: String(msg.message || '') };
+                        elog.push(erec);
+                        if (elog.length > 50) elog.splice(0, elog.length - 50);
+                        console.error('[desktop-embed]', erec.message || '',
+                            erec.url || '', erec.line || 0);
+                    } catch (err) {}
+                    break;
             }
         },
 
