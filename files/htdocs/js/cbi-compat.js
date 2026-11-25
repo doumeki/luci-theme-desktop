@@ -41,24 +41,47 @@ if (typeof window.$ !== 'function') {
     (document.body || document.documentElement).appendChild(el);
 })();
 
-/* Show the first uncaught embed-page error in a small red strip. This is a
- * diagnostic aid: on a phone there is no console, and a stale cached theme JS
- * or a legacy page null-deref otherwise only shows a blank/placeholder list. */
+/* Collect uncaught embed-page errors as diagnostics only.
+ *
+ * This used to draw a fixed red strip at the bottom of the page ("Embed JS
+ * error: ... (截图反馈)"). On a phone that was the only clue, but the strip
+ * covers real UI, and third-party apps can throw harmless errors, so the
+ * message now goes to diagnostics instead of the screen:
+ *   - console.error('[desktop-embed]', ...)
+ *   - window.__DESKTOP_EMBED_ERRORS__ (bounded, newest last)
+ *   - the desktop shell via postMessage({type:'embed-error'}), which keeps
+ *     a shell-side copy (see iframe-bridge.js)
+ * Read them from the page/shell console with:
+ *   copy(JSON.stringify(window.__DESKTOP_EMBED_ERRORS__))
+ */
 (function() {
     if (window.__DESKTOP_EMBED_ERR_BOUND__) return;
     window.__DESKTOP_EMBED_ERR_BOUND__ = true;
+    var MAX = 50;
+    var log = window.__DESKTOP_EMBED_ERRORS__ = window.__DESKTOP_EMBED_ERRORS__ || [];
+
     window.addEventListener('error', function(e) {
         var msg = e && (e.message || (e.error && e.error.message));
         if (!msg) return;
-        try { console.error('[desktop-embed]', msg, e.filename, e.lineno); } catch (err) {}
-        if (document.getElementById('desktop-embed-err')) return;
-        var el = document.createElement('div');
-        el.id = 'desktop-embed-err';
-        el.textContent = 'Embed JS error: ' + msg + '  (截图反馈)';
-        el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;' +
-            'background:#b00020;color:#fff;font:12px/1.4 monospace;padding:5px 10px;';
-        (document.body || document.documentElement).appendChild(el);
-        setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 30000);
+        var rec = {
+            message: msg,
+            file: (e && e.filename) || '',
+            line: (e && e.lineno) || 0,
+            col: (e && e.colno) || 0,
+            stack: (e && e.error && e.error.stack) || '',
+            url: location.pathname + location.search,
+            time: Date.now()
+        };
+        try { console.error('[desktop-embed]', msg, rec.file, rec.line); } catch (err) {}
+        try {
+            log.push(rec);
+            if (log.length > MAX) log.splice(0, log.length - MAX);
+        } catch (err) {}
+        try {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'embed-error', error: rec }, '*');
+            }
+        } catch (err) {}
     }, true);
 })();
 
