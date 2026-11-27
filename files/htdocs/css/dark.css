@@ -918,3 +918,19 @@ textarea::placeholder {
   color: #8a93a3 !important;
 }
 
+/* table rows: cascade paints .cbi-section-table-row #f4f4f4 */
+.cbi-section-table-row,
+.cbi-section-table-descr,
+.cbi-section-table-descr > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-section-table-cell {
+  background-color: #1e1e1e !important;
+}
+
+tr.cbi-rowstyle-1 {
+  background-color: #1e1e1e !important;
+}
+
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
