@@ -895,3 +895,26 @@ fieldset {
 #maincontent .container p {
   color: #cccccc;
 }
+
+/* inputs must not fall back to the UA white field */
+input.cbi-input-text,
+input.cbi-input-password,
+input.cbi-input-number,
+.cbi-value-field input,
+.cbi-section-table input,
+.cbi-dynlist input,
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+textarea {
+  background-color: #1e1e1e !important;
+  color: #cccccc !important;
+  border-color: #3c3c3c !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8a93a3 !important;
+}
+
