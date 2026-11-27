@@ -900,9 +900,9 @@ fieldset {
 input.cbi-input-text,
 input.cbi-input-password,
 input.cbi-input-number,
-.cbi-value-field input,
-.cbi-section-table input,
-.cbi-dynlist input,
+.cbi-value-field input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-section-table input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-dynlist input:not([type="button"]):not([type="submit"]):not([type="reset"]),
 input[type="text"],
 input[type="password"],
 input[type="number"],
@@ -932,5 +932,47 @@ tr.cbi-rowstyle-1 {
 
 tr.cbi-rowstyle-2 {
   background-color: #252526 !important;
+}
+
+/* semantic button colours (match the light theme / argon) */
+.cbi-button-remove,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: #fb6340 !important;
+  border-color: #fb6340 !important;
+}
+
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-button-reload,
+.cbi-input-save {
+  color: #fff !important;
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: var(--dark-primary) !important;
+  border-color: var(--dark-primary) !important;
+}
+
+/* card-like table rows (argon parity) */
+.cbi-section-table-row {
+  background-color: #252526 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+  border-bottom: 1px solid #2c2c2c !important;
+}
+
+.cbi-section-table-row .cbi-section-table-cell {
+  background-color: transparent !important;
 }
 
