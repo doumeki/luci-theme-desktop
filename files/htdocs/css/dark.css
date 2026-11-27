@@ -868,3 +868,30 @@ fieldset[id^="cbi-apply-"] {
   background: #333333 !important;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03) !important;
 }
+
+/* dark-mode gaps: bare fieldset cards + hint/label contrast */
+
+/* Some apps render a bare <fieldset> (no .cbi-section class); cascade.css
+   gives it a solid #fff card, so the whole table block stayed white in dark
+   mode. Keep the dark surface and only a hairline border. */
+fieldset {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Hints under fields used the light-theme navy (#32325d) at 50% opacity —
+   unreadable on #1e1e1e. Same for the field label. */
+.cbi-value-description {
+  color: #b9c2d0;
+  opacity: 1;
+}
+
+.cbi-value-title {
+  color: #cccccc;
+}
+
+/* App pages often ship plain <p> hints; cascade.css paints them navy. */
+.main .main-right #maincontent .container p,
+#maincontent .container p {
+  color: #cccccc;
+}
