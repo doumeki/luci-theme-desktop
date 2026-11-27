@@ -142,8 +142,12 @@ Never commit a real device address, host name, password, token or key path —
 public pushes are irreversible. Keep personal values in the gitignored
 `probe/.local-env`, use the variables listed above, and write examples with
 placeholders (`<router-ip-or-host>`, `<path-to-private-key>`, `${VAR}`) or the
-RFC 5737 documentation range (`192.0.2.x`). The Level 1 runner scans every
-published file and fails on a leak — see the "敏感信息与个人测试信息" section in
+RFC 5737 documentation range (`192.0.2.x`). The Level 1 runner scans the
+publishable file set (`files/`, `tests/`, `tools/`, `probe/`, `docs/`, `po/`,
+`.github/`, `README.md`, `README.zh-CN.md`, `Makefile`, `.gitignore`,
+`AGENTS.md`, `tests/README.md`) and fails on a leak. Internal-only docs
+(`internal-notes.md`, `docs/case-notes/`, `docs/runbook.md`, `docs/firmware-sources.md`,
+`docs/upstream-argon-diff.md`, `probe/.local-env`) are excluded — see the "敏感信息与个人测试信息" section in
 `AGENTS.md` for the red lines and the narrow allowlist mechanism.
 
 

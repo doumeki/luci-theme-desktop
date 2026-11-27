@@ -1220,12 +1220,16 @@ function testManifestCheck() {    const RUNNER_HTML = 'tests/js/test-runner.html
 const SECRET_SCAN_ALLOW = [
     // { file: 'files/htdocs/js/example.js', rule: 'ipv4', why: 'SVG path data' },
 ];
-const SECRET_SCAN_SCOPE_DIRS = ['files', 'tests', 'tools', 'probe'];
-const SECRET_SCAN_SCOPE_FILES = ['Makefile', '.gitignore', 'AGENTS.md', 'tests/README.md'];
+const SECRET_SCAN_SCOPE_DIRS = ['files', 'tests', 'tools', 'probe', 'docs', 'po', '.github'];
+const SECRET_SCAN_SCOPE_FILES = ['Makefile', '.gitignore', 'AGENTS.md', 'tests/README.md',
+    'README.md', 'README.zh-CN.md'];
 // Internal / machine-local — never published. probe/.local-env holds the real
 // values on purpose (it is gitignored); probe/.local-env.example is the public
 // template and IS scanned (placeholders only).
-const SECRET_SCAN_EXCLUDE = ['internal-notes.md', 'probe/.local-env', 'BRANCH-DIFF.md'];
+const SECRET_SCAN_EXCLUDE = ['internal-notes.md', 'probe/.local-env', 'BRANCH-DIFF.md',
+    // Internal docs: never published, so they may name devices freely.
+    'docs/case-notes/', 'docs/runbook.md', 'docs/firmware-sources.md',
+    'docs/upstream-argon-diff.md'];
 const SECRET_SCAN_BINARY_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico',
     '.bmp', '.woff', '.woff2', '.ttf', '.otf', '.eot', '.pdf', '.zip', '.gz', '.xz',
     '.tar', '.ipk', '.apk', '.so', '.mo', '.bin']);
@@ -1306,7 +1310,9 @@ function secretScanAllowed(rel, ruleId) {
 function secretScanPublicFiles() {
     const raw = [];
     const add = function(rel) {
-        if (SECRET_SCAN_EXCLUDE.indexOf(rel) !== -1) return;
+        if (SECRET_SCAN_EXCLUDE.some(function(x) {
+            return x.slice(-1) === '/' ? rel.indexOf(x) === 0 : rel === x;
+        })) return;
         if (SECRET_SCAN_BINARY_EXT.has(path.extname(rel).toLowerCase())) return;
         raw.push(rel);
     };
