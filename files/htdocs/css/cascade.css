@@ -3613,20 +3613,21 @@ div.commandbox {
 }
 
 /* narrow viewport: collapse the shell sidebar so content is not pushed right */
+/* Embed pages only (full pages carry body.shell and keep their sidebar). */
 @media (max-width: 900px) {
-  .main .main-left {
+  body:not(.shell) .main .main-left {
     display: none !important;
   }
-  .main .main-right {
+  body:not(.shell) .main .main-right {
     margin-left: 0 !important;
     padding-left: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
   }
-  #maincontent {
+  body:not(.shell) #maincontent {
     margin-left: 0 !important;
   }
-  #maincontent > .container {
+  body:not(.shell) #maincontent > .container {
     margin: 0 !important;
     padding: 0 0.75rem 1rem 0.75rem !important;
     max-width: none !important;
