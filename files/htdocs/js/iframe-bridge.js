@@ -522,6 +522,7 @@
                 this.injectFormInterceptor(doc);
                 this.injectFocusNotifier(doc, winId);
                 this.injectWindowOpenOverride(iframe.contentWindow, doc);
+                this.bindTaskbarAutohide(iframe);
                 // ttyd terminal: size the app iframe to fill the window
                 // (user report 2026-08-16: empty band below the shell).
                 this.fitTtydIframe(doc);
@@ -546,6 +547,31 @@
         },
 
         // Override window.open to prevent popups — redirect to same iframe
+        // Mobile: hide the taskbar while the app content scrolls down and
+        // bring it back on an upward scroll (or at the top). The content
+        // scrolls inside its own document, so the listener must live there.
+        bindTaskbarAutohide: function(iframe) {
+            if (!(window.__IS_MOBILE__ === true ||
+                  (window.LuCIDesktop && LuCIDesktop.isMobile && LuCIDesktop.isMobile()))) return;
+            var win;
+            try { win = iframe.contentWindow; } catch (e) { return; }
+            if (!win || win.__tbAutohideBound) return;
+            var bar = document.getElementById('taskbar');
+            if (!bar) return;
+            win.__tbAutohideBound = true;
+            var last = win.pageYOffset || 0;
+            var acc = 0;
+            win.addEventListener('scroll', function() {
+                var y = win.pageYOffset || 0;
+                var dy = y - last;
+                last = y;
+                if (y <= 4) { bar.classList.remove('tb-hidden'); acc = 0; return; }
+                acc += dy;
+                if (acc > 24) { bar.classList.add('tb-hidden'); acc = 0; }
+                else if (acc < -24) { bar.classList.remove('tb-hidden'); acc = 0; }
+            }, { passive: true });
+        },
+
         injectWindowOpenOverride: function(win, doc) {
             try {
                 var origOpen = win.open;
