@@ -6,3 +6,16 @@
     /* Additional touch target */
     line-height: 34px;
 }
+
+/* Mobile auto-hide: the bar slides away while the page scrolls down and
+   comes back on an upward flick (or at the very top). Only transform and
+   opacity animate, so it stays on the compositor and never reflows content. */
+#taskbar {
+    transition: transform .22s cubic-bezier(.2, 0, 0, 1), opacity .22s linear;
+    will-change: transform;
+}
+#taskbar.tb-hidden {
+    transform: translateY(100%);
+    opacity: 0;
+    pointer-events: none;
+}

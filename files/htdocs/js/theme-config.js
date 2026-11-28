@@ -198,9 +198,14 @@
             } else if (dark === '0' || dark === false) {
                 document.documentElement.removeAttribute('data-theme');
             }
-            // Also update <meta name="theme-color"> for mobile
+            // Also update <meta name="theme-color"> for mobile: follow the
+            // configured primary (argon parity) instead of a fixed navy.
             var mc = document.querySelector('meta[name="theme-color"]');
-            if (mc) mc.content = (dark === '1' || dark === true) ? '#1a1a2e' : '#e8eaed';
+            if (mc) {
+                var isDark = (dark === '1' || dark === true);
+                mc.content = (isDark ? vals.app_primary_color_dark : vals.app_primary_color) ||
+                             vals.app_primary_color || '#5e72e4';
+            }
             FIELDS.forEach(function(f) {
                 if (!f.css) return;
                 var cssNames = f.css.split(';');

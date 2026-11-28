@@ -44,6 +44,13 @@
     <style>
         html, body { height:100%; margin:0; overflow:hidden; }
         body { display:flex; align-items:center; justify-content:center; position:fixed; inset:0; }
+
+        /* Phones: sit a little higher so the card stays visible above the
+           soft keyboard, and so the page reads less empty on tall screens. */
+        @media (max-width: 600px), (pointer: coarse) {
+            body { align-items: flex-start; padding-top: 8vh; }
+        }
+
         #desktop-wallpaper {
             position:fixed; inset:0; z-index:0;
         }
