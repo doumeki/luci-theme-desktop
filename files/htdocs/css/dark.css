@@ -927,7 +927,7 @@ textarea::placeholder {
 }
 
 tr.cbi-rowstyle-1 {
-  background-color: #1e1e1e !important;
+  background-color: #252526 !important;
 }
 
 tr.cbi-rowstyle-2 {
@@ -976,3 +976,22 @@ tr.cbi-rowstyle-2 {
   background-color: transparent !important;
 }
 
+/* headings inside table cells: cascade paints them --gray-dark (navy box) */
+th h1, td h1,
+th h2, td h2,
+th h3, td h3,
+th h4, td h4,
+th h5, td h5,
+th h6, td h6 {
+  background: transparent !important;
+  color: #e6e6e6 !important;
+}
+
+/* row cells inherit the row surface (no per-cell box in dark) */
+
+.cbi-section-table-row > th,
+.cbi-section-table-row > td,
+.cbi-section-table-row > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-value-field {
+  background-color: transparent !important;
+}
