@@ -19,6 +19,9 @@
 
     /* Taskbar */
     --taskbar-height: 44px;
+    /* bottom offset windows reserve for the taskbar; 0 while it is
+       auto-hidden so the window reclaims the space */
+    --tb-offset: var(--taskbar-height);
     --taskbar-bg: rgba(13, 13, 28, 0.94);
     --taskbar-fg: #ccc;
     --taskbar-blur: blur(12px);
@@ -739,3 +742,7 @@ html, body {
     cursor: pointer;
     font-size: 12px;
 }
+
+/* Mobile auto-hide: while the taskbar is out of view the windows take back
+   its height. --tb-offset is what window.css subtracts from the viewport. */
+body.tb-hidden { --tb-offset: 0px; }
