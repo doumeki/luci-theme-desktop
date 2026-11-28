@@ -523,6 +523,7 @@
                 this.injectFocusNotifier(doc, winId);
                 this.injectWindowOpenOverride(iframe.contentWindow, doc);
                 this.bindTaskbarAutohide(iframe);
+                this.injectSwipeTabs(doc);
                 // ttyd terminal: size the app iframe to fill the window
                 // (user report 2026-08-16: empty band below the shell).
                 this.fitTtydIframe(doc);
@@ -547,6 +548,76 @@
         },
 
         // Override window.open to prevent popups — redirect to same iframe
+        // Mobile: horizontal swipe inside an app flips to the previous/next
+        // page tab (the same bar the window title mirrors). Vertical scrolls,
+        // form fields and horizontally scrollable blocks are left alone.
+        injectSwipeTabs: function(doc) {
+            var win = doc && doc.defaultView;
+            if (!win) return;
+            var mobile = (window.__IS_MOBILE__ === true) ||
+                !!(window.LuCIDesktop && LuCIDesktop.isMobile && LuCIDesktop.isMobile());
+            if (!mobile || doc.__tbSwipeTabs) return;
+            doc.__tbSwipeTabs = true;
+
+            var SWIPE_MIN = 64;
+            var TAB_SEL = 'ul.cbi-tabmenu, ul.tabs, ul.nav-tabs';
+            function tabList() {
+                var uls = doc.querySelectorAll(TAB_SEL);
+                for (var i = 0; i < uls.length; i++) {
+                    if (uls[i].children.length > 1) return uls[i];
+                }
+                return null;
+            }
+            function activeIndex(ul) {
+                var lis = ul.children;
+                for (var i = 0; i < lis.length; i++) {
+                    var li = lis[i];
+                    if (li.classList.contains('active') || li.classList.contains('selected') ||
+                        li.classList.contains('cbi-tab') ||
+                        (li.querySelector && li.querySelector('a.active, a.selected'))) return i;
+                }
+                return -1;
+            }
+            function insideHScroller(node) {
+                for (var n = node; n && n !== doc.body; n = n.parentNode) {
+                    if (!n || n.nodeType !== 1) continue;
+                    try {
+                        var ox = win.getComputedStyle(n).overflowX;
+                        if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 4) return true;
+                    } catch (e) {}
+                }
+                return false;
+            }
+            var sx = 0, sy = 0, tracking = false;
+            doc.addEventListener('touchstart', function(e) {
+                if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
+                var t = e.target;
+                var tag = (t && t.tagName) || '';
+                if (/^(INPUT|TEXTAREA|SELECT|OPTION)$/.test(tag)) { tracking = false; return; }
+                if (t && t.isContentEditable) { tracking = false; return; }
+                if (insideHScroller(t)) { tracking = false; return; }
+                sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+                tracking = true;
+            }, { passive: true });
+            doc.addEventListener('touchend', function(e) {
+                if (!tracking) return;
+                tracking = false;
+                var t = e.changedTouches && e.changedTouches[0];
+                if (!t) return;
+                var dx = t.clientX - sx, dy = t.clientY - sy;
+                if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+                var ul = tabList();
+                if (!ul) return;
+                var idx = activeIndex(ul);
+                if (idx < 0) return;
+                var next = dx < 0 ? idx + 1 : idx - 1;
+                if (next < 0 || next >= ul.children.length) return;
+                var li = ul.children[next];
+                var link = (li.querySelector && li.querySelector('a')) || li;
+                try { link.click(); } catch (err) {}
+            }, { passive: true });
+        },
+
         // Mobile: hide the taskbar while the page scrolls down and bring it
         // back on an upward scroll (or at the very top). LuCI's embed pages
         // scroll an inner container (not the document), and element scroll
