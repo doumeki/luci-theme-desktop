@@ -344,7 +344,7 @@ th h3, td h3,
 th h4, td h4,
 th h5, td h5,
 th h6, td h6 {
-  background: #2c2c2c;
+  background: var(--gray-dark);
   color: #e6e6e6;
 }
 
@@ -978,6 +978,65 @@ tr.cbi-rowstyle-2 {
 }
 
 .cbi-section-table-row .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+/* table parity with argon (measured on the DDNS page) */
+/* Argon keeps the whole row on #252526 with transparent cells; desktop had
+   rowstyle-1 darker than the th, which is what drew a box around the first
+   column. One set of rules covers every section-table app. */
+.cbi-section-table-row,
+tr.cbi-rowstyle-1,
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+.cbi-section-table-row > th,
+.cbi-section-table-row > td,
+.cbi-section-table-row > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-value-field {
+  background-color: transparent !important;
+}
+
+.cbi-section-table-row > td,
+.cbi-section-table-row > th {
+  padding: 12.8px 24px;
+}
+
+.cbi-section-table-row th h3,
+.cbi-section-table-row td h3 {
+  padding: 16px 24px;
+  border-radius: 6px;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+}
+
+/* table buttons follow argon's metrics */
+.cbi-section-table .cbi-button,
+.cbi-section-actions .cbi-button {
+  padding: 12px 12.8px;
+  font-size: 0.8rem;
+}
+
+/* final argon parity: no row shadow, argon button metrics */
+.cbi-section-table-row {
+  box-shadow: none !important;
+}
+
+.cbi-section-table .cbi-button,
+.cbi-section-actions .cbi-button {
+  padding: 12px 12.8px !important;
+  font-size: 0.8rem !important;
+}
+
+/* descr row: argon paints the whole band, not only the first cell */
+.cbi-section-table-descr {
+  background-color: #333333 !important;
+}
+
+.cbi-section-table-descr > th,
+.cbi-section-table-descr > td,
+.cbi-section-table-descr > .cbi-section-table-cell {
   background-color: transparent !important;
 }
 
