@@ -524,6 +524,7 @@
                 this.injectWindowOpenOverride(iframe.contentWindow, doc);
                 this.bindTaskbarAutohide(iframe);
                 this.injectSwipeTabs(doc);
+                this.showTaskbar();
                 // ttyd terminal: size the app iframe to fill the window
                 // (user report 2026-08-16: empty band below the shell).
                 this.fitTtydIframe(doc);
@@ -548,6 +549,16 @@
         },
 
         // Override window.open to prevent popups — redirect to same iframe
+        // One place that puts the taskbar back on screen. Pages that cannot
+        // scroll (terminal, ttyd, short forms) would otherwise stay hidden
+        // forever once an earlier page hid it, because there is no upward
+        // scroll left to trigger the reveal.
+        showTaskbar: function() {
+            var bar = document.getElementById('taskbar');
+            if (bar) bar.classList.remove('tb-hidden');
+            if (document.body) document.body.classList.remove('tb-hidden');
+        },
+
         // Mobile: horizontal swipe inside an app flips to the previous/next
         // page tab (the same bar the window title mirrors). Works with the
         // dispatcher bar (ul.tabs / ul.nav-tabs) and with CBI content tabs
@@ -659,6 +670,13 @@
             try { win = iframe.contentWindow; doc = iframe.contentDocument || (win && win.document); } catch (e) { return; }
             if (!win || !doc || doc.__tbAutohideBound) return;
             doc.__tbAutohideBound = true;
+            // nothing to scroll here: never leave the bar hidden
+            try {
+                var de = doc.scrollingElement || doc.documentElement;
+                if (!de || de.scrollHeight <= de.clientHeight + 8) {
+                    this.showTaskbar();
+                }
+            } catch (e0) {}
 
             var hidden = false, lastToggle = 0;
             function setBar(next) {
