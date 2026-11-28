@@ -549,8 +549,9 @@
 
         // Override window.open to prevent popups — redirect to same iframe
         // Mobile: horizontal swipe inside an app flips to the previous/next
-        // page tab (the same bar the window title mirrors). Vertical scrolls,
-        // form fields and horizontally scrollable blocks are left alone.
+        // page tab (the same bar the window title mirrors). Works with the
+        // dispatcher bar (ul.tabs / ul.nav-tabs) and with CBI content tabs
+        // (ul.cbi-tabmenu); hidden bars and single-tab pages are ignored.
         injectSwipeTabs: function(doc) {
             var win = doc && doc.defaultView;
             if (!win) return;
@@ -559,63 +560,86 @@
             if (!mobile || doc.__tbSwipeTabs) return;
             doc.__tbSwipeTabs = true;
 
-            var SWIPE_MIN = 64;
-            var TAB_SEL = 'ul.cbi-tabmenu, ul.tabs, ul.nav-tabs';
+            var SWIPE_MIN = 44;     // horizontal travel that commits a switch
+            var RATIO = 1.2;        // horizontal must beat vertical by this
+            var TAB_SEL = 'ul.tabs, ul.nav-tabs, ul.cbi-tabmenu';
+
+            // NOTE: the title-bar mirror hides the page's own tab bar
+            // (display:none), so "visible" cannot be a hard requirement.
+            // The dispatcher bar (ul.tabs) is always preferred when present.
+            function linksOf(ul) {
+                var out = [];
+                for (var i = 0; i < ul.children.length; i++) {
+                    var li = ul.children[i], a = li.querySelector && li.querySelector('a');
+                    if (a && a.getAttribute('href')) out.push({li: li, a: a});
+                }
+                return out;
+            }
             function tabList() {
                 var uls = doc.querySelectorAll(TAB_SEL);
+                var dispatch = null, content = null;
                 for (var i = 0; i < uls.length; i++) {
-                    if (uls[i].children.length > 1) return uls[i];
+                    var ul = uls[i];
+                    if (linksOf(ul).length < 2) continue;
+                    if (ul.classList.contains('tabs') || ul.classList.contains('nav-tabs')) {
+                        if (!dispatch) dispatch = ul;
+                    } else if (!content) {
+                        content = ul;
+                    }
                 }
-                return null;
+                return dispatch || content;
             }
             function activeIndex(ul) {
-                var lis = ul.children;
-                for (var i = 0; i < lis.length; i++) {
-                    var li = lis[i];
+                for (var i = 0; i < ul.children.length; i++) {
+                    var li = ul.children[i];
                     if (li.classList.contains('active') || li.classList.contains('selected') ||
                         li.classList.contains('cbi-tab') ||
                         (li.querySelector && li.querySelector('a.active, a.selected'))) return i;
                 }
                 return -1;
             }
-            function insideHScroller(node) {
-                for (var n = node; n && n !== doc.body; n = n.parentNode) {
-                    if (!n || n.nodeType !== 1) continue;
+            // nearest horizontally scrollable box that can still move in the
+            // swipe direction — those gestures belong to the box, not to tabs
+            function blockedByScroller(node, dx) {
+                for (var n = node; n && n !== doc.body && n.nodeType === 1; n = n.parentNode) {
                     try {
-                        var ox = win.getComputedStyle(n).overflowX;
-                        if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 4) return true;
+                        var cs = win.getComputedStyle(n);
+                        if (cs.overflowX !== 'auto' && cs.overflowX !== 'scroll') continue;
+                        var max = n.scrollWidth - n.clientWidth;
+                        if (max <= 4) continue;
+                        if (dx < 0 ? n.scrollLeft < max - 2 : n.scrollLeft > 2) return true;
                     } catch (e) {}
                 }
                 return false;
             }
-            var sx = 0, sy = 0, tracking = false;
+            var sx = 0, sy = 0, active = false, done = false;
             doc.addEventListener('touchstart', function(e) {
-                if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
-                var t = e.target;
-                var tag = (t && t.tagName) || '';
-                if (/^(INPUT|TEXTAREA|SELECT|OPTION)$/.test(tag)) { tracking = false; return; }
-                if (t && t.isContentEditable) { tracking = false; return; }
-                if (insideHScroller(t)) { tracking = false; return; }
+                if (!e.touches || e.touches.length !== 1) { active = false; return; }
+                var t = e.target, tag = (t && t.tagName) || '';
+                if (/^(INPUT|TEXTAREA|SELECT|OPTION)$/.test(tag) || (t && t.isContentEditable)) {
+                    active = false; return;
+                }
                 sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-                tracking = true;
+                active = true; done = false;
             }, { passive: true });
-            doc.addEventListener('touchend', function(e) {
-                if (!tracking) return;
-                tracking = false;
-                var t = e.changedTouches && e.changedTouches[0];
+            doc.addEventListener('touchmove', function(e) {
+                if (!active || done) return;
+                var t = e.touches && e.touches[0];
                 if (!t) return;
                 var dx = t.clientX - sx, dy = t.clientY - sy;
-                if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+                if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * RATIO) return;
+                if (blockedByScroller(e.target || doc.body, dx)) { active = false; return; }
                 var ul = tabList();
-                if (!ul) return;
-                var idx = activeIndex(ul);
-                if (idx < 0) return;
+                if (!ul) { active = false; return; }
+                var idx = activeIndex(ul), links = linksOf(ul);
+                if (idx < 0) { active = false; return; }
                 var next = dx < 0 ? idx + 1 : idx - 1;
-                if (next < 0 || next >= ul.children.length) return;
-                var li = ul.children[next];
-                var link = (li.querySelector && li.querySelector('a')) || li;
-                try { link.click(); } catch (err) {}
+                if (next < 0 || next >= links.length) { active = false; return; }
+                done = true;              // commit immediately: no waiting for touchend
+                try { links[next].a.click(); } catch (err) {}
             }, { passive: true });
+            doc.addEventListener('touchend', function() { active = false; }, { passive: true });
+            doc.addEventListener('touchcancel', function() { active = false; }, { passive: true });
         },
 
         // Mobile: hide the taskbar while the page scrolls down and bring it
