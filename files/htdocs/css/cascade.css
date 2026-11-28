@@ -923,6 +923,13 @@ footer a {
      auto height with 1.2rem glyphs (dynlist add/+) ballooned to 47px */
   height: 2.5rem;
   line-height: 1.5rem;
+  /* Vertical centring guard: the 40px box only has room for 8px above and
+     below the 24px line box. Any variant that wants a roomier look must
+     grow the height, not the vertical padding, or the label clips and
+     drifts off centre. */
+  box-sizing: border-box;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
 }
 /* argon: plain .btn (open-file-browser "选择文件…") is a 40px gray
    button; stock luci leaves it as UA default (tiny, outset border) */

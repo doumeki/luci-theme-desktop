@@ -1011,10 +1011,12 @@ tr.cbi-rowstyle-2 {
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
 }
 
-/* table buttons follow argon's metrics */
+/* table buttons follow argon's metrics. Vertical padding stays at 8px:
+   the button is a fixed 40px box with a 24px line box, so 12px a side
+   overflowed it and pushed the label off centre (DDNS edit/remove/PID). */
 .cbi-section-table .cbi-button,
 .cbi-section-actions .cbi-button {
-  padding: 12px 12.8px;
+  padding: 0.5rem 12.8px;
   font-size: 0.8rem;
 }
 
