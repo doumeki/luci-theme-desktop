@@ -547,29 +547,66 @@
         },
 
         // Override window.open to prevent popups — redirect to same iframe
-        // Mobile: hide the taskbar while the app content scrolls down and
-        // bring it back on an upward scroll (or at the top). The content
-        // scrolls inside its own document, so the listener must live there.
+        // Mobile: hide the taskbar while the page scrolls down and bring it
+        // back on an upward scroll (or at the very top). LuCI's embed pages
+        // scroll an inner container (not the document), and element scroll
+        // events never reach an ancestor listener, so bind directly to every
+        // scrollable box—and rebind when the page swaps content.
         bindTaskbarAutohide: function(iframe) {
-            if (!(window.__IS_MOBILE__ === true ||
-                  (window.LuCIDesktop && LuCIDesktop.isMobile && LuCIDesktop.isMobile()))) return;
-            var win;
-            try { win = iframe.contentWindow; } catch (e) { return; }
-            if (!win || win.__tbAutohideBound) return;
+            var mobile = (window.__IS_MOBILE__ === true) ||
+                !!(window.LuCIDesktop && LuCIDesktop.isMobile && LuCIDesktop.isMobile());
+            if (!mobile) return;
             var bar = document.getElementById('taskbar');
             if (!bar) return;
-            win.__tbAutohideBound = true;
-            var last = win.pageYOffset || 0;
+            var win, doc;
+            try { win = iframe.contentWindow; doc = iframe.contentDocument || (win && win.document); } catch (e) { return; }
+            if (!win || !doc || doc.__tbAutohideBound) return;
+            doc.__tbAutohideBound = true;
+
+            var last = new WeakMap();
             var acc = 0;
-            win.addEventListener('scroll', function() {
-                var y = win.pageYOffset || 0;
-                var dy = y - last;
-                last = y;
+            function handle(el, y) {
+                var prev = last.get(el);
+                if (prev === undefined) { last.set(el, y); return; }
+                var dy = y - prev;
+                last.set(el, y);
+                if (!dy) return;
                 if (y <= 4) { bar.classList.remove('tb-hidden'); acc = 0; return; }
                 acc += dy;
                 if (acc > 24) { bar.classList.add('tb-hidden'); acc = 0; }
                 else if (acc < -24) { bar.classList.remove('tb-hidden'); acc = 0; }
+            }
+            function bindBoxes() {
+                try {
+                    var els = doc.querySelectorAll('*');
+                    for (var i = 0; i < els.length; i++) {
+                        var e = els[i];
+                        if (e.__tbScrollBound) continue;
+                        if (e.scrollHeight - e.clientHeight < 20) continue;
+                        if (e.clientHeight < 60) continue;
+                        e.__tbScrollBound = true;
+                        last.set(e, e.scrollTop || 0);
+                        e.addEventListener('scroll', function(ev) {
+                            var t = ev.currentTarget;
+                            handle(t, t.scrollTop || 0);
+                        }, { passive: true });
+                    }
+                } catch (e) {}
+            }
+            bindBoxes();
+            setTimeout(bindBoxes, 600);
+            setTimeout(bindBoxes, 1800);
+            win.addEventListener('scroll', function() {
+                handle(win, win.pageYOffset || doc.documentElement.scrollTop || 0);
             }, { passive: true });
+            try {
+                var mo = new MutationObserver(function() {
+                    clearTimeout(doc.__tbMoTimer);
+                    doc.__tbMoTimer = setTimeout(bindBoxes, 300);
+                });
+                mo.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
+                doc.__tbMo = mo;
+            } catch (e) {}
         },
 
         injectWindowOpenOverride: function(win, doc) {
