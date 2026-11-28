@@ -658,9 +658,15 @@
             if (!win || !doc || doc.__tbAutohideBound) return;
             doc.__tbAutohideBound = true;
 
-            function setBar(hidden) {
-                bar.classList.toggle('tb-hidden', hidden);
-                if (document.body) document.body.classList.toggle('tb-hidden', hidden);
+            var hidden = false, lastToggle = 0;
+            function setBar(next) {
+                if (next === hidden) return;            // no-op keeps the slide from restarting
+                var now = Date.now();
+                if (now - lastToggle < 140) return;     // debounce fast reversals
+                hidden = next;
+                lastToggle = now;
+                bar.classList.toggle('tb-hidden', next);
+                if (document.body) document.body.classList.toggle('tb-hidden', next);
             }
             function scrollable(node) {
                 for (var n = node; n && n !== doc.body && n.nodeType === 1; n = n.parentNode) {
@@ -674,6 +680,19 @@
             }
 
             var el = null, lastTop = 0, acc = 0;
+            // One accumulator for the finger AND for momentum scrolling.
+            // Tiny deltas (rubber-band bounce at the end of a list, momentum
+            // jitter) must not flip the bar: only a decisive run in one
+            // direction does, which is what stopped the flashing at the
+            // bottom of a fast scroll.
+            function applyDelta(dy, y) {
+                if (!dy || Math.abs(dy) < 2) return;
+                if (y <= 4) { acc = 0; setBar(false); return; }
+                var atBottom = el && (y + el.clientHeight >= el.scrollHeight - 2);
+                acc += dy;
+                if (acc > 36) { acc = 0; setBar(true); }
+                else if (acc < (atBottom ? -64 : -36)) { acc = 0; setBar(false); }
+            }
             doc.addEventListener('touchstart', function(e) {
                 if (!e.touches || e.touches.length !== 1) { el = null; return; }
                 el = scrollable(e.target || doc.body);
@@ -683,25 +702,16 @@
             doc.addEventListener('touchmove', function(e) {
                 if (!el) return;
                 var y = el.scrollTop || 0;
-                var dy = y - lastTop;
+                applyDelta(y - lastTop, y);
                 lastTop = y;
-                if (!dy) return;
-                if (y <= 4) { setBar(false); acc = 0; return; }
-                acc += dy;
-                if (acc > 24) { setBar(true); acc = 0; }
-                else if (acc < -24) { setBar(false); acc = 0; }
             }, { passive: true });
             doc.addEventListener('touchend', function() {
                 if (!el || el.__tbScrollBound) return;
                 el.__tbScrollBound = true;
-                var prev = el.scrollTop || 0;
                 el.addEventListener('scroll', function() {
                     var y = el.scrollTop || 0;
-                    var dy = y - prev;
-                    prev = y;
-                    if (!dy) return;
-                    if (y <= 4) { setBar(false); return; }
-                    if (dy > 0) setBar(true); else setBar(false);
+                    applyDelta(y - lastTop, y);
+                    lastTop = y;
                 }, { passive: true });
             }, { passive: true });
         },
