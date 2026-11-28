@@ -3634,3 +3634,17 @@ div.commandbox {
   }
 }
 
+/* table metrics shared by both schemes (dark is the reference) */
+.cbi-section-table-row > td,
+.cbi-section-table-row > th {
+  padding: 12.8px 24px;
+}
+
+.cbi-section-table-row th h3,
+.cbi-section-table-row td h3 {
+  padding: 16px 24px;
+  border-radius: 6px;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+}
+
