@@ -17,8 +17,12 @@
     html.touch { touch-action: manipulation; }
 
     /* ===== Windows: fullscreen (viewport minus taskbar), no chrome ===== */
+    /* --tb-offset is 48px here (bottom bar) and 0 while the bar is
+       auto-hidden, so the window grows into the freed strip. */
+    body { --tb-offset: 48px; }
     .window {
-        inset: 0 0 48px 0 !important;
+        inset: 0 0 var(--tb-offset, 48px) 0 !important;
+        transition: inset .22s cubic-bezier(.2, 0, 0, 1);
         width: auto !important;
         height: auto !important;
         min-width: 0 !important;

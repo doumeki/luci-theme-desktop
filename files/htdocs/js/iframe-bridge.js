@@ -619,10 +619,10 @@
         },
 
         // Mobile: hide the taskbar while the page scrolls down and bring it
-        // back on an upward scroll (or at the very top). LuCI's embed pages
-        // scroll an inner container (not the document), and element scroll
-        // events never reach an ancestor listener, so bind directly to every
-        // scrollable box—and rebind when the page swaps content.
+        // back on an upward scroll (or at the top). The page scrolls an inner
+        // box and element scroll events never reach an ancestor listener, so
+        // drive it from the touch gesture: on touchstart remember the nearest
+        // scrollable box and its offset, then compare on every touchmove.
         bindTaskbarAutohide: function(iframe) {
             var mobile = (window.__IS_MOBILE__ === true) ||
                 !!(window.LuCIDesktop && LuCIDesktop.isMobile && LuCIDesktop.isMobile());
@@ -634,50 +634,52 @@
             if (!win || !doc || doc.__tbAutohideBound) return;
             doc.__tbAutohideBound = true;
 
-            var last = new WeakMap();
-            var acc = 0;
-            function handle(el, y) {
-                var prev = last.get(el);
-                if (prev === undefined) { last.set(el, y); return; }
-                var dy = y - prev;
-                last.set(el, y);
-                if (!dy) return;
-                if (y <= 4) { bar.classList.remove('tb-hidden'); acc = 0; return; }
-                acc += dy;
-                if (acc > 24) { bar.classList.add('tb-hidden'); acc = 0; }
-                else if (acc < -24) { bar.classList.remove('tb-hidden'); acc = 0; }
+            function setBar(hidden) {
+                bar.classList.toggle('tb-hidden', hidden);
+                if (document.body) document.body.classList.toggle('tb-hidden', hidden);
             }
-            function bindBoxes() {
-                try {
-                    var els = doc.querySelectorAll('*');
-                    for (var i = 0; i < els.length; i++) {
-                        var e = els[i];
-                        if (e.__tbScrollBound) continue;
-                        if (e.scrollHeight - e.clientHeight < 20) continue;
-                        if (e.clientHeight < 60) continue;
-                        e.__tbScrollBound = true;
-                        last.set(e, e.scrollTop || 0);
-                        e.addEventListener('scroll', function(ev) {
-                            var t = ev.currentTarget;
-                            handle(t, t.scrollTop || 0);
-                        }, { passive: true });
-                    }
-                } catch (e) {}
+            function scrollable(node) {
+                for (var n = node; n && n !== doc.body && n.nodeType === 1; n = n.parentNode) {
+                    try {
+                        var cs = win.getComputedStyle(n);
+                        if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') &&
+                            n.scrollHeight > n.clientHeight + 4) return n;
+                    } catch (e) {}
+                }
+                return doc.scrollingElement || doc.documentElement;
             }
-            bindBoxes();
-            setTimeout(bindBoxes, 600);
-            setTimeout(bindBoxes, 1800);
-            win.addEventListener('scroll', function() {
-                handle(win, win.pageYOffset || doc.documentElement.scrollTop || 0);
+
+            var el = null, lastTop = 0, acc = 0;
+            doc.addEventListener('touchstart', function(e) {
+                if (!e.touches || e.touches.length !== 1) { el = null; return; }
+                el = scrollable(e.target || doc.body);
+                lastTop = el ? (el.scrollTop || 0) : 0;
+                acc = 0;
             }, { passive: true });
-            try {
-                var mo = new MutationObserver(function() {
-                    clearTimeout(doc.__tbMoTimer);
-                    doc.__tbMoTimer = setTimeout(bindBoxes, 300);
-                });
-                mo.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
-                doc.__tbMo = mo;
-            } catch (e) {}
+            doc.addEventListener('touchmove', function(e) {
+                if (!el) return;
+                var y = el.scrollTop || 0;
+                var dy = y - lastTop;
+                lastTop = y;
+                if (!dy) return;
+                if (y <= 4) { setBar(false); acc = 0; return; }
+                acc += dy;
+                if (acc > 24) { setBar(true); acc = 0; }
+                else if (acc < -24) { setBar(false); acc = 0; }
+            }, { passive: true });
+            doc.addEventListener('touchend', function() {
+                if (!el || el.__tbScrollBound) return;
+                el.__tbScrollBound = true;
+                var prev = el.scrollTop || 0;
+                el.addEventListener('scroll', function() {
+                    var y = el.scrollTop || 0;
+                    var dy = y - prev;
+                    prev = y;
+                    if (!dy) return;
+                    if (y <= 4) { setBar(false); return; }
+                    if (dy > 0) setBar(true); else setBar(false);
+                }, { passive: true });
+            }, { passive: true });
         },
 
         injectWindowOpenOverride: function(win, doc) {
