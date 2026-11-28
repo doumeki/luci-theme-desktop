@@ -24,6 +24,9 @@
     // Theme appearance
     let app_dark = uci.get("desktop", "settings", "app_dark_mode") ?? "1";
     let app_primary = uci.get("desktop", "settings", "app_primary_color") ?? "#286d31";
+    let app_primary_dark = uci.get("desktop", "settings", "app_primary_color_dark") ?? app_primary;
+    /* mobile browser chrome: follow the scheme, argon parity */
+    let bar_color = (app_dark == "1") ? app_primary_dark : app_primary;
 
     // Determine wallpaper
     let wp_mode = uci.get("desktop", "settings", "login_wallpaper") ?? "gradient";
@@ -103,13 +106,15 @@
 <head>
     <meta charset="utf-8">
     <title>{{ hostname }} — {{ _('Login') }}</title>
-    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, interactive-widget=overlays-content" name="viewport"/>
+    <meta name="theme-color" content="{{ bar_color }}">
     <link rel="stylesheet" href="{{ media }}/css/shell.css?v={{ theme_ver }}">
     <style>
         html, body {
             display: flex; align-items: center; justify-content: center;
-            min-height: 100vh; overflow: auto;
+            height: 100%; margin: 0; overflow: hidden;
         }
+        body { position: fixed; inset: 0; }
         #desktop {
             position: fixed; inset: 0; z-index: 0;
         }
@@ -170,7 +175,7 @@
             width: 100%; padding: 10px 12px; margin-bottom: 12px;
             border: 1px solid var(--login-input-border); border-radius: 6px;
             background: var(--login-input-bg);
-            color: var(--login-input-fg); font-size: 14px;
+            color: var(--login-input-fg); font-size: 16px;
             outline: none; box-sizing: border-box;
             transition: border-color 0.2s;
         }

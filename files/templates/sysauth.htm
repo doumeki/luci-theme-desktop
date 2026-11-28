@@ -40,6 +40,9 @@
     if theme_uci["login_wallpaper"] then wp_mode = theme_uci["login_wallpaper"] end
     local app_dark = theme_uci["app_dark_mode"] or "1"
     local app_primary = theme_uci["app_primary_color"] or "#286d31"
+    local app_primary_dark = theme_uci["app_primary_color_dark"] or app_primary
+    -- mobile browser chrome: follow the scheme, argon parity
+    local bar_color = (app_dark == "1") and app_primary_dark or app_primary
 
     if wp_mode == "bing" or wp_mode == "picsum" then
         local cached = theme_uci["cache_" .. wp_mode .. "_url"] or ""
@@ -108,8 +111,9 @@
 <head>
     <meta charset="utf-8">
     <title><%=boardinfo.hostname or "OpenWrt"%> — <%:Login%></title>
-    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, interactive-widget=overlays-content" name="viewport"/>
     <meta name="format-detection" content="telephone=no, email=no"/>
+    <meta name="theme-color" content="<%=bar_color%>">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <%
@@ -125,8 +129,9 @@
     <style>
         html, body {
             display: flex; align-items: center; justify-content: center;
-            min-height: 100vh; overflow: auto;
+            height: 100%; margin: 0; overflow: hidden;
         }
+        body { position: fixed; inset: 0; }
         #desktop {
             position: fixed; inset: 0; z-index: 0;
         }
@@ -191,7 +196,7 @@
             width: 100%; padding: 10px 12px; margin-bottom: 12px;
             border: 1px solid var(--login-input-border); border-radius: 6px;
             background: var(--login-input-bg);
-            color: var(--login-input-fg); font-size: 14px;
+            color: var(--login-input-fg); font-size: 16px;
             outline: none; box-sizing: border-box;
             transition: border-color 0.2s;
         }

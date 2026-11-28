@@ -7,6 +7,28 @@
     local util = require "luci.util"
     local http = require "luci.http"
     local boardinfo = util.ubus("system", "board")
+    -- theme-color for the mobile browser chrome: follow the configured
+    -- primary instead of the old hard-coded navy (argon does the same).
+    local bar_color = '#5e72e4'
+    pcall(function()
+        local light, dark, dark_mode = '', '', false
+        local f = io.popen("uci show desktop.settings 2>/dev/null")
+        if f then
+            for line in f:lines() do
+                local k, v = line:match("^desktop%.settings%.([^=]+)=(.+)$")
+                if k and v then
+                    v = v:gsub("^'", ""):gsub("'$", "")
+                    if k == "app_primary_color" then light = v
+                    elseif k == "app_primary_color_dark" then dark = v
+                    elseif k == "app_dark_mode" then dark_mode = (v == "1") end
+                end
+            end
+            f:close()
+        end
+        local pick = dark_mode and dark or light
+        if pick ~= nil and pick ~= '' then bar_color = pick end
+    end)
+
     http.prepare_content("text/html")
 -%>
 <!DOCTYPE html>
@@ -14,13 +36,14 @@
 <head>
     <meta charset="utf-8">
     <title><%=striptags(boardinfo.hostname or "OpenWrt")%> - Login</title>
-    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
-    <meta name="theme-color" content="#1a1a2e">
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, interactive-widget=overlays-content" name="viewport"/>
+    <meta name="theme-color" content="<%=bar_color%>">
     <link rel="stylesheet" href="<%=media%>/css/cascade.css">
     <link rel="stylesheet" href="<%=media%>/css/fonts.css">
     <link rel="stylesheet" href="<%=media%>/css/shell.css">
     <style>
-        body { display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; }
+        html, body { height:100%; margin:0; overflow:hidden; }
+        body { display:flex; align-items:center; justify-content:center; position:fixed; inset:0; }
         #desktop-wallpaper {
             position:fixed; inset:0; z-index:0;
         }
@@ -53,7 +76,7 @@
         .login-card input[type=text],
         .login-card input[type=password] { width:100%; padding:10px 14px; border-radius:8px;
             border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.06);
-            color:#e0e0e0; font-size:14px; }
+            color:#e0e0e0; font-size:16px; }
         .login-card input:focus { border-color:var(--accent-color,#4a90d9); outline:none; }
         .login-card .cbi-value-title { color:rgba(255,255,255,0.6); font-size:13px; margin-bottom:4px; }
     </style>
