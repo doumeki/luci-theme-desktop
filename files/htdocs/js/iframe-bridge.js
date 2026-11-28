@@ -633,8 +633,10 @@
                 if (!ul) { active = false; return; }
                 var idx = activeIndex(ul), links = linksOf(ul);
                 if (idx < 0) { active = false; return; }
-                var next = dx < 0 ? idx + 1 : idx - 1;
-                if (next < 0 || next >= links.length) { active = false; return; }
+                // wrap around: the strip rotates, so the first tab's
+                // previous is the last one and vice versa
+                var n = links.length;
+                var next = dx < 0 ? (idx + 1) % n : (idx - 1 + n) % n;
                 done = true;              // commit immediately: no waiting for touchend
                 try { links[next].a.click(); } catch (err) {}
             }, { passive: true });
