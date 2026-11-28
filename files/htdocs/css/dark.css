@@ -334,13 +334,18 @@ div>.table>.tbody>.tr:nth-of-type(2n) {
 }
 
 /* Change the color of the H label in the table to make it more visible */
+/* Section titles inside table cells: argon draws a neutral chip on the
+   light surface; on the dark surface the equivalent is a lifted neutral,
+   not the navy gray-dark. One rule covers every app that renders a title
+   inside a th/td. */
 th h1, td h1,
 th h2, td h2,
 th h3, td h3,
 th h4, td h4,
 th h5, td h5,
 th h6, td h6 {
-  background: var(--gray-dark);
+  background: #2c2c2c;
+  color: #e6e6e6;
 }
 
 /* Improved the background color of each itemes in "UNSAVED CHANGES" (dark mode only) */
@@ -976,22 +981,3 @@ tr.cbi-rowstyle-2 {
   background-color: transparent !important;
 }
 
-/* headings inside table cells: cascade paints them --gray-dark (navy box) */
-th h1, td h1,
-th h2, td h2,
-th h3, td h3,
-th h4, td h4,
-th h5, td h5,
-th h6, td h6 {
-  background: transparent !important;
-  color: #e6e6e6 !important;
-}
-
-/* row cells inherit the row surface (no per-cell box in dark) */
-
-.cbi-section-table-row > th,
-.cbi-section-table-row > td,
-.cbi-section-table-row > .cbi-section-table-cell,
-.cbi-section-table-row > .cbi-value-field {
-  background-color: transparent !important;
-}

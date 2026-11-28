@@ -3611,3 +3611,25 @@ div.commandbox {
     display: none !important;
   }
 }
+
+/* narrow viewport: collapse the shell sidebar so content is not pushed right */
+@media (max-width: 900px) {
+  .main .main-left {
+    display: none !important;
+  }
+  .main .main-right {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  #maincontent {
+    margin-left: 0 !important;
+  }
+  #maincontent > .container {
+    margin: 0 !important;
+    padding: 0 0.75rem 1rem 0.75rem !important;
+    max-width: none !important;
+  }
+}
+
