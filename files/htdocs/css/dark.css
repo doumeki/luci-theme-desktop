@@ -957,7 +957,8 @@ tr.cbi-rowstyle-2 {
   border-color: darkseagreen !important;
 }
 
-.cbi-button-reset {
+.cbi-button-reset,
+.cbi-input-reset {
   color: #fff !important;
   background-color: darkorange !important;
   border-color: darkorange !important;
@@ -985,7 +986,6 @@ tr.cbi-rowstyle-2 {
 /* Argon keeps the whole row on #252526 with transparent cells; desktop had
    rowstyle-1 darker than the th, which is what drew a box around the first
    column. One set of rules covers every section-table app. */
-.cbi-section-table-row,
 tr.cbi-rowstyle-1,
 tr.cbi-rowstyle-2 {
   background-color: #252526 !important;
@@ -1023,11 +1023,7 @@ tr.cbi-rowstyle-2 {
   box-shadow: none !important;
 }
 
-.cbi-section-table .cbi-button,
-.cbi-section-actions .cbi-button {
-  padding: 12px 12.8px !important;
-  font-size: 0.8rem !important;
-}
+
 
 /* descr row: argon paints the whole band, not only the first cell */
 .cbi-section-table-descr {
