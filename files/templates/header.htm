@@ -30,6 +30,28 @@
     -- Embed mode detection
     local is_embedded = (http.formvalue("embed") or "") == "1"
 
+    -- theme-color for the mobile browser chrome: follow the configured
+    -- primary instead of the old hard-coded navy (argon does the same).
+    local bar_color = '#5e72e4'
+    pcall(function()
+        local light, dark, dark_mode = '', '', false
+        local f = io.popen("uci show desktop.settings 2>/dev/null")
+        if f then
+            for line in f:lines() do
+                local k, v = line:match("^desktop%.settings%.([^=]+)=(.+)$")
+                if k and v then
+                    v = v:gsub("^'", ""):gsub("'$", "")
+                    if k == "app_primary_color" then light = v
+                    elseif k == "app_primary_color_dark" then dark = v
+                    elseif k == "app_dark_mode" then dark_mode = (v == "1") end
+                end
+            end
+            f:close()
+        end
+        local pick = dark_mode and dark or light
+        if pick ~= nil and pick ~= '' then bar_color = pick end
+    end)
+
     -- Not logged in → skip desktop shell, let LuCI render login form
     local is_authed = luci.dispatcher.context.authsession
     if not is_authed and not is_embedded then
@@ -170,11 +192,11 @@
     <meta charset="utf-8">
     <title><%=striptags(boardinfo.hostname or "OpenWrt")%> <%=translate("Router")%></title>
     <script>window.__ROUTER_HOSTNAME__ = "<%= json_escape(boardinfo.hostname or "OpenWrt") %>";</script>
-    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, interactive-widget=overlays-content" name="viewport"/>
     <meta name="format-detection" content="telephone=no, email=no"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#1a1a2e">
+    <meta name="theme-color" content="<%=bar_color%>">
 
 <% if not is_embedded then %>
     <!-- ===== DESKTOP SHELL MODE ===== -->

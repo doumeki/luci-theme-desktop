@@ -311,6 +311,11 @@
         if (k != "theme_color" && k != "config_version" && substr(k, 0, 1) != ".")
             theme[k] = v ?? '';
 
+    // Mobile browser chrome follows the configured primary (argon parity).
+    let bar_color = (((theme.app_dark_mode ?? '') == '1')
+        ? (theme.app_primary_color_dark || '')
+        : (theme.app_primary_color || '')) || '#5e72e4';
+
     try {
         let w = uci.get('desktop', 'widgets', 'config');
         if (w && w != '' && w != '{}') widget_json = json(w);
@@ -448,11 +453,11 @@
     <meta charset="utf-8">
     <title>{{ striptags(boardinfo?.hostname ?? 'OpenWrt') }} {{ _('Router') }}</title>
     <script>window.__ROUTER_HOSTNAME__ = {{ sprintf('%J', boardinfo?.hostname ?? 'OpenWrt') }};</script>
-    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, interactive-widget=overlays-content" name="viewport"/>
     <meta name="format-detection" content="telephone=no, email=no"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#1a1a2e">
+    <meta name="theme-color" content="{{ bar_color }}">
 
 <body class="lang_{{ dispatcher.lang }} {% if (is_embedded): %}embedded{% else %}shell{% endif %}{% if (ctx.authsession): %} logged-in{% endif %}">
     <!-- Poll status indicator. Old LuCI apps (legacy interface
