@@ -617,3 +617,30 @@
         padding: 10px 12px;
         font-size: 13px;
     }
+
+/* ===== Scrollbars: match the theme everywhere =====
+ * The default platform scrollbar paints a bright ~10px strip on the right of
+ * every scrolling page, which reads as a band of empty white in dark mode.
+ * Theme it once, globally (page, window, table boxes). */
+html,
+body,
+.window,
+.cbi-table-scroll,
+textarea {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.26);
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.4);
+}
