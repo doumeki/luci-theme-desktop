@@ -461,3 +461,90 @@
         -webkit-overflow-scrolling: touch;
     }
 }
+
+/* ===== Forms: stack instead of forcing one 570px row =====
+ * LuCI lays a row out as [label][field] inline-block; on a phone the label
+ * and the field's min-width keep the form wider than the screen, which is
+ * what made .main-right horizontally scrollable (and every swipe on
+ * passwall2 look like it was swallowed by a "container"). Stacking the row
+ * and letting the controls fill the width removes the overflow at the
+ * source; the page no longer needs horizontal panning at all. */
+@media (max-width: 767px) {
+    .cbi-value { display: block !important; width: 100% !important; }
+    .cbi-value-title {
+        display: block !important;
+        min-width: 0 !important;
+        width: auto !important;
+        text-align: left;
+    }
+    .cbi-value-field {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+    .cbi-value input[type=text],
+    .cbi-value input[type=password],
+    .cbi-value input[type=number],
+    .cbi-value select,
+    .cbi-value textarea,
+    .cbi-value .cbi-dropdown,
+    .cbi-value .cbi-input-text,
+    .cbi-value .cbi-input-select {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+    }
+    /* An ancestor with width:auto sizes itself to the widest child, so a
+       570px table would still stretch the form. Pin the chain to 100% and
+       let the table scroll inside .cbi-table-scroll. */
+    .cbi-map,
+    .cbi-section,
+    .cbi-section-node,
+    .cbi-table-scroll,
+    form {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+    }
+    .main-right,
+    .main-left,
+    .container {
+        max-width: 100% !important;
+    }
+    /* Flex items default to min-width:auto, i.e. they refuse to shrink below
+       their content. That is what let #maincontent (and the whole page) stay
+       594px wide inside a 474px column. min-width:0 lets the chain actually
+       shrink to the phone width. */
+    .main-right,
+    .main-right > *,
+    .main-left,
+    .main-left > *,
+    #maincontent,
+    #maincontent > .container,
+    .container,
+    form,
+    .cbi-map,
+    .cbi-section,
+    .cbi-section-node,
+    .cbi-table-scroll {
+        min-width: 0 !important;
+        box-sizing: border-box;
+    }
+    .main-right,
+    .main-right > *,
+    #maincontent,
+    #maincontent > .container,
+    .container {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    /* Wide tables scroll inside their own box (added by iframe-bridge), so
+       the page itself never grows sideways and the columns keep their
+       natural width instead of wrapping one character per line. */
+    .cbi-table-scroll {
+        max-width: 100% !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
