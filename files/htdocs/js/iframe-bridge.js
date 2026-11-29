@@ -188,6 +188,79 @@
     try { return doc.defaultView.getComputedStyle(el); } catch (e) { return null; }
 }
 
+    // ===== Injection contract =====
+    // Every DOM change the bridge makes must be measurable and undoable.
+    // A page that fails twice is marked "plain": the bridge stops touching
+    // it and restores the page's own chrome, so the worst case is a
+    // stock-LuCI-looking window instead of a broken one. This is also the
+    // perf win: injections that would not change anything are skipped.
+    var PAGE_COMPAT = Object.create(null);
+
+    function pageKey(doc) {
+        try { return (doc.defaultView && doc.defaultView.location.pathname) || ''; }
+        catch (e) { return ''; }
+    }
+    function compatOf(doc) {
+        var k = pageKey(doc);
+        var rec = PAGE_COMPAT[k];
+        if (!rec) rec = PAGE_COMPAT[k] = { plain: false, fails: [], oks: [] };
+        return rec;
+    }
+    function isPlainDoc(doc) { return !!compatOf(doc).plain; }
+    function noteFail(doc, name) {
+        var rec = compatOf(doc);
+        if (rec.fails.indexOf(name) === -1) rec.fails.push(name);
+        if (rec.fails.length >= 2) rec.plain = true;
+        return rec;
+    }
+    function noteOk(doc, name) {
+        var rec = compatOf(doc);
+        if (rec.oks.indexOf(name) === -1) rec.oks.push(name);
+        return rec;
+    }
+    function undoChromeHider(doc) {
+        try {
+            var st = doc.getElementById && doc.getElementById('__desktop-chrome-hider');
+            if (st && st.parentNode) st.parentNode.removeChild(st);
+        } catch (e) {}
+    }
+    // called when a page turns plain: undo every structural change we made
+    function enforcePlain(doc) {
+        if (!isPlainDoc(doc)) return;
+        doc.__tbPlain = true;          // wm.js reads this and stops mirroring
+        undoChromeHider(doc);
+        try {
+            var bars = doc.querySelectorAll('ul.tabs, ul.cbi-tabmenu, ul.nav-tabs');
+            for (var b = 0; b < bars.length; b++) bars[b].style.removeProperty('display');
+        } catch (e0) {}
+        try {
+            var boxes = doc.querySelectorAll('.cbi-table-scroll');
+            for (var i = 0; i < boxes.length; i++) {
+                var box = boxes[i], t = box.querySelector('table');
+                if (t && box.parentNode) {
+                    box.parentNode.insertBefore(t, box);
+                    box.parentNode.removeChild(box);
+                }
+            }
+            var fixed = doc.querySelectorAll('.tb-overflow-fix');
+            for (var j = 0; j < fixed.length; j++) {
+                fixed[j].classList.remove('tb-overflow-fix', 'tb-overflow-grid', 'tb-overflow-flex');
+            }
+        } catch (e) {}
+    }
+    function guarded(doc, name, fn) {
+        if (isPlainDoc(doc)) return null;
+        var r = null;
+        try { r = fn(); } catch (e) { noteFail(doc, name); return null; }
+        if (r && r.ok === false) {
+            try { if (r.undo) r.undo(); } catch (e2) {}
+            noteFail(doc, name);
+            return null;
+        }
+        noteOk(doc, name);
+        return r;
+    }
+
 var IframeBridge = {
         init: function() {
             if (!messageRegistered) {
@@ -199,8 +272,16 @@ var IframeBridge = {
         // Inject CSS to hide the iframe page's internal chrome + pin the
         // app's top tab bar (universal, every iframe).
         injectChromeHider: function(doc) {
-            // Prevent duplicate injection
-            if (doc.querySelector('style#__desktop-chrome-hider')) return;
+            var self = this;
+            return guarded(doc, 'chrome', function() {
+                // Prevent duplicate injection
+                if (doc.querySelector('style#__desktop-chrome-hider')) return { ok: true };
+                self._injectChromeHider(doc);
+                return { ok: true, undo: function() { undoChromeHider(doc); } };
+            });
+        },
+
+        _injectChromeHider: function(doc) {
 
             // Era gate (marker published by the embed template; absent →
             // modern): on legacy 19.07-series LuCI only the dispatcher page
@@ -530,6 +611,7 @@ var IframeBridge = {
                 this.injectSwipeTabs(doc);
                 this.wrapWideTables(doc);
                 this.fixOverflowingLayouts(doc);
+                enforcePlain(doc);
                 // third-party views render their grids from JSON after load,
                 // so re-run when the DOM settles and when it changes
                 var self = this;
@@ -575,28 +657,43 @@ var IframeBridge = {
         // that overflows and let CSS turn it into auto-fill columns or a
         // wrapping row. Generic: no per-app selectors.
         fixOverflowingLayouts: function(doc) {
-            try {
+            return guarded(doc, 'layouts', function() {
                 var vw = (doc.documentElement && doc.documentElement.clientWidth) || window.innerWidth;
                 var all = doc.querySelectorAll('div, section, ul, ol, form, fieldset');
+                var changed = 0, reverted = 0;
                 for (var i = 0; i < all.length; i++) {
                     var el = all[i];
                     if (el.clientWidth === 0 || el.tagName === 'BODY') continue;
                     // compare against the viewport: a grid can push its whole
                     // ancestor chain wider, so "wider than my parent" never
                     // fires for the element that actually causes it
-                    var wide = el.getBoundingClientRect().width > vw + 8;
+                    var before = el.getBoundingClientRect().width;
+                    var wide = before > vw + 8;
                     var selfOver = el.scrollWidth > el.clientWidth + 8;
                     if (!wide && !selfOver) continue;
                     var cs = win_get(doc, el);
                     if (!cs) continue;
                     if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') continue;
+                    var cls = null;
                     if (cs.display === 'grid' || cs.display === 'inline-grid') {
-                        el.classList.add('tb-overflow-fix', 'tb-overflow-grid');
-                    } else if ((cs.display === 'flex' || cs.display === 'inline-flex') && selfOver) {
-                        if (cs.flexWrap === 'nowrap') el.classList.add('tb-overflow-fix', 'tb-overflow-flex');
+                        cls = ['tb-overflow-fix', 'tb-overflow-grid'];
+                    } else if ((cs.display === 'flex' || cs.display === 'inline-flex') && selfOver &&
+                               cs.flexWrap === 'nowrap') {
+                        cls = ['tb-overflow-fix', 'tb-overflow-flex'];
+                    }
+                    if (!cls) continue;
+                    el.classList.add(cls[0], cls[1]);
+                    var after = el.getBoundingClientRect().width;
+                    // no measurable gain -> undo, it was not the culprit
+                    if (after > vw + 8 && after >= before - 4) {
+                        el.classList.remove(cls[0], cls[1]);
+                        reverted++;
+                    } else {
+                        changed++;
                     }
                 }
-            } catch (e) {}
+                return { ok: changed > 0 || reverted === 0, changed: changed, reverted: reverted };
+            });
         },
 
         // Wide LuCI tables keep the form ~570px wide on a 390px phone, which
@@ -605,18 +702,38 @@ var IframeBridge = {
         // and the page stays viewport-sized. Runs for every page, no
         // per-app rules.
         wrapWideTables: function(doc) {
-            try {
+            return guarded(doc, 'tables', function() {
+                var vw = (doc.documentElement && doc.documentElement.clientWidth) || window.innerWidth;
                 var tables = doc.querySelectorAll('table.cbi-section-table');
+                var wrapped = [];
                 for (var i = 0; i < tables.length; i++) {
                     var t = tables[i];
                     var p = t.parentNode;
                     if (!p || (p.classList && p.classList.contains('cbi-table-scroll'))) continue;
+                    // only tables that are really wider than the phone
+                    if (t.getBoundingClientRect().width <= vw - 8) continue;
                     var box = doc.createElement('div');
                     box.className = 'cbi-table-scroll';
                     p.insertBefore(box, t);
                     box.appendChild(t);
+                    wrapped.push({ box: box, t: t });
                 }
-            } catch (e) {}
+                return {
+                    ok: true,
+                    count: wrapped.length,
+                    undo: function() {
+                        for (var j = 0; j < wrapped.length; j++) {
+                            var w = wrapped[j];
+                            try {
+                                if (w.box.parentNode) {
+                                    w.box.parentNode.insertBefore(w.t, w.box);
+                                    w.box.parentNode.removeChild(w.box);
+                                }
+                            } catch (e) {}
+                        }
+                    }
+                };
+            });
         },
 
         // One place that puts the taskbar back on screen. Pages that cannot
@@ -638,6 +755,15 @@ var IframeBridge = {
         // to that box for its whole life (even at the left/right edge), so
         // panning a wide table or a traffic chart never flips the page.
         injectSwipeTabs: function(doc) {
+            var self = this;
+            return guarded(doc, 'swipe', function() {
+                if (doc.__tbSwipeTabs) return { ok: true };
+                self._injectSwipeTabs(doc);
+                return { ok: true };
+            });
+        },
+
+        _injectSwipeTabs: function(doc) {
             var win = doc && doc.defaultView;
             if (!win) return;
             var mobile = (window.__IS_MOBILE__ === true) ||
@@ -1005,5 +1131,6 @@ var IframeBridge = {
     }
 
     DESKTOP.register('iframe-bridge', IframeBridge);
+    try { window.DESKTOP_PAGE_COMPAT = PAGE_COMPAT; } catch (e) {}
     window.IframeBridge = IframeBridge;
 })();

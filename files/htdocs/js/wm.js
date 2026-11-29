@@ -305,6 +305,14 @@
                 tabScanAt = Date.now();
                 var doc = null;
                 try { doc = iframe.contentDocument; } catch (e) { doc = null; }
+                // plain mode (bridge gave up on this page): keep the page's
+                // own tab bar visible and leave the title strip empty
+                try {
+                    if (doc && doc.__tbPlain) {
+                        if (tabStrip.firstChild) tabStrip.innerHTML = '';
+                        return;
+                    }
+                } catch (eP) {}
                 var ul = null;
                 if (doc && doc.body) {
                     try { ul = doc.querySelector(eraTabSel(doc)); } catch (e2) { ul = null; }
