@@ -498,6 +498,21 @@
         min-width: 0 !important;
         white-space: nowrap;
     }
+    /* dynlist entries are <input><img icon><br>: a full-width input pushed
+       the remove icon onto its own line, so every NTP server took two rows.
+       Leave room for the icon and keep the pair inline. */
+    .cbi-value [data-dynlist] {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    .cbi-value [data-dynlist] input.cbi-input-text {
+        width: calc(100% - 28px) !important;
+        vertical-align: middle;
+    }
+    .cbi-value [data-dynlist] img.cbi-image-button {
+        vertical-align: middle;
+        margin-left: 4px;
+    }
     .cbi-value > .cbi-value-field {
         flex: 1 1 auto;
         display: block !important;
