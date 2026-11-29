@@ -487,11 +487,23 @@
         text-align: right;
         padding-right: 4px;
     }
-    .cbi-value-field {
+    /* scope to real form rows: some apps (DDNS) put .cbi-value-field on
+       <td> cells too, and forcing block there collapsed the table into a
+       vertical stack of cells. */
+    .cbi-value > .cbi-value-field {
         flex: 1 1 auto;
         display: block !important;
         width: auto !important;
         min-width: 0 !important;
+    }
+    .cbi-section-table td,
+    .cbi-section-table th,
+    td.cbi-value-field,
+    th.cbi-value-title {
+        display: table-cell !important;
+        width: auto !important;
+        min-width: 0 !important;
+        flex: none !important;
     }
     .cbi-value input[type=text],
     .cbi-value input[type=password],
