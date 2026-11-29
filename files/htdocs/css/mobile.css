@@ -506,7 +506,8 @@
         max-width: 100% !important;
     }
     .cbi-value [data-dynlist] input.cbi-input-text {
-        width: calc(100% - 28px) !important;
+        width: calc(100% - 34px) !important;
+        box-sizing: border-box;
         vertical-align: middle;
     }
     .cbi-value [data-dynlist] img.cbi-image-button {
