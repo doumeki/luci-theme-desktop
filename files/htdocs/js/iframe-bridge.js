@@ -612,12 +612,28 @@
                 }
                 return -1;
             }
+            // Page-level wrappers (LuCI's .main-right/.main-left, the content
+            // column) are horizontally scrollable only because the page is a
+            // few pixels wider than the viewport; they must not swallow the
+            // gesture, or every swipe on passwall2-style pages would be dead.
+            // Real widgets (tables, charts, fieldsets) still block.
+            function isPageWrapper(el) {
+                if (!el || el.nodeType !== 1) return false;
+                if (el.id === 'maincontent' || el.tagName === 'MAIN') return true;
+                var cl = el.classList;
+                if (cl && (cl.contains('main-right') || cl.contains('main-left') ||
+                           cl.contains('main'))) return true;
+                try {
+                    if (el.querySelector && el.querySelector('ul.tabs, ul.nav-tabs')) return true;
+                } catch (e) {}
+                return false;
+            }
             function startsInScroller(node) {
                 for (var n = node; n && n !== doc.body && n.nodeType === 1; n = n.parentNode) {
                     try {
                         var cs = win.getComputedStyle(n);
                         if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') &&
-                            n.scrollWidth > n.clientWidth + 4) return true;
+                            n.scrollWidth > n.clientWidth + 4 && !isPageWrapper(n)) return true;
                     } catch (e) {}
                 }
                 return false;
