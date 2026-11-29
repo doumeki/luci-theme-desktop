@@ -184,7 +184,11 @@
         'body.embedded { padding-top: 0 !important; }'
     ].join('\n');
 
-    var IframeBridge = {
+    function win_get(doc, el) {
+    try { return doc.defaultView.getComputedStyle(el); } catch (e) { return null; }
+}
+
+var IframeBridge = {
         init: function() {
             if (!messageRegistered) {
                 window.addEventListener('message', this.handleMessage.bind(this));
@@ -525,6 +529,21 @@
                 this.bindTaskbarAutohide(iframe);
                 this.injectSwipeTabs(doc);
                 this.wrapWideTables(doc);
+                this.fixOverflowingLayouts(doc);
+                // third-party views render their grids from JSON after load,
+                // so re-run when the DOM settles and when it changes
+                var self = this;
+                setTimeout(function() { self.fixOverflowingLayouts(doc); }, 600);
+                setTimeout(function() { self.fixOverflowingLayouts(doc); }, 2000);
+                try {
+                    if (!doc.__tbOverflowMo) {
+                        doc.__tbOverflowMo = new MutationObserver(function() {
+                            clearTimeout(doc.__tbOverflowT);
+                            doc.__tbOverflowT = setTimeout(function() { self.fixOverflowingLayouts(doc); }, 400);
+                        });
+                        doc.__tbOverflowMo.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
+                    }
+                } catch (e0) {}
                 this.showTaskbar();
                 // ttyd terminal: size the app iframe to fill the window
                 // (user report 2026-08-16: empty band below the shell).
@@ -550,6 +569,36 @@
         },
 
         // Override window.open to prevent popups — redirect to same iframe
+        // Third-party pages ship fixed-column grids (appfilter's .app-items
+        // is repeat(4,1fr)); grid/flex tracks never shrink below min-content,
+        // so the whole page gets wider than the phone. Mark every container
+        // that overflows and let CSS turn it into auto-fill columns or a
+        // wrapping row. Generic: no per-app selectors.
+        fixOverflowingLayouts: function(doc) {
+            try {
+                var vw = (doc.documentElement && doc.documentElement.clientWidth) || window.innerWidth;
+                var all = doc.querySelectorAll('div, section, ul, ol, form, fieldset');
+                for (var i = 0; i < all.length; i++) {
+                    var el = all[i];
+                    if (el.clientWidth === 0 || el.tagName === 'BODY') continue;
+                    // compare against the viewport: a grid can push its whole
+                    // ancestor chain wider, so "wider than my parent" never
+                    // fires for the element that actually causes it
+                    var wide = el.getBoundingClientRect().width > vw + 8;
+                    var selfOver = el.scrollWidth > el.clientWidth + 8;
+                    if (!wide && !selfOver) continue;
+                    var cs = win_get(doc, el);
+                    if (!cs) continue;
+                    if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') continue;
+                    if (cs.display === 'grid' || cs.display === 'inline-grid') {
+                        el.classList.add('tb-overflow-fix', 'tb-overflow-grid');
+                    } else if ((cs.display === 'flex' || cs.display === 'inline-flex') && selfOver) {
+                        if (cs.flexWrap === 'nowrap') el.classList.add('tb-overflow-fix', 'tb-overflow-flex');
+                    }
+                }
+            } catch (e) {}
+        },
+
         // Wide LuCI tables keep the form ~570px wide on a 390px phone, which
         // makes the whole page scroll sideways. Wrap every section table in
         // its own horizontal scroller so the table keeps its column widths
@@ -580,6 +629,7 @@
             if (document.body) document.body.classList.remove('tb-hidden');
         },
 
+        // (helper kept local so the module has no globals)
         // Mobile: horizontal swipe inside an app flips to the previous/next
         // page tab (the same bar the window title mirrors). Tuned against
         // accidental switches: 64px travel, the horizontal delta must beat
@@ -595,8 +645,10 @@
             if (!mobile || doc.__tbSwipeTabs) return;
             doc.__tbSwipeTabs = true;
 
-            var SWIPE_MIN = 64;
-            var RATIO = 1.8;
+            var SWIPE_MIN = 90;      // a deliberate drag
+            var SWIPE_FLICK = 56;    // ...or a quick flick this long
+            var FLICK_V = 0.5;       // px/ms needed for the flick path
+            var RATIO = 2.0;
             var TAB_SEL = 'ul.tabs, ul.nav-tabs, ul.cbi-tabmenu';
 
             function linksOf(ul) {
@@ -660,14 +712,14 @@
                 return false;
             }
 
-            var sx = 0, sy = 0, active = false, blocked = false;
+            var sx = 0, sy = 0, st = 0, active = false, blocked = false;
             doc.addEventListener('touchstart', function(e) {
                 if (!e.touches || e.touches.length !== 1) { active = false; return; }
                 var t = e.target, tag = (t && t.tagName) || '';
                 if (/^(INPUT|TEXTAREA|SELECT|OPTION)$/.test(tag) || (t && t.isContentEditable)) {
                     active = false; return;
                 }
-                sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+                sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
                 blocked = startsInScroller(t || doc.body);
                 active = !blocked;
             }, { passive: true });
@@ -685,7 +737,11 @@
                 var t = e.changedTouches && e.changedTouches[0];
                 if (!t) return;
                 var dx = t.clientX - sx, dy = t.clientY - sy;
-                if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * RATIO) return;
+                var adx = Math.abs(dx);
+                if (adx < Math.abs(dy) * RATIO) return;
+                var dt = Math.max(1, Date.now() - st);
+                var flick = (adx >= SWIPE_FLICK && (adx / dt) >= FLICK_V);
+                if (adx < SWIPE_MIN && !flick) return;
                 var ul = tabList();
                 if (!ul) return;
                 var idx = activeIndex(ul), links = linksOf(ul), n = links.length;
