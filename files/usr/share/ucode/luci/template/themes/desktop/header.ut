@@ -460,6 +460,7 @@
     <meta name="theme-color" content="{{ bar_color }}">
     {% let compat_plain = (uci.get('desktop', 'settings', 'compat_plain') ?? ''); %}
     <script>window.__DESKTOP_COMPAT_PLAIN__ = {{ compat_plain ? compat_plain.split(/\s+/).filter(x => x) : [] }};</script>
+    <script>window.__DESKTOP_SHELL_MODE__ = "{{ uci.get('desktop', 'settings', 'shell_mode') ?? 'auto' }}";</script>
 
 <body class="lang_{{ dispatcher.lang }} {% if (is_embedded): %}embedded{% else %}shell{% endif %}{% if (ctx.authsession): %} logged-in{% endif %}">
     <!-- Poll status indicator. Old LuCI apps (legacy interface

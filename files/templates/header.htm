@@ -210,6 +210,14 @@
         end)
     %>
     <script>window.__DESKTOP_COMPAT_PLAIN__ = [<% for i, v in ipairs(compat_plain) do %>"<%= (v:gsub('"', '\"')) %>"<% if i < #compat_plain then %>,<% end %><% end %>];</script>
+    <%
+        local shell_mode = "auto"
+        pcall(function()
+            local f = io.popen("uci -q get desktop.settings.shell_mode 2>/dev/null")
+            if f then shell_mode = (f:read("*l") or "auto"):gsub("%s+", ""); f:close() end
+        end)
+    %>
+    <script>window.__DESKTOP_SHELL_MODE__ = "<%= shell_mode %>";</script>
 
 <% if not is_embedded then %>
     <!-- ===== DESKTOP SHELL MODE ===== -->

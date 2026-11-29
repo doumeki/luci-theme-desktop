@@ -622,9 +622,16 @@ var IframeBridge = {
                 }
 
                 try {
+                    // global escape hatch: shell_mode=off means "skin only" -
+                    // no structural injection anywhere, stock LuCI layout
+                    var mode = 'auto';
+                    try {
+                        mode = (window.parent && window.parent.__DESKTOP_SHELL_MODE__) || 'auto';
+                    } catch (eM) {}
+                    if (String(mode).toLowerCase() === 'off') compatOf(doc).plain = true;
                     var path0 = '';
                     try { path0 = iframe.contentWindow.location.pathname; } catch (eL) {}
-                    if (path0 && isPinnedPlain(path0)) compatOf(doc).plain = true;
+                    if (!isPlainDoc(doc) && path0 && isPinnedPlain(path0)) compatOf(doc).plain = true;
                 } catch (eP) {}
                 this.injectChromeHider(doc);
                 this.injectAppCss(doc);
