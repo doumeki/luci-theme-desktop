@@ -1,0 +1,2774 @@
+<html lang="zh-cn" data-theme="dark" style="--light-subtabs-background: rgba(25,112,37,0.15); --dark_webkit-any-link: rgb(79,140,87);"><head>
+    <meta charset="utf-8">
+    <title>DMKLIGHT 路由器</title>
+    <script>window.__ROUTER_HOSTNAME__ = "DMKLIGHT";</script>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, interactive-widget=overlays-content" name="viewport">
+    <meta name="format-detection" content="telephone=no, email=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#197025">
+    
+    <script>window.__DESKTOP_COMPAT_PLAIN__ = [];</script>
+    
+    <script>window.__DESKTOP_SHELL_MODE__ = "auto";</script>
+
+
+    <!-- ===== EMBEDDED MODE (iframe content) ===== -->
+    <link rel="stylesheet" href="/luci-static/desktop/css/cascade.css"><link rel="stylesheet" href="/luci-static/desktop/css/fonts.css"><style id="__desktop-primary-override">:root { --primary: #286d31; }[data-theme="dark"] {--primary: #197025;--dark-primary: #197025;}</style><style id="__desktop-dark-style">/* q701: color_calc-argon.js sets this at runtime, but only after that
+   script runs. Before it does (login page, early paint, JS error) the var is
+   absent, so `color: var(...)` computes to `unset` -> inherit and links
+   render in the body text colour. Keep a CSS fallback: light blue on the
+   #1e1e1e surface (contrast ~8:1). The runtime value still wins. */
+:root {
+  --dark_webkit-any-link: #8ab4f8;
+}
+body {
+  background: #1e1e1e;
+  color: #cccccc;
+}
+
+.login-page .login-container .login-form {
+  background-color: #1e1e1e;
+}
+
+.login-page .login-container .login-form .brand {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group::before {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group .border {
+  border-bottom: 1px var(--dark-primary) solid;
+}
+
+.login-page .login-container .login-form .form-login .input-group input {
+  background-color: transparent !important;
+  color: #adb5bd;
+  border-bottom: #adb5bd 1px solid !important;
+  border-radius: 0;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  box-shadow: none;
+}
+
+.login-page .login-container .login-form .form-login .input-group input:focus {
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply:hover,
+.login-page .login-container .login-form .form-login .cbi-button-apply:focus {
+  opacity: .9;
+}
+
+.login-page .login-container footer,
+.login-page .login-container footer a {
+  color: #adb5bd;
+}
+
+header::after {
+  background-color: #1e1e1e !important;
+}
+
+.main .main-left {
+  background-color: #333333 !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.15);
+}
+
+.main .main-left .sidenav-header .brand {
+  color: #ccc;
+}
+
+.main .main-left .nav .slide .slide-menu .active a {
+  color: #fff !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a {
+  color: #cccccc;
+}
+
+.main .main-left .nav .slide .slide-menu li a::after {
+  background-color: var(--dark-primary) !important;
+  box-shadow: 0 0 1px #000  !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a:hover {
+  background: none !important;
+}
+
+.main .main-left .nav .slide .menu:hover,
+.main .main-left .nav .slide .menu.active {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 0 1px #000 !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Status]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Control]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav li a {
+  color: #cccccc !important;
+}
+
+.main .main-left .nav li a:hover {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+}
+
+.main .main-left::-webkit-scrollbar-thumb {
+  background-color: #252526 !important;
+}
+
+.main .main-right {
+  background-color: #1e1e1e;
+}
+
+h2 {
+  color: #ccc;
+  background: #333333;
+}
+
+h3 {
+  color: #ccc;
+  border-bottom: 0;
+  background: #333333;
+}
+
+a:link,
+a:visited,
+a:active {
+  color: var(--dark_webkit-any-link);
+}
+
+a:-webkit-any-link:not(li a, .main-left a, .brand, .pull-right a, .alert-message a, .login-container footer a, .cbi-button) {
+  color: var(--dark_webkit-any-link) !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+input:-webkit-autofill {
+  background-color: #3c3c3c !important;
+}
+
+input[type="checkbox"]:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-input-radio:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-value-field .cbi-input-apply,
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+}
+
+.cbi-section em {
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+header.bg-primary {
+  background-color: #1e1e1e !important;
+}
+
+.cbi-map-descr {
+  color: #ccc;
+}
+
+.cbi-section {
+  background: none;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+.panel-title {
+  color: #ccc;
+  background-color: #333333;
+  border-bottom: 0px;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  color: #ccc;
+}
+
+fieldset>table>tbody>tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  border-top: 1px solid #252526;
+}
+
+#swaptotal>div>div,
+#swapfree>div>div,
+#memfree>div>div,
+#membuff>div>div,
+#conns>div>div,
+#memtotal>div>div {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+#swaptotal>div>div>div>small,
+#swapfree>div>div>div>small,
+#memfree>div>div>div>small,
+#membuff>div>div>div>small,
+#conns>div>div>div>small,
+#memtotal>div>div>div>small {
+  color: #ccc !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last {
+  line-height: 1.8em;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] {
+  border: 1px solid #999999 !important;
+  background-color: transparent !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] div {
+  background-color: #32325d !important;
+  background-color: var(--dark-primary) !important;
+}
+
+table>tbody>tr>th,
+table>tfoot>tr>th,
+table>thead>tr>th {
+  background-color: #252526;
+  border-top: none;
+  border-bottom: black 1px solid !important;
+}
+
+.cbi-rowstyle-2 {
+  background-color: #2c2c2c !important;
+}
+
+.cbi-rowstyle-1 {
+  background-color: #252526;
+}
+
+.cbi-section>h3:first-child,
+.panel-title {
+  color: #ccc;
+  border-bottom: 0;
+}
+
+.cbi-section-table .cbi-section-table-titles .cbi-section-table-cell {
+  background-color: #1e1e1f;
+}
+
+.cbi-button {
+  color: #ccc;
+  background-color: #2c2c2c;
+}
+
+.cbi-rowstyle-2 .cbi-button-up,
+.cbi-rowstyle-2 .cbi-button-down {
+  background-color: #252526 !important;
+}
+
+/* SVG glyph for value-less CBI move buttons (see cascade.css — the rule is
+   duplicated here at equal specificity; dark.css wins by document order) */
+.cbi-button-up,
+.cbi-button-down {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a6b0d0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+.cbi-section-node {
+  background: none;
+  border-radius: 0 0 .375rem .375rem;
+  padding: 0rem;
+}
+
+abbr {
+  color: #8898aa;
+}
+
+div>table>tbody>tr:nth-of-type(2n),
+div>.table>.tbody>.tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+/* file selector button */
+::file-selector-button {
+  border: 1px solid darkseagreen !important;
+  background-color: darkseagreen !important;
+}
+
+/* Fix background color of table-titles */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-titles th {
+  background-color: #1e1e1e;
+  border: none !important;
+}
+
+/* Fix background color of table-descr */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-descr th {
+  background-color: #333333;
+  border: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-1 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-1 th {
+  background-color: #252526;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-2 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-2 th {
+  background-color: #2c2c2c;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Change the color of the H label in the table to make it more visible */
+/* Section titles inside table cells: argon draws a neutral chip on the
+   light surface; on the dark surface the equivalent is a lifted neutral,
+   not the navy gray-dark. One rule covers every app that renders a title
+   inside a th/td. */
+th h1, td h1,
+th h2, td h2,
+th h3, td h3,
+th h4, td h4,
+th h5, td h5,
+th h6, td h6 {
+  background: var(--gray-dark);
+  color: #e6e6e6;
+}
+
+/* Improved the background color of each itemes in "UNSAVED CHANGES" (dark mode only) */
+.uci-change-list del,
+.uci-change-legend-label del {
+  background-color: #fb74008c;
+}
+.uci-change-list var,
+.uci-change-legend-label var {
+  background-color: #333333;
+}
+.uci-change-list ins,
+.uci-change-legend-label ins {
+  background-color: #00ff0a45 !important;
+}
+
+#content_syslog {
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+#syslog {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+#iwsvg,
+#iwsvg2,
+#bwsvg {
+  overflow: hidden;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  background-color: #1e1e1e !important;
+}
+
+.tabs {
+  background-color: #252526;
+}
+
+.tabs>li:hover,
+.tabs>li[class~="active"],
+.cbi-tabmenu>li:hover,
+.cbi-tabmenu>li[class~="cbi-tab"] {
+  border-bottom: .18751rem solid var(--dark-primary);
+  background-color: #3c3c3c;
+}
+
+.tabs>li>a,
+.cbi-tabmenu>li>a {
+  color: #ccc !important;
+}
+
+.cbi-tabmenu>li>a:hover,
+.cbi-tabmenu>li:hover>a,
+.cbi-tabmenu>.cbi-tab>a,
+.tabs>li>a:hover,
+.tabs>li:hover>a,
+.tabs>li[class~="active"]>a {
+  color: #fff !important;
+}
+
+.cbi-tabmenu>li {
+  background: #2d2d2d;
+}
+
+.cbi-tabmenu {
+  border-bottom: 0 solid #ddd !important;
+}
+
+.cbi-tab-descr {
+  color: #ccc;
+}
+
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n),
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n)>textarea {
+  background-color: #252526;
+}
+
+.cbi-value-title {
+  color: #ccc;
+}
+
+select,
+input {
+  color: #ccc;
+  background-color: transparent;
+  border: 1px solid #3c3c3c !important;
+  box-shadow: 0 3px 2px rgba(0,0,0,0.05);
+}
+
+select:not([multiple="multiple"]):hover,
+input:hover,
+input:focus {
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+  background-color: transparent;
+  outline: 0;
+  box-shadow: none;
+}
+
+select {
+  background-color: #1e1e1e !important;
+}
+
+#cbi-dropbear h2,
+#cbi-dropbear .cbi-map-descr,
+#cbi-dropbear .cbi-map-descr abbr,
+#cbi-rc h2,
+#cbi-rc .cbi-map-descr,
+#cbi-distfeedconf h2,
+#cbi-distfeedconf .cbi-map-descr,
+#cbi-customfeedconf h2,
+#cbi-customfeedconf .cbi-map-descr,
+#cbi-download h2,
+#cbi-filelist h2 {
+  color: #ccc !important;
+}
+
+.cbi-value-field>ul>li .ifacebadge {
+  background-color: #3c3c3c;
+}
+
+.cbi-section-descr {
+  color: #ccc;
+}
+
+/*textarea for dark mode*/
+textarea {
+  border: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e;
+  color: #ccc;
+}
+
+.cbi-section-remove:nth-of-type(2n),
+.cbi-section-node:nth-of-type(2n) {
+  background-color: #1e1e1e;
+}
+
+.node-system-packages>.main table tr td:nth-last-child(1) {
+  color: #ccc;
+}
+
+.node-system-packages>.main .cbi-value>pre {
+  background-color: #333;
+}
+
+.cbi-section-node .cbi-value {
+  padding: 1rem 1rem .3rem 1rem;
+}
+
+.ifacebox {
+  background-color: #1e1e1e;
+  border: 1px solid #1e1e1e;
+}
+
+.ifacebox-head {
+  color: #666;
+}
+
+.ifacebox-body {
+  background-color: #333;
+}
+
+.zonebadge strong {
+  color: #333;
+}
+
+.zonebadge>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Fix firewall zone: "unspecified -or- create: " background color (dark mode only) */
+div[onclick$="._fwzone_new').checked=true"] {
+  border: 1px solid #3c3c3c;
+  background-color: transparent !important;
+}
+
+/* Improve the background color of "Any zone" and "Device" when ADD/EDIT Rules in Firewall > Traffic Rules (dark mode only) */
+label[for$=".src_any"],
+label[for$=".dest_empty"],
+label[for$=".dest_any"] {
+  background-color: #2888db !important;
+}
+
+/* Fix/add background color of wireless signal strength badge for dark mode */
+td>.ifacebadge,
+.td>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Improved loading process gif color (dark mode only) */
+img[src="/luci-static/resources/icons/loading.gif"] {
+  filter: invert(1);
+}
+
+div.cbi-value var,
+td.cbi-value-field var,
+.td.cbi-value-field var {
+  color: #483d8b;
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+#diag-rc-output>pre {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+.node-services-vssr .block {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+.node-services-vssr .block h4 {
+  color: #ccc !important;
+}
+
+.node-services-vssr .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+.node-services-vssr .cbi-section-table-row {
+  color: #ccc;
+  background-color: #3c3c3c !important;
+  box-shadow: 0 0 5px 0 rgba(0,0,0,0.35);
+}
+
+.node-services-vssr .cbi-section-table-row.fast {
+  background: #483d8b !important;
+  background: var(--dark-primary) !important;
+  color: #fff;
+}
+
+.node-services-vssr .ssr-button {
+  color: #ccc;
+}
+
+.node-services-vssr .incon:nth-child(2) {
+  border-right: #1e1e1e 1px solid;
+}
+
+.main .main-right #maincontent .container p {
+  color: #ccc;
+}
+
+#xhr_poll_status>.label.success {
+  color: #ccc !important;
+  background-color: darkolivegreen !important;
+}
+
+/* Define the warning background-color breathe display animation (dark mode) */
+@keyframes warning-background-color-breathe-dark {
+  0%{
+    color: #fff;
+    background-color: darkorange;
+  }
+  50%{
+    color: #ccc;
+    background-color: #333333;
+  }
+  100%{
+    color: #fff;
+    background-color: darkorange;
+  }
+}
+.warning,
+.warning * {
+  animation: warning-background-color-breathe-dark 1.5s ease-in-out infinite !important;
+}
+
+.notice {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+/* Improved the aleart-message background color during device restart (dark mode only) */
+.errorbox,
+.alert-message {
+  background-color: #333333;
+}
+
+/* error alerts keep a warm fill in dark mode (argon uses #784f00 too) */
+.alert-message.error {
+  background-color: #784f00;
+  color: #fff;
+  font-weight: bold;
+}
+
+.cbi-input-find,
+.cbi-input-save,
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-input-reload,
+.cbi-button-reload {
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-page-actions .cbi-button-apply,
+.cbi-section-actions .cbi-button-edit,
+.cbi-button-edit.important,
+.cbi-button-apply.important,
+.cbi-button-reload.important,
+.cbi-button-action.important {
+  border: 1px #483d8b solid !important;
+  border: 1px var(--dark-primary) solid !important;
+}
+
+fieldset[id^="cbi-apply-"] {
+  background-color: #333333;
+}
+
+#detail-bubble>div {
+  border: 1px solid #ccc;
+  border-radius: 2px;
+  padding: 5px;
+  background: #252525;
+}
+
+/* Define the error text border breathe display animation (dark mode) */
+@keyframes error-border-breathe-dark {
+  0%{
+    border-color: darkorange;
+  }
+  50%{
+    border-color: transparent;
+  }
+  100%{
+    border-color: darkorange;
+  }
+}
+
+/* Add border for error text box, and border breathe display animation to make it more noticeable (dark mode) */
+.cbi-section-error>ul>li {
+  color: darkorange;
+  border: 2px solid darkorange ;
+  animation: error-border-breathe-dark 1.5s ease-in-out infinite;
+}
+
+.cbi-input-invalid,
+.cbi-value-error input {
+  color: darkorange;
+  border: 1px dashed darkorange !important;
+}
+
+.node-services-vssr .block h4 span {
+  color: #ccc !important;
+}
+
+/* third-party node-list app */
+#cbi-passwall #add_link_div,
+#cbi-passwall #set_node_div {
+  background: #333333f0 !important;
+  box-shadow: #00000094 10px 10px 30px 5px !important;
+}
+
+/* luci-app-bypass */
+#cbi-bypass .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+/* luci-app-clash */
+#cbi-clash .cbi-section .pure-u-1-4 .pure-g,
+#cbi-clash .cbi-section .siz .pure-g {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+/* luci-app-openclash */
+#cbi-openclash #eye-icon,
+#cbi-openclash img[title="刷新"] {
+  filter: invert(100%);
+}
+#cbi-openclash #cbi-openclash-config fieldset[control-id="ControlID-46"],
+#cbi-openclash .CodeMirror-merge-copybuttons-right,
+.CodeMirror-scroll {
+  background-color: #333333 !important;
+}
+#cbi-openclash .cbi-section .cbi-tabmenu li {
+  border-right: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-merge {
+  border: 1px solid transparent !important;
+}
+#cbi-openclash-config-clog .cbi-section {
+  border: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-gutters {
+  border-right: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e !important;
+}
+
+/* luci-app-dockerman */
+#cbi-dockerd .img-con img {
+  filter: invert(0.4);
+}
+
+/* luci-app-istorex (interface config[NetworkPort]) */
+#cbi-nfs-mount  .app-container_status-label_bg {
+  background: #333333;
+}
+#cbi-nfs-mount td svg {
+  filter: invert(0.3);
+}
+#actioner .actioner-dns {
+  background-color: #333333;
+}
+#actioner .actioner-dns_header,
+#actioner .actioner-container_header {
+  border-bottom: 1px solid #cbcbcb !important;
+}
+#actioner .actioner-dns_footer {
+  border-top: 1px solid #cbcbcb !important;
+}
+
+/* luci-app-istorex (Network Guide) */
+#app #main #page .title,
+#app #main #page .desc {
+  color: #cccccc;
+  background-color: #333333;
+}
+#app #main #page .network-message li:not(span):not(a) {
+  color: #8d8d8d;
+}
+#app #main #page code {
+  background-color: #333333;
+}
+
+/* luci-app-istorex (Quick Start) */
+#app #main #page .network-container_flow-container,
+#app #main #page .app-container_status-container,
+#app #main #page .nas-container .nas-container_card .app-container,
+#app #main #page .app-container {
+  background-color: #333333;
+}
+#app #main #page .flow-data span,
+#app #main #page .app-container_status-label_block span,
+#app #main #page .app-container .item-label span:not(#app #main #page .app-container .progress-value span) {
+  color: #cccccc;
+}
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_title span {
+  color: #dddddd;
+}
+.app-container_body .app-container_status-label_bg {
+  background-color: #282828 !important;
+}
+#app #main #page .item-label_value .progress {
+  background-color: rgb(118, 118, 118);
+}
+#app #main #page .app-container_nas-menu button[class=""] {
+  background-color: #8b8b8b;
+}
+#app #main #page .app-container_nas-menu button[class="on"] {
+  background-color: #555555;
+}
+#app #main #page .app-container_title .DeviceBlock ul {
+  background-color: #cccccc;
+}
+#actioner div.action,
+#actioner div.actioner-container {
+  background-color: #3c3c3c;
+}
+#actioner div.action .title {
+  color: #cccccc;
+}
+#actioner div.action .desc {
+  color: #cbcbcb;
+}
+#actioner div.action div.roots span,
+#actioner div.action div.move span:not(span.tip),
+#actioner div.action div.left span,
+#actioner div.action div.input_row span,
+#actioner div.label-item label span {
+  color: #cbcbcb;
+}
+#actioner div.action span.tooltip-trigger svg path {
+  fill: #cbcbcb;
+}
+#actioner div.actioner-dns_body div.label-item_value select {
+  height: 43px;
+}
+#actioner div.actioner-container_footer div.close {
+  color: #ffffff;
+}
+#app #main div.app-container div.app-container_title span a svg path,
+#app #main #page span.disk_infoicon svg g {
+  fill: #8b8b8b;
+}
+
+@supports (-webkit-backdrop-filter: none) or (backdrop-filter: none) {
+  .login-page .login-container .login-form {
+    -webkit-backdrop-filter: blur(var(--blur-radius-dark));
+    backdrop-filter: blur(var(--blur-radius-dark));
+    background-color: rgba(0, 0, 0, var(--blur-opacity-dark));
+  }
+}
+
+@media screen and (max-width:480px) {
+  .node-status-iptables>.main div>.cbi-map>form {
+    background-color: #1e1e1e;
+    box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  }
+}
+/* q690: invert the stock loading.svg spinner (black spokes) on dark
+   surfaces, and give the view-level loading card a dark surface —
+   same treatment as argon's dark.css. */
+.spinning::before {
+  filter: invert(1);
+}
+
+#view > .spinning,
+#maincontent > .spinning {
+  background: #333333 !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* dark-mode gaps: bare fieldset cards + hint/label contrast */
+
+/* Some apps render a bare <fieldset> (no .cbi-section class); cascade.css
+   gives it a solid #fff card, so the whole table block stayed white in dark
+   mode. Keep the dark surface and only a hairline border. */
+fieldset {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Hints under fields used the light-theme navy (#32325d) at 50% opacity —
+   unreadable on #1e1e1e. Same for the field label. */
+.cbi-value-description {
+  color: #b9c2d0;
+  opacity: 1;
+}
+
+.cbi-value-title {
+  color: #cccccc;
+}
+
+/* App pages often ship plain <p> hints; cascade.css paints them navy. */
+.main .main-right #maincontent .container p,
+#maincontent .container p {
+  color: #cccccc;
+}
+
+/* inputs must not fall back to the UA white field */
+input.cbi-input-text,
+input.cbi-input-password,
+input.cbi-input-number,
+.cbi-value-field input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-section-table input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-dynlist input:not([type="button"]):not([type="submit"]):not([type="reset"]),
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+textarea {
+  background-color: #1e1e1e !important;
+  color: #cccccc !important;
+  border-color: #3c3c3c !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8a93a3 !important;
+}
+
+/* table rows: cascade paints .cbi-section-table-row #f4f4f4 */
+.cbi-section-table-row,
+.cbi-section-table-descr,
+.cbi-section-table-descr > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-section-table-cell {
+  background-color: #1e1e1e !important;
+}
+
+tr.cbi-rowstyle-1 {
+  background-color: #252526 !important;
+}
+
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+/* semantic button colours (match the light theme / argon) */
+.cbi-button-remove,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: #fb6340 !important;
+  border-color: #fb6340 !important;
+}
+
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-button-reload,
+.cbi-input-save {
+  color: #fff !important;
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-reset {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: var(--dark-primary) !important;
+  border-color: var(--dark-primary) !important;
+}
+
+/* card-like table rows (argon parity) */
+.cbi-section-table-row {
+  background-color: #252526 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+  border-bottom: 1px solid #2c2c2c !important;
+}
+
+.cbi-section-table-row .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+/* table parity with argon (measured on the DDNS page) */
+/* Argon keeps the whole row on #252526 with transparent cells; desktop had
+   rowstyle-1 darker than the th, which is what drew a box around the first
+   column. One set of rules covers every section-table app. */
+tr.cbi-rowstyle-1,
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+.cbi-section-table-row > th,
+.cbi-section-table-row > td,
+.cbi-section-table-row > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-value-field {
+  background-color: transparent !important;
+}
+
+.cbi-section-table-row > td,
+.cbi-section-table-row > th {
+  padding: 12.8px 24px;
+}
+
+.cbi-section-table-row th h3,
+.cbi-section-table-row td h3 {
+  padding: 16px 24px;
+  border-radius: 6px;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+}
+
+/* table buttons follow argon's metrics. Vertical padding stays at 8px:
+   the button is a fixed 40px box with a 24px line box, so 12px a side
+   overflowed it and pushed the label off centre (DDNS edit/remove/PID). */
+.cbi-section-table .cbi-button,
+.cbi-section-actions .cbi-button {
+  padding: 0.5rem 12.8px;
+  font-size: 0.8rem;
+}
+
+/* final argon parity: no row shadow, argon button metrics */
+.cbi-section-table-row {
+  box-shadow: none !important;
+}
+
+
+
+/* descr row: argon paints the whole band, not only the first cell */
+.cbi-section-table-descr {
+  background-color: #333333 !important;
+}
+
+.cbi-section-table-descr > th,
+.cbi-section-table-descr > td,
+.cbi-section-table-descr > .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+</style><script type="text/plain" id="__desktop-dark-data">/* q701: color_calc-argon.js sets this at runtime, but only after that
+   script runs. Before it does (login page, early paint, JS error) the var is
+   absent, so `color: var(...)` computes to `unset` -> inherit and links
+   render in the body text colour. Keep a CSS fallback: light blue on the
+   #1e1e1e surface (contrast ~8:1). The runtime value still wins. */
+:root {
+  --dark_webkit-any-link: #8ab4f8;
+}
+body {
+  background: #1e1e1e;
+  color: #cccccc;
+}
+
+.login-page .login-container .login-form {
+  background-color: #1e1e1e;
+}
+
+.login-page .login-container .login-form .brand {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group::before {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group .border {
+  border-bottom: 1px var(--dark-primary) solid;
+}
+
+.login-page .login-container .login-form .form-login .input-group input {
+  background-color: transparent !important;
+  color: #adb5bd;
+  border-bottom: #adb5bd 1px solid !important;
+  border-radius: 0;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  box-shadow: none;
+}
+
+.login-page .login-container .login-form .form-login .input-group input:focus {
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply:hover,
+.login-page .login-container .login-form .form-login .cbi-button-apply:focus {
+  opacity: .9;
+}
+
+.login-page .login-container footer,
+.login-page .login-container footer a {
+  color: #adb5bd;
+}
+
+header::after {
+  background-color: #1e1e1e !important;
+}
+
+.main .main-left {
+  background-color: #333333 !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.15);
+}
+
+.main .main-left .sidenav-header .brand {
+  color: #ccc;
+}
+
+.main .main-left .nav .slide .slide-menu .active a {
+  color: #fff !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a {
+  color: #cccccc;
+}
+
+.main .main-left .nav .slide .slide-menu li a::after {
+  background-color: var(--dark-primary) !important;
+  box-shadow: 0 0 1px #000  !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a:hover {
+  background: none !important;
+}
+
+.main .main-left .nav .slide .menu:hover,
+.main .main-left .nav .slide .menu.active {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 0 1px #000 !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Status]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Control]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav li a {
+  color: #cccccc !important;
+}
+
+.main .main-left .nav li a:hover {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+}
+
+.main .main-left::-webkit-scrollbar-thumb {
+  background-color: #252526 !important;
+}
+
+.main .main-right {
+  background-color: #1e1e1e;
+}
+
+h2 {
+  color: #ccc;
+  background: #333333;
+}
+
+h3 {
+  color: #ccc;
+  border-bottom: 0;
+  background: #333333;
+}
+
+a:link,
+a:visited,
+a:active {
+  color: var(--dark_webkit-any-link);
+}
+
+a:-webkit-any-link:not(li a, .main-left a, .brand, .pull-right a, .alert-message a, .login-container footer a, .cbi-button) {
+  color: var(--dark_webkit-any-link) !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+input:-webkit-autofill {
+  background-color: #3c3c3c !important;
+}
+
+input[type="checkbox"]:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-input-radio:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-value-field .cbi-input-apply,
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+}
+
+.cbi-section em {
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+header.bg-primary {
+  background-color: #1e1e1e !important;
+}
+
+.cbi-map-descr {
+  color: #ccc;
+}
+
+.cbi-section {
+  background: none;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+.panel-title {
+  color: #ccc;
+  background-color: #333333;
+  border-bottom: 0px;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  color: #ccc;
+}
+
+fieldset>table>tbody>tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  border-top: 1px solid #252526;
+}
+
+#swaptotal>div>div,
+#swapfree>div>div,
+#memfree>div>div,
+#membuff>div>div,
+#conns>div>div,
+#memtotal>div>div {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+#swaptotal>div>div>div>small,
+#swapfree>div>div>div>small,
+#memfree>div>div>div>small,
+#membuff>div>div>div>small,
+#conns>div>div>div>small,
+#memtotal>div>div>div>small {
+  color: #ccc !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last {
+  line-height: 1.8em;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] {
+  border: 1px solid #999999 !important;
+  background-color: transparent !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] div {
+  background-color: #32325d !important;
+  background-color: var(--dark-primary) !important;
+}
+
+table>tbody>tr>th,
+table>tfoot>tr>th,
+table>thead>tr>th {
+  background-color: #252526;
+  border-top: none;
+  border-bottom: black 1px solid !important;
+}
+
+.cbi-rowstyle-2 {
+  background-color: #2c2c2c !important;
+}
+
+.cbi-rowstyle-1 {
+  background-color: #252526;
+}
+
+.cbi-section>h3:first-child,
+.panel-title {
+  color: #ccc;
+  border-bottom: 0;
+}
+
+.cbi-section-table .cbi-section-table-titles .cbi-section-table-cell {
+  background-color: #1e1e1f;
+}
+
+.cbi-button {
+  color: #ccc;
+  background-color: #2c2c2c;
+}
+
+.cbi-rowstyle-2 .cbi-button-up,
+.cbi-rowstyle-2 .cbi-button-down {
+  background-color: #252526 !important;
+}
+
+/* SVG glyph for value-less CBI move buttons (see cascade.css — the rule is
+   duplicated here at equal specificity; dark.css wins by document order) */
+.cbi-button-up,
+.cbi-button-down {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a6b0d0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+.cbi-section-node {
+  background: none;
+  border-radius: 0 0 .375rem .375rem;
+  padding: 0rem;
+}
+
+abbr {
+  color: #8898aa;
+}
+
+div>table>tbody>tr:nth-of-type(2n),
+div>.table>.tbody>.tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+/* file selector button */
+::file-selector-button {
+  border: 1px solid darkseagreen !important;
+  background-color: darkseagreen !important;
+}
+
+/* Fix background color of table-titles */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-titles th {
+  background-color: #1e1e1e;
+  border: none !important;
+}
+
+/* Fix background color of table-descr */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-descr th {
+  background-color: #333333;
+  border: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-1 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-1 th {
+  background-color: #252526;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-2 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-2 th {
+  background-color: #2c2c2c;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Change the color of the H label in the table to make it more visible */
+/* Section titles inside table cells: argon draws a neutral chip on the
+   light surface; on the dark surface the equivalent is a lifted neutral,
+   not the navy gray-dark. One rule covers every app that renders a title
+   inside a th/td. */
+th h1, td h1,
+th h2, td h2,
+th h3, td h3,
+th h4, td h4,
+th h5, td h5,
+th h6, td h6 {
+  background: var(--gray-dark);
+  color: #e6e6e6;
+}
+
+/* Improved the background color of each itemes in "UNSAVED CHANGES" (dark mode only) */
+.uci-change-list del,
+.uci-change-legend-label del {
+  background-color: #fb74008c;
+}
+.uci-change-list var,
+.uci-change-legend-label var {
+  background-color: #333333;
+}
+.uci-change-list ins,
+.uci-change-legend-label ins {
+  background-color: #00ff0a45 !important;
+}
+
+#content_syslog {
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+#syslog {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+#iwsvg,
+#iwsvg2,
+#bwsvg {
+  overflow: hidden;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  background-color: #1e1e1e !important;
+}
+
+.tabs {
+  background-color: #252526;
+}
+
+.tabs>li:hover,
+.tabs>li[class~="active"],
+.cbi-tabmenu>li:hover,
+.cbi-tabmenu>li[class~="cbi-tab"] {
+  border-bottom: .18751rem solid var(--dark-primary);
+  background-color: #3c3c3c;
+}
+
+.tabs>li>a,
+.cbi-tabmenu>li>a {
+  color: #ccc !important;
+}
+
+.cbi-tabmenu>li>a:hover,
+.cbi-tabmenu>li:hover>a,
+.cbi-tabmenu>.cbi-tab>a,
+.tabs>li>a:hover,
+.tabs>li:hover>a,
+.tabs>li[class~="active"]>a {
+  color: #fff !important;
+}
+
+.cbi-tabmenu>li {
+  background: #2d2d2d;
+}
+
+.cbi-tabmenu {
+  border-bottom: 0 solid #ddd !important;
+}
+
+.cbi-tab-descr {
+  color: #ccc;
+}
+
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n),
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n)>textarea {
+  background-color: #252526;
+}
+
+.cbi-value-title {
+  color: #ccc;
+}
+
+select,
+input {
+  color: #ccc;
+  background-color: transparent;
+  border: 1px solid #3c3c3c !important;
+  box-shadow: 0 3px 2px rgba(0,0,0,0.05);
+}
+
+select:not([multiple="multiple"]):hover,
+input:hover,
+input:focus {
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+  background-color: transparent;
+  outline: 0;
+  box-shadow: none;
+}
+
+select {
+  background-color: #1e1e1e !important;
+}
+
+#cbi-dropbear h2,
+#cbi-dropbear .cbi-map-descr,
+#cbi-dropbear .cbi-map-descr abbr,
+#cbi-rc h2,
+#cbi-rc .cbi-map-descr,
+#cbi-distfeedconf h2,
+#cbi-distfeedconf .cbi-map-descr,
+#cbi-customfeedconf h2,
+#cbi-customfeedconf .cbi-map-descr,
+#cbi-download h2,
+#cbi-filelist h2 {
+  color: #ccc !important;
+}
+
+.cbi-value-field>ul>li .ifacebadge {
+  background-color: #3c3c3c;
+}
+
+.cbi-section-descr {
+  color: #ccc;
+}
+
+/*textarea for dark mode*/
+textarea {
+  border: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e;
+  color: #ccc;
+}
+
+.cbi-section-remove:nth-of-type(2n),
+.cbi-section-node:nth-of-type(2n) {
+  background-color: #1e1e1e;
+}
+
+.node-system-packages>.main table tr td:nth-last-child(1) {
+  color: #ccc;
+}
+
+.node-system-packages>.main .cbi-value>pre {
+  background-color: #333;
+}
+
+.cbi-section-node .cbi-value {
+  padding: 1rem 1rem .3rem 1rem;
+}
+
+.ifacebox {
+  background-color: #1e1e1e;
+  border: 1px solid #1e1e1e;
+}
+
+.ifacebox-head {
+  color: #666;
+}
+
+.ifacebox-body {
+  background-color: #333;
+}
+
+.zonebadge strong {
+  color: #333;
+}
+
+.zonebadge>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Fix firewall zone: "unspecified -or- create: " background color (dark mode only) */
+div[onclick$="._fwzone_new').checked=true"] {
+  border: 1px solid #3c3c3c;
+  background-color: transparent !important;
+}
+
+/* Improve the background color of "Any zone" and "Device" when ADD/EDIT Rules in Firewall > Traffic Rules (dark mode only) */
+label[for$=".src_any"],
+label[for$=".dest_empty"],
+label[for$=".dest_any"] {
+  background-color: #2888db !important;
+}
+
+/* Fix/add background color of wireless signal strength badge for dark mode */
+td>.ifacebadge,
+.td>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Improved loading process gif color (dark mode only) */
+img[src="/luci-static/resources/icons/loading.gif"] {
+  filter: invert(1);
+}
+
+div.cbi-value var,
+td.cbi-value-field var,
+.td.cbi-value-field var {
+  color: #483d8b;
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+#diag-rc-output>pre {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+.node-services-vssr .block {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+.node-services-vssr .block h4 {
+  color: #ccc !important;
+}
+
+.node-services-vssr .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+.node-services-vssr .cbi-section-table-row {
+  color: #ccc;
+  background-color: #3c3c3c !important;
+  box-shadow: 0 0 5px 0 rgba(0,0,0,0.35);
+}
+
+.node-services-vssr .cbi-section-table-row.fast {
+  background: #483d8b !important;
+  background: var(--dark-primary) !important;
+  color: #fff;
+}
+
+.node-services-vssr .ssr-button {
+  color: #ccc;
+}
+
+.node-services-vssr .incon:nth-child(2) {
+  border-right: #1e1e1e 1px solid;
+}
+
+.main .main-right #maincontent .container p {
+  color: #ccc;
+}
+
+#xhr_poll_status>.label.success {
+  color: #ccc !important;
+  background-color: darkolivegreen !important;
+}
+
+/* Define the warning background-color breathe display animation (dark mode) */
+@keyframes warning-background-color-breathe-dark {
+  0%{
+    color: #fff;
+    background-color: darkorange;
+  }
+  50%{
+    color: #ccc;
+    background-color: #333333;
+  }
+  100%{
+    color: #fff;
+    background-color: darkorange;
+  }
+}
+.warning,
+.warning * {
+  animation: warning-background-color-breathe-dark 1.5s ease-in-out infinite !important;
+}
+
+.notice {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+/* Improved the aleart-message background color during device restart (dark mode only) */
+.errorbox,
+.alert-message {
+  background-color: #333333;
+}
+
+/* error alerts keep a warm fill in dark mode (argon uses #784f00 too) */
+.alert-message.error {
+  background-color: #784f00;
+  color: #fff;
+  font-weight: bold;
+}
+
+.cbi-input-find,
+.cbi-input-save,
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-input-reload,
+.cbi-button-reload {
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-page-actions .cbi-button-apply,
+.cbi-section-actions .cbi-button-edit,
+.cbi-button-edit.important,
+.cbi-button-apply.important,
+.cbi-button-reload.important,
+.cbi-button-action.important {
+  border: 1px #483d8b solid !important;
+  border: 1px var(--dark-primary) solid !important;
+}
+
+fieldset[id^="cbi-apply-"] {
+  background-color: #333333;
+}
+
+#detail-bubble>div {
+  border: 1px solid #ccc;
+  border-radius: 2px;
+  padding: 5px;
+  background: #252525;
+}
+
+/* Define the error text border breathe display animation (dark mode) */
+@keyframes error-border-breathe-dark {
+  0%{
+    border-color: darkorange;
+  }
+  50%{
+    border-color: transparent;
+  }
+  100%{
+    border-color: darkorange;
+  }
+}
+
+/* Add border for error text box, and border breathe display animation to make it more noticeable (dark mode) */
+.cbi-section-error>ul>li {
+  color: darkorange;
+  border: 2px solid darkorange ;
+  animation: error-border-breathe-dark 1.5s ease-in-out infinite;
+}
+
+.cbi-input-invalid,
+.cbi-value-error input {
+  color: darkorange;
+  border: 1px dashed darkorange !important;
+}
+
+.node-services-vssr .block h4 span {
+  color: #ccc !important;
+}
+
+/* third-party node-list app */
+#cbi-passwall #add_link_div,
+#cbi-passwall #set_node_div {
+  background: #333333f0 !important;
+  box-shadow: #00000094 10px 10px 30px 5px !important;
+}
+
+/* luci-app-bypass */
+#cbi-bypass .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+/* luci-app-clash */
+#cbi-clash .cbi-section .pure-u-1-4 .pure-g,
+#cbi-clash .cbi-section .siz .pure-g {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+/* luci-app-openclash */
+#cbi-openclash #eye-icon,
+#cbi-openclash img[title="刷新"] {
+  filter: invert(100%);
+}
+#cbi-openclash #cbi-openclash-config fieldset[control-id="ControlID-46"],
+#cbi-openclash .CodeMirror-merge-copybuttons-right,
+.CodeMirror-scroll {
+  background-color: #333333 !important;
+}
+#cbi-openclash .cbi-section .cbi-tabmenu li {
+  border-right: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-merge {
+  border: 1px solid transparent !important;
+}
+#cbi-openclash-config-clog .cbi-section {
+  border: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-gutters {
+  border-right: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e !important;
+}
+
+/* luci-app-dockerman */
+#cbi-dockerd .img-con img {
+  filter: invert(0.4);
+}
+
+/* luci-app-istorex (interface config[NetworkPort]) */
+#cbi-nfs-mount  .app-container_status-label_bg {
+  background: #333333;
+}
+#cbi-nfs-mount td svg {
+  filter: invert(0.3);
+}
+#actioner .actioner-dns {
+  background-color: #333333;
+}
+#actioner .actioner-dns_header,
+#actioner .actioner-container_header {
+  border-bottom: 1px solid #cbcbcb !important;
+}
+#actioner .actioner-dns_footer {
+  border-top: 1px solid #cbcbcb !important;
+}
+
+/* luci-app-istorex (Network Guide) */
+#app #main #page .title,
+#app #main #page .desc {
+  color: #cccccc;
+  background-color: #333333;
+}
+#app #main #page .network-message li:not(span):not(a) {
+  color: #8d8d8d;
+}
+#app #main #page code {
+  background-color: #333333;
+}
+
+/* luci-app-istorex (Quick Start) */
+#app #main #page .network-container_flow-container,
+#app #main #page .app-container_status-container,
+#app #main #page .nas-container .nas-container_card .app-container,
+#app #main #page .app-container {
+  background-color: #333333;
+}
+#app #main #page .flow-data span,
+#app #main #page .app-container_status-label_block span,
+#app #main #page .app-container .item-label span:not(#app #main #page .app-container .progress-value span) {
+  color: #cccccc;
+}
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_title span {
+  color: #dddddd;
+}
+.app-container_body .app-container_status-label_bg {
+  background-color: #282828 !important;
+}
+#app #main #page .item-label_value .progress {
+  background-color: rgb(118, 118, 118);
+}
+#app #main #page .app-container_nas-menu button[class=""] {
+  background-color: #8b8b8b;
+}
+#app #main #page .app-container_nas-menu button[class="on"] {
+  background-color: #555555;
+}
+#app #main #page .app-container_title .DeviceBlock ul {
+  background-color: #cccccc;
+}
+#actioner div.action,
+#actioner div.actioner-container {
+  background-color: #3c3c3c;
+}
+#actioner div.action .title {
+  color: #cccccc;
+}
+#actioner div.action .desc {
+  color: #cbcbcb;
+}
+#actioner div.action div.roots span,
+#actioner div.action div.move span:not(span.tip),
+#actioner div.action div.left span,
+#actioner div.action div.input_row span,
+#actioner div.label-item label span {
+  color: #cbcbcb;
+}
+#actioner div.action span.tooltip-trigger svg path {
+  fill: #cbcbcb;
+}
+#actioner div.actioner-dns_body div.label-item_value select {
+  height: 43px;
+}
+#actioner div.actioner-container_footer div.close {
+  color: #ffffff;
+}
+#app #main div.app-container div.app-container_title span a svg path,
+#app #main #page span.disk_infoicon svg g {
+  fill: #8b8b8b;
+}
+
+@supports (-webkit-backdrop-filter: none) or (backdrop-filter: none) {
+  .login-page .login-container .login-form {
+    -webkit-backdrop-filter: blur(var(--blur-radius-dark));
+    backdrop-filter: blur(var(--blur-radius-dark));
+    background-color: rgba(0, 0, 0, var(--blur-opacity-dark));
+  }
+}
+
+@media screen and (max-width:480px) {
+  .node-status-iptables>.main div>.cbi-map>form {
+    background-color: #1e1e1e;
+    box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  }
+}
+/* q690: invert the stock loading.svg spinner (black spokes) on dark
+   surfaces, and give the view-level loading card a dark surface —
+   same treatment as argon's dark.css. */
+.spinning::before {
+  filter: invert(1);
+}
+
+#view > .spinning,
+#maincontent > .spinning {
+  background: #333333 !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* dark-mode gaps: bare fieldset cards + hint/label contrast */
+
+/* Some apps render a bare <fieldset> (no .cbi-section class); cascade.css
+   gives it a solid #fff card, so the whole table block stayed white in dark
+   mode. Keep the dark surface and only a hairline border. */
+fieldset {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Hints under fields used the light-theme navy (#32325d) at 50% opacity —
+   unreadable on #1e1e1e. Same for the field label. */
+.cbi-value-description {
+  color: #b9c2d0;
+  opacity: 1;
+}
+
+.cbi-value-title {
+  color: #cccccc;
+}
+
+/* App pages often ship plain <p> hints; cascade.css paints them navy. */
+.main .main-right #maincontent .container p,
+#maincontent .container p {
+  color: #cccccc;
+}
+
+/* inputs must not fall back to the UA white field */
+input.cbi-input-text,
+input.cbi-input-password,
+input.cbi-input-number,
+.cbi-value-field input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-section-table input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-dynlist input:not([type="button"]):not([type="submit"]):not([type="reset"]),
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+textarea {
+  background-color: #1e1e1e !important;
+  color: #cccccc !important;
+  border-color: #3c3c3c !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8a93a3 !important;
+}
+
+/* table rows: cascade paints .cbi-section-table-row #f4f4f4 */
+.cbi-section-table-row,
+.cbi-section-table-descr,
+.cbi-section-table-descr > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-section-table-cell {
+  background-color: #1e1e1e !important;
+}
+
+tr.cbi-rowstyle-1 {
+  background-color: #252526 !important;
+}
+
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+/* semantic button colours (match the light theme / argon) */
+.cbi-button-remove,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: #fb6340 !important;
+  border-color: #fb6340 !important;
+}
+
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-button-reload,
+.cbi-input-save {
+  color: #fff !important;
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-reset {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: var(--dark-primary) !important;
+  border-color: var(--dark-primary) !important;
+}
+
+/* card-like table rows (argon parity) */
+.cbi-section-table-row {
+  background-color: #252526 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+  border-bottom: 1px solid #2c2c2c !important;
+}
+
+.cbi-section-table-row .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+/* table parity with argon (measured on the DDNS page) */
+/* Argon keeps the whole row on #252526 with transparent cells; desktop had
+   rowstyle-1 darker than the th, which is what drew a box around the first
+   column. One set of rules covers every section-table app. */
+tr.cbi-rowstyle-1,
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+.cbi-section-table-row > th,
+.cbi-section-table-row > td,
+.cbi-section-table-row > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-value-field {
+  background-color: transparent !important;
+}
+
+.cbi-section-table-row > td,
+.cbi-section-table-row > th {
+  padding: 12.8px 24px;
+}
+
+.cbi-section-table-row th h3,
+.cbi-section-table-row td h3 {
+  padding: 16px 24px;
+  border-radius: 6px;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+}
+
+/* table buttons follow argon's metrics. Vertical padding stays at 8px:
+   the button is a fixed 40px box with a 24px line box, so 12px a side
+   overflowed it and pushed the label off centre (DDNS edit/remove/PID). */
+.cbi-section-table .cbi-button,
+.cbi-section-actions .cbi-button {
+  padding: 0.5rem 12.8px;
+  font-size: 0.8rem;
+}
+
+/* final argon parity: no row shadow, argon button metrics */
+.cbi-section-table-row {
+  box-shadow: none !important;
+}
+
+
+
+/* descr row: argon paints the whole band, not only the first cell */
+.cbi-section-table-descr {
+  background-color: #333333 !important;
+}
+
+.cbi-section-table-descr > th,
+.cbi-section-table-descr > td,
+.cbi-section-table-descr > .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+</script>
+    
+    <script>window.__DESKTOP_LUCI_ERA__ = "modern";</script>
+
+    <link rel="stylesheet" href="/luci-static/desktop/css/embedded.css?v=0.1.0-493">
+    <link rel="stylesheet" href="/luci-static/desktop/css/mobile.css?v=0.1.0-493">
+    <script src="/luci-static/desktop/js/debug.js?v=0.1.0-493"></script>
+    <script src="/luci-static/desktop/js/color_calc-argon.js?v=0.1.0-493"></script>
+    <link rel="icon" type="image/png" href="/luci-static/desktop/favorit.png">
+    <link rel="shortcut icon" href="/luci-static/desktop/favicon.ico">
+    <script src="/luci-static/desktop/js/i18n.js?v=0.1.0-493"></script>
+    <script src="/luci-static/desktop/js/iframe-bridge.js?v=0.1.0-493"></script>
+    <!-- LuCI ucode compat: globals normally defined by cbi.js -->
+    <script>
+    if(!String.prototype.format)String.prototype.format=function(){var a=[].slice.call(arguments);return this.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
+    if(!String.format)String.format=function(f){var a=[].slice.call(arguments,1);return f.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
+    window.E=function(){return L.dom.create.apply(L.dom,arguments);};
+    window.findParent=function(node,sel){return L.dom.parent(node,sel);};
+    window.matchesElem=function(node,sel){return L.dom.matches(node,sel);};
+    window.isElem=function(e){return L.dom.elem(e);};
+    window.cbi_init=window.cbi_init||function(){};
+    window.N_=window.N_||function(s,p,n){return n===1?s:p;};
+    window._desktop_shell_mode=true;
+    /* Shell mode: suppress errors from hidden content view loading.
+       L.init renders the status overview into #luci-content-wrapper (hidden).
+       Missing DSL files, UCI resources etc. are expected on minimal systems. */
+    window.addEventListener('unhandledrejection',function(e){
+        if(e.reason&&e.reason.message&&/404|Resource not found/.test(e.reason.message)){e.preventDefault();}
+    });
+    </script>
+    <script src="/luci-static/desktop/js/cbi-compat.js?v=0.1.0-493"></script>
+
+    <script src="/luci-static/resources/xhr.js"></script>
+    <script>
+    /* LuCI compatibility: when luci-lua-runtime misses XHR statics
+       (XHR.poll/run/halt), the wrapper keeps them intact. */
+    (function() {
+        var _Orig = window.XHR;
+        if (!_Orig) return;
+        var W = function() { return new _Orig(); };
+        W.prototype = _Orig.prototype;
+        for (var k in _Orig) {
+            if (k !== 'prototype' && typeof W[k] === 'undefined') {
+                W[k] = _Orig[k];
+            }
+        }
+        window.XHR = W;
+    })();
+    </script>
+    <script>
+    /* Auto-refresh control: wrap XHR.run so parent can block/resume.
+       Default unblocked — page initializes normally. Parent sends command after load. */
+    (function(){
+        if (window.parent === window || typeof XHR === 'undefined') return;
+        var _origRun = XHR.run;
+        var _origHalt = XHR.halt;
+        var _blocked = false;
+        XHR.run = function() {
+            if (_blocked) return;
+            if (typeof _origRun === 'function') _origRun.call(XHR);
+        };
+        /* Page-local halt must only stop polling — NOT latch _blocked.
+           Old LuCI apps toggle via their own pause/resume
+           button; if halt latched the flag, resume would be dead until the
+           parent re-sends set-auto-refresh. Blocking is exclusively the
+           parent's job (taskbar switch → set-auto-refresh message). */
+        XHR.halt = function() {
+            if (typeof _origHalt === 'function') _origHalt.call(XHR);
+        };
+        window.addEventListener('message', function(e) {
+            if (!e.data || e.data.type !== 'set-auto-refresh') return;
+            if (e.data.on) {
+                _blocked = false;
+                _origRun.call(XHR);
+            } else {
+                _blocked = true;
+                _origHalt.call(XHR);
+            }
+        });
+    })();
+    /* Theme-change listener: parent broadcasts when theme settings are saved.
+       Dynamically injects/removes dark.css and updates primary colors live. */
+    window.addEventListener('message', function(e) {
+        if (!e.data || e.data.type !== 'theme-changed') return;
+        var t = e.data;
+        // Toggle dark mode: set/remove data-theme + inject/remove dark.css
+        if (t.darkMode !== undefined) {
+            if (t.darkMode) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                // Inject dark.css if not already present
+                if (!document.getElementById('__desktop-dark-style')) {
+                    var darkData = document.getElementById('__desktop-dark-data');
+                    if (darkData) {
+                        var ds = document.createElement('style');
+                        ds.id = '__desktop-dark-style';
+                        ds.textContent = darkData.textContent;
+                        document.head.appendChild(ds);
+                    }
+                }
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                // Remove dark.css
+                var darkStyle = document.getElementById('__desktop-dark-style');
+                if (darkStyle) darkStyle.remove();
+            }
+        }
+        // Update primary color overrides
+        var css = '';
+        if (t.primary) css += ':root{--primary:' + t.primary + '}';
+        if (t.primaryDark) css += '[data-theme="dark"]{--primary:' + t.primaryDark + ';--dark-primary:' + t.primaryDark + '}';
+        var style = document.getElementById('__desktop-primary-override');
+        if (!style) {
+            style = document.createElement('style');
+            style.id = '__desktop-primary-override';
+            document.head.appendChild(style);
+        }
+        style.textContent = css;
+    });
+    </script>
+    <script src="/luci-static/resources/cbi.js?v=1782994210"></script>
+    </head><span id="xhr_poll_status" style=""></span><body><div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
+    <ul class="tabs"><li class="tabmenu-item-settings"><a href="/cgi-bin/luci/admin/services/passwall2/settings">基本设置</a></li><li class="tabmenu-item-node_list"><a href="/cgi-bin/luci/admin/services/passwall2/node_list">节点列表</a></li><li class="tabmenu-item-node_subscribe"><a href="/cgi-bin/luci/admin/services/passwall2/node_subscribe">节点订阅</a></li><li class="tabmenu-item-other"><a href="/cgi-bin/luci/admin/services/passwall2/other">高级设置</a></li><li class="tabmenu-item-haproxy"><a href="/cgi-bin/luci/admin/services/passwall2/haproxy">负载均衡</a></li><li class="tabmenu-item-app_update"><a href="/cgi-bin/luci/admin/services/passwall2/app_update">组件更新</a></li><li class="tabmenu-item-rule"><a href="/cgi-bin/luci/admin/services/passwall2/rule">规则管理</a></li><li class="tabmenu-item-geoview"><a href="/cgi-bin/luci/admin/services/passwall2/geoview">Geo 查询</a></li><li class="tabmenu-item-acl"><a href="/cgi-bin/luci/admin/services/passwall2/acl">访问控制</a></li><li class="tabmenu-item-server active"><a href="/cgi-bin/luci/admin/services/passwall2/server">服务器端</a></li><li class="tabmenu-item-log"><a href="/cgi-bin/luci/admin/services/passwall2/log">运行日志</a></li></ul>
+
+
+<form method="post" name="cbi" action="/cgi-bin/luci/admin/services/passwall2/server" enctype="multipart/form-data" onreset="return cbi_validate_reset(this)" onsubmit="return cbi_validate_form(this, '一些项目的值无效，无法保存！')">
+	<div>
+		<script type="text/javascript" src="/luci-static/resources/cbi.js?v=git-26.159.06565-3af75fc" data-strings="{&quot;path&quot;:{&quot;resource&quot;:&quot;\/luci-static\/resources&quot;,&quot;browser&quot;:&quot;\/cgi-bin\/luci\/admin\/filebrowser&quot;},&quot;label&quot;:{&quot;choose&quot;:&quot;-- 请选择 --&quot;,&quot;custom&quot;:&quot;-- 自定义 --&quot;}}"></script>
+		<input type="hidden" name="token" value="x">
+		<input type="hidden" name="cbi.submit" value="1">
+		<input type="submit" value="保存" class="hidden">
+	</div>
+<div class="cbi-map" id="cbi-passwall2_server">
+	
+	<!-- map header -->
+<script src="/luci-static/resources/view/passwall2/cbi.js?v=26.11.3"></script>
+<script src="/luci-static/resources/view/passwall2/func.js?v=26.11.3"></script>
+
+<script type="text/javascript">
+	//<![CDATA[
+	function update_config(cfgid, data, redirect_url) {
+		XHR.get('/cgi-bin/luci/admin/services/passwall2/update_config', {
+			id: cfgid,
+			data: JSON.stringify(data)
+		},
+		function(x, data) {
+			if (x && x.status == 200 && data.code == 1) {
+				if (redirect_url) {
+					window.location.href = redirect_url;
+				}
+			}
+			else {
+				alert("错误");
+			}
+		});
+	}
+	//]]>
+</script>
+
+	<fieldset class="cbi-section">
+		<legend>服务器端</legend><span class="panel-title">服务器端</span>
+		
+		
+		
+		<div class="cbi-section-node" id="cbi-passwall2_server-global">
+			
+
+
+	<div class="cbi-value cbi-value-last" id="cbi-passwall2_server-global-enable" data-index="1" data-depends="[]"><label class="cbi-value-title" for="cbid.passwall2_server.global.enable">启用</label>
+		<div class="cbi-value-field">
+
+	<input type="hidden" value="1" name="cbi.cbe.passwall2_server.global.enable">
+	<input class="cbi-input-checkbox" data-update="click change" type="checkbox" id="cbid.passwall2_server.global.enable" name="cbid.passwall2_server.global.enable" value="1">
+	<label for="cbid.passwall2_server.global.enable"></label>
+		</div></div>
+
+
+
+
+
+
+
+
+		</div>
+		<br>
+	</fieldset>
+
+<!-- /nsection -->
+<!-- tblsection -->
+<fieldset class="cbi-section" id="cbi-passwall2_server-server">
+	<legend>服务器管理</legend><span class="panel-title">服务器管理</span><input type="hidden" id="cbi.sts.passwall2_server.server" name="cbi.sts.passwall2_server.server" value=""><div class="cbi-section-descr"></div>
+	<div class="cbi-section-node"><table class="cbi-section-table">
+			<tbody><tr class="cbi-section-table-titles"><th class="cbi-section-table-cell" style="width:5%">启用</th><th class="cbi-section-table-cell">状态</th><th class="cbi-section-table-cell" style="width:15%">备注</th><th class="cbi-section-table-cell" style="width:20%">类型</th><th class="cbi-section-table-cell">端口</th><th class="cbi-section-table-cell">日志</th><th class="cbi-section-table-cell">排序</th><th class="cbi-section-table-cell">&nbsp;</th></tr>
+			<tr class="cbi-section-table-descr"><th class="cbi-section-table-cell" style="width:5%"></th><th class="cbi-section-table-cell"></th><th class="cbi-section-table-cell" style="width:15%"></th><th class="cbi-section-table-cell" style="width:20%"></th><th class="cbi-section-table-cell"></th><th class="cbi-section-table-cell"></th><th class="cbi-section-table-cell"></th><th class="cbi-section-table-cell"></th></tr><tr class="cbi-section-table-row">
+				<td colspan="7"><em><br>该部分目前无任何内容。</em></td>
+			</tr></tbody></table>
+
+		<div class="cbi-section-create cbi-tblsection-create">
+				
+					<input class="cbi-button cbi-button-add" type="submit" value="添加" name="cbi.cts.passwall2_server.server." title="添加">
+				
+			</div></div>
+</fieldset>
+<!-- /tblsection --><script src="/luci-static/resources/view/passwall2/Sortable.min.js?v=26.11.3"></script>
+<style>
+	table .cbi-button-up,
+	table .cbi-button-down,
+	.td.cbi-section-actions .cbi-button-up,
+	.td.cbi-section-actions .cbi-button-down {
+		display: none !important;
+	}
+
+	.drag-handle {
+		vertical-align: middle;
+		cursor: grab !important;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 20px;
+		font-weight: 100;
+		padding: 0 !important;
+		line-height: inherit;
+		user-select: none;
+		align-self: stretch;
+		background-color: transparent;
+	}
+
+	.drag-handle:hover {
+		background: transparent;
+	}
+
+	.dragging-row {
+		background-color: rgba(131, 191, 255, 0.7) !important;
+		box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+	}
+
+	@media screen and (max-width: 1152px) {
+		#cbi-passwall2_server-server .cbi-section-table-titles {
+			display: none !important;
+		}
+	}
+</style>
+<script>
+	//<![CDATA[
+	//Add drag-and-drop sorting
+	document.addEventListener("DOMContentLoaded", function () {
+		function initSortableForTable() {
+			var section = document.getElementById("cbi-passwall2_server-server");
+			if (!section) return;
+
+			// === insert drag handle ===
+			var rows = section.querySelectorAll("tr");
+			rows.forEach(function(row) {
+				var btn = row.querySelector(".cbi-button-remove:last-of-type");
+				if (!btn) return;
+				if (btn.nextElementSibling && btn.nextElementSibling.classList.contains("drag-handle")) return;
+				var handle = document.createElement("span");
+				handle.className = "drag-handle center";
+				handle.title = "拖动以重排";
+				handle.innerHTML = "⠿";
+				btn.after(handle);
+			});
+
+			// === init Sortable ===
+			var table = section.getElementsByTagName("table")[0];
+			if (!table) return;
+			var root = table.tBodies[0] || table;
+			if (root._sortable_initialized) return root._sortable_instance;
+			root._sortable_initialized = true;
+
+			// save origin order
+			root._origOrder = getCurrentOrder(root);
+
+			try {
+				root._sortable_instance = Sortable.create(root, {
+					handle: ".drag-handle",
+					draggable: "tr.cbi-section-table-row",
+					animation: 150,
+					ghostClass: "dragging-row",
+					fallbackOnBody: true,
+					forceFallback: false,
+					swapThreshold: 0.65,
+					onEnd: function (evt) {
+						updateHiddenInput(root, section);
+					}
+				});
+				return root._sortable_instance;
+			} catch (e) {
+				root._sortable_initialized = false;
+				console.error("Sortable init failed:", e);
+			}
+		}
+
+		// get table current line order
+		function getCurrentOrder(root) {
+			var order = [];
+			var rows = root.querySelectorAll("tr.cbi-section-table-row");
+			rows.forEach(function (tr) {
+				var id = tr.id || "";
+				if (id.startsWith("cbi-passwall2_server-"))
+					id = id.replace("cbi-passwall2_server-", "");
+				order.push(id);
+			});
+			return order;
+		}
+
+		// update after drag and drop hidden input
+		function updateHiddenInput(root, section) {
+			var newOrder = getCurrentOrder(root);
+			var changed = newOrder.join(" ") !== root._origOrder.join(" ");
+			var hiddenInput = section.querySelector('input[type="hidden"][id^="cbi.sts."]');
+			if (hiddenInput) {
+				hiddenInput.value = changed ? newOrder.join(" ") : "";
+			}
+		}
+
+		// hide lua luci version up/down
+		function hideSortColumn(section) {
+			var table = section.getElementsByTagName("table")[0];
+			if(!table) return;
+			var rows = table.querySelectorAll("tr.cbi-section-table-row");
+			if(!rows.length) return;
+			var colCount = rows[0].children.length, sortCol = -1;
+			for(var col=0; col<colCount; col++){
+				var hasSort=false, invalid=false;
+				rows.forEach(function(tr){
+					var td=tr.children[col]; if(!td) return;
+					if(td.querySelector(".cbi-button-edit, .cbi-button-remove")) invalid=true;
+					if(td.querySelector(".cbi-button-up, .cbi-button-down")) hasSort=true;
+				});
+				if(!invalid && hasSort){ sortCol=col; break; }
+			}
+			if(sortCol===-1) return;
+			table.querySelectorAll("tr").forEach(function(tr){
+				var c=tr.children[sortCol]; if(c) c.style.display="none";
+			});
+		}
+
+		// === wait TypedSection ===
+		(function waitStable() {
+			var last = 0, stable = 0;
+			var THRESHOLD = 5;
+			function tick() {
+				var count = document.querySelectorAll("tr.cbi-section-table-row").length;
+				if (count && count === last) stable++;
+				else stable = 0;
+
+				last = count;
+				if (stable >= THRESHOLD)
+					setTimeout(initSortableForTable, 200);
+				else
+					requestAnimationFrame(tick);
+			}
+			tick();
+		})();
+	});
+</script><script type="text/javascript">
+	//<![CDATA[
+	var _servers_status = document.getElementsByClassName('_servers_status');
+	for(var i = 0; i < _servers_status.length; i++) {
+		var id = _servers_status[i].parentElement.parentElement.parentElement.id;
+		id = id.substr(id.lastIndexOf("-") + 1);
+		XHR.get('/cgi-bin/luci/admin/services/passwall2/server_status', {
+				index: i,
+				id: id
+			},
+			function(x, result) {
+				_servers_status[result.index].setAttribute("style","font-weight:bold;");
+				_servers_status[result.index].setAttribute("color",result.status ? "green":"red");
+				_servers_status[result.index].innerHTML = (result.status ? '✓' : 'X');
+			}
+		);
+	}
+
+	var edit_btn = document.getElementById("cbi-passwall2_server-server").getElementsByClassName("cbi-button cbi-button-edit");
+	for (var i = 0; i < edit_btn.length; i++) {
+		try {
+			var onclick_str = edit_btn[i].getAttribute("onclick");
+			var id = onclick_str.substring(onclick_str.lastIndexOf('/') + 1, onclick_str.length - 1);
+			var td = edit_btn[i].parentNode;
+			var new_div = "";
+			// Add `log` button
+			new_div += '<input class="btn cbi-button cbi-button-add" type="button" value="日志" onclick="window.open(\'' + '/cgi-bin/luci/admin/services/passwall2/server_log' + '?id=' + id + '\', \'_blank\')"/>&nbsp;&nbsp;';
+			td.innerHTML = new_div + td.innerHTML;
+		}
+		catch(err) {
+			console.error(err);
+		}
+	}
+	//]]>
+</script><!-- tblsection -->
+<fieldset class="cbi-section" id="cbi-passwall2_server-user">
+	<legend>用户管理</legend><span class="panel-title">用户管理</span><input type="hidden" id="cbi.sts.passwall2_server.user" name="cbi.sts.passwall2_server.user" value=""><div class="cbi-section-descr"></div>
+	<div class="cbi-section-node"><table class="cbi-section-table">
+			<tbody><tr class="cbi-section-table-titles"><th class="cbi-section-table-cell" style="width:25%">用户名</th><th class="cbi-section-table-cell" style="width:25%">密码</th><th class="cbi-section-table-cell" style="width:25%">UUID</th><th class="cbi-section-table-cell">排序</th><th class="cbi-section-table-cell">&nbsp;</th></tr>
+			<tr class="cbi-section-table-descr"><th class="cbi-section-table-cell" style="width:25%"></th><th class="cbi-section-table-cell" style="width:25%"></th><th class="cbi-section-table-cell" style="width:25%"></th><th class="cbi-section-table-cell"></th><th class="cbi-section-table-cell"></th></tr><tr class="cbi-section-table-row">
+				<td colspan="4"><em><br>该部分目前无任何内容。</em></td>
+			</tr></tbody></table>
+
+		<div class="cbi-section-create cbi-tblsection-create">
+				
+					<input class="cbi-button cbi-button-add" type="submit" value="添加" name="cbi.cts.passwall2_server.user." title="添加">
+				
+			</div></div>
+</fieldset>
+<!-- /tblsection --><script src="/luci-static/resources/view/passwall2/Sortable.min.js?v=26.11.3"></script>
+<style>
+	table .cbi-button-up,
+	table .cbi-button-down,
+	.td.cbi-section-actions .cbi-button-up,
+	.td.cbi-section-actions .cbi-button-down {
+		display: none !important;
+	}
+
+	.drag-handle {
+		vertical-align: middle;
+		cursor: grab !important;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 20px;
+		font-weight: 100;
+		padding: 0 !important;
+		line-height: inherit;
+		user-select: none;
+		align-self: stretch;
+		background-color: transparent;
+	}
+
+	.drag-handle:hover {
+		background: transparent;
+	}
+
+	.dragging-row {
+		background-color: rgba(131, 191, 255, 0.7) !important;
+		box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+	}
+
+	@media screen and (max-width: 1152px) {
+		#cbi-passwall2_server-user .cbi-section-table-titles {
+			display: none !important;
+		}
+	}
+</style>
+<script>
+	//<![CDATA[
+	//Add drag-and-drop sorting
+	document.addEventListener("DOMContentLoaded", function () {
+		function initSortableForTable() {
+			var section = document.getElementById("cbi-passwall2_server-user");
+			if (!section) return;
+
+			// === insert drag handle ===
+			var rows = section.querySelectorAll("tr");
+			rows.forEach(function(row) {
+				var btn = row.querySelector(".cbi-button-remove:last-of-type");
+				if (!btn) return;
+				if (btn.nextElementSibling && btn.nextElementSibling.classList.contains("drag-handle")) return;
+				var handle = document.createElement("span");
+				handle.className = "drag-handle center";
+				handle.title = "拖动以重排";
+				handle.innerHTML = "⠿";
+				btn.after(handle);
+			});
+
+			// === init Sortable ===
+			var table = section.getElementsByTagName("table")[0];
+			if (!table) return;
+			var root = table.tBodies[0] || table;
+			if (root._sortable_initialized) return root._sortable_instance;
+			root._sortable_initialized = true;
+
+			// save origin order
+			root._origOrder = getCurrentOrder(root);
+
+			try {
+				root._sortable_instance = Sortable.create(root, {
+					handle: ".drag-handle",
+					draggable: "tr.cbi-section-table-row",
+					animation: 150,
+					ghostClass: "dragging-row",
+					fallbackOnBody: true,
+					forceFallback: false,
+					swapThreshold: 0.65,
+					onEnd: function (evt) {
+						updateHiddenInput(root, section);
+					}
+				});
+				return root._sortable_instance;
+			} catch (e) {
+				root._sortable_initialized = false;
+				console.error("Sortable init failed:", e);
+			}
+		}
+
+		// get table current line order
+		function getCurrentOrder(root) {
+			var order = [];
+			var rows = root.querySelectorAll("tr.cbi-section-table-row");
+			rows.forEach(function (tr) {
+				var id = tr.id || "";
+				if (id.startsWith("cbi-passwall2_server-"))
+					id = id.replace("cbi-passwall2_server-", "");
+				order.push(id);
+			});
+			return order;
+		}
+
+		// update after drag and drop hidden input
+		function updateHiddenInput(root, section) {
+			var newOrder = getCurrentOrder(root);
+			var changed = newOrder.join(" ") !== root._origOrder.join(" ");
+			var hiddenInput = section.querySelector('input[type="hidden"][id^="cbi.sts."]');
+			if (hiddenInput) {
+				hiddenInput.value = changed ? newOrder.join(" ") : "";
+			}
+		}
+
+		// hide lua luci version up/down
+		function hideSortColumn(section) {
+			var table = section.getElementsByTagName("table")[0];
+			if(!table) return;
+			var rows = table.querySelectorAll("tr.cbi-section-table-row");
+			if(!rows.length) return;
+			var colCount = rows[0].children.length, sortCol = -1;
+			for(var col=0; col<colCount; col++){
+				var hasSort=false, invalid=false;
+				rows.forEach(function(tr){
+					var td=tr.children[col]; if(!td) return;
+					if(td.querySelector(".cbi-button-edit, .cbi-button-remove")) invalid=true;
+					if(td.querySelector(".cbi-button-up, .cbi-button-down")) hasSort=true;
+				});
+				if(!invalid && hasSort){ sortCol=col; break; }
+			}
+			if(sortCol===-1) return;
+			table.querySelectorAll("tr").forEach(function(tr){
+				var c=tr.children[sortCol]; if(c) c.style.display="none";
+			});
+		}
+
+		// === wait TypedSection ===
+		(function waitStable() {
+			var last = 0, stable = 0;
+			var THRESHOLD = 5;
+			function tick() {
+				var count = document.querySelectorAll("tr.cbi-section-table-row").length;
+				if (count && count === last) stable++;
+				else stable = 0;
+
+				last = count;
+				if (stable >= THRESHOLD)
+					setTimeout(initSortableForTable, 200);
+				else
+					requestAnimationFrame(tick);
+			}
+			tick();
+		})();
+	});
+</script><script type="text/javascript">
+	//<![CDATA[
+	var log_textarea = null;
+	var first_load_done = false;
+
+	function scrollToBottom() {
+		log_textarea.scrollTop = log_textarea.scrollHeight;
+	}
+
+	function clear_log(btn) {
+		XHR.get('/cgi-bin/luci/admin/services/passwall2/server_clear_log', null,
+			function(x, data) {
+				if(x && x.status == 200 && log_textarea) {
+					log_textarea.innerHTML = "";
+					scrollToBottom();
+				}
+			}
+		);
+	}
+	XHR.poll(3, '/cgi-bin/luci/admin/services/passwall2/server_get_log', null,
+		function(x, data) {
+			if(x && x.status == 200) {
+				if (!log_textarea) log_textarea = document.getElementById('log_textarea');
+				var wasBottom = (log_textarea.scrollTop + log_textarea.clientHeight >= log_textarea.scrollHeight - 10);
+				log_textarea.innerHTML = x.responseText;
+				if (!first_load_done) {
+					scrollToBottom();
+					first_load_done = true;
+				}
+				else if (wasBottom) {
+					scrollToBottom();
+				}
+			}
+		}
+	);
+	//]]>
+</script>
+<fieldset class="cbi-section" id="_log_fieldset">
+	<legend>
+		日志
+	</legend><span class="panel-title">
+		日志
+	</span>
+	<input class="btn cbi-button cbi-button-remove" type="button" onclick="clear_log()" value="清空日志">
+	<textarea id="log_textarea" class="cbi-input-textarea" style="width: 100%;margin-top: 10px;" data-update="change" rows="20" wrap="off" readonly="readonly"></textarea>
+</fieldset><!-- map footer -->
+<script type="text/javascript">
+	document.addEventListener("DOMContentLoaded", function () {
+		setTimeout(updateElements, 200);
+		function updateElements() {
+			// Remove extra line breaks between the value control and its description.
+			document.querySelectorAll("div.cbi-value-description").forEach(function(descDiv) {
+				var prev = descDiv.previousSibling;
+				while (prev && prev.nodeType === Node.TEXT_NODE && prev.textContent.trim() === "") {
+					prev = prev.previousSibling;
+				}
+				if (prev && prev.nodeType === Node.ELEMENT_NODE && prev.tagName === "BR") {
+					prev.remove();
+				}
+			});
+		}
+	});
+</script>
+
+
+	
+
+	<br>
+</div>
+<div class="cbi-page-actions">
+		
+		<div style="float:left">
+			<input class="cbi-button cbi-button-link" type="button" value="返回至概况" onclick="location.href='/cgi-bin/luci/admin/services/passwall2/server'">
+		</div>
+		
+
+		
+		
+			<input class="cbi-button cbi-button-apply" type="submit" name="cbi.apply" value="保存并应用">
+		
+		
+			<input class="cbi-button cbi-button-save" type="submit" value="保存">
+		
+		
+			<input class="cbi-button cbi-button-reset" type="button" value="重置" onclick="location.href='/cgi-bin/luci/admin/services/passwall2/server'">
+		
+	</div></form>
+
+<script type="text/javascript">cbi_init();</script>
+
+
+
+
+    <!-- ===== EMBEDDED MODE ===== -->
+    </div></div></div></div><!-- close .container, #maincontent, .main-right, .main -->
+    <script>
+        var luciLocation = ["admin","services","passwall2","server"];
+        // Argon hides <legend> and creates <span class="panel-title"> via its own JS.
+        // Since we don't load argon's JS, replicate that here.
+        document.querySelectorAll('.cbi-section > legend').forEach(function(el) {
+            if (!el.parentNode.querySelector('.panel-title')) {
+                var span = document.createElement('span');
+                span.className = 'panel-title';
+                span.textContent = el.textContent;
+                el.parentNode.insertBefore(span, el.nextSibling);
+            }
+        });
+        // Signal parent shell that this iframe page is loaded
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+                type: 'iframe-loaded',
+                title: document.title || '',
+                url: window.location.href
+            }, '*');
+        }
+    </script>
+
+
+
+
+</body></html>

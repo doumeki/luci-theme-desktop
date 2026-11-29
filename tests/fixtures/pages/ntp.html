@@ -1,0 +1,2698 @@
+<html lang="zh-cn" data-theme="dark" style="--light-subtabs-background: rgba(25,112,37,0.15); --dark_webkit-any-link: rgb(79,140,87);"><head>
+    <meta charset="utf-8">
+    <title>DMKLIGHT 路由器</title>
+    <script>window.__ROUTER_HOSTNAME__ = "DMKLIGHT";</script>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, interactive-widget=overlays-content" name="viewport">
+    <meta name="format-detection" content="telephone=no, email=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#197025">
+    
+    <script>window.__DESKTOP_COMPAT_PLAIN__ = [];</script>
+    
+    <script>window.__DESKTOP_SHELL_MODE__ = "auto";</script>
+
+
+    <!-- ===== EMBEDDED MODE (iframe content) ===== -->
+    <link rel="stylesheet" href="/luci-static/desktop/css/cascade.css"><link rel="stylesheet" href="/luci-static/desktop/css/fonts.css"><style id="__desktop-primary-override">:root { --primary: #286d31; }[data-theme="dark"] {--primary: #197025;--dark-primary: #197025;}</style><style id="__desktop-dark-style">/* q701: color_calc-argon.js sets this at runtime, but only after that
+   script runs. Before it does (login page, early paint, JS error) the var is
+   absent, so `color: var(...)` computes to `unset` -> inherit and links
+   render in the body text colour. Keep a CSS fallback: light blue on the
+   #1e1e1e surface (contrast ~8:1). The runtime value still wins. */
+:root {
+  --dark_webkit-any-link: #8ab4f8;
+}
+body {
+  background: #1e1e1e;
+  color: #cccccc;
+}
+
+.login-page .login-container .login-form {
+  background-color: #1e1e1e;
+}
+
+.login-page .login-container .login-form .brand {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group::before {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group .border {
+  border-bottom: 1px var(--dark-primary) solid;
+}
+
+.login-page .login-container .login-form .form-login .input-group input {
+  background-color: transparent !important;
+  color: #adb5bd;
+  border-bottom: #adb5bd 1px solid !important;
+  border-radius: 0;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  box-shadow: none;
+}
+
+.login-page .login-container .login-form .form-login .input-group input:focus {
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply:hover,
+.login-page .login-container .login-form .form-login .cbi-button-apply:focus {
+  opacity: .9;
+}
+
+.login-page .login-container footer,
+.login-page .login-container footer a {
+  color: #adb5bd;
+}
+
+header::after {
+  background-color: #1e1e1e !important;
+}
+
+.main .main-left {
+  background-color: #333333 !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.15);
+}
+
+.main .main-left .sidenav-header .brand {
+  color: #ccc;
+}
+
+.main .main-left .nav .slide .slide-menu .active a {
+  color: #fff !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a {
+  color: #cccccc;
+}
+
+.main .main-left .nav .slide .slide-menu li a::after {
+  background-color: var(--dark-primary) !important;
+  box-shadow: 0 0 1px #000  !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a:hover {
+  background: none !important;
+}
+
+.main .main-left .nav .slide .menu:hover,
+.main .main-left .nav .slide .menu.active {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 0 1px #000 !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Status]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Control]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav li a {
+  color: #cccccc !important;
+}
+
+.main .main-left .nav li a:hover {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+}
+
+.main .main-left::-webkit-scrollbar-thumb {
+  background-color: #252526 !important;
+}
+
+.main .main-right {
+  background-color: #1e1e1e;
+}
+
+h2 {
+  color: #ccc;
+  background: #333333;
+}
+
+h3 {
+  color: #ccc;
+  border-bottom: 0;
+  background: #333333;
+}
+
+a:link,
+a:visited,
+a:active {
+  color: var(--dark_webkit-any-link);
+}
+
+a:-webkit-any-link:not(li a, .main-left a, .brand, .pull-right a, .alert-message a, .login-container footer a, .cbi-button) {
+  color: var(--dark_webkit-any-link) !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+input:-webkit-autofill {
+  background-color: #3c3c3c !important;
+}
+
+input[type="checkbox"]:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-input-radio:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-value-field .cbi-input-apply,
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+}
+
+.cbi-section em {
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+header.bg-primary {
+  background-color: #1e1e1e !important;
+}
+
+.cbi-map-descr {
+  color: #ccc;
+}
+
+.cbi-section {
+  background: none;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+.panel-title {
+  color: #ccc;
+  background-color: #333333;
+  border-bottom: 0px;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  color: #ccc;
+}
+
+fieldset>table>tbody>tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  border-top: 1px solid #252526;
+}
+
+#swaptotal>div>div,
+#swapfree>div>div,
+#memfree>div>div,
+#membuff>div>div,
+#conns>div>div,
+#memtotal>div>div {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+#swaptotal>div>div>div>small,
+#swapfree>div>div>div>small,
+#memfree>div>div>div>small,
+#membuff>div>div>div>small,
+#conns>div>div>div>small,
+#memtotal>div>div>div>small {
+  color: #ccc !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last {
+  line-height: 1.8em;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] {
+  border: 1px solid #999999 !important;
+  background-color: transparent !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] div {
+  background-color: #32325d !important;
+  background-color: var(--dark-primary) !important;
+}
+
+table>tbody>tr>th,
+table>tfoot>tr>th,
+table>thead>tr>th {
+  background-color: #252526;
+  border-top: none;
+  border-bottom: black 1px solid !important;
+}
+
+.cbi-rowstyle-2 {
+  background-color: #2c2c2c !important;
+}
+
+.cbi-rowstyle-1 {
+  background-color: #252526;
+}
+
+.cbi-section>h3:first-child,
+.panel-title {
+  color: #ccc;
+  border-bottom: 0;
+}
+
+.cbi-section-table .cbi-section-table-titles .cbi-section-table-cell {
+  background-color: #1e1e1f;
+}
+
+.cbi-button {
+  color: #ccc;
+  background-color: #2c2c2c;
+}
+
+.cbi-rowstyle-2 .cbi-button-up,
+.cbi-rowstyle-2 .cbi-button-down {
+  background-color: #252526 !important;
+}
+
+/* SVG glyph for value-less CBI move buttons (see cascade.css — the rule is
+   duplicated here at equal specificity; dark.css wins by document order) */
+.cbi-button-up,
+.cbi-button-down {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a6b0d0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+.cbi-section-node {
+  background: none;
+  border-radius: 0 0 .375rem .375rem;
+  padding: 0rem;
+}
+
+abbr {
+  color: #8898aa;
+}
+
+div>table>tbody>tr:nth-of-type(2n),
+div>.table>.tbody>.tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+/* file selector button */
+::file-selector-button {
+  border: 1px solid darkseagreen !important;
+  background-color: darkseagreen !important;
+}
+
+/* Fix background color of table-titles */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-titles th {
+  background-color: #1e1e1e;
+  border: none !important;
+}
+
+/* Fix background color of table-descr */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-descr th {
+  background-color: #333333;
+  border: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-1 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-1 th {
+  background-color: #252526;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-2 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-2 th {
+  background-color: #2c2c2c;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Change the color of the H label in the table to make it more visible */
+/* Section titles inside table cells: argon draws a neutral chip on the
+   light surface; on the dark surface the equivalent is a lifted neutral,
+   not the navy gray-dark. One rule covers every app that renders a title
+   inside a th/td. */
+th h1, td h1,
+th h2, td h2,
+th h3, td h3,
+th h4, td h4,
+th h5, td h5,
+th h6, td h6 {
+  background: var(--gray-dark);
+  color: #e6e6e6;
+}
+
+/* Improved the background color of each itemes in "UNSAVED CHANGES" (dark mode only) */
+.uci-change-list del,
+.uci-change-legend-label del {
+  background-color: #fb74008c;
+}
+.uci-change-list var,
+.uci-change-legend-label var {
+  background-color: #333333;
+}
+.uci-change-list ins,
+.uci-change-legend-label ins {
+  background-color: #00ff0a45 !important;
+}
+
+#content_syslog {
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+#syslog {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+#iwsvg,
+#iwsvg2,
+#bwsvg {
+  overflow: hidden;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  background-color: #1e1e1e !important;
+}
+
+.tabs {
+  background-color: #252526;
+}
+
+.tabs>li:hover,
+.tabs>li[class~="active"],
+.cbi-tabmenu>li:hover,
+.cbi-tabmenu>li[class~="cbi-tab"] {
+  border-bottom: .18751rem solid var(--dark-primary);
+  background-color: #3c3c3c;
+}
+
+.tabs>li>a,
+.cbi-tabmenu>li>a {
+  color: #ccc !important;
+}
+
+.cbi-tabmenu>li>a:hover,
+.cbi-tabmenu>li:hover>a,
+.cbi-tabmenu>.cbi-tab>a,
+.tabs>li>a:hover,
+.tabs>li:hover>a,
+.tabs>li[class~="active"]>a {
+  color: #fff !important;
+}
+
+.cbi-tabmenu>li {
+  background: #2d2d2d;
+}
+
+.cbi-tabmenu {
+  border-bottom: 0 solid #ddd !important;
+}
+
+.cbi-tab-descr {
+  color: #ccc;
+}
+
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n),
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n)>textarea {
+  background-color: #252526;
+}
+
+.cbi-value-title {
+  color: #ccc;
+}
+
+select,
+input {
+  color: #ccc;
+  background-color: transparent;
+  border: 1px solid #3c3c3c !important;
+  box-shadow: 0 3px 2px rgba(0,0,0,0.05);
+}
+
+select:not([multiple="multiple"]):hover,
+input:hover,
+input:focus {
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+  background-color: transparent;
+  outline: 0;
+  box-shadow: none;
+}
+
+select {
+  background-color: #1e1e1e !important;
+}
+
+#cbi-dropbear h2,
+#cbi-dropbear .cbi-map-descr,
+#cbi-dropbear .cbi-map-descr abbr,
+#cbi-rc h2,
+#cbi-rc .cbi-map-descr,
+#cbi-distfeedconf h2,
+#cbi-distfeedconf .cbi-map-descr,
+#cbi-customfeedconf h2,
+#cbi-customfeedconf .cbi-map-descr,
+#cbi-download h2,
+#cbi-filelist h2 {
+  color: #ccc !important;
+}
+
+.cbi-value-field>ul>li .ifacebadge {
+  background-color: #3c3c3c;
+}
+
+.cbi-section-descr {
+  color: #ccc;
+}
+
+/*textarea for dark mode*/
+textarea {
+  border: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e;
+  color: #ccc;
+}
+
+.cbi-section-remove:nth-of-type(2n),
+.cbi-section-node:nth-of-type(2n) {
+  background-color: #1e1e1e;
+}
+
+.node-system-packages>.main table tr td:nth-last-child(1) {
+  color: #ccc;
+}
+
+.node-system-packages>.main .cbi-value>pre {
+  background-color: #333;
+}
+
+.cbi-section-node .cbi-value {
+  padding: 1rem 1rem .3rem 1rem;
+}
+
+.ifacebox {
+  background-color: #1e1e1e;
+  border: 1px solid #1e1e1e;
+}
+
+.ifacebox-head {
+  color: #666;
+}
+
+.ifacebox-body {
+  background-color: #333;
+}
+
+.zonebadge strong {
+  color: #333;
+}
+
+.zonebadge>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Fix firewall zone: "unspecified -or- create: " background color (dark mode only) */
+div[onclick$="._fwzone_new').checked=true"] {
+  border: 1px solid #3c3c3c;
+  background-color: transparent !important;
+}
+
+/* Improve the background color of "Any zone" and "Device" when ADD/EDIT Rules in Firewall > Traffic Rules (dark mode only) */
+label[for$=".src_any"],
+label[for$=".dest_empty"],
+label[for$=".dest_any"] {
+  background-color: #2888db !important;
+}
+
+/* Fix/add background color of wireless signal strength badge for dark mode */
+td>.ifacebadge,
+.td>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Improved loading process gif color (dark mode only) */
+img[src="/luci-static/resources/icons/loading.gif"] {
+  filter: invert(1);
+}
+
+div.cbi-value var,
+td.cbi-value-field var,
+.td.cbi-value-field var {
+  color: #483d8b;
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+#diag-rc-output>pre {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+.node-services-vssr .block {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+.node-services-vssr .block h4 {
+  color: #ccc !important;
+}
+
+.node-services-vssr .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+.node-services-vssr .cbi-section-table-row {
+  color: #ccc;
+  background-color: #3c3c3c !important;
+  box-shadow: 0 0 5px 0 rgba(0,0,0,0.35);
+}
+
+.node-services-vssr .cbi-section-table-row.fast {
+  background: #483d8b !important;
+  background: var(--dark-primary) !important;
+  color: #fff;
+}
+
+.node-services-vssr .ssr-button {
+  color: #ccc;
+}
+
+.node-services-vssr .incon:nth-child(2) {
+  border-right: #1e1e1e 1px solid;
+}
+
+.main .main-right #maincontent .container p {
+  color: #ccc;
+}
+
+#xhr_poll_status>.label.success {
+  color: #ccc !important;
+  background-color: darkolivegreen !important;
+}
+
+/* Define the warning background-color breathe display animation (dark mode) */
+@keyframes warning-background-color-breathe-dark {
+  0%{
+    color: #fff;
+    background-color: darkorange;
+  }
+  50%{
+    color: #ccc;
+    background-color: #333333;
+  }
+  100%{
+    color: #fff;
+    background-color: darkorange;
+  }
+}
+.warning,
+.warning * {
+  animation: warning-background-color-breathe-dark 1.5s ease-in-out infinite !important;
+}
+
+.notice {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+/* Improved the aleart-message background color during device restart (dark mode only) */
+.errorbox,
+.alert-message {
+  background-color: #333333;
+}
+
+/* error alerts keep a warm fill in dark mode (argon uses #784f00 too) */
+.alert-message.error {
+  background-color: #784f00;
+  color: #fff;
+  font-weight: bold;
+}
+
+.cbi-input-find,
+.cbi-input-save,
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-input-reload,
+.cbi-button-reload {
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-page-actions .cbi-button-apply,
+.cbi-section-actions .cbi-button-edit,
+.cbi-button-edit.important,
+.cbi-button-apply.important,
+.cbi-button-reload.important,
+.cbi-button-action.important {
+  border: 1px #483d8b solid !important;
+  border: 1px var(--dark-primary) solid !important;
+}
+
+fieldset[id^="cbi-apply-"] {
+  background-color: #333333;
+}
+
+#detail-bubble>div {
+  border: 1px solid #ccc;
+  border-radius: 2px;
+  padding: 5px;
+  background: #252525;
+}
+
+/* Define the error text border breathe display animation (dark mode) */
+@keyframes error-border-breathe-dark {
+  0%{
+    border-color: darkorange;
+  }
+  50%{
+    border-color: transparent;
+  }
+  100%{
+    border-color: darkorange;
+  }
+}
+
+/* Add border for error text box, and border breathe display animation to make it more noticeable (dark mode) */
+.cbi-section-error>ul>li {
+  color: darkorange;
+  border: 2px solid darkorange ;
+  animation: error-border-breathe-dark 1.5s ease-in-out infinite;
+}
+
+.cbi-input-invalid,
+.cbi-value-error input {
+  color: darkorange;
+  border: 1px dashed darkorange !important;
+}
+
+.node-services-vssr .block h4 span {
+  color: #ccc !important;
+}
+
+/* third-party node-list app */
+#cbi-passwall #add_link_div,
+#cbi-passwall #set_node_div {
+  background: #333333f0 !important;
+  box-shadow: #00000094 10px 10px 30px 5px !important;
+}
+
+/* luci-app-bypass */
+#cbi-bypass .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+/* luci-app-clash */
+#cbi-clash .cbi-section .pure-u-1-4 .pure-g,
+#cbi-clash .cbi-section .siz .pure-g {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+/* luci-app-openclash */
+#cbi-openclash #eye-icon,
+#cbi-openclash img[title="刷新"] {
+  filter: invert(100%);
+}
+#cbi-openclash #cbi-openclash-config fieldset[control-id="ControlID-46"],
+#cbi-openclash .CodeMirror-merge-copybuttons-right,
+.CodeMirror-scroll {
+  background-color: #333333 !important;
+}
+#cbi-openclash .cbi-section .cbi-tabmenu li {
+  border-right: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-merge {
+  border: 1px solid transparent !important;
+}
+#cbi-openclash-config-clog .cbi-section {
+  border: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-gutters {
+  border-right: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e !important;
+}
+
+/* luci-app-dockerman */
+#cbi-dockerd .img-con img {
+  filter: invert(0.4);
+}
+
+/* luci-app-istorex (interface config[NetworkPort]) */
+#cbi-nfs-mount  .app-container_status-label_bg {
+  background: #333333;
+}
+#cbi-nfs-mount td svg {
+  filter: invert(0.3);
+}
+#actioner .actioner-dns {
+  background-color: #333333;
+}
+#actioner .actioner-dns_header,
+#actioner .actioner-container_header {
+  border-bottom: 1px solid #cbcbcb !important;
+}
+#actioner .actioner-dns_footer {
+  border-top: 1px solid #cbcbcb !important;
+}
+
+/* luci-app-istorex (Network Guide) */
+#app #main #page .title,
+#app #main #page .desc {
+  color: #cccccc;
+  background-color: #333333;
+}
+#app #main #page .network-message li:not(span):not(a) {
+  color: #8d8d8d;
+}
+#app #main #page code {
+  background-color: #333333;
+}
+
+/* luci-app-istorex (Quick Start) */
+#app #main #page .network-container_flow-container,
+#app #main #page .app-container_status-container,
+#app #main #page .nas-container .nas-container_card .app-container,
+#app #main #page .app-container {
+  background-color: #333333;
+}
+#app #main #page .flow-data span,
+#app #main #page .app-container_status-label_block span,
+#app #main #page .app-container .item-label span:not(#app #main #page .app-container .progress-value span) {
+  color: #cccccc;
+}
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_title span {
+  color: #dddddd;
+}
+.app-container_body .app-container_status-label_bg {
+  background-color: #282828 !important;
+}
+#app #main #page .item-label_value .progress {
+  background-color: rgb(118, 118, 118);
+}
+#app #main #page .app-container_nas-menu button[class=""] {
+  background-color: #8b8b8b;
+}
+#app #main #page .app-container_nas-menu button[class="on"] {
+  background-color: #555555;
+}
+#app #main #page .app-container_title .DeviceBlock ul {
+  background-color: #cccccc;
+}
+#actioner div.action,
+#actioner div.actioner-container {
+  background-color: #3c3c3c;
+}
+#actioner div.action .title {
+  color: #cccccc;
+}
+#actioner div.action .desc {
+  color: #cbcbcb;
+}
+#actioner div.action div.roots span,
+#actioner div.action div.move span:not(span.tip),
+#actioner div.action div.left span,
+#actioner div.action div.input_row span,
+#actioner div.label-item label span {
+  color: #cbcbcb;
+}
+#actioner div.action span.tooltip-trigger svg path {
+  fill: #cbcbcb;
+}
+#actioner div.actioner-dns_body div.label-item_value select {
+  height: 43px;
+}
+#actioner div.actioner-container_footer div.close {
+  color: #ffffff;
+}
+#app #main div.app-container div.app-container_title span a svg path,
+#app #main #page span.disk_infoicon svg g {
+  fill: #8b8b8b;
+}
+
+@supports (-webkit-backdrop-filter: none) or (backdrop-filter: none) {
+  .login-page .login-container .login-form {
+    -webkit-backdrop-filter: blur(var(--blur-radius-dark));
+    backdrop-filter: blur(var(--blur-radius-dark));
+    background-color: rgba(0, 0, 0, var(--blur-opacity-dark));
+  }
+}
+
+@media screen and (max-width:480px) {
+  .node-status-iptables>.main div>.cbi-map>form {
+    background-color: #1e1e1e;
+    box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  }
+}
+/* q690: invert the stock loading.svg spinner (black spokes) on dark
+   surfaces, and give the view-level loading card a dark surface —
+   same treatment as argon's dark.css. */
+.spinning::before {
+  filter: invert(1);
+}
+
+#view > .spinning,
+#maincontent > .spinning {
+  background: #333333 !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* dark-mode gaps: bare fieldset cards + hint/label contrast */
+
+/* Some apps render a bare <fieldset> (no .cbi-section class); cascade.css
+   gives it a solid #fff card, so the whole table block stayed white in dark
+   mode. Keep the dark surface and only a hairline border. */
+fieldset {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Hints under fields used the light-theme navy (#32325d) at 50% opacity —
+   unreadable on #1e1e1e. Same for the field label. */
+.cbi-value-description {
+  color: #b9c2d0;
+  opacity: 1;
+}
+
+.cbi-value-title {
+  color: #cccccc;
+}
+
+/* App pages often ship plain <p> hints; cascade.css paints them navy. */
+.main .main-right #maincontent .container p,
+#maincontent .container p {
+  color: #cccccc;
+}
+
+/* inputs must not fall back to the UA white field */
+input.cbi-input-text,
+input.cbi-input-password,
+input.cbi-input-number,
+.cbi-value-field input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-section-table input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-dynlist input:not([type="button"]):not([type="submit"]):not([type="reset"]),
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+textarea {
+  background-color: #1e1e1e !important;
+  color: #cccccc !important;
+  border-color: #3c3c3c !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8a93a3 !important;
+}
+
+/* table rows: cascade paints .cbi-section-table-row #f4f4f4 */
+.cbi-section-table-row,
+.cbi-section-table-descr,
+.cbi-section-table-descr > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-section-table-cell {
+  background-color: #1e1e1e !important;
+}
+
+tr.cbi-rowstyle-1 {
+  background-color: #252526 !important;
+}
+
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+/* semantic button colours (match the light theme / argon) */
+.cbi-button-remove,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: #fb6340 !important;
+  border-color: #fb6340 !important;
+}
+
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-button-reload,
+.cbi-input-save {
+  color: #fff !important;
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-reset {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: var(--dark-primary) !important;
+  border-color: var(--dark-primary) !important;
+}
+
+/* card-like table rows (argon parity) */
+.cbi-section-table-row {
+  background-color: #252526 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+  border-bottom: 1px solid #2c2c2c !important;
+}
+
+.cbi-section-table-row .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+/* table parity with argon (measured on the DDNS page) */
+/* Argon keeps the whole row on #252526 with transparent cells; desktop had
+   rowstyle-1 darker than the th, which is what drew a box around the first
+   column. One set of rules covers every section-table app. */
+tr.cbi-rowstyle-1,
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+.cbi-section-table-row > th,
+.cbi-section-table-row > td,
+.cbi-section-table-row > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-value-field {
+  background-color: transparent !important;
+}
+
+.cbi-section-table-row > td,
+.cbi-section-table-row > th {
+  padding: 12.8px 24px;
+}
+
+.cbi-section-table-row th h3,
+.cbi-section-table-row td h3 {
+  padding: 16px 24px;
+  border-radius: 6px;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+}
+
+/* table buttons follow argon's metrics. Vertical padding stays at 8px:
+   the button is a fixed 40px box with a 24px line box, so 12px a side
+   overflowed it and pushed the label off centre (DDNS edit/remove/PID). */
+.cbi-section-table .cbi-button,
+.cbi-section-actions .cbi-button {
+  padding: 0.5rem 12.8px;
+  font-size: 0.8rem;
+}
+
+/* final argon parity: no row shadow, argon button metrics */
+.cbi-section-table-row {
+  box-shadow: none !important;
+}
+
+
+
+/* descr row: argon paints the whole band, not only the first cell */
+.cbi-section-table-descr {
+  background-color: #333333 !important;
+}
+
+.cbi-section-table-descr > th,
+.cbi-section-table-descr > td,
+.cbi-section-table-descr > .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+</style><script type="text/plain" id="__desktop-dark-data">/* q701: color_calc-argon.js sets this at runtime, but only after that
+   script runs. Before it does (login page, early paint, JS error) the var is
+   absent, so `color: var(...)` computes to `unset` -> inherit and links
+   render in the body text colour. Keep a CSS fallback: light blue on the
+   #1e1e1e surface (contrast ~8:1). The runtime value still wins. */
+:root {
+  --dark_webkit-any-link: #8ab4f8;
+}
+body {
+  background: #1e1e1e;
+  color: #cccccc;
+}
+
+.login-page .login-container .login-form {
+  background-color: #1e1e1e;
+}
+
+.login-page .login-container .login-form .brand {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group::before {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group .border {
+  border-bottom: 1px var(--dark-primary) solid;
+}
+
+.login-page .login-container .login-form .form-login .input-group input {
+  background-color: transparent !important;
+  color: #adb5bd;
+  border-bottom: #adb5bd 1px solid !important;
+  border-radius: 0;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  box-shadow: none;
+}
+
+.login-page .login-container .login-form .form-login .input-group input:focus {
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply:hover,
+.login-page .login-container .login-form .form-login .cbi-button-apply:focus {
+  opacity: .9;
+}
+
+.login-page .login-container footer,
+.login-page .login-container footer a {
+  color: #adb5bd;
+}
+
+header::after {
+  background-color: #1e1e1e !important;
+}
+
+.main .main-left {
+  background-color: #333333 !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.15);
+}
+
+.main .main-left .sidenav-header .brand {
+  color: #ccc;
+}
+
+.main .main-left .nav .slide .slide-menu .active a {
+  color: #fff !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a {
+  color: #cccccc;
+}
+
+.main .main-left .nav .slide .slide-menu li a::after {
+  background-color: var(--dark-primary) !important;
+  box-shadow: 0 0 1px #000  !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a:hover {
+  background: none !important;
+}
+
+.main .main-left .nav .slide .menu:hover,
+.main .main-left .nav .slide .menu.active {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 0 1px #000 !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Status]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Control]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav li a {
+  color: #cccccc !important;
+}
+
+.main .main-left .nav li a:hover {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+}
+
+.main .main-left::-webkit-scrollbar-thumb {
+  background-color: #252526 !important;
+}
+
+.main .main-right {
+  background-color: #1e1e1e;
+}
+
+h2 {
+  color: #ccc;
+  background: #333333;
+}
+
+h3 {
+  color: #ccc;
+  border-bottom: 0;
+  background: #333333;
+}
+
+a:link,
+a:visited,
+a:active {
+  color: var(--dark_webkit-any-link);
+}
+
+a:-webkit-any-link:not(li a, .main-left a, .brand, .pull-right a, .alert-message a, .login-container footer a, .cbi-button) {
+  color: var(--dark_webkit-any-link) !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+input:-webkit-autofill {
+  background-color: #3c3c3c !important;
+}
+
+input[type="checkbox"]:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-input-radio:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-value-field .cbi-input-apply,
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+}
+
+.cbi-section em {
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+header.bg-primary {
+  background-color: #1e1e1e !important;
+}
+
+.cbi-map-descr {
+  color: #ccc;
+}
+
+.cbi-section {
+  background: none;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+.panel-title {
+  color: #ccc;
+  background-color: #333333;
+  border-bottom: 0px;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  color: #ccc;
+}
+
+fieldset>table>tbody>tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  border-top: 1px solid #252526;
+}
+
+#swaptotal>div>div,
+#swapfree>div>div,
+#memfree>div>div,
+#membuff>div>div,
+#conns>div>div,
+#memtotal>div>div {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+#swaptotal>div>div>div>small,
+#swapfree>div>div>div>small,
+#memfree>div>div>div>small,
+#membuff>div>div>div>small,
+#conns>div>div>div>small,
+#memtotal>div>div>div>small {
+  color: #ccc !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last {
+  line-height: 1.8em;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] {
+  border: 1px solid #999999 !important;
+  background-color: transparent !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] div {
+  background-color: #32325d !important;
+  background-color: var(--dark-primary) !important;
+}
+
+table>tbody>tr>th,
+table>tfoot>tr>th,
+table>thead>tr>th {
+  background-color: #252526;
+  border-top: none;
+  border-bottom: black 1px solid !important;
+}
+
+.cbi-rowstyle-2 {
+  background-color: #2c2c2c !important;
+}
+
+.cbi-rowstyle-1 {
+  background-color: #252526;
+}
+
+.cbi-section>h3:first-child,
+.panel-title {
+  color: #ccc;
+  border-bottom: 0;
+}
+
+.cbi-section-table .cbi-section-table-titles .cbi-section-table-cell {
+  background-color: #1e1e1f;
+}
+
+.cbi-button {
+  color: #ccc;
+  background-color: #2c2c2c;
+}
+
+.cbi-rowstyle-2 .cbi-button-up,
+.cbi-rowstyle-2 .cbi-button-down {
+  background-color: #252526 !important;
+}
+
+/* SVG glyph for value-less CBI move buttons (see cascade.css — the rule is
+   duplicated here at equal specificity; dark.css wins by document order) */
+.cbi-button-up,
+.cbi-button-down {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a6b0d0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+.cbi-section-node {
+  background: none;
+  border-radius: 0 0 .375rem .375rem;
+  padding: 0rem;
+}
+
+abbr {
+  color: #8898aa;
+}
+
+div>table>tbody>tr:nth-of-type(2n),
+div>.table>.tbody>.tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+/* file selector button */
+::file-selector-button {
+  border: 1px solid darkseagreen !important;
+  background-color: darkseagreen !important;
+}
+
+/* Fix background color of table-titles */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-titles th {
+  background-color: #1e1e1e;
+  border: none !important;
+}
+
+/* Fix background color of table-descr */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-descr th {
+  background-color: #333333;
+  border: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-1 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-1 th {
+  background-color: #252526;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-2 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-2 th {
+  background-color: #2c2c2c;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Change the color of the H label in the table to make it more visible */
+/* Section titles inside table cells: argon draws a neutral chip on the
+   light surface; on the dark surface the equivalent is a lifted neutral,
+   not the navy gray-dark. One rule covers every app that renders a title
+   inside a th/td. */
+th h1, td h1,
+th h2, td h2,
+th h3, td h3,
+th h4, td h4,
+th h5, td h5,
+th h6, td h6 {
+  background: var(--gray-dark);
+  color: #e6e6e6;
+}
+
+/* Improved the background color of each itemes in "UNSAVED CHANGES" (dark mode only) */
+.uci-change-list del,
+.uci-change-legend-label del {
+  background-color: #fb74008c;
+}
+.uci-change-list var,
+.uci-change-legend-label var {
+  background-color: #333333;
+}
+.uci-change-list ins,
+.uci-change-legend-label ins {
+  background-color: #00ff0a45 !important;
+}
+
+#content_syslog {
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+#syslog {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+#iwsvg,
+#iwsvg2,
+#bwsvg {
+  overflow: hidden;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  background-color: #1e1e1e !important;
+}
+
+.tabs {
+  background-color: #252526;
+}
+
+.tabs>li:hover,
+.tabs>li[class~="active"],
+.cbi-tabmenu>li:hover,
+.cbi-tabmenu>li[class~="cbi-tab"] {
+  border-bottom: .18751rem solid var(--dark-primary);
+  background-color: #3c3c3c;
+}
+
+.tabs>li>a,
+.cbi-tabmenu>li>a {
+  color: #ccc !important;
+}
+
+.cbi-tabmenu>li>a:hover,
+.cbi-tabmenu>li:hover>a,
+.cbi-tabmenu>.cbi-tab>a,
+.tabs>li>a:hover,
+.tabs>li:hover>a,
+.tabs>li[class~="active"]>a {
+  color: #fff !important;
+}
+
+.cbi-tabmenu>li {
+  background: #2d2d2d;
+}
+
+.cbi-tabmenu {
+  border-bottom: 0 solid #ddd !important;
+}
+
+.cbi-tab-descr {
+  color: #ccc;
+}
+
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n),
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n)>textarea {
+  background-color: #252526;
+}
+
+.cbi-value-title {
+  color: #ccc;
+}
+
+select,
+input {
+  color: #ccc;
+  background-color: transparent;
+  border: 1px solid #3c3c3c !important;
+  box-shadow: 0 3px 2px rgba(0,0,0,0.05);
+}
+
+select:not([multiple="multiple"]):hover,
+input:hover,
+input:focus {
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+  background-color: transparent;
+  outline: 0;
+  box-shadow: none;
+}
+
+select {
+  background-color: #1e1e1e !important;
+}
+
+#cbi-dropbear h2,
+#cbi-dropbear .cbi-map-descr,
+#cbi-dropbear .cbi-map-descr abbr,
+#cbi-rc h2,
+#cbi-rc .cbi-map-descr,
+#cbi-distfeedconf h2,
+#cbi-distfeedconf .cbi-map-descr,
+#cbi-customfeedconf h2,
+#cbi-customfeedconf .cbi-map-descr,
+#cbi-download h2,
+#cbi-filelist h2 {
+  color: #ccc !important;
+}
+
+.cbi-value-field>ul>li .ifacebadge {
+  background-color: #3c3c3c;
+}
+
+.cbi-section-descr {
+  color: #ccc;
+}
+
+/*textarea for dark mode*/
+textarea {
+  border: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e;
+  color: #ccc;
+}
+
+.cbi-section-remove:nth-of-type(2n),
+.cbi-section-node:nth-of-type(2n) {
+  background-color: #1e1e1e;
+}
+
+.node-system-packages>.main table tr td:nth-last-child(1) {
+  color: #ccc;
+}
+
+.node-system-packages>.main .cbi-value>pre {
+  background-color: #333;
+}
+
+.cbi-section-node .cbi-value {
+  padding: 1rem 1rem .3rem 1rem;
+}
+
+.ifacebox {
+  background-color: #1e1e1e;
+  border: 1px solid #1e1e1e;
+}
+
+.ifacebox-head {
+  color: #666;
+}
+
+.ifacebox-body {
+  background-color: #333;
+}
+
+.zonebadge strong {
+  color: #333;
+}
+
+.zonebadge>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Fix firewall zone: "unspecified -or- create: " background color (dark mode only) */
+div[onclick$="._fwzone_new').checked=true"] {
+  border: 1px solid #3c3c3c;
+  background-color: transparent !important;
+}
+
+/* Improve the background color of "Any zone" and "Device" when ADD/EDIT Rules in Firewall > Traffic Rules (dark mode only) */
+label[for$=".src_any"],
+label[for$=".dest_empty"],
+label[for$=".dest_any"] {
+  background-color: #2888db !important;
+}
+
+/* Fix/add background color of wireless signal strength badge for dark mode */
+td>.ifacebadge,
+.td>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Improved loading process gif color (dark mode only) */
+img[src="/luci-static/resources/icons/loading.gif"] {
+  filter: invert(1);
+}
+
+div.cbi-value var,
+td.cbi-value-field var,
+.td.cbi-value-field var {
+  color: #483d8b;
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+#diag-rc-output>pre {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+.node-services-vssr .block {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+.node-services-vssr .block h4 {
+  color: #ccc !important;
+}
+
+.node-services-vssr .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+.node-services-vssr .cbi-section-table-row {
+  color: #ccc;
+  background-color: #3c3c3c !important;
+  box-shadow: 0 0 5px 0 rgba(0,0,0,0.35);
+}
+
+.node-services-vssr .cbi-section-table-row.fast {
+  background: #483d8b !important;
+  background: var(--dark-primary) !important;
+  color: #fff;
+}
+
+.node-services-vssr .ssr-button {
+  color: #ccc;
+}
+
+.node-services-vssr .incon:nth-child(2) {
+  border-right: #1e1e1e 1px solid;
+}
+
+.main .main-right #maincontent .container p {
+  color: #ccc;
+}
+
+#xhr_poll_status>.label.success {
+  color: #ccc !important;
+  background-color: darkolivegreen !important;
+}
+
+/* Define the warning background-color breathe display animation (dark mode) */
+@keyframes warning-background-color-breathe-dark {
+  0%{
+    color: #fff;
+    background-color: darkorange;
+  }
+  50%{
+    color: #ccc;
+    background-color: #333333;
+  }
+  100%{
+    color: #fff;
+    background-color: darkorange;
+  }
+}
+.warning,
+.warning * {
+  animation: warning-background-color-breathe-dark 1.5s ease-in-out infinite !important;
+}
+
+.notice {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+/* Improved the aleart-message background color during device restart (dark mode only) */
+.errorbox,
+.alert-message {
+  background-color: #333333;
+}
+
+/* error alerts keep a warm fill in dark mode (argon uses #784f00 too) */
+.alert-message.error {
+  background-color: #784f00;
+  color: #fff;
+  font-weight: bold;
+}
+
+.cbi-input-find,
+.cbi-input-save,
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-input-reload,
+.cbi-button-reload {
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-page-actions .cbi-button-apply,
+.cbi-section-actions .cbi-button-edit,
+.cbi-button-edit.important,
+.cbi-button-apply.important,
+.cbi-button-reload.important,
+.cbi-button-action.important {
+  border: 1px #483d8b solid !important;
+  border: 1px var(--dark-primary) solid !important;
+}
+
+fieldset[id^="cbi-apply-"] {
+  background-color: #333333;
+}
+
+#detail-bubble>div {
+  border: 1px solid #ccc;
+  border-radius: 2px;
+  padding: 5px;
+  background: #252525;
+}
+
+/* Define the error text border breathe display animation (dark mode) */
+@keyframes error-border-breathe-dark {
+  0%{
+    border-color: darkorange;
+  }
+  50%{
+    border-color: transparent;
+  }
+  100%{
+    border-color: darkorange;
+  }
+}
+
+/* Add border for error text box, and border breathe display animation to make it more noticeable (dark mode) */
+.cbi-section-error>ul>li {
+  color: darkorange;
+  border: 2px solid darkorange ;
+  animation: error-border-breathe-dark 1.5s ease-in-out infinite;
+}
+
+.cbi-input-invalid,
+.cbi-value-error input {
+  color: darkorange;
+  border: 1px dashed darkorange !important;
+}
+
+.node-services-vssr .block h4 span {
+  color: #ccc !important;
+}
+
+/* third-party node-list app */
+#cbi-passwall #add_link_div,
+#cbi-passwall #set_node_div {
+  background: #333333f0 !important;
+  box-shadow: #00000094 10px 10px 30px 5px !important;
+}
+
+/* luci-app-bypass */
+#cbi-bypass .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+/* luci-app-clash */
+#cbi-clash .cbi-section .pure-u-1-4 .pure-g,
+#cbi-clash .cbi-section .siz .pure-g {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+/* luci-app-openclash */
+#cbi-openclash #eye-icon,
+#cbi-openclash img[title="刷新"] {
+  filter: invert(100%);
+}
+#cbi-openclash #cbi-openclash-config fieldset[control-id="ControlID-46"],
+#cbi-openclash .CodeMirror-merge-copybuttons-right,
+.CodeMirror-scroll {
+  background-color: #333333 !important;
+}
+#cbi-openclash .cbi-section .cbi-tabmenu li {
+  border-right: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-merge {
+  border: 1px solid transparent !important;
+}
+#cbi-openclash-config-clog .cbi-section {
+  border: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-gutters {
+  border-right: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e !important;
+}
+
+/* luci-app-dockerman */
+#cbi-dockerd .img-con img {
+  filter: invert(0.4);
+}
+
+/* luci-app-istorex (interface config[NetworkPort]) */
+#cbi-nfs-mount  .app-container_status-label_bg {
+  background: #333333;
+}
+#cbi-nfs-mount td svg {
+  filter: invert(0.3);
+}
+#actioner .actioner-dns {
+  background-color: #333333;
+}
+#actioner .actioner-dns_header,
+#actioner .actioner-container_header {
+  border-bottom: 1px solid #cbcbcb !important;
+}
+#actioner .actioner-dns_footer {
+  border-top: 1px solid #cbcbcb !important;
+}
+
+/* luci-app-istorex (Network Guide) */
+#app #main #page .title,
+#app #main #page .desc {
+  color: #cccccc;
+  background-color: #333333;
+}
+#app #main #page .network-message li:not(span):not(a) {
+  color: #8d8d8d;
+}
+#app #main #page code {
+  background-color: #333333;
+}
+
+/* luci-app-istorex (Quick Start) */
+#app #main #page .network-container_flow-container,
+#app #main #page .app-container_status-container,
+#app #main #page .nas-container .nas-container_card .app-container,
+#app #main #page .app-container {
+  background-color: #333333;
+}
+#app #main #page .flow-data span,
+#app #main #page .app-container_status-label_block span,
+#app #main #page .app-container .item-label span:not(#app #main #page .app-container .progress-value span) {
+  color: #cccccc;
+}
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_title span {
+  color: #dddddd;
+}
+.app-container_body .app-container_status-label_bg {
+  background-color: #282828 !important;
+}
+#app #main #page .item-label_value .progress {
+  background-color: rgb(118, 118, 118);
+}
+#app #main #page .app-container_nas-menu button[class=""] {
+  background-color: #8b8b8b;
+}
+#app #main #page .app-container_nas-menu button[class="on"] {
+  background-color: #555555;
+}
+#app #main #page .app-container_title .DeviceBlock ul {
+  background-color: #cccccc;
+}
+#actioner div.action,
+#actioner div.actioner-container {
+  background-color: #3c3c3c;
+}
+#actioner div.action .title {
+  color: #cccccc;
+}
+#actioner div.action .desc {
+  color: #cbcbcb;
+}
+#actioner div.action div.roots span,
+#actioner div.action div.move span:not(span.tip),
+#actioner div.action div.left span,
+#actioner div.action div.input_row span,
+#actioner div.label-item label span {
+  color: #cbcbcb;
+}
+#actioner div.action span.tooltip-trigger svg path {
+  fill: #cbcbcb;
+}
+#actioner div.actioner-dns_body div.label-item_value select {
+  height: 43px;
+}
+#actioner div.actioner-container_footer div.close {
+  color: #ffffff;
+}
+#app #main div.app-container div.app-container_title span a svg path,
+#app #main #page span.disk_infoicon svg g {
+  fill: #8b8b8b;
+}
+
+@supports (-webkit-backdrop-filter: none) or (backdrop-filter: none) {
+  .login-page .login-container .login-form {
+    -webkit-backdrop-filter: blur(var(--blur-radius-dark));
+    backdrop-filter: blur(var(--blur-radius-dark));
+    background-color: rgba(0, 0, 0, var(--blur-opacity-dark));
+  }
+}
+
+@media screen and (max-width:480px) {
+  .node-status-iptables>.main div>.cbi-map>form {
+    background-color: #1e1e1e;
+    box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  }
+}
+/* q690: invert the stock loading.svg spinner (black spokes) on dark
+   surfaces, and give the view-level loading card a dark surface —
+   same treatment as argon's dark.css. */
+.spinning::before {
+  filter: invert(1);
+}
+
+#view > .spinning,
+#maincontent > .spinning {
+  background: #333333 !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* dark-mode gaps: bare fieldset cards + hint/label contrast */
+
+/* Some apps render a bare <fieldset> (no .cbi-section class); cascade.css
+   gives it a solid #fff card, so the whole table block stayed white in dark
+   mode. Keep the dark surface and only a hairline border. */
+fieldset {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Hints under fields used the light-theme navy (#32325d) at 50% opacity —
+   unreadable on #1e1e1e. Same for the field label. */
+.cbi-value-description {
+  color: #b9c2d0;
+  opacity: 1;
+}
+
+.cbi-value-title {
+  color: #cccccc;
+}
+
+/* App pages often ship plain <p> hints; cascade.css paints them navy. */
+.main .main-right #maincontent .container p,
+#maincontent .container p {
+  color: #cccccc;
+}
+
+/* inputs must not fall back to the UA white field */
+input.cbi-input-text,
+input.cbi-input-password,
+input.cbi-input-number,
+.cbi-value-field input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-section-table input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-dynlist input:not([type="button"]):not([type="submit"]):not([type="reset"]),
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+textarea {
+  background-color: #1e1e1e !important;
+  color: #cccccc !important;
+  border-color: #3c3c3c !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8a93a3 !important;
+}
+
+/* table rows: cascade paints .cbi-section-table-row #f4f4f4 */
+.cbi-section-table-row,
+.cbi-section-table-descr,
+.cbi-section-table-descr > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-section-table-cell {
+  background-color: #1e1e1e !important;
+}
+
+tr.cbi-rowstyle-1 {
+  background-color: #252526 !important;
+}
+
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+/* semantic button colours (match the light theme / argon) */
+.cbi-button-remove,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: #fb6340 !important;
+  border-color: #fb6340 !important;
+}
+
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-button-reload,
+.cbi-input-save {
+  color: #fff !important;
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-reset {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: var(--dark-primary) !important;
+  border-color: var(--dark-primary) !important;
+}
+
+/* card-like table rows (argon parity) */
+.cbi-section-table-row {
+  background-color: #252526 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+  border-bottom: 1px solid #2c2c2c !important;
+}
+
+.cbi-section-table-row .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+/* table parity with argon (measured on the DDNS page) */
+/* Argon keeps the whole row on #252526 with transparent cells; desktop had
+   rowstyle-1 darker than the th, which is what drew a box around the first
+   column. One set of rules covers every section-table app. */
+tr.cbi-rowstyle-1,
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+.cbi-section-table-row > th,
+.cbi-section-table-row > td,
+.cbi-section-table-row > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-value-field {
+  background-color: transparent !important;
+}
+
+.cbi-section-table-row > td,
+.cbi-section-table-row > th {
+  padding: 12.8px 24px;
+}
+
+.cbi-section-table-row th h3,
+.cbi-section-table-row td h3 {
+  padding: 16px 24px;
+  border-radius: 6px;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+}
+
+/* table buttons follow argon's metrics. Vertical padding stays at 8px:
+   the button is a fixed 40px box with a 24px line box, so 12px a side
+   overflowed it and pushed the label off centre (DDNS edit/remove/PID). */
+.cbi-section-table .cbi-button,
+.cbi-section-actions .cbi-button {
+  padding: 0.5rem 12.8px;
+  font-size: 0.8rem;
+}
+
+/* final argon parity: no row shadow, argon button metrics */
+.cbi-section-table-row {
+  box-shadow: none !important;
+}
+
+
+
+/* descr row: argon paints the whole band, not only the first cell */
+.cbi-section-table-descr {
+  background-color: #333333 !important;
+}
+
+.cbi-section-table-descr > th,
+.cbi-section-table-descr > td,
+.cbi-section-table-descr > .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+</script>
+    
+    <script>window.__DESKTOP_LUCI_ERA__ = "modern";</script>
+
+    <link rel="stylesheet" href="/luci-static/desktop/css/embedded.css?v=0.1.0-493">
+    <link rel="stylesheet" href="/luci-static/desktop/css/mobile.css?v=0.1.0-493">
+    <script src="/luci-static/desktop/js/debug.js?v=0.1.0-493"></script>
+    <script src="/luci-static/desktop/js/color_calc-argon.js?v=0.1.0-493"></script>
+    <link rel="icon" type="image/png" href="/luci-static/desktop/favorit.png">
+    <link rel="shortcut icon" href="/luci-static/desktop/favicon.ico">
+    <script src="/luci-static/desktop/js/i18n.js?v=0.1.0-493"></script>
+    <script src="/luci-static/desktop/js/iframe-bridge.js?v=0.1.0-493"></script>
+    <!-- LuCI ucode compat: globals normally defined by cbi.js -->
+    <script>
+    if(!String.prototype.format)String.prototype.format=function(){var a=[].slice.call(arguments);return this.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
+    if(!String.format)String.format=function(f){var a=[].slice.call(arguments,1);return f.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
+    window.E=function(){return L.dom.create.apply(L.dom,arguments);};
+    window.findParent=function(node,sel){return L.dom.parent(node,sel);};
+    window.matchesElem=function(node,sel){return L.dom.matches(node,sel);};
+    window.isElem=function(e){return L.dom.elem(e);};
+    window.cbi_init=window.cbi_init||function(){};
+    window.N_=window.N_||function(s,p,n){return n===1?s:p;};
+    window._desktop_shell_mode=true;
+    /* Shell mode: suppress errors from hidden content view loading.
+       L.init renders the status overview into #luci-content-wrapper (hidden).
+       Missing DSL files, UCI resources etc. are expected on minimal systems. */
+    window.addEventListener('unhandledrejection',function(e){
+        if(e.reason&&e.reason.message&&/404|Resource not found/.test(e.reason.message)){e.preventDefault();}
+    });
+    </script>
+    <script src="/luci-static/desktop/js/cbi-compat.js?v=0.1.0-493"></script>
+
+    <script src="/luci-static/resources/xhr.js"></script>
+    <script>
+    /* LuCI compatibility: when luci-lua-runtime misses XHR statics
+       (XHR.poll/run/halt), the wrapper keeps them intact. */
+    (function() {
+        var _Orig = window.XHR;
+        if (!_Orig) return;
+        var W = function() { return new _Orig(); };
+        W.prototype = _Orig.prototype;
+        for (var k in _Orig) {
+            if (k !== 'prototype' && typeof W[k] === 'undefined') {
+                W[k] = _Orig[k];
+            }
+        }
+        window.XHR = W;
+    })();
+    </script>
+    <script>
+    /* Auto-refresh control: wrap XHR.run so parent can block/resume.
+       Default unblocked — page initializes normally. Parent sends command after load. */
+    (function(){
+        if (window.parent === window || typeof XHR === 'undefined') return;
+        var _origRun = XHR.run;
+        var _origHalt = XHR.halt;
+        var _blocked = false;
+        XHR.run = function() {
+            if (_blocked) return;
+            if (typeof _origRun === 'function') _origRun.call(XHR);
+        };
+        /* Page-local halt must only stop polling — NOT latch _blocked.
+           Old LuCI apps toggle via their own pause/resume
+           button; if halt latched the flag, resume would be dead until the
+           parent re-sends set-auto-refresh. Blocking is exclusively the
+           parent's job (taskbar switch → set-auto-refresh message). */
+        XHR.halt = function() {
+            if (typeof _origHalt === 'function') _origHalt.call(XHR);
+        };
+        window.addEventListener('message', function(e) {
+            if (!e.data || e.data.type !== 'set-auto-refresh') return;
+            if (e.data.on) {
+                _blocked = false;
+                _origRun.call(XHR);
+            } else {
+                _blocked = true;
+                _origHalt.call(XHR);
+            }
+        });
+    })();
+    /* Theme-change listener: parent broadcasts when theme settings are saved.
+       Dynamically injects/removes dark.css and updates primary colors live. */
+    window.addEventListener('message', function(e) {
+        if (!e.data || e.data.type !== 'theme-changed') return;
+        var t = e.data;
+        // Toggle dark mode: set/remove data-theme + inject/remove dark.css
+        if (t.darkMode !== undefined) {
+            if (t.darkMode) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                // Inject dark.css if not already present
+                if (!document.getElementById('__desktop-dark-style')) {
+                    var darkData = document.getElementById('__desktop-dark-data');
+                    if (darkData) {
+                        var ds = document.createElement('style');
+                        ds.id = '__desktop-dark-style';
+                        ds.textContent = darkData.textContent;
+                        document.head.appendChild(ds);
+                    }
+                }
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                // Remove dark.css
+                var darkStyle = document.getElementById('__desktop-dark-style');
+                if (darkStyle) darkStyle.remove();
+            }
+        }
+        // Update primary color overrides
+        var css = '';
+        if (t.primary) css += ':root{--primary:' + t.primary + '}';
+        if (t.primaryDark) css += '[data-theme="dark"]{--primary:' + t.primaryDark + ';--dark-primary:' + t.primaryDark + '}';
+        var style = document.getElementById('__desktop-primary-override');
+        if (!style) {
+            style = document.createElement('style');
+            style.id = '__desktop-primary-override';
+            document.head.appendChild(style);
+        }
+        style.textContent = css;
+    });
+    </script>
+    <script src="/luci-static/resources/cbi.js?v=1782994210"></script>
+    </head><span id="xhr_poll_status" style=""></span><body><div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
+    
+
+
+<form method="post" name="cbi" action="/cgi-bin/luci/admin/system/system" enctype="multipart/form-data" onreset="return cbi_validate_reset(this)" onsubmit="return cbi_validate_form(this, '一些项目的值无效，无法保存！')">
+	<div>
+		<script type="text/javascript" src="/luci-static/resources/cbi.js?v=git-26.159.06565-3af75fc" data-strings="{&quot;path&quot;:{&quot;resource&quot;:&quot;\/luci-static\/resources&quot;,&quot;browser&quot;:&quot;\/cgi-bin\/luci\/admin\/filebrowser&quot;},&quot;label&quot;:{&quot;choose&quot;:&quot;-- 请选择 --&quot;,&quot;custom&quot;:&quot;-- 自定义 --&quot;}}"></script>
+		<input type="hidden" name="token" value="x">
+		<input type="hidden" name="cbi.submit" value="1">
+		<input type="submit" value="保存" class="hidden">
+	</div>
+<div class="cbi-map" id="cbi-system">
+	<h2 name="content">系统</h2>
+	<div class="cbi-map-descr">配置路由器的部分基础信息。</div><fieldset class="cbi-section" id="cbi-system-system">
+	<legend>系统属性</legend><span class="panel-title">系统属性</span>
+	
+	
+
+		
+	<ul class="cbi-tabmenu">
+		<li id="tab.system.cfg01e48a.general" class="cbi-tab">
+			<a onclick="this.blur(); return cbi_t_switch('system.cfg01e48a', 'general')" href="/cgi-bin/luci/admin/system/system?tab.system.cfg01e48a=general">常规设置</a>
+			<input type="hidden" id="tab.system.cfg01e48a" name="tab.system.cfg01e48a" value="general">
+		</li>
+	
+		<li id="tab.system.cfg01e48a.logging" class="cbi-tab-disabled">
+			<a onclick="this.blur(); return cbi_t_switch('system.cfg01e48a', 'logging')" href="/cgi-bin/luci/admin/system/system?tab.system.cfg01e48a=logging">日志</a>
+			
+		</li>
+	
+		<li id="tab.system.cfg01e48a.language" class="cbi-tab-disabled">
+			<a onclick="this.blur(); return cbi_t_switch('system.cfg01e48a', 'language')" href="/cgi-bin/luci/admin/system/system?tab.system.cfg01e48a=language">语言和界面</a>
+			
+		</li>
+	</ul>
+
+
+		<fieldset class="cbi-section-node cbi-section-node-tabbed" id="cbi-system-cfg01e48a">
+			
+
+
+	
+	<div class="cbi-tabcontainer" id="container.system.cfg01e48a.logging" style="display:none">
+		
+		<div class="cbi-value" id="cbi-system-cfg01e48a-log_size" data-index="1" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a.log_size">系统日志缓冲区大小</label>
+		<div class="cbi-value-field">
+
+	<input data-update="change" id="cbid.system.cfg01e48a.log_size" name="cbid.system.cfg01e48a.log_size" type="text" class="cbi-input-text" value="1024" placeholder="16" data-type="uinteger" data-optional="true" cbi_validate="function()
+		{
+			// is not detached
+			if( field.form )
+			{
+				field.className = field.className.replace(/ cbi-input-invalid/g, '');
+
+				// validate value
+				var value = (field.options &amp;&amp; field.options.selectedIndex &gt; -1)
+					? field.options[field.options.selectedIndex].value : field.value;
+
+				if (!(((value.length == 0) &amp;&amp; optional) || vstack[0].apply(value, vstack[1])))
+				{
+					// invalid
+					field.className += ' cbi-input-invalid';
+					return false;
+				}
+			}
+
+			return true;
+		}" cbi_datatype="uinteger" cbi_optional="true">
+	
+		<br>
+			<div class="cbi-value-description">
+				<span class="cbi-value-helpicon"><img src="/luci-static/resources/cbi/help.gif" alt="帮助"></span>
+				kiB
+			</div></div></div>
+
+<div class="cbi-value" id="cbi-system-cfg01e48a-log_ip" data-index="2" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a.log_ip">外部系统日志服务器地址</label>
+		<div class="cbi-value-field">
+
+	<input data-update="change" id="cbid.system.cfg01e48a.log_ip" name="cbid.system.cfg01e48a.log_ip" type="text" class="cbi-input-text" value="" placeholder="0.0.0.0" data-type="ip4addr" data-optional="true" cbi_validate="function()
+		{
+			// is not detached
+			if( field.form )
+			{
+				field.className = field.className.replace(/ cbi-input-invalid/g, '');
+
+				// validate value
+				var value = (field.options &amp;&amp; field.options.selectedIndex &gt; -1)
+					? field.options[field.options.selectedIndex].value : field.value;
+
+				if (!(((value.length == 0) &amp;&amp; optional) || vstack[0].apply(value, vstack[1])))
+				{
+					// invalid
+					field.className += ' cbi-input-invalid';
+					return false;
+				}
+			}
+
+			return true;
+		}" cbi_datatype="ip4addr" cbi_optional="true">
+	
+		</div></div>
+
+<div class="cbi-value" id="cbi-system-cfg01e48a-log_port" data-index="3" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a.log_port">外部系统日志服务器端口</label>
+		<div class="cbi-value-field">
+
+	<input data-update="change" id="cbid.system.cfg01e48a.log_port" name="cbid.system.cfg01e48a.log_port" type="text" class="cbi-input-text" value="" placeholder="514" data-type="port" data-optional="true" cbi_validate="function()
+		{
+			// is not detached
+			if( field.form )
+			{
+				field.className = field.className.replace(/ cbi-input-invalid/g, '');
+
+				// validate value
+				var value = (field.options &amp;&amp; field.options.selectedIndex &gt; -1)
+					? field.options[field.options.selectedIndex].value : field.value;
+
+				if (!(((value.length == 0) &amp;&amp; optional) || vstack[0].apply(value, vstack[1])))
+				{
+					// invalid
+					field.className += ' cbi-input-invalid';
+					return false;
+				}
+			}
+
+			return true;
+		}" cbi_datatype="port" cbi_optional="true">
+	
+		</div></div>
+
+
+
+<div class="cbi-value" id="cbi-system-cfg01e48a-log_proto" data-index="4" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a.log_proto">外部系统日志服务器协议</label>
+		<div class="cbi-value-field">
+
+
+	<select class="cbi-input-select" data-update="change" id="cbid.system.cfg01e48a.log_proto" name="cbid.system.cfg01e48a.log_proto" size="1">
+		<option id="cbid.system.cfg01e48a.log_proto-udp" value="udp" data-index="1" data-depends="[]" selected="selected">UDP</option><option id="cbid.system.cfg01e48a.log_proto-tcp" value="tcp" data-index="2" data-depends="[]">TCP</option>
+	</select>
+
+		</div></div>
+
+<div class="cbi-value" id="cbi-system-cfg01e48a-log_file" data-index="5" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a.log_file">将系统日志写入文件</label>
+		<div class="cbi-value-field">
+
+	<input data-update="change" id="cbid.system.cfg01e48a.log_file" name="cbid.system.cfg01e48a.log_file" type="text" class="cbi-input-text" value="/mnt/sda5/log/system.log" placeholder="/tmp/system.log">
+	
+		</div></div>
+
+
+
+<div class="cbi-value" id="cbi-system-cfg01e48a-conloglevel" data-index="6" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a.conloglevel">日志记录等级</label>
+		<div class="cbi-value-field">
+
+
+	<select class="cbi-input-select" data-update="change" id="cbid.system.cfg01e48a.conloglevel" name="cbid.system.cfg01e48a.conloglevel" size="1">
+		<option id="cbid.system.cfg01e48a.conloglevel-8" value="8" data-index="1" data-depends="[]" selected="selected">调试</option><option id="cbid.system.cfg01e48a.conloglevel-7" value="7" data-index="2" data-depends="[]">信息</option><option id="cbid.system.cfg01e48a.conloglevel-6" value="6" data-index="3" data-depends="[]">注意</option><option id="cbid.system.cfg01e48a.conloglevel-5" value="5" data-index="4" data-depends="[]">警告</option><option id="cbid.system.cfg01e48a.conloglevel-4" value="4" data-index="5" data-depends="[]">错误</option><option id="cbid.system.cfg01e48a.conloglevel-3" value="3" data-index="6" data-depends="[]">致命错误</option><option id="cbid.system.cfg01e48a.conloglevel-2" value="2" data-index="7" data-depends="[]">警戒</option><option id="cbid.system.cfg01e48a.conloglevel-1" value="1" data-index="8" data-depends="[]">紧急</option>
+	</select>
+
+		</div></div>
+
+
+
+<div class="cbi-value cbi-value-last" id="cbi-system-cfg01e48a-cronloglevel" data-index="7" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a.cronloglevel">Cron 日志级别</label>
+		<div class="cbi-value-field">
+
+
+	<select class="cbi-input-select" data-update="change" id="cbid.system.cfg01e48a.cronloglevel" name="cbid.system.cfg01e48a.cronloglevel" size="1">
+		<option id="cbid.system.cfg01e48a.cronloglevel-5" value="5" data-index="1" data-depends="[]">调试</option><option id="cbid.system.cfg01e48a.cronloglevel-8" value="8" data-index="2" data-depends="[]">正常</option><option id="cbid.system.cfg01e48a.cronloglevel-9" value="9" data-index="3" data-depends="[]" selected="selected">警告</option>
+	</select>
+
+		</div></div>
+
+
+	</div>
+	<script type="text/javascript">cbi_t_add('system.cfg01e48a', 'logging')</script>
+
+	<div class="cbi-tabcontainer" id="container.system.cfg01e48a.general">
+		
+		<div class="cbi-value" id="cbi-system-cfg01e48a-_systime" data-index="1" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a._systime">本地时间</label>
+		<div class="cbi-value-field">
+
+
+<script type="text/javascript">//<![CDATA[
+	XHR.poll(5, '/cgi-bin/luci/admin/system/clock_status', null,
+		function(x, rv)
+		{
+			var s = document.getElementById('_systime-clock-status');
+			if (s)
+			{
+				s.innerHTML = rv.timestring || '?';
+			}
+		}
+	);
+
+	function sync_clock(btn)
+	{
+		btn.disabled = true;
+		btn.value    = '同步中...';
+
+		(new XHR()).post('/cgi-bin/luci/admin/system/clock_status',
+			{ token: 'x', set: Math.floor((new Date()).getTime() / 1000) },
+			function()
+			{
+				btn.disabled = false;
+				btn.value    = '同步浏览器时间';
+			}
+		);
+
+		return false;
+	}
+//]]></script>
+
+<span id="_systime-clock-status">Sun Nov 29 19:21:32 2026</span>
+<input type="button" class="cbi-button cbi-button-apply" value="同步浏览器时间" onclick="return sync_clock(this)">
+
+		</div></div>
+
+<div class="cbi-value" id="cbi-system-cfg01e48a-hostname" data-index="2" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a.hostname">主机名</label>
+		<div class="cbi-value-field">
+
+	<input data-update="change" id="cbid.system.cfg01e48a.hostname" name="cbid.system.cfg01e48a.hostname" type="text" class="cbi-input-text" value="DMKLIGHT" data-type="hostname" data-optional="true" cbi_validate="function()
+		{
+			// is not detached
+			if( field.form )
+			{
+				field.className = field.className.replace(/ cbi-input-invalid/g, '');
+
+				// validate value
+				var value = (field.options &amp;&amp; field.options.selectedIndex &gt; -1)
+					? field.options[field.options.selectedIndex].value : field.value;
+
+				if (!(((value.length == 0) &amp;&amp; optional) || vstack[0].apply(value, vstack[1])))
+				{
+					// invalid
+					field.className += ' cbi-input-invalid';
+					return false;
+				}
+			}
+
+			return true;
+		}" cbi_datatype="hostname" cbi_optional="true">
+	
+		</div></div>
+
+
+
+<div class="cbi-value cbi-value-last" id="cbi-system-cfg01e48a-zonename" data-index="3" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a.zonename">时区</label>
+		<div class="cbi-value-field">
+
+
+	<select class="cbi-input-select" data-update="change" id="cbid.system.cfg01e48a.zonename" name="cbid.system.cfg01e48a.zonename" size="1">
+		<option id="cbid.system.cfg01e48a.zonename-UTC" value="UTC" data-index="1" data-depends="[]">UTC</option><option id="cbid.system.cfg01e48a.zonename-Africa/Abidjan" value="Africa/Abidjan" data-index="2" data-depends="[]">Africa/Abidjan</option><option id="cbid.system.cfg01e48a.zonename-Africa/Accra" value="Africa/Accra" data-index="3" data-depends="[]">Africa/Accra</option><option id="cbid.system.cfg01e48a.zonename-Africa/Addis Ababa" value="Africa/Addis Ababa" data-index="4" data-depends="[]">Africa/Addis Ababa</option><option id="cbid.system.cfg01e48a.zonename-Africa/Algiers" value="Africa/Algiers" data-index="5" data-depends="[]">Africa/Algiers</option><option id="cbid.system.cfg01e48a.zonename-Africa/Asmara" value="Africa/Asmara" data-index="6" data-depends="[]">Africa/Asmara</option><option id="cbid.system.cfg01e48a.zonename-Africa/Bamako" value="Africa/Bamako" data-index="7" data-depends="[]">Africa/Bamako</option><option id="cbid.system.cfg01e48a.zonename-Africa/Bangui" value="Africa/Bangui" data-index="8" data-depends="[]">Africa/Bangui</option><option id="cbid.system.cfg01e48a.zonename-Africa/Banjul" value="Africa/Banjul" data-index="9" data-depends="[]">Africa/Banjul</option><option id="cbid.system.cfg01e48a.zonename-Africa/Bissau" value="Africa/Bissau" data-index="10" data-depends="[]">Africa/Bissau</option><option id="cbid.system.cfg01e48a.zonename-Africa/Blantyre" value="Africa/Blantyre" data-index="11" data-depends="[]">Africa/Blantyre</option><option id="cbid.system.cfg01e48a.zonename-Africa/Brazzaville" value="Africa/Brazzaville" data-index="12" data-depends="[]">Africa/Brazzaville</option><option id="cbid.system.cfg01e48a.zonename-Africa/Bujumbura" value="Africa/Bujumbura" data-index="13" data-depends="[]">Africa/Bujumbura</option><option id="cbid.system.cfg01e48a.zonename-Africa/Cairo" value="Africa/Cairo" data-index="14" data-depends="[]">Africa/Cairo</option><option id="cbid.system.cfg01e48a.zonename-Africa/Casablanca" value="Africa/Casablanca" data-index="15" data-depends="[]">Africa/Casablanca</option><option id="cbid.system.cfg01e48a.zonename-Africa/Ceuta" value="Africa/Ceuta" data-index="16" data-depends="[]">Africa/Ceuta</option><option id="cbid.system.cfg01e48a.zonename-Africa/Conakry" value="Africa/Conakry" data-index="17" data-depends="[]">Africa/Conakry</option><option id="cbid.system.cfg01e48a.zonename-Africa/Dakar" value="Africa/Dakar" data-index="18" data-depends="[]">Africa/Dakar</option><option id="cbid.system.cfg01e48a.zonename-Africa/Dar es Salaam" value="Africa/Dar es Salaam" data-index="19" data-depends="[]">Africa/Dar es Salaam</option><option id="cbid.system.cfg01e48a.zonename-Africa/Djibouti" value="Africa/Djibouti" data-index="20" data-depends="[]">Africa/Djibouti</option><option id="cbid.system.cfg01e48a.zonename-Africa/Douala" value="Africa/Douala" data-index="21" data-depends="[]">Africa/Douala</option><option id="cbid.system.cfg01e48a.zonename-Africa/El Aaiun" value="Africa/El Aaiun" data-index="22" data-depends="[]">Africa/El Aaiun</option><option id="cbid.system.cfg01e48a.zonename-Africa/Freetown" value="Africa/Freetown" data-index="23" data-depends="[]">Africa/Freetown</option><option id="cbid.system.cfg01e48a.zonename-Africa/Gaborone" value="Africa/Gaborone" data-index="24" data-depends="[]">Africa/Gaborone</option><option id="cbid.system.cfg01e48a.zonename-Africa/Harare" value="Africa/Harare" data-index="25" data-depends="[]">Africa/Harare</option><option id="cbid.system.cfg01e48a.zonename-Africa/Johannesburg" value="Africa/Johannesburg" data-index="26" data-depends="[]">Africa/Johannesburg</option><option id="cbid.system.cfg01e48a.zonename-Africa/Juba" value="Africa/Juba" data-index="27" data-depends="[]">Africa/Juba</option><option id="cbid.system.cfg01e48a.zonename-Africa/Kampala" value="Africa/Kampala" data-index="28" data-depends="[]">Africa/Kampala</option><option id="cbid.system.cfg01e48a.zonename-Africa/Khartoum" value="Africa/Khartoum" data-index="29" data-depends="[]">Africa/Khartoum</option><option id="cbid.system.cfg01e48a.zonename-Africa/Kigali" value="Africa/Kigali" data-index="30" data-depends="[]">Africa/Kigali</option><option id="cbid.system.cfg01e48a.zonename-Africa/Kinshasa" value="Africa/Kinshasa" data-index="31" data-depends="[]">Africa/Kinshasa</option><option id="cbid.system.cfg01e48a.zonename-Africa/Lagos" value="Africa/Lagos" data-index="32" data-depends="[]">Africa/Lagos</option><option id="cbid.system.cfg01e48a.zonename-Africa/Libreville" value="Africa/Libreville" data-index="33" data-depends="[]">Africa/Libreville</option><option id="cbid.system.cfg01e48a.zonename-Africa/Lome" value="Africa/Lome" data-index="34" data-depends="[]">Africa/Lome</option><option id="cbid.system.cfg01e48a.zonename-Africa/Luanda" value="Africa/Luanda" data-index="35" data-depends="[]">Africa/Luanda</option><option id="cbid.system.cfg01e48a.zonename-Africa/Lubumbashi" value="Africa/Lubumbashi" data-index="36" data-depends="[]">Africa/Lubumbashi</option><option id="cbid.system.cfg01e48a.zonename-Africa/Lusaka" value="Africa/Lusaka" data-index="37" data-depends="[]">Africa/Lusaka</option><option id="cbid.system.cfg01e48a.zonename-Africa/Malabo" value="Africa/Malabo" data-index="38" data-depends="[]">Africa/Malabo</option><option id="cbid.system.cfg01e48a.zonename-Africa/Maputo" value="Africa/Maputo" data-index="39" data-depends="[]">Africa/Maputo</option><option id="cbid.system.cfg01e48a.zonename-Africa/Maseru" value="Africa/Maseru" data-index="40" data-depends="[]">Africa/Maseru</option><option id="cbid.system.cfg01e48a.zonename-Africa/Mbabane" value="Africa/Mbabane" data-index="41" data-depends="[]">Africa/Mbabane</option><option id="cbid.system.cfg01e48a.zonename-Africa/Mogadishu" value="Africa/Mogadishu" data-index="42" data-depends="[]">Africa/Mogadishu</option><option id="cbid.system.cfg01e48a.zonename-Africa/Monrovia" value="Africa/Monrovia" data-index="43" data-depends="[]">Africa/Monrovia</option><option id="cbid.system.cfg01e48a.zonename-Africa/Nairobi" value="Africa/Nairobi" data-index="44" data-depends="[]">Africa/Nairobi</option><option id="cbid.system.cfg01e48a.zonename-Africa/Ndjamena" value="Africa/Ndjamena" data-index="45" data-depends="[]">Africa/Ndjamena</option><option id="cbid.system.cfg01e48a.zonename-Africa/Niamey" value="Africa/Niamey" data-index="46" data-depends="[]">Africa/Niamey</option><option id="cbid.system.cfg01e48a.zonename-Africa/Nouakchott" value="Africa/Nouakchott" data-index="47" data-depends="[]">Africa/Nouakchott</option><option id="cbid.system.cfg01e48a.zonename-Africa/Ouagadougou" value="Africa/Ouagadougou" data-index="48" data-depends="[]">Africa/Ouagadougou</option><option id="cbid.system.cfg01e48a.zonename-Africa/Porto-Novo" value="Africa/Porto-Novo" data-index="49" data-depends="[]">Africa/Porto-Novo</option><option id="cbid.system.cfg01e48a.zonename-Africa/Sao Tome" value="Africa/Sao Tome" data-index="50" data-depends="[]">Africa/Sao Tome</option><option id="cbid.system.cfg01e48a.zonename-Africa/Tripoli" value="Africa/Tripoli" data-index="51" data-depends="[]">Africa/Tripoli</option><option id="cbid.system.cfg01e48a.zonename-Africa/Tunis" value="Africa/Tunis" data-index="52" data-depends="[]">Africa/Tunis</option><option id="cbid.system.cfg01e48a.zonename-Africa/Windhoek" value="Africa/Windhoek" data-index="53" data-depends="[]">Africa/Windhoek</option><option id="cbid.system.cfg01e48a.zonename-America/Adak" value="America/Adak" data-index="54" data-depends="[]">America/Adak</option><option id="cbid.system.cfg01e48a.zonename-America/Anchorage" value="America/Anchorage" data-index="55" data-depends="[]">America/Anchorage</option><option id="cbid.system.cfg01e48a.zonename-America/Anguilla" value="America/Anguilla" data-index="56" data-depends="[]">America/Anguilla</option><option id="cbid.system.cfg01e48a.zonename-America/Antigua" value="America/Antigua" data-index="57" data-depends="[]">America/Antigua</option><option id="cbid.system.cfg01e48a.zonename-America/Araguaina" value="America/Araguaina" data-index="58" data-depends="[]">America/Araguaina</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/Buenos Aires" value="America/Argentina/Buenos Aires" data-index="59" data-depends="[]">America/Argentina/Buenos Aires</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/Catamarca" value="America/Argentina/Catamarca" data-index="60" data-depends="[]">America/Argentina/Catamarca</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/Cordoba" value="America/Argentina/Cordoba" data-index="61" data-depends="[]">America/Argentina/Cordoba</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/Jujuy" value="America/Argentina/Jujuy" data-index="62" data-depends="[]">America/Argentina/Jujuy</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/La Rioja" value="America/Argentina/La Rioja" data-index="63" data-depends="[]">America/Argentina/La Rioja</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/Mendoza" value="America/Argentina/Mendoza" data-index="64" data-depends="[]">America/Argentina/Mendoza</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/Rio Gallegos" value="America/Argentina/Rio Gallegos" data-index="65" data-depends="[]">America/Argentina/Rio Gallegos</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/Salta" value="America/Argentina/Salta" data-index="66" data-depends="[]">America/Argentina/Salta</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/San Juan" value="America/Argentina/San Juan" data-index="67" data-depends="[]">America/Argentina/San Juan</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/San Luis" value="America/Argentina/San Luis" data-index="68" data-depends="[]">America/Argentina/San Luis</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/Tucuman" value="America/Argentina/Tucuman" data-index="69" data-depends="[]">America/Argentina/Tucuman</option><option id="cbid.system.cfg01e48a.zonename-America/Argentina/Ushuaia" value="America/Argentina/Ushuaia" data-index="70" data-depends="[]">America/Argentina/Ushuaia</option><option id="cbid.system.cfg01e48a.zonename-America/Aruba" value="America/Aruba" data-index="71" data-depends="[]">America/Aruba</option><option id="cbid.system.cfg01e48a.zonename-America/Asuncion" value="America/Asuncion" data-index="72" data-depends="[]">America/Asuncion</option><option id="cbid.system.cfg01e48a.zonename-America/Atikokan" value="America/Atikokan" data-index="73" data-depends="[]">America/Atikokan</option><option id="cbid.system.cfg01e48a.zonename-America/Bahia" value="America/Bahia" data-index="74" data-depends="[]">America/Bahia</option><option id="cbid.system.cfg01e48a.zonename-America/Bahia Banderas" value="America/Bahia Banderas" data-index="75" data-depends="[]">America/Bahia Banderas</option><option id="cbid.system.cfg01e48a.zonename-America/Barbados" value="America/Barbados" data-index="76" data-depends="[]">America/Barbados</option><option id="cbid.system.cfg01e48a.zonename-America/Belem" value="America/Belem" data-index="77" data-depends="[]">America/Belem</option><option id="cbid.system.cfg01e48a.zonename-America/Belize" value="America/Belize" data-index="78" data-depends="[]">America/Belize</option><option id="cbid.system.cfg01e48a.zonename-America/Blanc-Sablon" value="America/Blanc-Sablon" data-index="79" data-depends="[]">America/Blanc-Sablon</option><option id="cbid.system.cfg01e48a.zonename-America/Boa Vista" value="America/Boa Vista" data-index="80" data-depends="[]">America/Boa Vista</option><option id="cbid.system.cfg01e48a.zonename-America/Bogota" value="America/Bogota" data-index="81" data-depends="[]">America/Bogota</option><option id="cbid.system.cfg01e48a.zonename-America/Boise" value="America/Boise" data-index="82" data-depends="[]">America/Boise</option><option id="cbid.system.cfg01e48a.zonename-America/Cambridge Bay" value="America/Cambridge Bay" data-index="83" data-depends="[]">America/Cambridge Bay</option><option id="cbid.system.cfg01e48a.zonename-America/Campo Grande" value="America/Campo Grande" data-index="84" data-depends="[]">America/Campo Grande</option><option id="cbid.system.cfg01e48a.zonename-America/Cancun" value="America/Cancun" data-index="85" data-depends="[]">America/Cancun</option><option id="cbid.system.cfg01e48a.zonename-America/Caracas" value="America/Caracas" data-index="86" data-depends="[]">America/Caracas</option><option id="cbid.system.cfg01e48a.zonename-America/Cayenne" value="America/Cayenne" data-index="87" data-depends="[]">America/Cayenne</option><option id="cbid.system.cfg01e48a.zonename-America/Cayman" value="America/Cayman" data-index="88" data-depends="[]">America/Cayman</option><option id="cbid.system.cfg01e48a.zonename-America/Chicago" value="America/Chicago" data-index="89" data-depends="[]">America/Chicago</option><option id="cbid.system.cfg01e48a.zonename-America/Chihuahua" value="America/Chihuahua" data-index="90" data-depends="[]">America/Chihuahua</option><option id="cbid.system.cfg01e48a.zonename-America/Costa Rica" value="America/Costa Rica" data-index="91" data-depends="[]">America/Costa Rica</option><option id="cbid.system.cfg01e48a.zonename-America/Creston" value="America/Creston" data-index="92" data-depends="[]">America/Creston</option><option id="cbid.system.cfg01e48a.zonename-America/Cuiaba" value="America/Cuiaba" data-index="93" data-depends="[]">America/Cuiaba</option><option id="cbid.system.cfg01e48a.zonename-America/Curacao" value="America/Curacao" data-index="94" data-depends="[]">America/Curacao</option><option id="cbid.system.cfg01e48a.zonename-America/Danmarkshavn" value="America/Danmarkshavn" data-index="95" data-depends="[]">America/Danmarkshavn</option><option id="cbid.system.cfg01e48a.zonename-America/Dawson" value="America/Dawson" data-index="96" data-depends="[]">America/Dawson</option><option id="cbid.system.cfg01e48a.zonename-America/Dawson Creek" value="America/Dawson Creek" data-index="97" data-depends="[]">America/Dawson Creek</option><option id="cbid.system.cfg01e48a.zonename-America/Denver" value="America/Denver" data-index="98" data-depends="[]">America/Denver</option><option id="cbid.system.cfg01e48a.zonename-America/Detroit" value="America/Detroit" data-index="99" data-depends="[]">America/Detroit</option><option id="cbid.system.cfg01e48a.zonename-America/Dominica" value="America/Dominica" data-index="100" data-depends="[]">America/Dominica</option><option id="cbid.system.cfg01e48a.zonename-America/Edmonton" value="America/Edmonton" data-index="101" data-depends="[]">America/Edmonton</option><option id="cbid.system.cfg01e48a.zonename-America/Eirunepe" value="America/Eirunepe" data-index="102" data-depends="[]">America/Eirunepe</option><option id="cbid.system.cfg01e48a.zonename-America/El Salvador" value="America/El Salvador" data-index="103" data-depends="[]">America/El Salvador</option><option id="cbid.system.cfg01e48a.zonename-America/Fort Nelson" value="America/Fort Nelson" data-index="104" data-depends="[]">America/Fort Nelson</option><option id="cbid.system.cfg01e48a.zonename-America/Fortaleza" value="America/Fortaleza" data-index="105" data-depends="[]">America/Fortaleza</option><option id="cbid.system.cfg01e48a.zonename-America/Glace Bay" value="America/Glace Bay" data-index="106" data-depends="[]">America/Glace Bay</option><option id="cbid.system.cfg01e48a.zonename-America/Godthab" value="America/Godthab" data-index="107" data-depends="[]">America/Godthab</option><option id="cbid.system.cfg01e48a.zonename-America/Goose Bay" value="America/Goose Bay" data-index="108" data-depends="[]">America/Goose Bay</option><option id="cbid.system.cfg01e48a.zonename-America/Grand Turk" value="America/Grand Turk" data-index="109" data-depends="[]">America/Grand Turk</option><option id="cbid.system.cfg01e48a.zonename-America/Grenada" value="America/Grenada" data-index="110" data-depends="[]">America/Grenada</option><option id="cbid.system.cfg01e48a.zonename-America/Guadeloupe" value="America/Guadeloupe" data-index="111" data-depends="[]">America/Guadeloupe</option><option id="cbid.system.cfg01e48a.zonename-America/Guatemala" value="America/Guatemala" data-index="112" data-depends="[]">America/Guatemala</option><option id="cbid.system.cfg01e48a.zonename-America/Guayaquil" value="America/Guayaquil" data-index="113" data-depends="[]">America/Guayaquil</option><option id="cbid.system.cfg01e48a.zonename-America/Guyana" value="America/Guyana" data-index="114" data-depends="[]">America/Guyana</option><option id="cbid.system.cfg01e48a.zonename-America/Halifax" value="America/Halifax" data-index="115" data-depends="[]">America/Halifax</option><option id="cbid.system.cfg01e48a.zonename-America/Havana" value="America/Havana" data-index="116" data-depends="[]">America/Havana</option><option id="cbid.system.cfg01e48a.zonename-America/Hermosillo" value="America/Hermosillo" data-index="117" data-depends="[]">America/Hermosillo</option><option id="cbid.system.cfg01e48a.zonename-America/Indiana/Indianapolis" value="America/Indiana/Indianapolis" data-index="118" data-depends="[]">America/Indiana/Indianapolis</option><option id="cbid.system.cfg01e48a.zonename-America/Indiana/Knox" value="America/Indiana/Knox" data-index="119" data-depends="[]">America/Indiana/Knox</option><option id="cbid.system.cfg01e48a.zonename-America/Indiana/Marengo" value="America/Indiana/Marengo" data-index="120" data-depends="[]">America/Indiana/Marengo</option><option id="cbid.system.cfg01e48a.zonename-America/Indiana/Petersburg" value="America/Indiana/Petersburg" data-index="121" data-depends="[]">America/Indiana/Petersburg</option><option id="cbid.system.cfg01e48a.zonename-America/Indiana/Tell City" value="America/Indiana/Tell City" data-index="122" data-depends="[]">America/Indiana/Tell City</option><option id="cbid.system.cfg01e48a.zonename-America/Indiana/Vevay" value="America/Indiana/Vevay" data-index="123" data-depends="[]">America/Indiana/Vevay</option><option id="cbid.system.cfg01e48a.zonename-America/Indiana/Vincennes" value="America/Indiana/Vincennes" data-index="124" data-depends="[]">America/Indiana/Vincennes</option><option id="cbid.system.cfg01e48a.zonename-America/Indiana/Winamac" value="America/Indiana/Winamac" data-index="125" data-depends="[]">America/Indiana/Winamac</option><option id="cbid.system.cfg01e48a.zonename-America/Inuvik" value="America/Inuvik" data-index="126" data-depends="[]">America/Inuvik</option><option id="cbid.system.cfg01e48a.zonename-America/Iqaluit" value="America/Iqaluit" data-index="127" data-depends="[]">America/Iqaluit</option><option id="cbid.system.cfg01e48a.zonename-America/Jamaica" value="America/Jamaica" data-index="128" data-depends="[]">America/Jamaica</option><option id="cbid.system.cfg01e48a.zonename-America/Juneau" value="America/Juneau" data-index="129" data-depends="[]">America/Juneau</option><option id="cbid.system.cfg01e48a.zonename-America/Kentucky/Louisville" value="America/Kentucky/Louisville" data-index="130" data-depends="[]">America/Kentucky/Louisville</option><option id="cbid.system.cfg01e48a.zonename-America/Kentucky/Monticello" value="America/Kentucky/Monticello" data-index="131" data-depends="[]">America/Kentucky/Monticello</option><option id="cbid.system.cfg01e48a.zonename-America/Kralendijk" value="America/Kralendijk" data-index="132" data-depends="[]">America/Kralendijk</option><option id="cbid.system.cfg01e48a.zonename-America/La Paz" value="America/La Paz" data-index="133" data-depends="[]">America/La Paz</option><option id="cbid.system.cfg01e48a.zonename-America/Lima" value="America/Lima" data-index="134" data-depends="[]">America/Lima</option><option id="cbid.system.cfg01e48a.zonename-America/Los Angeles" value="America/Los Angeles" data-index="135" data-depends="[]">America/Los Angeles</option><option id="cbid.system.cfg01e48a.zonename-America/Lower Princes" value="America/Lower Princes" data-index="136" data-depends="[]">America/Lower Princes</option><option id="cbid.system.cfg01e48a.zonename-America/Maceio" value="America/Maceio" data-index="137" data-depends="[]">America/Maceio</option><option id="cbid.system.cfg01e48a.zonename-America/Managua" value="America/Managua" data-index="138" data-depends="[]">America/Managua</option><option id="cbid.system.cfg01e48a.zonename-America/Manaus" value="America/Manaus" data-index="139" data-depends="[]">America/Manaus</option><option id="cbid.system.cfg01e48a.zonename-America/Marigot" value="America/Marigot" data-index="140" data-depends="[]">America/Marigot</option><option id="cbid.system.cfg01e48a.zonename-America/Martinique" value="America/Martinique" data-index="141" data-depends="[]">America/Martinique</option><option id="cbid.system.cfg01e48a.zonename-America/Matamoros" value="America/Matamoros" data-index="142" data-depends="[]">America/Matamoros</option><option id="cbid.system.cfg01e48a.zonename-America/Mazatlan" value="America/Mazatlan" data-index="143" data-depends="[]">America/Mazatlan</option><option id="cbid.system.cfg01e48a.zonename-America/Menominee" value="America/Menominee" data-index="144" data-depends="[]">America/Menominee</option><option id="cbid.system.cfg01e48a.zonename-America/Merida" value="America/Merida" data-index="145" data-depends="[]">America/Merida</option><option id="cbid.system.cfg01e48a.zonename-America/Metlakatla" value="America/Metlakatla" data-index="146" data-depends="[]">America/Metlakatla</option><option id="cbid.system.cfg01e48a.zonename-America/Mexico City" value="America/Mexico City" data-index="147" data-depends="[]">America/Mexico City</option><option id="cbid.system.cfg01e48a.zonename-America/Miquelon" value="America/Miquelon" data-index="148" data-depends="[]">America/Miquelon</option><option id="cbid.system.cfg01e48a.zonename-America/Moncton" value="America/Moncton" data-index="149" data-depends="[]">America/Moncton</option><option id="cbid.system.cfg01e48a.zonename-America/Monterrey" value="America/Monterrey" data-index="150" data-depends="[]">America/Monterrey</option><option id="cbid.system.cfg01e48a.zonename-America/Montevideo" value="America/Montevideo" data-index="151" data-depends="[]">America/Montevideo</option><option id="cbid.system.cfg01e48a.zonename-America/Montserrat" value="America/Montserrat" data-index="152" data-depends="[]">America/Montserrat</option><option id="cbid.system.cfg01e48a.zonename-America/Nassau" value="America/Nassau" data-index="153" data-depends="[]">America/Nassau</option><option id="cbid.system.cfg01e48a.zonename-America/New York" value="America/New York" data-index="154" data-depends="[]">America/New York</option><option id="cbid.system.cfg01e48a.zonename-America/Nipigon" value="America/Nipigon" data-index="155" data-depends="[]">America/Nipigon</option><option id="cbid.system.cfg01e48a.zonename-America/Nome" value="America/Nome" data-index="156" data-depends="[]">America/Nome</option><option id="cbid.system.cfg01e48a.zonename-America/Noronha" value="America/Noronha" data-index="157" data-depends="[]">America/Noronha</option><option id="cbid.system.cfg01e48a.zonename-America/North Dakota/Beulah" value="America/North Dakota/Beulah" data-index="158" data-depends="[]">America/North Dakota/Beulah</option><option id="cbid.system.cfg01e48a.zonename-America/North Dakota/Center" value="America/North Dakota/Center" data-index="159" data-depends="[]">America/North Dakota/Center</option><option id="cbid.system.cfg01e48a.zonename-America/North Dakota/New Salem" value="America/North Dakota/New Salem" data-index="160" data-depends="[]">America/North Dakota/New Salem</option><option id="cbid.system.cfg01e48a.zonename-America/Ojinaga" value="America/Ojinaga" data-index="161" data-depends="[]">America/Ojinaga</option><option id="cbid.system.cfg01e48a.zonename-America/Panama" value="America/Panama" data-index="162" data-depends="[]">America/Panama</option><option id="cbid.system.cfg01e48a.zonename-America/Pangnirtung" value="America/Pangnirtung" data-index="163" data-depends="[]">America/Pangnirtung</option><option id="cbid.system.cfg01e48a.zonename-America/Paramaribo" value="America/Paramaribo" data-index="164" data-depends="[]">America/Paramaribo</option><option id="cbid.system.cfg01e48a.zonename-America/Phoenix" value="America/Phoenix" data-index="165" data-depends="[]">America/Phoenix</option><option id="cbid.system.cfg01e48a.zonename-America/Port of Spain" value="America/Port of Spain" data-index="166" data-depends="[]">America/Port of Spain</option><option id="cbid.system.cfg01e48a.zonename-America/Port-au-Prince" value="America/Port-au-Prince" data-index="167" data-depends="[]">America/Port-au-Prince</option><option id="cbid.system.cfg01e48a.zonename-America/Porto Velho" value="America/Porto Velho" data-index="168" data-depends="[]">America/Porto Velho</option><option id="cbid.system.cfg01e48a.zonename-America/Puerto Rico" value="America/Puerto Rico" data-index="169" data-depends="[]">America/Puerto Rico</option><option id="cbid.system.cfg01e48a.zonename-America/Punta Arenas" value="America/Punta Arenas" data-index="170" data-depends="[]">America/Punta Arenas</option><option id="cbid.system.cfg01e48a.zonename-America/Rainy River" value="America/Rainy River" data-index="171" data-depends="[]">America/Rainy River</option><option id="cbid.system.cfg01e48a.zonename-America/Rankin Inlet" value="America/Rankin Inlet" data-index="172" data-depends="[]">America/Rankin Inlet</option><option id="cbid.system.cfg01e48a.zonename-America/Recife" value="America/Recife" data-index="173" data-depends="[]">America/Recife</option><option id="cbid.system.cfg01e48a.zonename-America/Regina" value="America/Regina" data-index="174" data-depends="[]">America/Regina</option><option id="cbid.system.cfg01e48a.zonename-America/Resolute" value="America/Resolute" data-index="175" data-depends="[]">America/Resolute</option><option id="cbid.system.cfg01e48a.zonename-America/Rio Branco" value="America/Rio Branco" data-index="176" data-depends="[]">America/Rio Branco</option><option id="cbid.system.cfg01e48a.zonename-America/Santarem" value="America/Santarem" data-index="177" data-depends="[]">America/Santarem</option><option id="cbid.system.cfg01e48a.zonename-America/Santiago" value="America/Santiago" data-index="178" data-depends="[]">America/Santiago</option><option id="cbid.system.cfg01e48a.zonename-America/Santo Domingo" value="America/Santo Domingo" data-index="179" data-depends="[]">America/Santo Domingo</option><option id="cbid.system.cfg01e48a.zonename-America/Sao Paulo" value="America/Sao Paulo" data-index="180" data-depends="[]">America/Sao Paulo</option><option id="cbid.system.cfg01e48a.zonename-America/Scoresbysund" value="America/Scoresbysund" data-index="181" data-depends="[]">America/Scoresbysund</option><option id="cbid.system.cfg01e48a.zonename-America/Sitka" value="America/Sitka" data-index="182" data-depends="[]">America/Sitka</option><option id="cbid.system.cfg01e48a.zonename-America/St Barthelemy" value="America/St Barthelemy" data-index="183" data-depends="[]">America/St Barthelemy</option><option id="cbid.system.cfg01e48a.zonename-America/St Johns" value="America/St Johns" data-index="184" data-depends="[]">America/St Johns</option><option id="cbid.system.cfg01e48a.zonename-America/St Kitts" value="America/St Kitts" data-index="185" data-depends="[]">America/St Kitts</option><option id="cbid.system.cfg01e48a.zonename-America/St Lucia" value="America/St Lucia" data-index="186" data-depends="[]">America/St Lucia</option><option id="cbid.system.cfg01e48a.zonename-America/St Thomas" value="America/St Thomas" data-index="187" data-depends="[]">America/St Thomas</option><option id="cbid.system.cfg01e48a.zonename-America/St Vincent" value="America/St Vincent" data-index="188" data-depends="[]">America/St Vincent</option><option id="cbid.system.cfg01e48a.zonename-America/Swift Current" value="America/Swift Current" data-index="189" data-depends="[]">America/Swift Current</option><option id="cbid.system.cfg01e48a.zonename-America/Tegucigalpa" value="America/Tegucigalpa" data-index="190" data-depends="[]">America/Tegucigalpa</option><option id="cbid.system.cfg01e48a.zonename-America/Thule" value="America/Thule" data-index="191" data-depends="[]">America/Thule</option><option id="cbid.system.cfg01e48a.zonename-America/Thunder Bay" value="America/Thunder Bay" data-index="192" data-depends="[]">America/Thunder Bay</option><option id="cbid.system.cfg01e48a.zonename-America/Tijuana" value="America/Tijuana" data-index="193" data-depends="[]">America/Tijuana</option><option id="cbid.system.cfg01e48a.zonename-America/Toronto" value="America/Toronto" data-index="194" data-depends="[]">America/Toronto</option><option id="cbid.system.cfg01e48a.zonename-America/Tortola" value="America/Tortola" data-index="195" data-depends="[]">America/Tortola</option><option id="cbid.system.cfg01e48a.zonename-America/Vancouver" value="America/Vancouver" data-index="196" data-depends="[]">America/Vancouver</option><option id="cbid.system.cfg01e48a.zonename-America/Whitehorse" value="America/Whitehorse" data-index="197" data-depends="[]">America/Whitehorse</option><option id="cbid.system.cfg01e48a.zonename-America/Winnipeg" value="America/Winnipeg" data-index="198" data-depends="[]">America/Winnipeg</option><option id="cbid.system.cfg01e48a.zonename-America/Yakutat" value="America/Yakutat" data-index="199" data-depends="[]">America/Yakutat</option><option id="cbid.system.cfg01e48a.zonename-America/Yellowknife" value="America/Yellowknife" data-index="200" data-depends="[]">America/Yellowknife</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/Casey" value="Antarctica/Casey" data-index="201" data-depends="[]">Antarctica/Casey</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/Davis" value="Antarctica/Davis" data-index="202" data-depends="[]">Antarctica/Davis</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/DumontDUrville" value="Antarctica/DumontDUrville" data-index="203" data-depends="[]">Antarctica/DumontDUrville</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/Macquarie" value="Antarctica/Macquarie" data-index="204" data-depends="[]">Antarctica/Macquarie</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/Mawson" value="Antarctica/Mawson" data-index="205" data-depends="[]">Antarctica/Mawson</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/McMurdo" value="Antarctica/McMurdo" data-index="206" data-depends="[]">Antarctica/McMurdo</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/Palmer" value="Antarctica/Palmer" data-index="207" data-depends="[]">Antarctica/Palmer</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/Rothera" value="Antarctica/Rothera" data-index="208" data-depends="[]">Antarctica/Rothera</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/Syowa" value="Antarctica/Syowa" data-index="209" data-depends="[]">Antarctica/Syowa</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/Troll" value="Antarctica/Troll" data-index="210" data-depends="[]">Antarctica/Troll</option><option id="cbid.system.cfg01e48a.zonename-Antarctica/Vostok" value="Antarctica/Vostok" data-index="211" data-depends="[]">Antarctica/Vostok</option><option id="cbid.system.cfg01e48a.zonename-Arctic/Longyearbyen" value="Arctic/Longyearbyen" data-index="212" data-depends="[]">Arctic/Longyearbyen</option><option id="cbid.system.cfg01e48a.zonename-Asia/Aden" value="Asia/Aden" data-index="213" data-depends="[]">Asia/Aden</option><option id="cbid.system.cfg01e48a.zonename-Asia/Almaty" value="Asia/Almaty" data-index="214" data-depends="[]">Asia/Almaty</option><option id="cbid.system.cfg01e48a.zonename-Asia/Amman" value="Asia/Amman" data-index="215" data-depends="[]">Asia/Amman</option><option id="cbid.system.cfg01e48a.zonename-Asia/Anadyr" value="Asia/Anadyr" data-index="216" data-depends="[]">Asia/Anadyr</option><option id="cbid.system.cfg01e48a.zonename-Asia/Aqtau" value="Asia/Aqtau" data-index="217" data-depends="[]">Asia/Aqtau</option><option id="cbid.system.cfg01e48a.zonename-Asia/Aqtobe" value="Asia/Aqtobe" data-index="218" data-depends="[]">Asia/Aqtobe</option><option id="cbid.system.cfg01e48a.zonename-Asia/Ashgabat" value="Asia/Ashgabat" data-index="219" data-depends="[]">Asia/Ashgabat</option><option id="cbid.system.cfg01e48a.zonename-Asia/Atyrau" value="Asia/Atyrau" data-index="220" data-depends="[]">Asia/Atyrau</option><option id="cbid.system.cfg01e48a.zonename-Asia/Baghdad" value="Asia/Baghdad" data-index="221" data-depends="[]">Asia/Baghdad</option><option id="cbid.system.cfg01e48a.zonename-Asia/Bahrain" value="Asia/Bahrain" data-index="222" data-depends="[]">Asia/Bahrain</option><option id="cbid.system.cfg01e48a.zonename-Asia/Baku" value="Asia/Baku" data-index="223" data-depends="[]">Asia/Baku</option><option id="cbid.system.cfg01e48a.zonename-Asia/Bangkok" value="Asia/Bangkok" data-index="224" data-depends="[]">Asia/Bangkok</option><option id="cbid.system.cfg01e48a.zonename-Asia/Barnaul" value="Asia/Barnaul" data-index="225" data-depends="[]">Asia/Barnaul</option><option id="cbid.system.cfg01e48a.zonename-Asia/Beirut" value="Asia/Beirut" data-index="226" data-depends="[]">Asia/Beirut</option><option id="cbid.system.cfg01e48a.zonename-Asia/Bishkek" value="Asia/Bishkek" data-index="227" data-depends="[]">Asia/Bishkek</option><option id="cbid.system.cfg01e48a.zonename-Asia/Brunei" value="Asia/Brunei" data-index="228" data-depends="[]">Asia/Brunei</option><option id="cbid.system.cfg01e48a.zonename-Asia/Chita" value="Asia/Chita" data-index="229" data-depends="[]">Asia/Chita</option><option id="cbid.system.cfg01e48a.zonename-Asia/Choibalsan" value="Asia/Choibalsan" data-index="230" data-depends="[]">Asia/Choibalsan</option><option id="cbid.system.cfg01e48a.zonename-Asia/Colombo" value="Asia/Colombo" data-index="231" data-depends="[]">Asia/Colombo</option><option id="cbid.system.cfg01e48a.zonename-Asia/Damascus" value="Asia/Damascus" data-index="232" data-depends="[]">Asia/Damascus</option><option id="cbid.system.cfg01e48a.zonename-Asia/Dhaka" value="Asia/Dhaka" data-index="233" data-depends="[]">Asia/Dhaka</option><option id="cbid.system.cfg01e48a.zonename-Asia/Dili" value="Asia/Dili" data-index="234" data-depends="[]">Asia/Dili</option><option id="cbid.system.cfg01e48a.zonename-Asia/Dubai" value="Asia/Dubai" data-index="235" data-depends="[]">Asia/Dubai</option><option id="cbid.system.cfg01e48a.zonename-Asia/Dushanbe" value="Asia/Dushanbe" data-index="236" data-depends="[]">Asia/Dushanbe</option><option id="cbid.system.cfg01e48a.zonename-Asia/Famagusta" value="Asia/Famagusta" data-index="237" data-depends="[]">Asia/Famagusta</option><option id="cbid.system.cfg01e48a.zonename-Asia/Gaza" value="Asia/Gaza" data-index="238" data-depends="[]">Asia/Gaza</option><option id="cbid.system.cfg01e48a.zonename-Asia/Hebron" value="Asia/Hebron" data-index="239" data-depends="[]">Asia/Hebron</option><option id="cbid.system.cfg01e48a.zonename-Asia/Ho Chi Minh" value="Asia/Ho Chi Minh" data-index="240" data-depends="[]">Asia/Ho Chi Minh</option><option id="cbid.system.cfg01e48a.zonename-Asia/Hong Kong" value="Asia/Hong Kong" data-index="241" data-depends="[]">Asia/Hong Kong</option><option id="cbid.system.cfg01e48a.zonename-Asia/Hovd" value="Asia/Hovd" data-index="242" data-depends="[]">Asia/Hovd</option><option id="cbid.system.cfg01e48a.zonename-Asia/Irkutsk" value="Asia/Irkutsk" data-index="243" data-depends="[]">Asia/Irkutsk</option><option id="cbid.system.cfg01e48a.zonename-Asia/Jakarta" value="Asia/Jakarta" data-index="244" data-depends="[]">Asia/Jakarta</option><option id="cbid.system.cfg01e48a.zonename-Asia/Jayapura" value="Asia/Jayapura" data-index="245" data-depends="[]">Asia/Jayapura</option><option id="cbid.system.cfg01e48a.zonename-Asia/Jerusalem" value="Asia/Jerusalem" data-index="246" data-depends="[]">Asia/Jerusalem</option><option id="cbid.system.cfg01e48a.zonename-Asia/Kabul" value="Asia/Kabul" data-index="247" data-depends="[]">Asia/Kabul</option><option id="cbid.system.cfg01e48a.zonename-Asia/Kamchatka" value="Asia/Kamchatka" data-index="248" data-depends="[]">Asia/Kamchatka</option><option id="cbid.system.cfg01e48a.zonename-Asia/Karachi" value="Asia/Karachi" data-index="249" data-depends="[]">Asia/Karachi</option><option id="cbid.system.cfg01e48a.zonename-Asia/Kathmandu" value="Asia/Kathmandu" data-index="250" data-depends="[]">Asia/Kathmandu</option><option id="cbid.system.cfg01e48a.zonename-Asia/Khandyga" value="Asia/Khandyga" data-index="251" data-depends="[]">Asia/Khandyga</option><option id="cbid.system.cfg01e48a.zonename-Asia/Kolkata" value="Asia/Kolkata" data-index="252" data-depends="[]">Asia/Kolkata</option><option id="cbid.system.cfg01e48a.zonename-Asia/Krasnoyarsk" value="Asia/Krasnoyarsk" data-index="253" data-depends="[]">Asia/Krasnoyarsk</option><option id="cbid.system.cfg01e48a.zonename-Asia/Kuala Lumpur" value="Asia/Kuala Lumpur" data-index="254" data-depends="[]">Asia/Kuala Lumpur</option><option id="cbid.system.cfg01e48a.zonename-Asia/Kuching" value="Asia/Kuching" data-index="255" data-depends="[]">Asia/Kuching</option><option id="cbid.system.cfg01e48a.zonename-Asia/Kuwait" value="Asia/Kuwait" data-index="256" data-depends="[]">Asia/Kuwait</option><option id="cbid.system.cfg01e48a.zonename-Asia/Macau" value="Asia/Macau" data-index="257" data-depends="[]">Asia/Macau</option><option id="cbid.system.cfg01e48a.zonename-Asia/Magadan" value="Asia/Magadan" data-index="258" data-depends="[]">Asia/Magadan</option><option id="cbid.system.cfg01e48a.zonename-Asia/Makassar" value="Asia/Makassar" data-index="259" data-depends="[]">Asia/Makassar</option><option id="cbid.system.cfg01e48a.zonename-Asia/Manila" value="Asia/Manila" data-index="260" data-depends="[]">Asia/Manila</option><option id="cbid.system.cfg01e48a.zonename-Asia/Muscat" value="Asia/Muscat" data-index="261" data-depends="[]">Asia/Muscat</option><option id="cbid.system.cfg01e48a.zonename-Asia/Nicosia" value="Asia/Nicosia" data-index="262" data-depends="[]">Asia/Nicosia</option><option id="cbid.system.cfg01e48a.zonename-Asia/Novokuznetsk" value="Asia/Novokuznetsk" data-index="263" data-depends="[]">Asia/Novokuznetsk</option><option id="cbid.system.cfg01e48a.zonename-Asia/Novosibirsk" value="Asia/Novosibirsk" data-index="264" data-depends="[]">Asia/Novosibirsk</option><option id="cbid.system.cfg01e48a.zonename-Asia/Omsk" value="Asia/Omsk" data-index="265" data-depends="[]">Asia/Omsk</option><option id="cbid.system.cfg01e48a.zonename-Asia/Oral" value="Asia/Oral" data-index="266" data-depends="[]">Asia/Oral</option><option id="cbid.system.cfg01e48a.zonename-Asia/Phnom Penh" value="Asia/Phnom Penh" data-index="267" data-depends="[]">Asia/Phnom Penh</option><option id="cbid.system.cfg01e48a.zonename-Asia/Pontianak" value="Asia/Pontianak" data-index="268" data-depends="[]">Asia/Pontianak</option><option id="cbid.system.cfg01e48a.zonename-Asia/Pyongyang" value="Asia/Pyongyang" data-index="269" data-depends="[]">Asia/Pyongyang</option><option id="cbid.system.cfg01e48a.zonename-Asia/Qatar" value="Asia/Qatar" data-index="270" data-depends="[]">Asia/Qatar</option><option id="cbid.system.cfg01e48a.zonename-Asia/Qyzylorda" value="Asia/Qyzylorda" data-index="271" data-depends="[]">Asia/Qyzylorda</option><option id="cbid.system.cfg01e48a.zonename-Asia/Riyadh" value="Asia/Riyadh" data-index="272" data-depends="[]">Asia/Riyadh</option><option id="cbid.system.cfg01e48a.zonename-Asia/Sakhalin" value="Asia/Sakhalin" data-index="273" data-depends="[]">Asia/Sakhalin</option><option id="cbid.system.cfg01e48a.zonename-Asia/Samarkand" value="Asia/Samarkand" data-index="274" data-depends="[]">Asia/Samarkand</option><option id="cbid.system.cfg01e48a.zonename-Asia/Seoul" value="Asia/Seoul" data-index="275" data-depends="[]">Asia/Seoul</option><option id="cbid.system.cfg01e48a.zonename-Asia/Shanghai" value="Asia/Shanghai" data-index="276" data-depends="[]" selected="selected">Asia/Shanghai</option><option id="cbid.system.cfg01e48a.zonename-Asia/Singapore" value="Asia/Singapore" data-index="277" data-depends="[]">Asia/Singapore</option><option id="cbid.system.cfg01e48a.zonename-Asia/Srednekolymsk" value="Asia/Srednekolymsk" data-index="278" data-depends="[]">Asia/Srednekolymsk</option><option id="cbid.system.cfg01e48a.zonename-Asia/Taipei" value="Asia/Taipei" data-index="279" data-depends="[]">Asia/Taipei</option><option id="cbid.system.cfg01e48a.zonename-Asia/Tashkent" value="Asia/Tashkent" data-index="280" data-depends="[]">Asia/Tashkent</option><option id="cbid.system.cfg01e48a.zonename-Asia/Tbilisi" value="Asia/Tbilisi" data-index="281" data-depends="[]">Asia/Tbilisi</option><option id="cbid.system.cfg01e48a.zonename-Asia/Tehran" value="Asia/Tehran" data-index="282" data-depends="[]">Asia/Tehran</option><option id="cbid.system.cfg01e48a.zonename-Asia/Thimphu" value="Asia/Thimphu" data-index="283" data-depends="[]">Asia/Thimphu</option><option id="cbid.system.cfg01e48a.zonename-Asia/Tokyo" value="Asia/Tokyo" data-index="284" data-depends="[]">Asia/Tokyo</option><option id="cbid.system.cfg01e48a.zonename-Asia/Tomsk" value="Asia/Tomsk" data-index="285" data-depends="[]">Asia/Tomsk</option><option id="cbid.system.cfg01e48a.zonename-Asia/Ulaanbaatar" value="Asia/Ulaanbaatar" data-index="286" data-depends="[]">Asia/Ulaanbaatar</option><option id="cbid.system.cfg01e48a.zonename-Asia/Urumqi" value="Asia/Urumqi" data-index="287" data-depends="[]">Asia/Urumqi</option><option id="cbid.system.cfg01e48a.zonename-Asia/Ust-Nera" value="Asia/Ust-Nera" data-index="288" data-depends="[]">Asia/Ust-Nera</option><option id="cbid.system.cfg01e48a.zonename-Asia/Vientiane" value="Asia/Vientiane" data-index="289" data-depends="[]">Asia/Vientiane</option><option id="cbid.system.cfg01e48a.zonename-Asia/Vladivostok" value="Asia/Vladivostok" data-index="290" data-depends="[]">Asia/Vladivostok</option><option id="cbid.system.cfg01e48a.zonename-Asia/Yakutsk" value="Asia/Yakutsk" data-index="291" data-depends="[]">Asia/Yakutsk</option><option id="cbid.system.cfg01e48a.zonename-Asia/Yangon" value="Asia/Yangon" data-index="292" data-depends="[]">Asia/Yangon</option><option id="cbid.system.cfg01e48a.zonename-Asia/Yekaterinburg" value="Asia/Yekaterinburg" data-index="293" data-depends="[]">Asia/Yekaterinburg</option><option id="cbid.system.cfg01e48a.zonename-Asia/Yerevan" value="Asia/Yerevan" data-index="294" data-depends="[]">Asia/Yerevan</option><option id="cbid.system.cfg01e48a.zonename-Atlantic/Azores" value="Atlantic/Azores" data-index="295" data-depends="[]">Atlantic/Azores</option><option id="cbid.system.cfg01e48a.zonename-Atlantic/Bermuda" value="Atlantic/Bermuda" data-index="296" data-depends="[]">Atlantic/Bermuda</option><option id="cbid.system.cfg01e48a.zonename-Atlantic/Canary" value="Atlantic/Canary" data-index="297" data-depends="[]">Atlantic/Canary</option><option id="cbid.system.cfg01e48a.zonename-Atlantic/Cape Verde" value="Atlantic/Cape Verde" data-index="298" data-depends="[]">Atlantic/Cape Verde</option><option id="cbid.system.cfg01e48a.zonename-Atlantic/Faroe" value="Atlantic/Faroe" data-index="299" data-depends="[]">Atlantic/Faroe</option><option id="cbid.system.cfg01e48a.zonename-Atlantic/Madeira" value="Atlantic/Madeira" data-index="300" data-depends="[]">Atlantic/Madeira</option><option id="cbid.system.cfg01e48a.zonename-Atlantic/Reykjavik" value="Atlantic/Reykjavik" data-index="301" data-depends="[]">Atlantic/Reykjavik</option><option id="cbid.system.cfg01e48a.zonename-Atlantic/South Georgia" value="Atlantic/South Georgia" data-index="302" data-depends="[]">Atlantic/South Georgia</option><option id="cbid.system.cfg01e48a.zonename-Atlantic/St Helena" value="Atlantic/St Helena" data-index="303" data-depends="[]">Atlantic/St Helena</option><option id="cbid.system.cfg01e48a.zonename-Atlantic/Stanley" value="Atlantic/Stanley" data-index="304" data-depends="[]">Atlantic/Stanley</option><option id="cbid.system.cfg01e48a.zonename-Australia/Adelaide" value="Australia/Adelaide" data-index="305" data-depends="[]">Australia/Adelaide</option><option id="cbid.system.cfg01e48a.zonename-Australia/Brisbane" value="Australia/Brisbane" data-index="306" data-depends="[]">Australia/Brisbane</option><option id="cbid.system.cfg01e48a.zonename-Australia/Broken Hill" value="Australia/Broken Hill" data-index="307" data-depends="[]">Australia/Broken Hill</option><option id="cbid.system.cfg01e48a.zonename-Australia/Currie" value="Australia/Currie" data-index="308" data-depends="[]">Australia/Currie</option><option id="cbid.system.cfg01e48a.zonename-Australia/Darwin" value="Australia/Darwin" data-index="309" data-depends="[]">Australia/Darwin</option><option id="cbid.system.cfg01e48a.zonename-Australia/Eucla" value="Australia/Eucla" data-index="310" data-depends="[]">Australia/Eucla</option><option id="cbid.system.cfg01e48a.zonename-Australia/Hobart" value="Australia/Hobart" data-index="311" data-depends="[]">Australia/Hobart</option><option id="cbid.system.cfg01e48a.zonename-Australia/Lindeman" value="Australia/Lindeman" data-index="312" data-depends="[]">Australia/Lindeman</option><option id="cbid.system.cfg01e48a.zonename-Australia/Lord Howe" value="Australia/Lord Howe" data-index="313" data-depends="[]">Australia/Lord Howe</option><option id="cbid.system.cfg01e48a.zonename-Australia/Melbourne" value="Australia/Melbourne" data-index="314" data-depends="[]">Australia/Melbourne</option><option id="cbid.system.cfg01e48a.zonename-Australia/Perth" value="Australia/Perth" data-index="315" data-depends="[]">Australia/Perth</option><option id="cbid.system.cfg01e48a.zonename-Australia/Sydney" value="Australia/Sydney" data-index="316" data-depends="[]">Australia/Sydney</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT" value="Etc/GMT" data-index="317" data-depends="[]">Etc/GMT</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+1" value="Etc/GMT+1" data-index="318" data-depends="[]">Etc/GMT+1</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+10" value="Etc/GMT+10" data-index="319" data-depends="[]">Etc/GMT+10</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+11" value="Etc/GMT+11" data-index="320" data-depends="[]">Etc/GMT+11</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+12" value="Etc/GMT+12" data-index="321" data-depends="[]">Etc/GMT+12</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+2" value="Etc/GMT+2" data-index="322" data-depends="[]">Etc/GMT+2</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+3" value="Etc/GMT+3" data-index="323" data-depends="[]">Etc/GMT+3</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+4" value="Etc/GMT+4" data-index="324" data-depends="[]">Etc/GMT+4</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+5" value="Etc/GMT+5" data-index="325" data-depends="[]">Etc/GMT+5</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+6" value="Etc/GMT+6" data-index="326" data-depends="[]">Etc/GMT+6</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+7" value="Etc/GMT+7" data-index="327" data-depends="[]">Etc/GMT+7</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+8" value="Etc/GMT+8" data-index="328" data-depends="[]">Etc/GMT+8</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT+9" value="Etc/GMT+9" data-index="329" data-depends="[]">Etc/GMT+9</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-1" value="Etc/GMT-1" data-index="330" data-depends="[]">Etc/GMT-1</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-10" value="Etc/GMT-10" data-index="331" data-depends="[]">Etc/GMT-10</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-11" value="Etc/GMT-11" data-index="332" data-depends="[]">Etc/GMT-11</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-12" value="Etc/GMT-12" data-index="333" data-depends="[]">Etc/GMT-12</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-13" value="Etc/GMT-13" data-index="334" data-depends="[]">Etc/GMT-13</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-14" value="Etc/GMT-14" data-index="335" data-depends="[]">Etc/GMT-14</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-2" value="Etc/GMT-2" data-index="336" data-depends="[]">Etc/GMT-2</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-3" value="Etc/GMT-3" data-index="337" data-depends="[]">Etc/GMT-3</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-4" value="Etc/GMT-4" data-index="338" data-depends="[]">Etc/GMT-4</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-5" value="Etc/GMT-5" data-index="339" data-depends="[]">Etc/GMT-5</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-6" value="Etc/GMT-6" data-index="340" data-depends="[]">Etc/GMT-6</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-7" value="Etc/GMT-7" data-index="341" data-depends="[]">Etc/GMT-7</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-8" value="Etc/GMT-8" data-index="342" data-depends="[]">Etc/GMT-8</option><option id="cbid.system.cfg01e48a.zonename-Etc/GMT-9" value="Etc/GMT-9" data-index="343" data-depends="[]">Etc/GMT-9</option><option id="cbid.system.cfg01e48a.zonename-Europe/Amsterdam" value="Europe/Amsterdam" data-index="344" data-depends="[]">Europe/Amsterdam</option><option id="cbid.system.cfg01e48a.zonename-Europe/Andorra" value="Europe/Andorra" data-index="345" data-depends="[]">Europe/Andorra</option><option id="cbid.system.cfg01e48a.zonename-Europe/Astrakhan" value="Europe/Astrakhan" data-index="346" data-depends="[]">Europe/Astrakhan</option><option id="cbid.system.cfg01e48a.zonename-Europe/Athens" value="Europe/Athens" data-index="347" data-depends="[]">Europe/Athens</option><option id="cbid.system.cfg01e48a.zonename-Europe/Belgrade" value="Europe/Belgrade" data-index="348" data-depends="[]">Europe/Belgrade</option><option id="cbid.system.cfg01e48a.zonename-Europe/Berlin" value="Europe/Berlin" data-index="349" data-depends="[]">Europe/Berlin</option><option id="cbid.system.cfg01e48a.zonename-Europe/Bratislava" value="Europe/Bratislava" data-index="350" data-depends="[]">Europe/Bratislava</option><option id="cbid.system.cfg01e48a.zonename-Europe/Brussels" value="Europe/Brussels" data-index="351" data-depends="[]">Europe/Brussels</option><option id="cbid.system.cfg01e48a.zonename-Europe/Bucharest" value="Europe/Bucharest" data-index="352" data-depends="[]">Europe/Bucharest</option><option id="cbid.system.cfg01e48a.zonename-Europe/Budapest" value="Europe/Budapest" data-index="353" data-depends="[]">Europe/Budapest</option><option id="cbid.system.cfg01e48a.zonename-Europe/Busingen" value="Europe/Busingen" data-index="354" data-depends="[]">Europe/Busingen</option><option id="cbid.system.cfg01e48a.zonename-Europe/Chisinau" value="Europe/Chisinau" data-index="355" data-depends="[]">Europe/Chisinau</option><option id="cbid.system.cfg01e48a.zonename-Europe/Copenhagen" value="Europe/Copenhagen" data-index="356" data-depends="[]">Europe/Copenhagen</option><option id="cbid.system.cfg01e48a.zonename-Europe/Dublin" value="Europe/Dublin" data-index="357" data-depends="[]">Europe/Dublin</option><option id="cbid.system.cfg01e48a.zonename-Europe/Gibraltar" value="Europe/Gibraltar" data-index="358" data-depends="[]">Europe/Gibraltar</option><option id="cbid.system.cfg01e48a.zonename-Europe/Guernsey" value="Europe/Guernsey" data-index="359" data-depends="[]">Europe/Guernsey</option><option id="cbid.system.cfg01e48a.zonename-Europe/Helsinki" value="Europe/Helsinki" data-index="360" data-depends="[]">Europe/Helsinki</option><option id="cbid.system.cfg01e48a.zonename-Europe/Isle of Man" value="Europe/Isle of Man" data-index="361" data-depends="[]">Europe/Isle of Man</option><option id="cbid.system.cfg01e48a.zonename-Europe/Istanbul" value="Europe/Istanbul" data-index="362" data-depends="[]">Europe/Istanbul</option><option id="cbid.system.cfg01e48a.zonename-Europe/Jersey" value="Europe/Jersey" data-index="363" data-depends="[]">Europe/Jersey</option><option id="cbid.system.cfg01e48a.zonename-Europe/Kaliningrad" value="Europe/Kaliningrad" data-index="364" data-depends="[]">Europe/Kaliningrad</option><option id="cbid.system.cfg01e48a.zonename-Europe/Kiev" value="Europe/Kiev" data-index="365" data-depends="[]">Europe/Kiev</option><option id="cbid.system.cfg01e48a.zonename-Europe/Kirov" value="Europe/Kirov" data-index="366" data-depends="[]">Europe/Kirov</option><option id="cbid.system.cfg01e48a.zonename-Europe/Lisbon" value="Europe/Lisbon" data-index="367" data-depends="[]">Europe/Lisbon</option><option id="cbid.system.cfg01e48a.zonename-Europe/Ljubljana" value="Europe/Ljubljana" data-index="368" data-depends="[]">Europe/Ljubljana</option><option id="cbid.system.cfg01e48a.zonename-Europe/London" value="Europe/London" data-index="369" data-depends="[]">Europe/London</option><option id="cbid.system.cfg01e48a.zonename-Europe/Luxembourg" value="Europe/Luxembourg" data-index="370" data-depends="[]">Europe/Luxembourg</option><option id="cbid.system.cfg01e48a.zonename-Europe/Madrid" value="Europe/Madrid" data-index="371" data-depends="[]">Europe/Madrid</option><option id="cbid.system.cfg01e48a.zonename-Europe/Malta" value="Europe/Malta" data-index="372" data-depends="[]">Europe/Malta</option><option id="cbid.system.cfg01e48a.zonename-Europe/Mariehamn" value="Europe/Mariehamn" data-index="373" data-depends="[]">Europe/Mariehamn</option><option id="cbid.system.cfg01e48a.zonename-Europe/Minsk" value="Europe/Minsk" data-index="374" data-depends="[]">Europe/Minsk</option><option id="cbid.system.cfg01e48a.zonename-Europe/Monaco" value="Europe/Monaco" data-index="375" data-depends="[]">Europe/Monaco</option><option id="cbid.system.cfg01e48a.zonename-Europe/Moscow" value="Europe/Moscow" data-index="376" data-depends="[]">Europe/Moscow</option><option id="cbid.system.cfg01e48a.zonename-Europe/Oslo" value="Europe/Oslo" data-index="377" data-depends="[]">Europe/Oslo</option><option id="cbid.system.cfg01e48a.zonename-Europe/Paris" value="Europe/Paris" data-index="378" data-depends="[]">Europe/Paris</option><option id="cbid.system.cfg01e48a.zonename-Europe/Podgorica" value="Europe/Podgorica" data-index="379" data-depends="[]">Europe/Podgorica</option><option id="cbid.system.cfg01e48a.zonename-Europe/Prague" value="Europe/Prague" data-index="380" data-depends="[]">Europe/Prague</option><option id="cbid.system.cfg01e48a.zonename-Europe/Riga" value="Europe/Riga" data-index="381" data-depends="[]">Europe/Riga</option><option id="cbid.system.cfg01e48a.zonename-Europe/Rome" value="Europe/Rome" data-index="382" data-depends="[]">Europe/Rome</option><option id="cbid.system.cfg01e48a.zonename-Europe/Samara" value="Europe/Samara" data-index="383" data-depends="[]">Europe/Samara</option><option id="cbid.system.cfg01e48a.zonename-Europe/San Marino" value="Europe/San Marino" data-index="384" data-depends="[]">Europe/San Marino</option><option id="cbid.system.cfg01e48a.zonename-Europe/Sarajevo" value="Europe/Sarajevo" data-index="385" data-depends="[]">Europe/Sarajevo</option><option id="cbid.system.cfg01e48a.zonename-Europe/Saratov" value="Europe/Saratov" data-index="386" data-depends="[]">Europe/Saratov</option><option id="cbid.system.cfg01e48a.zonename-Europe/Simferopol" value="Europe/Simferopol" data-index="387" data-depends="[]">Europe/Simferopol</option><option id="cbid.system.cfg01e48a.zonename-Europe/Skopje" value="Europe/Skopje" data-index="388" data-depends="[]">Europe/Skopje</option><option id="cbid.system.cfg01e48a.zonename-Europe/Sofia" value="Europe/Sofia" data-index="389" data-depends="[]">Europe/Sofia</option><option id="cbid.system.cfg01e48a.zonename-Europe/Stockholm" value="Europe/Stockholm" data-index="390" data-depends="[]">Europe/Stockholm</option><option id="cbid.system.cfg01e48a.zonename-Europe/Tallinn" value="Europe/Tallinn" data-index="391" data-depends="[]">Europe/Tallinn</option><option id="cbid.system.cfg01e48a.zonename-Europe/Tirane" value="Europe/Tirane" data-index="392" data-depends="[]">Europe/Tirane</option><option id="cbid.system.cfg01e48a.zonename-Europe/Ulyanovsk" value="Europe/Ulyanovsk" data-index="393" data-depends="[]">Europe/Ulyanovsk</option><option id="cbid.system.cfg01e48a.zonename-Europe/Uzhgorod" value="Europe/Uzhgorod" data-index="394" data-depends="[]">Europe/Uzhgorod</option><option id="cbid.system.cfg01e48a.zonename-Europe/Vaduz" value="Europe/Vaduz" data-index="395" data-depends="[]">Europe/Vaduz</option><option id="cbid.system.cfg01e48a.zonename-Europe/Vatican" value="Europe/Vatican" data-index="396" data-depends="[]">Europe/Vatican</option><option id="cbid.system.cfg01e48a.zonename-Europe/Vienna" value="Europe/Vienna" data-index="397" data-depends="[]">Europe/Vienna</option><option id="cbid.system.cfg01e48a.zonename-Europe/Vilnius" value="Europe/Vilnius" data-index="398" data-depends="[]">Europe/Vilnius</option><option id="cbid.system.cfg01e48a.zonename-Europe/Volgograd" value="Europe/Volgograd" data-index="399" data-depends="[]">Europe/Volgograd</option><option id="cbid.system.cfg01e48a.zonename-Europe/Warsaw" value="Europe/Warsaw" data-index="400" data-depends="[]">Europe/Warsaw</option><option id="cbid.system.cfg01e48a.zonename-Europe/Zagreb" value="Europe/Zagreb" data-index="401" data-depends="[]">Europe/Zagreb</option><option id="cbid.system.cfg01e48a.zonename-Europe/Zaporozhye" value="Europe/Zaporozhye" data-index="402" data-depends="[]">Europe/Zaporozhye</option><option id="cbid.system.cfg01e48a.zonename-Europe/Zurich" value="Europe/Zurich" data-index="403" data-depends="[]">Europe/Zurich</option><option id="cbid.system.cfg01e48a.zonename-Indian/Antananarivo" value="Indian/Antananarivo" data-index="404" data-depends="[]">Indian/Antananarivo</option><option id="cbid.system.cfg01e48a.zonename-Indian/Chagos" value="Indian/Chagos" data-index="405" data-depends="[]">Indian/Chagos</option><option id="cbid.system.cfg01e48a.zonename-Indian/Christmas" value="Indian/Christmas" data-index="406" data-depends="[]">Indian/Christmas</option><option id="cbid.system.cfg01e48a.zonename-Indian/Cocos" value="Indian/Cocos" data-index="407" data-depends="[]">Indian/Cocos</option><option id="cbid.system.cfg01e48a.zonename-Indian/Comoro" value="Indian/Comoro" data-index="408" data-depends="[]">Indian/Comoro</option><option id="cbid.system.cfg01e48a.zonename-Indian/Kerguelen" value="Indian/Kerguelen" data-index="409" data-depends="[]">Indian/Kerguelen</option><option id="cbid.system.cfg01e48a.zonename-Indian/Mahe" value="Indian/Mahe" data-index="410" data-depends="[]">Indian/Mahe</option><option id="cbid.system.cfg01e48a.zonename-Indian/Maldives" value="Indian/Maldives" data-index="411" data-depends="[]">Indian/Maldives</option><option id="cbid.system.cfg01e48a.zonename-Indian/Mauritius" value="Indian/Mauritius" data-index="412" data-depends="[]">Indian/Mauritius</option><option id="cbid.system.cfg01e48a.zonename-Indian/Mayotte" value="Indian/Mayotte" data-index="413" data-depends="[]">Indian/Mayotte</option><option id="cbid.system.cfg01e48a.zonename-Indian/Reunion" value="Indian/Reunion" data-index="414" data-depends="[]">Indian/Reunion</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Apia" value="Pacific/Apia" data-index="415" data-depends="[]">Pacific/Apia</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Auckland" value="Pacific/Auckland" data-index="416" data-depends="[]">Pacific/Auckland</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Bougainville" value="Pacific/Bougainville" data-index="417" data-depends="[]">Pacific/Bougainville</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Chatham" value="Pacific/Chatham" data-index="418" data-depends="[]">Pacific/Chatham</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Chuuk" value="Pacific/Chuuk" data-index="419" data-depends="[]">Pacific/Chuuk</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Easter" value="Pacific/Easter" data-index="420" data-depends="[]">Pacific/Easter</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Efate" value="Pacific/Efate" data-index="421" data-depends="[]">Pacific/Efate</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Enderbury" value="Pacific/Enderbury" data-index="422" data-depends="[]">Pacific/Enderbury</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Fakaofo" value="Pacific/Fakaofo" data-index="423" data-depends="[]">Pacific/Fakaofo</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Fiji" value="Pacific/Fiji" data-index="424" data-depends="[]">Pacific/Fiji</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Funafuti" value="Pacific/Funafuti" data-index="425" data-depends="[]">Pacific/Funafuti</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Galapagos" value="Pacific/Galapagos" data-index="426" data-depends="[]">Pacific/Galapagos</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Gambier" value="Pacific/Gambier" data-index="427" data-depends="[]">Pacific/Gambier</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Guadalcanal" value="Pacific/Guadalcanal" data-index="428" data-depends="[]">Pacific/Guadalcanal</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Guam" value="Pacific/Guam" data-index="429" data-depends="[]">Pacific/Guam</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Honolulu" value="Pacific/Honolulu" data-index="430" data-depends="[]">Pacific/Honolulu</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Kiritimati" value="Pacific/Kiritimati" data-index="431" data-depends="[]">Pacific/Kiritimati</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Kosrae" value="Pacific/Kosrae" data-index="432" data-depends="[]">Pacific/Kosrae</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Kwajalein" value="Pacific/Kwajalein" data-index="433" data-depends="[]">Pacific/Kwajalein</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Majuro" value="Pacific/Majuro" data-index="434" data-depends="[]">Pacific/Majuro</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Marquesas" value="Pacific/Marquesas" data-index="435" data-depends="[]">Pacific/Marquesas</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Midway" value="Pacific/Midway" data-index="436" data-depends="[]">Pacific/Midway</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Nauru" value="Pacific/Nauru" data-index="437" data-depends="[]">Pacific/Nauru</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Niue" value="Pacific/Niue" data-index="438" data-depends="[]">Pacific/Niue</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Norfolk" value="Pacific/Norfolk" data-index="439" data-depends="[]">Pacific/Norfolk</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Noumea" value="Pacific/Noumea" data-index="440" data-depends="[]">Pacific/Noumea</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Pago Pago" value="Pacific/Pago Pago" data-index="441" data-depends="[]">Pacific/Pago Pago</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Palau" value="Pacific/Palau" data-index="442" data-depends="[]">Pacific/Palau</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Pitcairn" value="Pacific/Pitcairn" data-index="443" data-depends="[]">Pacific/Pitcairn</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Pohnpei" value="Pacific/Pohnpei" data-index="444" data-depends="[]">Pacific/Pohnpei</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Port Moresby" value="Pacific/Port Moresby" data-index="445" data-depends="[]">Pacific/Port Moresby</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Rarotonga" value="Pacific/Rarotonga" data-index="446" data-depends="[]">Pacific/Rarotonga</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Saipan" value="Pacific/Saipan" data-index="447" data-depends="[]">Pacific/Saipan</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Tahiti" value="Pacific/Tahiti" data-index="448" data-depends="[]">Pacific/Tahiti</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Tarawa" value="Pacific/Tarawa" data-index="449" data-depends="[]">Pacific/Tarawa</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Tongatapu" value="Pacific/Tongatapu" data-index="450" data-depends="[]">Pacific/Tongatapu</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Wake" value="Pacific/Wake" data-index="451" data-depends="[]">Pacific/Wake</option><option id="cbid.system.cfg01e48a.zonename-Pacific/Wallis" value="Pacific/Wallis" data-index="452" data-depends="[]">Pacific/Wallis</option>
+	</select>
+
+		</div></div>
+
+
+	</div>
+	<script type="text/javascript">cbi_t_add('system.cfg01e48a', 'general')</script>
+
+	<div class="cbi-tabcontainer" id="container.system.cfg01e48a.language" style="display:none">
+		
+		
+
+<div class="cbi-value" id="cbi-system-cfg01e48a-_lang" data-index="1" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a._lang">语言</label>
+		<div class="cbi-value-field">
+
+
+	<select class="cbi-input-select" data-update="change" id="cbid.system.cfg01e48a._lang" name="cbid.system.cfg01e48a._lang" size="1">
+		<option id="cbid.system.cfg01e48a._lang-auto" value="auto" data-index="1" data-depends="[]">auto</option><option id="cbid.system.cfg01e48a._lang-en" value="en" data-index="2" data-depends="[]">English</option><option id="cbid.system.cfg01e48a._lang-zh_cn" value="zh_cn" data-index="3" data-depends="[]" selected="selected">简体中文 (Simplified Chinese)</option>
+	</select>
+
+		</div></div>
+
+
+
+<div class="cbi-value cbi-value-last" id="cbi-system-cfg01e48a-_mediaurlbase" data-index="2" data-depends="[]"><label class="cbi-value-title" for="cbid.system.cfg01e48a._mediaurlbase">主题</label>
+		<div class="cbi-value-field">
+
+
+	<select class="cbi-input-select" data-update="change" id="cbid.system.cfg01e48a._mediaurlbase" name="cbid.system.cfg01e48a._mediaurlbase" size="1">
+		<option id="cbid.system.cfg01e48a._mediaurlbase-/luci-static/design" value="/luci-static/design" data-index="1" data-depends="[]">Design</option><option id="cbid.system.cfg01e48a._mediaurlbase-/luci-static/argon" value="/luci-static/argon" data-index="2" data-depends="[]">Argon</option><option id="cbid.system.cfg01e48a._mediaurlbase-/luci-static/desktop" value="/luci-static/desktop" data-index="3" data-depends="[]" selected="selected">Desktop</option><option id="cbid.system.cfg01e48a._mediaurlbase-/luci-static/ifit" value="/luci-static/ifit" data-index="4" data-depends="[]">ifit</option><option id="cbid.system.cfg01e48a._mediaurlbase-/luci-static/bootstrap" value="/luci-static/bootstrap" data-index="5" data-depends="[]">Bootstrap</option>
+	</select>
+
+		</div></div>
+
+
+	</div>
+	<script type="text/javascript">cbi_t_add('system.cfg01e48a', 'language')</script>
+
+
+
+
+
+
+
+
+		</fieldset>
+		<br>
+
+	
+
+	
+</fieldset><fieldset class="cbi-section" id="cbi-system-timeserver">
+	<legend>时间同步</legend><span class="panel-title">时间同步</span>
+	
+	
+
+		
+
+		<fieldset class="cbi-section-node" id="cbi-system-ntp">
+			
+
+
+	<div class="cbi-value" id="cbi-system-ntp-enable" data-index="1" data-depends="[]"><label class="cbi-value-title" for="cbid.system.ntp.enable">启用 NTP 客户端</label>
+		<div class="cbi-value-field">
+
+	<input type="hidden" value="1" name="cbi.cbe.system.ntp.enable">
+	<input class="cbi-input-checkbox" data-update="click change" type="checkbox" id="cbid.system.ntp.enable" name="cbid.system.ntp.enable" value="1" checked="checked">
+	<label for="cbid.system.ntp.enable"></label>
+		</div></div>
+
+<div class="cbi-value" id="cbi-system-ntp-enable_server" data-index="2" data-depends="[{&quot;cbid.system.ntp.enable&quot;:&quot;1&quot;}]"><label class="cbi-value-title" for="cbid.system.ntp.enable_server">作为 NTP 服务器提供服务</label>
+		<div class="cbi-value-field">
+
+	<input type="hidden" value="1" name="cbi.cbe.system.ntp.enable_server">
+	<input class="cbi-input-checkbox" data-update="click change" type="checkbox" id="cbid.system.ntp.enable_server" name="cbid.system.ntp.enable_server" value="1" checked="checked">
+	<label for="cbid.system.ntp.enable_server"></label>
+		</div></div>
+
+<div class="cbi-value cbi-value-last" id="cbi-system-ntp-server" data-index="3" data-depends="[{&quot;cbid.system.ntp.enable&quot;:&quot;1&quot;}]"><label class="cbi-value-title" for="cbid.system.ntp.server">候选 NTP 服务器</label>
+		<div class="cbi-value-field">
+
+<div data-prefix="cbid.system.ntp.server" data-browser-path="" data-dynlist="[[],[],&quot;host(0)&quot;,true]"><input id="cbid.system.ntp.server.1" name="cbid.system.ntp.server" type="text" class="cbi-input-text" cbi_validate="function()
+		{
+			// is not detached
+			if( field.form )
+			{
+				field.className = field.className.replace(/ cbi-input-invalid/g, '');
+
+				// validate value
+				var value = (field.options &amp;&amp; field.options.selectedIndex &gt; -1)
+					? field.options[field.options.selectedIndex].value : field.value;
+
+				if (!(((value.length == 0) &amp;&amp; optional) || vstack[0].apply(value, vstack[1])))
+				{
+					// invalid
+					field.className += ' cbi-input-invalid';
+					return false;
+				}
+			}
+
+			return true;
+		}" cbi_datatype="host(0)" cbi_optional="true"><img src="/luci-static/resources/cbi/remove.gif" class="cbi-image-button"><br><input id="cbid.system.ntp.server.2" name="cbid.system.ntp.server" type="text" class="cbi-input-text" cbi_validate="function()
+		{
+			// is not detached
+			if( field.form )
+			{
+				field.className = field.className.replace(/ cbi-input-invalid/g, '');
+
+				// validate value
+				var value = (field.options &amp;&amp; field.options.selectedIndex &gt; -1)
+					? field.options[field.options.selectedIndex].value : field.value;
+
+				if (!(((value.length == 0) &amp;&amp; optional) || vstack[0].apply(value, vstack[1])))
+				{
+					// invalid
+					field.className += ' cbi-input-invalid';
+					return false;
+				}
+			}
+
+			return true;
+		}" cbi_datatype="host(0)" cbi_optional="true"><img src="/luci-static/resources/cbi/remove.gif" class="cbi-image-button"><br><input id="cbid.system.ntp.server.3" name="cbid.system.ntp.server" type="text" class="cbi-input-text" cbi_validate="function()
+		{
+			// is not detached
+			if( field.form )
+			{
+				field.className = field.className.replace(/ cbi-input-invalid/g, '');
+
+				// validate value
+				var value = (field.options &amp;&amp; field.options.selectedIndex &gt; -1)
+					? field.options[field.options.selectedIndex].value : field.value;
+
+				if (!(((value.length == 0) &amp;&amp; optional) || vstack[0].apply(value, vstack[1])))
+				{
+					// invalid
+					field.className += ' cbi-input-invalid';
+					return false;
+				}
+			}
+
+			return true;
+		}" cbi_datatype="host(0)" cbi_optional="true"><img src="/luci-static/resources/cbi/remove.gif" class="cbi-image-button"><br><input id="cbid.system.ntp.server.4" name="cbid.system.ntp.server" type="text" class="cbi-input-text" cbi_validate="function()
+		{
+			// is not detached
+			if( field.form )
+			{
+				field.className = field.className.replace(/ cbi-input-invalid/g, '');
+
+				// validate value
+				var value = (field.options &amp;&amp; field.options.selectedIndex &gt; -1)
+					? field.options[field.options.selectedIndex].value : field.value;
+
+				if (!(((value.length == 0) &amp;&amp; optional) || vstack[0].apply(value, vstack[1])))
+				{
+					// invalid
+					field.className += ' cbi-input-invalid';
+					return false;
+				}
+			}
+
+			return true;
+		}" cbi_datatype="host(0)" cbi_optional="true"><img src="/luci-static/resources/cbi/add.gif" class="cbi-image-button"><br></div>
+		</div></div>
+
+
+
+
+
+
+
+
+		</fieldset>
+		<br>
+
+	
+
+	
+</fieldset>
+	
+
+	<br>
+</div>
+<div class="cbi-page-actions">
+		
+
+		
+		
+			<input class="cbi-button cbi-button-apply" type="submit" name="cbi.apply" value="保存并应用">
+		
+		
+			<input class="cbi-button cbi-button-save" type="submit" value="保存">
+		
+		
+			<input class="cbi-button cbi-button-reset" type="button" value="重置" onclick="location.href='/cgi-bin/luci/admin/system/system'">
+		
+	</div></form>
+
+<script type="text/javascript">cbi_init();</script>
+
+
+
+
+    <!-- ===== EMBEDDED MODE ===== -->
+    </div></div></div></div><!-- close .container, #maincontent, .main-right, .main -->
+    <script>
+        var luciLocation = ["admin","system","system"];
+        // Argon hides <legend> and creates <span class="panel-title"> via its own JS.
+        // Since we don't load argon's JS, replicate that here.
+        document.querySelectorAll('.cbi-section > legend').forEach(function(el) {
+            if (!el.parentNode.querySelector('.panel-title')) {
+                var span = document.createElement('span');
+                span.className = 'panel-title';
+                span.textContent = el.textContent;
+                el.parentNode.insertBefore(span, el.nextSibling);
+            }
+        });
+        // Signal parent shell that this iframe page is loaded
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+                type: 'iframe-loaded',
+                title: document.title || '',
+                url: window.location.href
+            }, '*');
+        }
+    </script>
+
+
+
+
+</body></html>

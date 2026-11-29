@@ -1,0 +1,2623 @@
+<html lang="zh-cn" data-theme="dark" style="--light-subtabs-background: rgba(25,112,37,0.15); --dark_webkit-any-link: rgb(79,140,87);"><head>
+    <meta charset="utf-8">
+    <title>DMKLIGHT 路由器</title>
+    <script>window.__ROUTER_HOSTNAME__ = "DMKLIGHT";</script>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, interactive-widget=overlays-content" name="viewport">
+    <meta name="format-detection" content="telephone=no, email=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#197025">
+    
+    <script>window.__DESKTOP_COMPAT_PLAIN__ = [];</script>
+    
+    <script>window.__DESKTOP_SHELL_MODE__ = "auto";</script>
+
+
+    <!-- ===== EMBEDDED MODE (iframe content) ===== -->
+    <link rel="stylesheet" href="/luci-static/desktop/css/cascade.css"><link rel="stylesheet" href="/luci-static/desktop/css/fonts.css"><style id="__desktop-primary-override">:root { --primary: #286d31; }[data-theme="dark"] {--primary: #197025;--dark-primary: #197025;}</style><style id="__desktop-dark-style">/* q701: color_calc-argon.js sets this at runtime, but only after that
+   script runs. Before it does (login page, early paint, JS error) the var is
+   absent, so `color: var(...)` computes to `unset` -> inherit and links
+   render in the body text colour. Keep a CSS fallback: light blue on the
+   #1e1e1e surface (contrast ~8:1). The runtime value still wins. */
+:root {
+  --dark_webkit-any-link: #8ab4f8;
+}
+body {
+  background: #1e1e1e;
+  color: #cccccc;
+}
+
+.login-page .login-container .login-form {
+  background-color: #1e1e1e;
+}
+
+.login-page .login-container .login-form .brand {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group::before {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group .border {
+  border-bottom: 1px var(--dark-primary) solid;
+}
+
+.login-page .login-container .login-form .form-login .input-group input {
+  background-color: transparent !important;
+  color: #adb5bd;
+  border-bottom: #adb5bd 1px solid !important;
+  border-radius: 0;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  box-shadow: none;
+}
+
+.login-page .login-container .login-form .form-login .input-group input:focus {
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply:hover,
+.login-page .login-container .login-form .form-login .cbi-button-apply:focus {
+  opacity: .9;
+}
+
+.login-page .login-container footer,
+.login-page .login-container footer a {
+  color: #adb5bd;
+}
+
+header::after {
+  background-color: #1e1e1e !important;
+}
+
+.main .main-left {
+  background-color: #333333 !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.15);
+}
+
+.main .main-left .sidenav-header .brand {
+  color: #ccc;
+}
+
+.main .main-left .nav .slide .slide-menu .active a {
+  color: #fff !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a {
+  color: #cccccc;
+}
+
+.main .main-left .nav .slide .slide-menu li a::after {
+  background-color: var(--dark-primary) !important;
+  box-shadow: 0 0 1px #000  !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a:hover {
+  background: none !important;
+}
+
+.main .main-left .nav .slide .menu:hover,
+.main .main-left .nav .slide .menu.active {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 0 1px #000 !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Status]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Control]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav li a {
+  color: #cccccc !important;
+}
+
+.main .main-left .nav li a:hover {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+}
+
+.main .main-left::-webkit-scrollbar-thumb {
+  background-color: #252526 !important;
+}
+
+.main .main-right {
+  background-color: #1e1e1e;
+}
+
+h2 {
+  color: #ccc;
+  background: #333333;
+}
+
+h3 {
+  color: #ccc;
+  border-bottom: 0;
+  background: #333333;
+}
+
+a:link,
+a:visited,
+a:active {
+  color: var(--dark_webkit-any-link);
+}
+
+a:-webkit-any-link:not(li a, .main-left a, .brand, .pull-right a, .alert-message a, .login-container footer a, .cbi-button) {
+  color: var(--dark_webkit-any-link) !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+input:-webkit-autofill {
+  background-color: #3c3c3c !important;
+}
+
+input[type="checkbox"]:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-input-radio:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-value-field .cbi-input-apply,
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+}
+
+.cbi-section em {
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+header.bg-primary {
+  background-color: #1e1e1e !important;
+}
+
+.cbi-map-descr {
+  color: #ccc;
+}
+
+.cbi-section {
+  background: none;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+.panel-title {
+  color: #ccc;
+  background-color: #333333;
+  border-bottom: 0px;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  color: #ccc;
+}
+
+fieldset>table>tbody>tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  border-top: 1px solid #252526;
+}
+
+#swaptotal>div>div,
+#swapfree>div>div,
+#memfree>div>div,
+#membuff>div>div,
+#conns>div>div,
+#memtotal>div>div {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+#swaptotal>div>div>div>small,
+#swapfree>div>div>div>small,
+#memfree>div>div>div>small,
+#membuff>div>div>div>small,
+#conns>div>div>div>small,
+#memtotal>div>div>div>small {
+  color: #ccc !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last {
+  line-height: 1.8em;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] {
+  border: 1px solid #999999 !important;
+  background-color: transparent !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] div {
+  background-color: #32325d !important;
+  background-color: var(--dark-primary) !important;
+}
+
+table>tbody>tr>th,
+table>tfoot>tr>th,
+table>thead>tr>th {
+  background-color: #252526;
+  border-top: none;
+  border-bottom: black 1px solid !important;
+}
+
+.cbi-rowstyle-2 {
+  background-color: #2c2c2c !important;
+}
+
+.cbi-rowstyle-1 {
+  background-color: #252526;
+}
+
+.cbi-section>h3:first-child,
+.panel-title {
+  color: #ccc;
+  border-bottom: 0;
+}
+
+.cbi-section-table .cbi-section-table-titles .cbi-section-table-cell {
+  background-color: #1e1e1f;
+}
+
+.cbi-button {
+  color: #ccc;
+  background-color: #2c2c2c;
+}
+
+.cbi-rowstyle-2 .cbi-button-up,
+.cbi-rowstyle-2 .cbi-button-down {
+  background-color: #252526 !important;
+}
+
+/* SVG glyph for value-less CBI move buttons (see cascade.css — the rule is
+   duplicated here at equal specificity; dark.css wins by document order) */
+.cbi-button-up,
+.cbi-button-down {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a6b0d0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+.cbi-section-node {
+  background: none;
+  border-radius: 0 0 .375rem .375rem;
+  padding: 0rem;
+}
+
+abbr {
+  color: #8898aa;
+}
+
+div>table>tbody>tr:nth-of-type(2n),
+div>.table>.tbody>.tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+/* file selector button */
+::file-selector-button {
+  border: 1px solid darkseagreen !important;
+  background-color: darkseagreen !important;
+}
+
+/* Fix background color of table-titles */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-titles th {
+  background-color: #1e1e1e;
+  border: none !important;
+}
+
+/* Fix background color of table-descr */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-descr th {
+  background-color: #333333;
+  border: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-1 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-1 th {
+  background-color: #252526;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-2 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-2 th {
+  background-color: #2c2c2c;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Change the color of the H label in the table to make it more visible */
+/* Section titles inside table cells: argon draws a neutral chip on the
+   light surface; on the dark surface the equivalent is a lifted neutral,
+   not the navy gray-dark. One rule covers every app that renders a title
+   inside a th/td. */
+th h1, td h1,
+th h2, td h2,
+th h3, td h3,
+th h4, td h4,
+th h5, td h5,
+th h6, td h6 {
+  background: var(--gray-dark);
+  color: #e6e6e6;
+}
+
+/* Improved the background color of each itemes in "UNSAVED CHANGES" (dark mode only) */
+.uci-change-list del,
+.uci-change-legend-label del {
+  background-color: #fb74008c;
+}
+.uci-change-list var,
+.uci-change-legend-label var {
+  background-color: #333333;
+}
+.uci-change-list ins,
+.uci-change-legend-label ins {
+  background-color: #00ff0a45 !important;
+}
+
+#content_syslog {
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+#syslog {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+#iwsvg,
+#iwsvg2,
+#bwsvg {
+  overflow: hidden;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  background-color: #1e1e1e !important;
+}
+
+.tabs {
+  background-color: #252526;
+}
+
+.tabs>li:hover,
+.tabs>li[class~="active"],
+.cbi-tabmenu>li:hover,
+.cbi-tabmenu>li[class~="cbi-tab"] {
+  border-bottom: .18751rem solid var(--dark-primary);
+  background-color: #3c3c3c;
+}
+
+.tabs>li>a,
+.cbi-tabmenu>li>a {
+  color: #ccc !important;
+}
+
+.cbi-tabmenu>li>a:hover,
+.cbi-tabmenu>li:hover>a,
+.cbi-tabmenu>.cbi-tab>a,
+.tabs>li>a:hover,
+.tabs>li:hover>a,
+.tabs>li[class~="active"]>a {
+  color: #fff !important;
+}
+
+.cbi-tabmenu>li {
+  background: #2d2d2d;
+}
+
+.cbi-tabmenu {
+  border-bottom: 0 solid #ddd !important;
+}
+
+.cbi-tab-descr {
+  color: #ccc;
+}
+
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n),
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n)>textarea {
+  background-color: #252526;
+}
+
+.cbi-value-title {
+  color: #ccc;
+}
+
+select,
+input {
+  color: #ccc;
+  background-color: transparent;
+  border: 1px solid #3c3c3c !important;
+  box-shadow: 0 3px 2px rgba(0,0,0,0.05);
+}
+
+select:not([multiple="multiple"]):hover,
+input:hover,
+input:focus {
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+  background-color: transparent;
+  outline: 0;
+  box-shadow: none;
+}
+
+select {
+  background-color: #1e1e1e !important;
+}
+
+#cbi-dropbear h2,
+#cbi-dropbear .cbi-map-descr,
+#cbi-dropbear .cbi-map-descr abbr,
+#cbi-rc h2,
+#cbi-rc .cbi-map-descr,
+#cbi-distfeedconf h2,
+#cbi-distfeedconf .cbi-map-descr,
+#cbi-customfeedconf h2,
+#cbi-customfeedconf .cbi-map-descr,
+#cbi-download h2,
+#cbi-filelist h2 {
+  color: #ccc !important;
+}
+
+.cbi-value-field>ul>li .ifacebadge {
+  background-color: #3c3c3c;
+}
+
+.cbi-section-descr {
+  color: #ccc;
+}
+
+/*textarea for dark mode*/
+textarea {
+  border: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e;
+  color: #ccc;
+}
+
+.cbi-section-remove:nth-of-type(2n),
+.cbi-section-node:nth-of-type(2n) {
+  background-color: #1e1e1e;
+}
+
+.node-system-packages>.main table tr td:nth-last-child(1) {
+  color: #ccc;
+}
+
+.node-system-packages>.main .cbi-value>pre {
+  background-color: #333;
+}
+
+.cbi-section-node .cbi-value {
+  padding: 1rem 1rem .3rem 1rem;
+}
+
+.ifacebox {
+  background-color: #1e1e1e;
+  border: 1px solid #1e1e1e;
+}
+
+.ifacebox-head {
+  color: #666;
+}
+
+.ifacebox-body {
+  background-color: #333;
+}
+
+.zonebadge strong {
+  color: #333;
+}
+
+.zonebadge>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Fix firewall zone: "unspecified -or- create: " background color (dark mode only) */
+div[onclick$="._fwzone_new').checked=true"] {
+  border: 1px solid #3c3c3c;
+  background-color: transparent !important;
+}
+
+/* Improve the background color of "Any zone" and "Device" when ADD/EDIT Rules in Firewall > Traffic Rules (dark mode only) */
+label[for$=".src_any"],
+label[for$=".dest_empty"],
+label[for$=".dest_any"] {
+  background-color: #2888db !important;
+}
+
+/* Fix/add background color of wireless signal strength badge for dark mode */
+td>.ifacebadge,
+.td>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Improved loading process gif color (dark mode only) */
+img[src="/luci-static/resources/icons/loading.gif"] {
+  filter: invert(1);
+}
+
+div.cbi-value var,
+td.cbi-value-field var,
+.td.cbi-value-field var {
+  color: #483d8b;
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+#diag-rc-output>pre {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+.node-services-vssr .block {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+.node-services-vssr .block h4 {
+  color: #ccc !important;
+}
+
+.node-services-vssr .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+.node-services-vssr .cbi-section-table-row {
+  color: #ccc;
+  background-color: #3c3c3c !important;
+  box-shadow: 0 0 5px 0 rgba(0,0,0,0.35);
+}
+
+.node-services-vssr .cbi-section-table-row.fast {
+  background: #483d8b !important;
+  background: var(--dark-primary) !important;
+  color: #fff;
+}
+
+.node-services-vssr .ssr-button {
+  color: #ccc;
+}
+
+.node-services-vssr .incon:nth-child(2) {
+  border-right: #1e1e1e 1px solid;
+}
+
+.main .main-right #maincontent .container p {
+  color: #ccc;
+}
+
+#xhr_poll_status>.label.success {
+  color: #ccc !important;
+  background-color: darkolivegreen !important;
+}
+
+/* Define the warning background-color breathe display animation (dark mode) */
+@keyframes warning-background-color-breathe-dark {
+  0%{
+    color: #fff;
+    background-color: darkorange;
+  }
+  50%{
+    color: #ccc;
+    background-color: #333333;
+  }
+  100%{
+    color: #fff;
+    background-color: darkorange;
+  }
+}
+.warning,
+.warning * {
+  animation: warning-background-color-breathe-dark 1.5s ease-in-out infinite !important;
+}
+
+.notice {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+/* Improved the aleart-message background color during device restart (dark mode only) */
+.errorbox,
+.alert-message {
+  background-color: #333333;
+}
+
+/* error alerts keep a warm fill in dark mode (argon uses #784f00 too) */
+.alert-message.error {
+  background-color: #784f00;
+  color: #fff;
+  font-weight: bold;
+}
+
+.cbi-input-find,
+.cbi-input-save,
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-input-reload,
+.cbi-button-reload {
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-page-actions .cbi-button-apply,
+.cbi-section-actions .cbi-button-edit,
+.cbi-button-edit.important,
+.cbi-button-apply.important,
+.cbi-button-reload.important,
+.cbi-button-action.important {
+  border: 1px #483d8b solid !important;
+  border: 1px var(--dark-primary) solid !important;
+}
+
+fieldset[id^="cbi-apply-"] {
+  background-color: #333333;
+}
+
+#detail-bubble>div {
+  border: 1px solid #ccc;
+  border-radius: 2px;
+  padding: 5px;
+  background: #252525;
+}
+
+/* Define the error text border breathe display animation (dark mode) */
+@keyframes error-border-breathe-dark {
+  0%{
+    border-color: darkorange;
+  }
+  50%{
+    border-color: transparent;
+  }
+  100%{
+    border-color: darkorange;
+  }
+}
+
+/* Add border for error text box, and border breathe display animation to make it more noticeable (dark mode) */
+.cbi-section-error>ul>li {
+  color: darkorange;
+  border: 2px solid darkorange ;
+  animation: error-border-breathe-dark 1.5s ease-in-out infinite;
+}
+
+.cbi-input-invalid,
+.cbi-value-error input {
+  color: darkorange;
+  border: 1px dashed darkorange !important;
+}
+
+.node-services-vssr .block h4 span {
+  color: #ccc !important;
+}
+
+/* third-party node-list app */
+#cbi-passwall #add_link_div,
+#cbi-passwall #set_node_div {
+  background: #333333f0 !important;
+  box-shadow: #00000094 10px 10px 30px 5px !important;
+}
+
+/* luci-app-bypass */
+#cbi-bypass .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+/* luci-app-clash */
+#cbi-clash .cbi-section .pure-u-1-4 .pure-g,
+#cbi-clash .cbi-section .siz .pure-g {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+/* luci-app-openclash */
+#cbi-openclash #eye-icon,
+#cbi-openclash img[title="刷新"] {
+  filter: invert(100%);
+}
+#cbi-openclash #cbi-openclash-config fieldset[control-id="ControlID-46"],
+#cbi-openclash .CodeMirror-merge-copybuttons-right,
+.CodeMirror-scroll {
+  background-color: #333333 !important;
+}
+#cbi-openclash .cbi-section .cbi-tabmenu li {
+  border-right: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-merge {
+  border: 1px solid transparent !important;
+}
+#cbi-openclash-config-clog .cbi-section {
+  border: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-gutters {
+  border-right: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e !important;
+}
+
+/* luci-app-dockerman */
+#cbi-dockerd .img-con img {
+  filter: invert(0.4);
+}
+
+/* luci-app-istorex (interface config[NetworkPort]) */
+#cbi-nfs-mount  .app-container_status-label_bg {
+  background: #333333;
+}
+#cbi-nfs-mount td svg {
+  filter: invert(0.3);
+}
+#actioner .actioner-dns {
+  background-color: #333333;
+}
+#actioner .actioner-dns_header,
+#actioner .actioner-container_header {
+  border-bottom: 1px solid #cbcbcb !important;
+}
+#actioner .actioner-dns_footer {
+  border-top: 1px solid #cbcbcb !important;
+}
+
+/* luci-app-istorex (Network Guide) */
+#app #main #page .title,
+#app #main #page .desc {
+  color: #cccccc;
+  background-color: #333333;
+}
+#app #main #page .network-message li:not(span):not(a) {
+  color: #8d8d8d;
+}
+#app #main #page code {
+  background-color: #333333;
+}
+
+/* luci-app-istorex (Quick Start) */
+#app #main #page .network-container_flow-container,
+#app #main #page .app-container_status-container,
+#app #main #page .nas-container .nas-container_card .app-container,
+#app #main #page .app-container {
+  background-color: #333333;
+}
+#app #main #page .flow-data span,
+#app #main #page .app-container_status-label_block span,
+#app #main #page .app-container .item-label span:not(#app #main #page .app-container .progress-value span) {
+  color: #cccccc;
+}
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_title span {
+  color: #dddddd;
+}
+.app-container_body .app-container_status-label_bg {
+  background-color: #282828 !important;
+}
+#app #main #page .item-label_value .progress {
+  background-color: rgb(118, 118, 118);
+}
+#app #main #page .app-container_nas-menu button[class=""] {
+  background-color: #8b8b8b;
+}
+#app #main #page .app-container_nas-menu button[class="on"] {
+  background-color: #555555;
+}
+#app #main #page .app-container_title .DeviceBlock ul {
+  background-color: #cccccc;
+}
+#actioner div.action,
+#actioner div.actioner-container {
+  background-color: #3c3c3c;
+}
+#actioner div.action .title {
+  color: #cccccc;
+}
+#actioner div.action .desc {
+  color: #cbcbcb;
+}
+#actioner div.action div.roots span,
+#actioner div.action div.move span:not(span.tip),
+#actioner div.action div.left span,
+#actioner div.action div.input_row span,
+#actioner div.label-item label span {
+  color: #cbcbcb;
+}
+#actioner div.action span.tooltip-trigger svg path {
+  fill: #cbcbcb;
+}
+#actioner div.actioner-dns_body div.label-item_value select {
+  height: 43px;
+}
+#actioner div.actioner-container_footer div.close {
+  color: #ffffff;
+}
+#app #main div.app-container div.app-container_title span a svg path,
+#app #main #page span.disk_infoicon svg g {
+  fill: #8b8b8b;
+}
+
+@supports (-webkit-backdrop-filter: none) or (backdrop-filter: none) {
+  .login-page .login-container .login-form {
+    -webkit-backdrop-filter: blur(var(--blur-radius-dark));
+    backdrop-filter: blur(var(--blur-radius-dark));
+    background-color: rgba(0, 0, 0, var(--blur-opacity-dark));
+  }
+}
+
+@media screen and (max-width:480px) {
+  .node-status-iptables>.main div>.cbi-map>form {
+    background-color: #1e1e1e;
+    box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  }
+}
+/* q690: invert the stock loading.svg spinner (black spokes) on dark
+   surfaces, and give the view-level loading card a dark surface —
+   same treatment as argon's dark.css. */
+.spinning::before {
+  filter: invert(1);
+}
+
+#view > .spinning,
+#maincontent > .spinning {
+  background: #333333 !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* dark-mode gaps: bare fieldset cards + hint/label contrast */
+
+/* Some apps render a bare <fieldset> (no .cbi-section class); cascade.css
+   gives it a solid #fff card, so the whole table block stayed white in dark
+   mode. Keep the dark surface and only a hairline border. */
+fieldset {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Hints under fields used the light-theme navy (#32325d) at 50% opacity —
+   unreadable on #1e1e1e. Same for the field label. */
+.cbi-value-description {
+  color: #b9c2d0;
+  opacity: 1;
+}
+
+.cbi-value-title {
+  color: #cccccc;
+}
+
+/* App pages often ship plain <p> hints; cascade.css paints them navy. */
+.main .main-right #maincontent .container p,
+#maincontent .container p {
+  color: #cccccc;
+}
+
+/* inputs must not fall back to the UA white field */
+input.cbi-input-text,
+input.cbi-input-password,
+input.cbi-input-number,
+.cbi-value-field input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-section-table input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-dynlist input:not([type="button"]):not([type="submit"]):not([type="reset"]),
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+textarea {
+  background-color: #1e1e1e !important;
+  color: #cccccc !important;
+  border-color: #3c3c3c !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8a93a3 !important;
+}
+
+/* table rows: cascade paints .cbi-section-table-row #f4f4f4 */
+.cbi-section-table-row,
+.cbi-section-table-descr,
+.cbi-section-table-descr > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-section-table-cell {
+  background-color: #1e1e1e !important;
+}
+
+tr.cbi-rowstyle-1 {
+  background-color: #252526 !important;
+}
+
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+/* semantic button colours (match the light theme / argon) */
+.cbi-button-remove,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: #fb6340 !important;
+  border-color: #fb6340 !important;
+}
+
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-button-reload,
+.cbi-input-save {
+  color: #fff !important;
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-reset {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: var(--dark-primary) !important;
+  border-color: var(--dark-primary) !important;
+}
+
+/* card-like table rows (argon parity) */
+.cbi-section-table-row {
+  background-color: #252526 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+  border-bottom: 1px solid #2c2c2c !important;
+}
+
+.cbi-section-table-row .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+/* table parity with argon (measured on the DDNS page) */
+/* Argon keeps the whole row on #252526 with transparent cells; desktop had
+   rowstyle-1 darker than the th, which is what drew a box around the first
+   column. One set of rules covers every section-table app. */
+tr.cbi-rowstyle-1,
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+.cbi-section-table-row > th,
+.cbi-section-table-row > td,
+.cbi-section-table-row > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-value-field {
+  background-color: transparent !important;
+}
+
+.cbi-section-table-row > td,
+.cbi-section-table-row > th {
+  padding: 12.8px 24px;
+}
+
+.cbi-section-table-row th h3,
+.cbi-section-table-row td h3 {
+  padding: 16px 24px;
+  border-radius: 6px;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+}
+
+/* table buttons follow argon's metrics. Vertical padding stays at 8px:
+   the button is a fixed 40px box with a 24px line box, so 12px a side
+   overflowed it and pushed the label off centre (DDNS edit/remove/PID). */
+.cbi-section-table .cbi-button,
+.cbi-section-actions .cbi-button {
+  padding: 0.5rem 12.8px;
+  font-size: 0.8rem;
+}
+
+/* final argon parity: no row shadow, argon button metrics */
+.cbi-section-table-row {
+  box-shadow: none !important;
+}
+
+
+
+/* descr row: argon paints the whole band, not only the first cell */
+.cbi-section-table-descr {
+  background-color: #333333 !important;
+}
+
+.cbi-section-table-descr > th,
+.cbi-section-table-descr > td,
+.cbi-section-table-descr > .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+</style><script type="text/plain" id="__desktop-dark-data">/* q701: color_calc-argon.js sets this at runtime, but only after that
+   script runs. Before it does (login page, early paint, JS error) the var is
+   absent, so `color: var(...)` computes to `unset` -> inherit and links
+   render in the body text colour. Keep a CSS fallback: light blue on the
+   #1e1e1e surface (contrast ~8:1). The runtime value still wins. */
+:root {
+  --dark_webkit-any-link: #8ab4f8;
+}
+body {
+  background: #1e1e1e;
+  color: #cccccc;
+}
+
+.login-page .login-container .login-form {
+  background-color: #1e1e1e;
+}
+
+.login-page .login-container .login-form .brand {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group::before {
+  color: #adb5bd;
+}
+
+.login-page .login-container .login-form .form-login .input-group .border {
+  border-bottom: 1px var(--dark-primary) solid;
+}
+
+.login-page .login-container .login-form .form-login .input-group input {
+  background-color: transparent !important;
+  color: #adb5bd;
+  border-bottom: #adb5bd 1px solid !important;
+  border-radius: 0;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  box-shadow: none;
+}
+
+.login-page .login-container .login-form .form-login .input-group input:focus {
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.login-page .login-container .login-form .form-login .cbi-button-apply:hover,
+.login-page .login-container .login-form .form-login .cbi-button-apply:focus {
+  opacity: .9;
+}
+
+.login-page .login-container footer,
+.login-page .login-container footer a {
+  color: #adb5bd;
+}
+
+header::after {
+  background-color: #1e1e1e !important;
+}
+
+.main .main-left {
+  background-color: #333333 !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.15);
+}
+
+.main .main-left .sidenav-header .brand {
+  color: #ccc;
+}
+
+.main .main-left .nav .slide .slide-menu .active a {
+  color: #fff !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a {
+  color: #cccccc;
+}
+
+.main .main-left .nav .slide .slide-menu li a::after {
+  background-color: var(--dark-primary) !important;
+  box-shadow: 0 0 1px #000  !important;
+}
+
+.main .main-left .nav .slide .slide-menu li a:hover {
+  background: none !important;
+}
+
+.main .main-left .nav .slide .menu:hover,
+.main .main-left .nav .slide .menu.active {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 0 1px #000 !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Status]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav .slide .menu[data-title=Control]:before {
+  color: var(--dark-primary) !important;
+}
+
+.main .main-left .nav li a {
+  color: #cccccc !important;
+}
+
+.main .main-left .nav li a:hover {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  color: #fff !important;
+}
+
+.main .main-left::-webkit-scrollbar-thumb {
+  background-color: #252526 !important;
+}
+
+.main .main-right {
+  background-color: #1e1e1e;
+}
+
+h2 {
+  color: #ccc;
+  background: #333333;
+}
+
+h3 {
+  color: #ccc;
+  border-bottom: 0;
+  background: #333333;
+}
+
+a:link,
+a:visited,
+a:active {
+  color: var(--dark_webkit-any-link);
+}
+
+a:-webkit-any-link:not(li a, .main-left a, .brand, .pull-right a, .alert-message a, .login-container footer a, .cbi-button) {
+  color: var(--dark_webkit-any-link) !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+input:-webkit-autofill {
+  background-color: #3c3c3c !important;
+}
+
+input[type="checkbox"]:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-input-radio:checked {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+.cbi-value-field .cbi-input-apply,
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+}
+
+.cbi-section em {
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+header.bg-primary {
+  background-color: #1e1e1e !important;
+}
+
+.cbi-map-descr {
+  color: #ccc;
+}
+
+.cbi-section {
+  background: none;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+.panel-title {
+  color: #ccc;
+  background-color: #333333;
+  border-bottom: 0px;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  color: #ccc;
+}
+
+fieldset>table>tbody>tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+table>tbody>tr>td,
+table>tfoot>tr>td,
+table>thead>tr>td {
+  border-top: 1px solid #252526;
+}
+
+#swaptotal>div>div,
+#swapfree>div>div,
+#memfree>div>div,
+#membuff>div>div,
+#conns>div>div,
+#memtotal>div>div {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+#swaptotal>div>div>div>small,
+#swapfree>div>div>div>small,
+#memfree>div>div>div>small,
+#membuff>div>div>div>small,
+#conns>div>div>div>small,
+#memtotal>div>div>div>small {
+  color: #ccc !important;
+  text-shadow: 1px 1px 2px #000 !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last {
+  line-height: 1.8em;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] {
+  border: 1px solid #999999 !important;
+  background-color: transparent !important;
+}
+
+.node-system-packages>.main .cbi-section-node:first-child .cbi-value-last div[style="margin:3px 0; width:300px; height:10px; border:1px solid #000000; background-color:#80C080"] div {
+  background-color: #32325d !important;
+  background-color: var(--dark-primary) !important;
+}
+
+table>tbody>tr>th,
+table>tfoot>tr>th,
+table>thead>tr>th {
+  background-color: #252526;
+  border-top: none;
+  border-bottom: black 1px solid !important;
+}
+
+.cbi-rowstyle-2 {
+  background-color: #2c2c2c !important;
+}
+
+.cbi-rowstyle-1 {
+  background-color: #252526;
+}
+
+.cbi-section>h3:first-child,
+.panel-title {
+  color: #ccc;
+  border-bottom: 0;
+}
+
+.cbi-section-table .cbi-section-table-titles .cbi-section-table-cell {
+  background-color: #1e1e1f;
+}
+
+.cbi-button {
+  color: #ccc;
+  background-color: #2c2c2c;
+}
+
+.cbi-rowstyle-2 .cbi-button-up,
+.cbi-rowstyle-2 .cbi-button-down {
+  background-color: #252526 !important;
+}
+
+/* SVG glyph for value-less CBI move buttons (see cascade.css — the rule is
+   duplicated here at equal specificity; dark.css wins by document order) */
+.cbi-button-up,
+.cbi-button-down {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a6b0d0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+.cbi-section-node {
+  background: none;
+  border-radius: 0 0 .375rem .375rem;
+  padding: 0rem;
+}
+
+abbr {
+  color: #8898aa;
+}
+
+div>table>tbody>tr:nth-of-type(2n),
+div>.table>.tbody>.tr:nth-of-type(2n) {
+  background-color: #252526;
+}
+
+/* file selector button */
+::file-selector-button {
+  border: 1px solid darkseagreen !important;
+  background-color: darkseagreen !important;
+}
+
+/* Fix background color of table-titles */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-titles th {
+  background-color: #1e1e1e;
+  border: none !important;
+}
+
+/* Fix background color of table-descr */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-section-table-descr th {
+  background-color: #333333;
+  border: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-1 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-1 th {
+  background-color: #252526;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Fix background color not change when the H tag is in the table rowstyle-2 */
+.cbi-section-node>.cbi-section-table>tbody>.cbi-rowstyle-2 th {
+  background-color: #2c2c2c;
+  border-top: 1px solid #252526;
+  border-bottom: none !important;
+}
+
+/* Change the color of the H label in the table to make it more visible */
+/* Section titles inside table cells: argon draws a neutral chip on the
+   light surface; on the dark surface the equivalent is a lifted neutral,
+   not the navy gray-dark. One rule covers every app that renders a title
+   inside a th/td. */
+th h1, td h1,
+th h2, td h2,
+th h3, td h3,
+th h4, td h4,
+th h5, td h5,
+th h6, td h6 {
+  background: var(--gray-dark);
+  color: #e6e6e6;
+}
+
+/* Improved the background color of each itemes in "UNSAVED CHANGES" (dark mode only) */
+.uci-change-list del,
+.uci-change-legend-label del {
+  background-color: #fb74008c;
+}
+.uci-change-list var,
+.uci-change-legend-label var {
+  background-color: #333333;
+}
+.uci-change-list ins,
+.uci-change-legend-label ins {
+  background-color: #00ff0a45 !important;
+}
+
+#content_syslog {
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+}
+
+#syslog {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+#iwsvg,
+#iwsvg2,
+#bwsvg {
+  overflow: hidden;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  background-color: #1e1e1e !important;
+}
+
+.tabs {
+  background-color: #252526;
+}
+
+.tabs>li:hover,
+.tabs>li[class~="active"],
+.cbi-tabmenu>li:hover,
+.cbi-tabmenu>li[class~="cbi-tab"] {
+  border-bottom: .18751rem solid var(--dark-primary);
+  background-color: #3c3c3c;
+}
+
+.tabs>li>a,
+.cbi-tabmenu>li>a {
+  color: #ccc !important;
+}
+
+.cbi-tabmenu>li>a:hover,
+.cbi-tabmenu>li:hover>a,
+.cbi-tabmenu>.cbi-tab>a,
+.tabs>li>a:hover,
+.tabs>li:hover>a,
+.tabs>li[class~="active"]>a {
+  color: #fff !important;
+}
+
+.cbi-tabmenu>li {
+  background: #2d2d2d;
+}
+
+.cbi-tabmenu {
+  border-bottom: 0 solid #ddd !important;
+}
+
+.cbi-tab-descr {
+  color: #ccc;
+}
+
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n),
+.cbi-tabcontainer>.cbi-value:nth-of-type(2n)>textarea {
+  background-color: #252526;
+}
+
+.cbi-value-title {
+  color: #ccc;
+}
+
+select,
+input {
+  color: #ccc;
+  background-color: transparent;
+  border: 1px solid #3c3c3c !important;
+  box-shadow: 0 3px 2px rgba(0,0,0,0.05);
+}
+
+select:not([multiple="multiple"]):hover,
+input:hover,
+input:focus {
+  border-color: #483d8b !important;
+  border-color: var(--dark-primary) !important;
+  background-color: transparent;
+  outline: 0;
+  box-shadow: none;
+}
+
+select {
+  background-color: #1e1e1e !important;
+}
+
+#cbi-dropbear h2,
+#cbi-dropbear .cbi-map-descr,
+#cbi-dropbear .cbi-map-descr abbr,
+#cbi-rc h2,
+#cbi-rc .cbi-map-descr,
+#cbi-distfeedconf h2,
+#cbi-distfeedconf .cbi-map-descr,
+#cbi-customfeedconf h2,
+#cbi-customfeedconf .cbi-map-descr,
+#cbi-download h2,
+#cbi-filelist h2 {
+  color: #ccc !important;
+}
+
+.cbi-value-field>ul>li .ifacebadge {
+  background-color: #3c3c3c;
+}
+
+.cbi-section-descr {
+  color: #ccc;
+}
+
+/*textarea for dark mode*/
+textarea {
+  border: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e;
+  color: #ccc;
+}
+
+.cbi-section-remove:nth-of-type(2n),
+.cbi-section-node:nth-of-type(2n) {
+  background-color: #1e1e1e;
+}
+
+.node-system-packages>.main table tr td:nth-last-child(1) {
+  color: #ccc;
+}
+
+.node-system-packages>.main .cbi-value>pre {
+  background-color: #333;
+}
+
+.cbi-section-node .cbi-value {
+  padding: 1rem 1rem .3rem 1rem;
+}
+
+.ifacebox {
+  background-color: #1e1e1e;
+  border: 1px solid #1e1e1e;
+}
+
+.ifacebox-head {
+  color: #666;
+}
+
+.ifacebox-body {
+  background-color: #333;
+}
+
+.zonebadge strong {
+  color: #333;
+}
+
+.zonebadge>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Fix firewall zone: "unspecified -or- create: " background color (dark mode only) */
+div[onclick$="._fwzone_new').checked=true"] {
+  border: 1px solid #3c3c3c;
+  background-color: transparent !important;
+}
+
+/* Improve the background color of "Any zone" and "Device" when ADD/EDIT Rules in Firewall > Traffic Rules (dark mode only) */
+label[for$=".src_any"],
+label[for$=".dest_empty"],
+label[for$=".dest_any"] {
+  background-color: #2888db !important;
+}
+
+/* Fix/add background color of wireless signal strength badge for dark mode */
+td>.ifacebadge,
+.td>.ifacebadge {
+  background-color: #3c3c3c;
+}
+
+/* Improved loading process gif color (dark mode only) */
+img[src="/luci-static/resources/icons/loading.gif"] {
+  filter: invert(1);
+}
+
+div.cbi-value var,
+td.cbi-value-field var,
+.td.cbi-value-field var {
+  color: #483d8b;
+  color: var(--dark_webkit-any-link);
+  text-shadow: 1px 1px 2px #000;
+}
+
+#diag-rc-output>pre {
+  color: #ccc;
+  background-color: #1e1e1e;
+}
+
+.node-services-vssr .block {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+.node-services-vssr .block h4 {
+  color: #ccc !important;
+}
+
+.node-services-vssr .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+.node-services-vssr .cbi-section-table-row {
+  color: #ccc;
+  background-color: #3c3c3c !important;
+  box-shadow: 0 0 5px 0 rgba(0,0,0,0.35);
+}
+
+.node-services-vssr .cbi-section-table-row.fast {
+  background: #483d8b !important;
+  background: var(--dark-primary) !important;
+  color: #fff;
+}
+
+.node-services-vssr .ssr-button {
+  color: #ccc;
+}
+
+.node-services-vssr .incon:nth-child(2) {
+  border-right: #1e1e1e 1px solid;
+}
+
+.main .main-right #maincontent .container p {
+  color: #ccc;
+}
+
+#xhr_poll_status>.label.success {
+  color: #ccc !important;
+  background-color: darkolivegreen !important;
+}
+
+/* Define the warning background-color breathe display animation (dark mode) */
+@keyframes warning-background-color-breathe-dark {
+  0%{
+    color: #fff;
+    background-color: darkorange;
+  }
+  50%{
+    color: #ccc;
+    background-color: #333333;
+  }
+  100%{
+    color: #fff;
+    background-color: darkorange;
+  }
+}
+.warning,
+.warning * {
+  animation: warning-background-color-breathe-dark 1.5s ease-in-out infinite !important;
+}
+
+.notice {
+  background-color: #483d8b !important;
+  background-color: var(--dark-primary) !important;
+}
+
+/* Improved the aleart-message background color during device restart (dark mode only) */
+.errorbox,
+.alert-message {
+  background-color: #333333;
+}
+
+/* error alerts keep a warm fill in dark mode (argon uses #784f00 too) */
+.alert-message.error {
+  background-color: #784f00;
+  color: #fff;
+  font-weight: bold;
+}
+
+.cbi-input-find,
+.cbi-input-save,
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-input-reload,
+.cbi-button-reload {
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-page-actions .cbi-button-apply,
+.cbi-section-actions .cbi-button-edit,
+.cbi-button-edit.important,
+.cbi-button-apply.important,
+.cbi-button-reload.important,
+.cbi-button-action.important {
+  border: 1px #483d8b solid !important;
+  border: 1px var(--dark-primary) solid !important;
+}
+
+fieldset[id^="cbi-apply-"] {
+  background-color: #333333;
+}
+
+#detail-bubble>div {
+  border: 1px solid #ccc;
+  border-radius: 2px;
+  padding: 5px;
+  background: #252525;
+}
+
+/* Define the error text border breathe display animation (dark mode) */
+@keyframes error-border-breathe-dark {
+  0%{
+    border-color: darkorange;
+  }
+  50%{
+    border-color: transparent;
+  }
+  100%{
+    border-color: darkorange;
+  }
+}
+
+/* Add border for error text box, and border breathe display animation to make it more noticeable (dark mode) */
+.cbi-section-error>ul>li {
+  color: darkorange;
+  border: 2px solid darkorange ;
+  animation: error-border-breathe-dark 1.5s ease-in-out infinite;
+}
+
+.cbi-input-invalid,
+.cbi-value-error input {
+  color: darkorange;
+  border: 1px dashed darkorange !important;
+}
+
+.node-services-vssr .block h4 span {
+  color: #ccc !important;
+}
+
+/* third-party node-list app */
+#cbi-passwall #add_link_div,
+#cbi-passwall #set_node_div {
+  background: #333333f0 !important;
+  box-shadow: #00000094 10px 10px 30px 5px !important;
+}
+
+/* luci-app-bypass */
+#cbi-bypass .status-bar {
+  color: #ccc;
+  background: #333333f0;
+  box-shadow: #00000094 10px 10px 30px 5px;
+}
+
+/* luci-app-clash */
+#cbi-clash .cbi-section .pure-u-1-4 .pure-g,
+#cbi-clash .cbi-section .siz .pure-g {
+  background-color: #1e1e1e !important;
+  box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35) !important;
+}
+
+/* luci-app-openclash */
+#cbi-openclash #eye-icon,
+#cbi-openclash img[title="刷新"] {
+  filter: invert(100%);
+}
+#cbi-openclash #cbi-openclash-config fieldset[control-id="ControlID-46"],
+#cbi-openclash .CodeMirror-merge-copybuttons-right,
+.CodeMirror-scroll {
+  background-color: #333333 !important;
+}
+#cbi-openclash .cbi-section .cbi-tabmenu li {
+  border-right: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-merge {
+  border: 1px solid transparent !important;
+}
+#cbi-openclash-config-clog .cbi-section {
+  border: 1px solid #3c3c3c !important;
+}
+#cbi-openclash .CodeMirror-gutters {
+  border-right: 1px solid #3c3c3c !important;
+  background-color: #1e1e1e !important;
+}
+
+/* luci-app-dockerman */
+#cbi-dockerd .img-con img {
+  filter: invert(0.4);
+}
+
+/* luci-app-istorex (interface config[NetworkPort]) */
+#cbi-nfs-mount  .app-container_status-label_bg {
+  background: #333333;
+}
+#cbi-nfs-mount td svg {
+  filter: invert(0.3);
+}
+#actioner .actioner-dns {
+  background-color: #333333;
+}
+#actioner .actioner-dns_header,
+#actioner .actioner-container_header {
+  border-bottom: 1px solid #cbcbcb !important;
+}
+#actioner .actioner-dns_footer {
+  border-top: 1px solid #cbcbcb !important;
+}
+
+/* luci-app-istorex (Network Guide) */
+#app #main #page .title,
+#app #main #page .desc {
+  color: #cccccc;
+  background-color: #333333;
+}
+#app #main #page .network-message li:not(span):not(a) {
+  color: #8d8d8d;
+}
+#app #main #page code {
+  background-color: #333333;
+}
+
+/* luci-app-istorex (Quick Start) */
+#app #main #page .network-container_flow-container,
+#app #main #page .app-container_status-container,
+#app #main #page .nas-container .nas-container_card .app-container,
+#app #main #page .app-container {
+  background-color: #333333;
+}
+#app #main #page .flow-data span,
+#app #main #page .app-container_status-label_block span,
+#app #main #page .app-container .item-label span:not(#app #main #page .app-container .progress-value span) {
+  color: #cccccc;
+}
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_status-info span,
+#app #main #page .app-container_title span {
+  color: #dddddd;
+}
+.app-container_body .app-container_status-label_bg {
+  background-color: #282828 !important;
+}
+#app #main #page .item-label_value .progress {
+  background-color: rgb(118, 118, 118);
+}
+#app #main #page .app-container_nas-menu button[class=""] {
+  background-color: #8b8b8b;
+}
+#app #main #page .app-container_nas-menu button[class="on"] {
+  background-color: #555555;
+}
+#app #main #page .app-container_title .DeviceBlock ul {
+  background-color: #cccccc;
+}
+#actioner div.action,
+#actioner div.actioner-container {
+  background-color: #3c3c3c;
+}
+#actioner div.action .title {
+  color: #cccccc;
+}
+#actioner div.action .desc {
+  color: #cbcbcb;
+}
+#actioner div.action div.roots span,
+#actioner div.action div.move span:not(span.tip),
+#actioner div.action div.left span,
+#actioner div.action div.input_row span,
+#actioner div.label-item label span {
+  color: #cbcbcb;
+}
+#actioner div.action span.tooltip-trigger svg path {
+  fill: #cbcbcb;
+}
+#actioner div.actioner-dns_body div.label-item_value select {
+  height: 43px;
+}
+#actioner div.actioner-container_footer div.close {
+  color: #ffffff;
+}
+#app #main div.app-container div.app-container_title span a svg path,
+#app #main #page span.disk_infoicon svg g {
+  fill: #8b8b8b;
+}
+
+@supports (-webkit-backdrop-filter: none) or (backdrop-filter: none) {
+  .login-page .login-container .login-form {
+    -webkit-backdrop-filter: blur(var(--blur-radius-dark));
+    backdrop-filter: blur(var(--blur-radius-dark));
+    background-color: rgba(0, 0, 0, var(--blur-opacity-dark));
+  }
+}
+
+@media screen and (max-width:480px) {
+  .node-status-iptables>.main div>.cbi-map>form {
+    background-color: #1e1e1e;
+    box-shadow: 0 0 .5rem 0 rgba(0,0,0,0.35);
+  }
+}
+/* q690: invert the stock loading.svg spinner (black spokes) on dark
+   surfaces, and give the view-level loading card a dark surface —
+   same treatment as argon's dark.css. */
+.spinning::before {
+  filter: invert(1);
+}
+
+#view > .spinning,
+#maincontent > .spinning {
+  background: #333333 !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* dark-mode gaps: bare fieldset cards + hint/label contrast */
+
+/* Some apps render a bare <fieldset> (no .cbi-section class); cascade.css
+   gives it a solid #fff card, so the whole table block stayed white in dark
+   mode. Keep the dark surface and only a hairline border. */
+fieldset {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Hints under fields used the light-theme navy (#32325d) at 50% opacity —
+   unreadable on #1e1e1e. Same for the field label. */
+.cbi-value-description {
+  color: #b9c2d0;
+  opacity: 1;
+}
+
+.cbi-value-title {
+  color: #cccccc;
+}
+
+/* App pages often ship plain <p> hints; cascade.css paints them navy. */
+.main .main-right #maincontent .container p,
+#maincontent .container p {
+  color: #cccccc;
+}
+
+/* inputs must not fall back to the UA white field */
+input.cbi-input-text,
+input.cbi-input-password,
+input.cbi-input-number,
+.cbi-value-field input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-section-table input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+.cbi-dynlist input:not([type="button"]):not([type="submit"]):not([type="reset"]),
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+textarea {
+  background-color: #1e1e1e !important;
+  color: #cccccc !important;
+  border-color: #3c3c3c !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8a93a3 !important;
+}
+
+/* table rows: cascade paints .cbi-section-table-row #f4f4f4 */
+.cbi-section-table-row,
+.cbi-section-table-descr,
+.cbi-section-table-descr > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-section-table-cell {
+  background-color: #1e1e1e !important;
+}
+
+tr.cbi-rowstyle-1 {
+  background-color: #252526 !important;
+}
+
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+/* semantic button colours (match the light theme / argon) */
+.cbi-button-remove,
+.cbi-input-remove {
+  color: #fff !important;
+  background-color: #fb6340 !important;
+  border-color: #fb6340 !important;
+}
+
+.cbi-button-add,
+.cbi-button-save,
+.cbi-button-find,
+.cbi-button-reload,
+.cbi-input-save {
+  color: #fff !important;
+  background-color: darkseagreen !important;
+  border-color: darkseagreen !important;
+}
+
+.cbi-button-reset,
+.cbi-input-reset {
+  color: #fff !important;
+  background-color: darkorange !important;
+  border-color: darkorange !important;
+}
+
+.cbi-button-apply,
+.cbi-button-edit {
+  color: #fff !important;
+  background-color: var(--dark-primary) !important;
+  border-color: var(--dark-primary) !important;
+}
+
+/* card-like table rows (argon parity) */
+.cbi-section-table-row {
+  background-color: #252526 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+  border-bottom: 1px solid #2c2c2c !important;
+}
+
+.cbi-section-table-row .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+/* table parity with argon (measured on the DDNS page) */
+/* Argon keeps the whole row on #252526 with transparent cells; desktop had
+   rowstyle-1 darker than the th, which is what drew a box around the first
+   column. One set of rules covers every section-table app. */
+tr.cbi-rowstyle-1,
+tr.cbi-rowstyle-2 {
+  background-color: #252526 !important;
+}
+
+.cbi-section-table-row > th,
+.cbi-section-table-row > td,
+.cbi-section-table-row > .cbi-section-table-cell,
+.cbi-section-table-row > .cbi-value-field {
+  background-color: transparent !important;
+}
+
+.cbi-section-table-row > td,
+.cbi-section-table-row > th {
+  padding: 12.8px 24px;
+}
+
+.cbi-section-table-row th h3,
+.cbi-section-table-row td h3 {
+  padding: 16px 24px;
+  border-radius: 6px;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+}
+
+/* table buttons follow argon's metrics. Vertical padding stays at 8px:
+   the button is a fixed 40px box with a 24px line box, so 12px a side
+   overflowed it and pushed the label off centre (DDNS edit/remove/PID). */
+.cbi-section-table .cbi-button,
+.cbi-section-actions .cbi-button {
+  padding: 0.5rem 12.8px;
+  font-size: 0.8rem;
+}
+
+/* final argon parity: no row shadow, argon button metrics */
+.cbi-section-table-row {
+  box-shadow: none !important;
+}
+
+
+
+/* descr row: argon paints the whole band, not only the first cell */
+.cbi-section-table-descr {
+  background-color: #333333 !important;
+}
+
+.cbi-section-table-descr > th,
+.cbi-section-table-descr > td,
+.cbi-section-table-descr > .cbi-section-table-cell {
+  background-color: transparent !important;
+}
+
+</script>
+    
+    <script>window.__DESKTOP_LUCI_ERA__ = "modern";</script>
+
+    <link rel="stylesheet" href="/luci-static/desktop/css/embedded.css?v=0.1.0-493">
+    <link rel="stylesheet" href="/luci-static/desktop/css/mobile.css?v=0.1.0-493">
+    <script src="/luci-static/desktop/js/debug.js?v=0.1.0-493"></script>
+    <script src="/luci-static/desktop/js/color_calc-argon.js?v=0.1.0-493"></script>
+    <link rel="icon" type="image/png" href="/luci-static/desktop/favorit.png">
+    <link rel="shortcut icon" href="/luci-static/desktop/favicon.ico">
+    <script src="/luci-static/desktop/js/i18n.js?v=0.1.0-493"></script>
+    <script src="/luci-static/desktop/js/iframe-bridge.js?v=0.1.0-493"></script>
+    <!-- LuCI ucode compat: globals normally defined by cbi.js -->
+    <script>
+    if(!String.prototype.format)String.prototype.format=function(){var a=[].slice.call(arguments);return this.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
+    if(!String.format)String.format=function(f){var a=[].slice.call(arguments,1);return f.replace(/%[sd%]/g,function(m){if(m==='%%')return'%';return a.length?a.shift():m;});};
+    window.E=function(){return L.dom.create.apply(L.dom,arguments);};
+    window.findParent=function(node,sel){return L.dom.parent(node,sel);};
+    window.matchesElem=function(node,sel){return L.dom.matches(node,sel);};
+    window.isElem=function(e){return L.dom.elem(e);};
+    window.cbi_init=window.cbi_init||function(){};
+    window.N_=window.N_||function(s,p,n){return n===1?s:p;};
+    window._desktop_shell_mode=true;
+    /* Shell mode: suppress errors from hidden content view loading.
+       L.init renders the status overview into #luci-content-wrapper (hidden).
+       Missing DSL files, UCI resources etc. are expected on minimal systems. */
+    window.addEventListener('unhandledrejection',function(e){
+        if(e.reason&&e.reason.message&&/404|Resource not found/.test(e.reason.message)){e.preventDefault();}
+    });
+    </script>
+    <script src="/luci-static/desktop/js/cbi-compat.js?v=0.1.0-493"></script>
+
+    <script src="/luci-static/resources/xhr.js"></script>
+    <script>
+    /* LuCI compatibility: when luci-lua-runtime misses XHR statics
+       (XHR.poll/run/halt), the wrapper keeps them intact. */
+    (function() {
+        var _Orig = window.XHR;
+        if (!_Orig) return;
+        var W = function() { return new _Orig(); };
+        W.prototype = _Orig.prototype;
+        for (var k in _Orig) {
+            if (k !== 'prototype' && typeof W[k] === 'undefined') {
+                W[k] = _Orig[k];
+            }
+        }
+        window.XHR = W;
+    })();
+    </script>
+    <script>
+    /* Auto-refresh control: wrap XHR.run so parent can block/resume.
+       Default unblocked — page initializes normally. Parent sends command after load. */
+    (function(){
+        if (window.parent === window || typeof XHR === 'undefined') return;
+        var _origRun = XHR.run;
+        var _origHalt = XHR.halt;
+        var _blocked = false;
+        XHR.run = function() {
+            if (_blocked) return;
+            if (typeof _origRun === 'function') _origRun.call(XHR);
+        };
+        /* Page-local halt must only stop polling — NOT latch _blocked.
+           Old LuCI apps toggle via their own pause/resume
+           button; if halt latched the flag, resume would be dead until the
+           parent re-sends set-auto-refresh. Blocking is exclusively the
+           parent's job (taskbar switch → set-auto-refresh message). */
+        XHR.halt = function() {
+            if (typeof _origHalt === 'function') _origHalt.call(XHR);
+        };
+        window.addEventListener('message', function(e) {
+            if (!e.data || e.data.type !== 'set-auto-refresh') return;
+            if (e.data.on) {
+                _blocked = false;
+                _origRun.call(XHR);
+            } else {
+                _blocked = true;
+                _origHalt.call(XHR);
+            }
+        });
+    })();
+    /* Theme-change listener: parent broadcasts when theme settings are saved.
+       Dynamically injects/removes dark.css and updates primary colors live. */
+    window.addEventListener('message', function(e) {
+        if (!e.data || e.data.type !== 'theme-changed') return;
+        var t = e.data;
+        // Toggle dark mode: set/remove data-theme + inject/remove dark.css
+        if (t.darkMode !== undefined) {
+            if (t.darkMode) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                // Inject dark.css if not already present
+                if (!document.getElementById('__desktop-dark-style')) {
+                    var darkData = document.getElementById('__desktop-dark-data');
+                    if (darkData) {
+                        var ds = document.createElement('style');
+                        ds.id = '__desktop-dark-style';
+                        ds.textContent = darkData.textContent;
+                        document.head.appendChild(ds);
+                    }
+                }
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                // Remove dark.css
+                var darkStyle = document.getElementById('__desktop-dark-style');
+                if (darkStyle) darkStyle.remove();
+            }
+        }
+        // Update primary color overrides
+        var css = '';
+        if (t.primary) css += ':root{--primary:' + t.primary + '}';
+        if (t.primaryDark) css += '[data-theme="dark"]{--primary:' + t.primaryDark + ';--dark-primary:' + t.primaryDark + '}';
+        var style = document.getElementById('__desktop-primary-override');
+        if (!style) {
+            style = document.createElement('style');
+            style.id = '__desktop-primary-override';
+            document.head.appendChild(style);
+        }
+        style.textContent = css;
+    });
+    </script>
+    <script src="/luci-static/resources/cbi.js?v=1782994210"></script>
+    </head><span id="xhr_poll_status" style="display: none;"></span><body><div class="main"><div class="main-left"></div><div class="main-right"><div id="maincontent"><div class="container">
+    <ul class="tabs"><li class="tabmenu-item-user_list"><a href="/cgi-bin/luci/admin/control/appfilter/user_list">用户列表</a></li><li class="tabmenu-item-app_filter"><a href="/cgi-bin/luci/admin/control/appfilter/app_filter">应用过滤</a></li><li class="tabmenu-item-user"><a href="/cgi-bin/luci/admin/control/appfilter/user">用户配置</a></li><li class="tabmenu-item-time"><a href="/cgi-bin/luci/admin/control/appfilter/time">时间配置</a></li><li class="tabmenu-item-feature active"><a href="/cgi-bin/luci/admin/control/appfilter/feature">应用特征库</a></li><li class="tabmenu-item-advance"><a href="/cgi-bin/luci/admin/control/appfilter/advance">高级设置</a></li></ul>
+
+
+<form method="post" name="cbi" action="/cgi-bin/luci/admin/control/appfilter/feature" enctype="multipart/form-data" onreset="return cbi_validate_reset(this)" onsubmit="return cbi_validate_form(this, '一些项目的值无效，无法保存！')">
+	<div>
+		<script type="text/javascript" src="/luci-static/resources/cbi.js?v=git-26.159.06565-3af75fc" data-strings="{&quot;path&quot;:{&quot;resource&quot;:&quot;\/luci-static\/resources&quot;,&quot;browser&quot;:&quot;\/cgi-bin\/luci\/admin\/filebrowser&quot;},&quot;label&quot;:{&quot;choose&quot;:&quot;-- 请选择 --&quot;,&quot;custom&quot;:&quot;-- 自定义 --&quot;}}"></script>
+		<input type="hidden" name="token" value="x">
+		<input type="hidden" name="cbi.submit" value="1">
+		<input type="submit" value="保存" class="hidden">
+	</div>
+<div class="cbi-map" id="cbi-appfilter">
+	<h2 name="content">应用特征库</h2>
+	<div class="cbi-map-descr">应用特征库用于描述应用程序的数据包协议特征，包括端口、域名和七层载荷。它是DPI引擎的核心，影响着OAF的有效性。您也可以根据官网教程添加或修改应用特征。</div><link rel="stylesheet" href="/luci-static/resources/css/common.css?v=6.1.4">
+
+<div class="feature-container">
+	<!-- 基本信息卡片 -->
+	<div id="feature-info" class="feature-info-card">
+			<div class="feature-info-grid">
+				<div class="feature-info-item">
+					<span class="feature-info-label">当前版本</span>
+					<span class="feature-info-value" id="info-version">--</span>
+				</div>
+				<div class="feature-info-item">
+					<span class="feature-info-label">特征码格式</span>
+					<span class="feature-info-value" id="info-format">--</span>
+				</div>
+				<div class="feature-info-item">
+					<span class="feature-info-label">App个数</span>
+					<span class="feature-info-value" id="info-appnum">--</span>
+				</div>
+				<div class="feature-info-item">
+					<span class="feature-info-label">特征库下载</span>
+					<span class="feature-info-value"><a href="https://www.openappfilter.com" target="_blank">www.openappfilter.com</a></span>
+				</div>
+			</div>
+
+
+		<div class="feature-card">
+			<div class="feature-row">
+				<label class="feature-label" for="ulfile">特征升级:</label>
+				<div class="feature-inputs">
+					<input class="cbi-input-file feature-file" type="file" id="ulfile" name="ulfile">
+					<input type="submit" class="cbi-button cbi-input-apply feature-btn" name="upload" value="上传" onclick="startUpgradeStatusPoll(); return true;">
+				</div>
+			</div>
+			<div class="feature-hint" id="upload-hint">
+				您可以从官网(www.openappfilter.com)下载应用特征库，然后在此上传。请注意下载后需要解压文件并选择.bin格式的文件。
+			</div>
+			<div class="feature-status" id="upgrade-status" style="display:none;"></div>
+		</div>
+
+	<div class="feature-card" style="margin-top: 16px;">
+		<div class="feature-row" style="margin-bottom: 8px;">
+			<label class="feature-label">应用列表:</label>
+		</div>
+		<div id="app-list" class="app-list"><div class="class-card"><div class="class-header">聊天 (11)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/1003.png" alt="微博"><span>微博</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/1004.png" alt="陌陌"><span>陌陌</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/1005.png" alt="支付宝"><span>支付宝</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/1006.png" alt="钉钉"><span>钉钉</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/1007.png" alt="Soul"><span>Soul</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/1008.png" alt="伊对"><span>伊对</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/1009.png" alt="探探"><span>探探</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/1010.png" alt="多闪"><span>多闪</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/1012.png" alt="Instagram"><span>Instagram</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/1013.png" alt="Facebook"><span>Facebook</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/1014.png" alt="WhatsApp"><span>WhatsApp</span></div></div></div><div class="class-card"><div class="class-header">游戏 (33)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/2001.png" alt="王者荣耀"><span>王者荣耀</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2027.png" alt="英雄联盟手游"><span>英雄联盟手游</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2005.png" alt="欢乐斗地主"><span>欢乐斗地主</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2015.png" alt="我的世界"><span>我的世界</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2006.png" alt="梦幻西游"><span>梦幻西游</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2007.png" alt="明日之后"><span>明日之后</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2008.png" alt="QQ飞车"><span>QQ飞车</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2009.png" alt="跑跑卡丁车"><span>跑跑卡丁车</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2010.png" alt="开心消消乐"><span>开心消消乐</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2011.png" alt="狂野飙车"><span>狂野飙车</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2012.png" alt="率土之滨"><span>率土之滨</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2013.png" alt="一刀传世"><span>一刀传世</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2014.png" alt="第五人格"><span>第五人格</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2016.png" alt="皇室战争"><span>皇室战争</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2017.png" alt="炉石传说"><span>炉石传说</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2023.png" alt="原神"><span>原神</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2025.png" alt="天涯明月刀"><span>天涯明月刀</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2026.png" alt="微信小游戏"><span>微信小游戏</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2033.png" alt="我叫MT4"><span>我叫MT4</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2034.png" alt="神都夜行录"><span>神都夜行录</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2041.png" alt="光遇"><span>光遇</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2042.png" alt="保卫萝卜4"><span>保卫萝卜4</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2040.png" alt="哈利波特"><span>哈利波特</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2067.png" alt="9377游戏"><span>9377游戏</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2068.png" alt="4399游戏"><span>4399游戏</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2069.png" alt="7k7k游戏"><span>7k7k游戏</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2070.png" alt="17173游戏"><span>17173游戏</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2071.png" alt="37网游"><span>37网游</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2074.png" alt="hao123游戏"><span>hao123游戏</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2075.png" alt="51游戏"><span>51游戏</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2050.png" alt="uu加速器"><span>uu加速器</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2051.png" alt="腾讯加速器"><span>腾讯加速器</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/2080.png" alt="乐逗游戏"><span>乐逗游戏</span></div></div></div><div class="class-card"><div class="class-header">视频 (32)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/3001.png" alt="抖音"><span>抖音</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3049.png" alt="Youtube"><span>Youtube</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3006.png" alt="斗鱼"><span>斗鱼</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3004.png" alt="爱奇艺"><span>爱奇艺</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3043.png" alt="Netflix"><span>Netflix</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3008.png" alt="虎牙直播"><span>虎牙直播</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3010.png" alt="小红书"><span>小红书</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3011.png" alt="花椒直播"><span>花椒直播</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3012.png" alt="映客直播"><span>映客直播</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3016.png" alt="芒果tv"><span>芒果tv</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3017.png" alt="西瓜视频"><span>西瓜视频</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3018.png" alt="搜狐视频"><span>搜狐视频</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3020.png" alt="咪咕视频"><span>咪咕视频</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3022.png" alt="人人视频"><span>人人视频</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3023.png" alt="央视影音"><span>央视影音</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3024.png" alt="优酷&amp;酷喵"><span>优酷&amp;酷喵</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3025.png" alt="最右"><span>最右</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3026.png" alt="风行视频"><span>风行视频</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3019.png" alt="播聊"><span>播聊</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3021.png" alt="韩剧TV"><span>韩剧TV</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3027.png" alt="企鹅电竞"><span>企鹅电竞</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3028.png" alt="波波视频"><span>波波视频</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3029.png" alt="酷狗短酷"><span>酷狗短酷</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3030.png" alt="酷狗直播"><span>酷狗直播</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3023.png" alt="央视影音"><span>央视影音</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3026.png" alt="风行视频"><span>风行视频</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3089.png" alt="华数TV"><span>华数TV</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3121.png" alt="梨视频"><span>梨视频</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3094.png" alt="南瓜电影"><span>南瓜电影</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3084.png" alt="六间房"><span>六间房</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3085.png" alt="百度直播"><span>百度直播</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/3086.png" alt="度小视"><span>度小视</span></div></div></div><div class="class-card"><div class="class-header">购物 (28)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/4001.png" alt="淘宝"><span>淘宝</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4002.png" alt="京东"><span>京东</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4003.png" alt="唯品会"><span>唯品会</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4004.png" alt="拼多多"><span>拼多多</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4010.png" alt="饿了么"><span>饿了么</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4012.png" alt="闲鱼"><span>闲鱼</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4021.png" alt="转转"><span>转转</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4005.png" alt="蘑菇街"><span>蘑菇街</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4006.png" alt="苏宁易购"><span>苏宁易购</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4007.png" alt="当当网"><span>当当网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4008.png" alt="1号店"><span>1号店</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4009.png" alt="朴朴超市"><span>朴朴超市</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4013.png" alt="叮咚买菜"><span>叮咚买菜</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4014.png" alt="小米有品"><span>小米有品</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4015.png" alt="微店"><span>微店</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4016.png" alt="折800"><span>折800</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4018.png" alt="好省"><span>好省</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4019.png" alt="什么值得买"><span>什么值得买</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4022.png" alt="网易严选"><span>网易严选</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4023.png" alt="识货"><span>识货</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4024.png" alt="考拉海购"><span>考拉海购</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4025.png" alt="宜家家居"><span>宜家家居</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4026.png" alt="小象优品"><span>小象优品</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4040.png" alt="国美"><span>国美</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4041.png" alt="酒仙网"><span>酒仙网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4052.png" alt="1688"><span>1688</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4053.png" alt="亚马逊"><span>亚马逊</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/4054.png" alt="Lazada"><span>Lazada</span></div></div></div><div class="class-card"><div class="class-header">音乐 (12)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/5001.png" alt="网易云音乐"><span>网易云音乐</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5002.png" alt="QQ音乐"><span>QQ音乐</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5003.png" alt="酷狗音乐"><span>酷狗音乐</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5004.png" alt="酷我音乐"><span>酷我音乐</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5005.png" alt="喜马拉雅"><span>喜马拉雅</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5006.png" alt="千千音乐"><span>千千音乐</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5007.png" alt="虾米音乐"><span>虾米音乐</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5008.png" alt="音悦台"><span>音悦台</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5009.png" alt="豆瓣FM"><span>豆瓣FM</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5010.png" alt="唱吧"><span>唱吧</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5011.png" alt="音乐随心听"><span>音乐随心听</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/5012.png" alt="懒人听书"><span>懒人听书</span></div></div></div><div class="class-card"><div class="class-header">招聘 (14)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/6001.png" alt="前程无忧"><span>前程无忧</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6002.png" alt="智联招聘"><span>智联招聘</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6003.png" alt="猎聘"><span>猎聘</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6004.png" alt="赶集网"><span>赶集网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6005.png" alt="同城急聘"><span>同城急聘</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6006.png" alt="领英"><span>领英</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6007.png" alt="斗米"><span>斗米</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6008.png" alt="看准"><span>看准</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6009.png" alt="应届生求职"><span>应届生求职</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6010.png" alt="中华英才网"><span>中华英才网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6011.png" alt="拉勾网"><span>拉勾网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6012.png" alt="大街网"><span>大街网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6013.png" alt="boss直聘"><span>boss直聘</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/6014.png" alt="实习僧"><span>实习僧</span></div></div></div><div class="class-card"><div class="class-header">下载 (13)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/7002.png" alt="AppStore"><span>AppStore</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7004.png" alt="ftp文件传输"><span>ftp文件传输</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7005.png" alt="vivo应用商店"><span>vivo应用商店</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7006.png" alt="王者荣耀更新"><span>王者荣耀更新</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7007.png" alt="天翼云盘"><span>天翼云盘</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7008.png" alt="腾讯微云"><span>腾讯微云</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7009.png" alt="坚果云"><span>坚果云</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7010.png" alt="蓝奏云"><span>蓝奏云</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7011.png" alt="华为云"><span>华为云</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7020.png" alt="windows更新"><span>windows更新</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7030.png" alt="向日葵"><span>向日葵</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7031.png" alt="TeamViewer"><span>TeamViewer</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/7032.png" alt="阿里云盘"><span>阿里云盘</span></div></div></div><div class="class-card"><div class="class-header">常用网站 (47)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/8079.png" alt="Google"><span>Google</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8001.png" alt="百度"><span>百度</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8112.png" alt="Apple"><span>Apple</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8002.png" alt="新浪"><span>新浪</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8003.png" alt="搜狐"><span>搜狐</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8004.png" alt="网易"><span>网易</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8005.png" alt="凤凰网"><span>凤凰网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8009.png" alt="hao123"><span>hao123</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8010.png" alt="2345"><span>2345</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8006.png" alt="人民网"><span>人民网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8008.png" alt="中华网"><span>中华网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8020.png" alt="天涯社区"><span>天涯社区</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8026.png" alt="穷游网"><span>穷游网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8027.png" alt="驴妈妈"><span>驴妈妈</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8029.png" alt="太平洋汽车"><span>太平洋汽车</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8030.png" alt="易车网"><span>易车网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8031.png" alt="爱卡汽车"><span>爱卡汽车</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8035.png" alt="和讯"><span>和讯</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8036.png" alt="第一财经"><span>第一财经</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8037.png" alt="全景网"><span>全景网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8038.png" alt="中彩网"><span>中彩网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8039.png" alt="体育彩票"><span>体育彩票</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8041.png" alt="豆丁"><span>豆丁</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8044.png" alt="缤客"><span>缤客</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8046.png" alt="猫扑"><span>猫扑</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8064.png" alt="潇湘书院"><span>潇湘书院</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8065.png" alt="cctv5"><span>cctv5</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8066.png" alt="虎扑体育"><span>虎扑体育</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8077.png" alt="知网"><span>知网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8087.png" alt="github"><span>github</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8089.png" alt="gitee"><span>gitee</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8090.png" alt="必应"><span>必应</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8092.png" alt="中国福利彩"><span>中国福利彩</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8093.png" alt="新浪彩票"><span>新浪彩票</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/default.png" alt="竞彩网"><span>竞彩网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8096.png" alt="新浪体育"><span>新浪体育</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8098.png" alt="小米官网"><span>小米官网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8099.png" alt="BBC"><span>BBC</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8100.png" alt="腾讯智影"><span>腾讯智影</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8103.png" alt="IT之家"><span>IT之家</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8104.png" alt="太平洋电脑"><span>太平洋电脑</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8105.png" alt="中国移动"><span>中国移动</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8106.png" alt="中国联通"><span>中国联通</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8107.png" alt="中国电信"><span>中国电信</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8108.png" alt="华为商城"><span>华为商城</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8110.png" alt="vivo官网"><span>vivo官网</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/8111.png" alt="华为官网"><span>华为官网</span></div></div></div><div class="class-card"><div class="class-header">生活 (21)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/10003.png" alt="京东钱包"><span>京东钱包</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10034.png" alt="饿了么"><span>饿了么</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10035.png" alt="美团"><span>美团</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10004.png" alt="豆瓣"><span>豆瓣</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10005.png" alt="知乎"><span>知乎</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10006.png" alt="链家"><span>链家</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10007.png" alt="天眼查"><span>天眼查</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10008.png" alt="有道词典"><span>有道词典</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10010.png" alt="萤石云"><span>萤石云</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10011.png" alt="掌阅"><span>掌阅</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10012.png" alt="安居客"><span>安居客</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10013.png" alt="房天下"><span>房天下</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10014.png" alt="58同城"><span>58同城</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10015.png" alt="动漫之家"><span>动漫之家</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10016.png" alt="汽车之家"><span>汽车之家</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10017.png" alt="飞猪"><span>飞猪</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10018.png" alt="12306"><span>12306</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10019.png" alt="马蜂窝"><span>马蜂窝</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10020.png" alt="途牛"><span>途牛</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10021.png" alt="小爱音箱"><span>小爱音箱</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/10022.png" alt="搜狗拼音"><span>搜狗拼音</span></div></div></div><div class="class-card"><div class="class-header">金融 (14)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/14001.png" alt="建设银行"><span>建设银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14002.png" alt="农业银行"><span>农业银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14003.png" alt="中国银行"><span>中国银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14004.png" alt="交通银行"><span>交通银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14005.png" alt="招商银行"><span>招商银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14006.png" alt="邮政储蓄"><span>邮政储蓄</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14007.png" alt="兴业银行"><span>兴业银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14008.png" alt="浦发银行"><span>浦发银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14009.png" alt="中信银行"><span>中信银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14010.png" alt="上海银行"><span>上海银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14011.png" alt="平安银行"><span>平安银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14012.png" alt="人民银行"><span>人民银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14013.png" alt="北京银行"><span>北京银行</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/14014.png" alt="银联在线"><span>银联在线</span></div></div></div><div class="class-card"><div class="class-header">工具 (3)</div><div class="app-items" style="grid-template-columns: repeat(4, 1fr);"><div class="app-item"><img src="/luci-static/resources/app_icons/11001.png" alt="samba共享"><span>samba共享</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/11002.png" alt="ftp文件传输"><span>ftp文件传输</span></div><div class="app-item"><img src="/luci-static/resources/app_icons/11003.png" alt="SSH"><span>SSH</span></div></div></div></div>
+	</div>
+
+	<div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+		<button type="button" class="submit-button" onclick="location.reload()" style="padding: 8px 20px; width: 150px; background: transparent; color: #1a73e8; border: 1px solid var(--border-color-medium, #d1d5db); border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; line-height: 1.4;">更新</button>
+	</div>
+</div>
+
+<div id="modal" class="feature-modal">
+	<div class="feature-modal-content">
+		<p>更新中，请稍候...</p>
+	</div>
+</div>
+
+<style>
+/* 让顶部描述和下方内容左侧对齐 */
+.cbi-map-descr {
+    margin: 0 10px 10px 10px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.feature-container { padding: 10px; }
+.feature-info-card{padding:16px;border:1px solid var(--border-color-low, #e5e7eb);border-radius:8px;background:var(--background-color-high, #ffffff);margin-bottom:12px;}
+.feature-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}
+.feature-info-item{padding:10px 12px;border:1px solid var(--border-color-low, #e5e7eb);border-radius:6px;background:var(--background-color-low, #f5f5f5);}
+.feature-info-label{display:block;font-size:13px;color:var(--text-color-medium, #6b7280);margin-bottom:4px;}
+.feature-info-value{font-weight:600;font-size:15px;color:var(--text-color-high, #333);}
+.feature-card {background: var(--background-color-high, #ffffff);border: 1px solid var(--border-color-low, #e5e7eb);border-radius: 8px;padding: 16px;margin-top: 12px;}
+.feature-row {display: flex;align-items: center;gap: 12px;flex-wrap: wrap;}
+.feature-label {min-width: 120px;font-weight: 600;}
+.feature-inputs {display: flex;align-items: center;gap: 10px;flex: 1;}
+.feature-file {width: 100%;max-width: 360px;}
+.feature-btn {min-width: 110px;}
+.feature-hint {margin-top: 10px;color: var(--text-color-medium, #6b7280);font-size: 13px;line-height: 1.5;}
+.feature-status {margin-top: 8px;font-size: 14px;font-weight: 600;}
+.feature-status.success {color: #34d399;}
+.feature-status.error {color: #f87171;}
+.feature-modal {display: none;position: fixed;top: 0; left: 0; right: 0; bottom: 0;background-color: rgba(0, 0, 0, 0.5);z-index: 1000;justify-content: center;align-items: center;}
+.feature-modal-content {background: var(--background-color-high, #ffffff);padding: 16px 20px;border-radius: 6px;color: var(--text-color-high, #333);min-width: 200px;text-align: center;box-shadow: 0 4px 12px rgba(0,0,0,0.4);border: 1px solid var(--border-color-low, #e5e7eb);}
+.app-list {margin-top: 10px;}
+.class-card {margin-bottom: 16px;border:1px solid var(--border-color-low, #e5e7eb);border-radius:8px;background:var(--background-color-high, #ffffff);}
+.class-header {padding:12px 16px;font-weight:600;font-size:15px;border-bottom:1px solid var(--border-color-low, #e5e7eb);color:var(--text-color-high, #333);}
+.app-items {display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 16px;}
+.app-item {display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border-color-medium, #d1d5db);border-radius:6px;background:var(--background-color-low, #f5f5f5);font-size:13px;cursor:default;transition:all 0.2s ease;}
+.app-item:hover {background:var(--background-color-medium, #eeeeee);border-color:var(--border-color-high, #9ca3af);transform:translateY(-1px);}
+.app-item img {width:20px;height:20px;object-fit:contain;border-radius:4px;}
+.app-item span {color:var(--text-color-medium, #6b7280);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px;}
+@media (min-width: 800px) {
+	.app-items {grid-template-columns:repeat(6,1fr);}
+}
+@media (min-width: 1200px) {
+	.app-items {grid-template-columns:repeat(8,1fr);}
+}
+</style>
+
+<script>
+	var pollTimer = null;
+	var pollTimeout = null;
+	var classListLoaded = false;
+
+	// Helper functions
+	function q$(selector) {
+		return document.querySelector(selector);
+	}
+
+	function q$$(selector) {
+		return document.querySelectorAll(selector);
+	}
+
+	function showModal() {
+		var modal = q$('#modal');
+		if (modal) {
+			modal.style.display = 'flex';
+			setTimeout(function() {
+				modal.style.display = 'none';
+			}, 15000);
+		}
+	}
+
+	function hideModal() {
+		var modal = q$('#modal');
+		if (modal) {
+			modal.style.display = 'none';
+		}
+	}
+
+	function showToast(msg, type) {
+		var hint = q$('#upload-hint');
+		if (!hint) return;
+		hint.textContent = msg || '';
+		hint.classList.remove('text-error', 'text-success');
+		if (type === 'error') {
+			hint.classList.add('text-error');
+		} else if (type === 'success') {
+			hint.classList.add('text-success');
+		}
+	}
+
+	function stopPoll() {
+		if (pollTimer) {
+			clearInterval(pollTimer);
+			pollTimer = null;
+		}
+		if (pollTimeout) {
+			clearTimeout(pollTimeout);
+			pollTimeout = null;
+		}
+	}
+
+	function statusMessage(status) {
+		if (status === 200) return '特征文件更新成功';
+		if (status === 401) return '更新特征库失败，格式错误!';
+		if (status === 402) return '更新特征文件失败 (文件过大)';
+		if (status === 1) return '更新中，请稍候...';
+		return '更新特征文件失败';
+	}
+
+	function renderUpgradeStatus(status) {
+		var box = q$('#upgrade-status');
+		if (!box) return;
+		
+		if (!status || status === 0) {
+			box.style.display = 'none';
+			box.textContent = '';
+			box.classList.remove('success', 'error');
+			return;
+		}
+		
+		var msg = statusMessage(status);
+		box.textContent = msg;
+		box.style.display = '';
+		box.classList.remove('success', 'error');
+		if (status === 200) {
+			box.classList.add('success');
+		} else {
+			box.classList.add('error');
+		}
+	}
+
+	function fetchUpgradeStatusOnce() {
+		fetch('/cgi-bin/luci/admin/appfilter/feature/upgrade_status')
+			.then(function(response) {
+				return response.json();
+			})
+			.then(function(resp) {
+				var status = (resp && resp.status) ? resp.status : 0;
+				renderUpgradeStatus(status);
+			})
+			.catch(function(error) {
+				console.error('Failed to fetch upgrade status:', error);
+			});
+	}
+
+	function startUpgradeStatusPoll() {
+		showModal();
+		pollTimeout = setTimeout(function() {
+			stopPoll();
+			hideModal();
+		}, 60000);
+	}
+
+	function loadFeatureInfo() {
+		new XHR().get('/cgi-bin/luci/admin/appfilter/feature/info', null, function(x, data) {
+			if (data && data.code === 0 && data.data) {
+				var versionEl = q$('#info-version');
+				var formatEl = q$('#info-format');
+				var appnumEl = q$('#info-appnum');
+				if (versionEl) versionEl.textContent = data.data.version || '--';
+				if (formatEl) formatEl.textContent = data.data.format || '--';
+				if (appnumEl) appnumEl.textContent = data.data.app_count || 0;
+			}
+		});
+	}
+
+	function loadClassList() {
+		fetch('/cgi-bin/luci/admin/network/class_list')
+			.then(function(response) {
+				return response.json();
+			})
+			.then(function(data) {
+				var list = [];
+				if (data && data.class_list) {
+					list = data.class_list;
+				} else if (data && data.data && Array.isArray(data.data)) {
+					list = data.data;
+				} else if (data && data.classes && Array.isArray(data.classes)) {
+					list = data.classes;
+				}
+				renderClassList(list);
+				classListLoaded = true;
+			})
+			.catch(function(error) {
+				console.error('Failed to load class list:', error);
+				var appList = q$('#app-list');
+				if (appList) {
+					appList.innerHTML = '<div class="feature-hint">加载应用列表失败</div>';
+				}
+			});
+	}
+
+	function updateAppItemsColumns() {
+		var container = q$('.feature-container');
+		var containerWidth = container ? container.offsetWidth : window.innerWidth;
+		var appItems = q$$('.app-items');
+
+		var cols = 4;
+		if (containerWidth >= 1200) {
+			cols = 8;
+		} else if (containerWidth >= 800) {
+			cols = 6;
+		}
+
+		appItems.forEach(function(item) {
+			item.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+		});
+	}
+
+	function renderClassList(list) {
+		var container = q$('#app-list');
+		if (!container) return;
+		
+		container.innerHTML = '';
+		
+		if (!list || list.length === 0) {
+			var noDataDiv = document.createElement('div');
+			noDataDiv.className = 'feature-hint';
+			noDataDiv.textContent = '没有数据';
+			container.appendChild(noDataDiv);
+			return;
+		}
+		
+		list.forEach(function(category) {
+			var appList = category.app_list || [];
+			var card = document.createElement('div');
+			card.className = 'class-card';
+			
+			var categoryName = category.name || ('Class ' + (category.id || ''));
+			var appCount = appList.length;
+			
+			var header = document.createElement('div');
+			header.className = 'class-header';
+			header.textContent = categoryName + ' (' + appCount + ')';
+			card.appendChild(header);
+			
+			var apps = document.createElement('div');
+			apps.className = 'app-items';
+			
+			if (appList.length === 0) {
+				var noAppsDiv = document.createElement('div');
+				noAppsDiv.className = 'feature-hint';
+				noAppsDiv.textContent = '没有应用';
+				apps.appendChild(noAppsDiv);
+			} else {
+				appList.forEach(function(app) {
+					var parts = app.split(',');
+					var appId = parts[0] || '';
+					var appName = parts[1] || 'Unknown';
+					var hasIcon = parts[2] === '1';
+					
+					var appItem = document.createElement('div');
+					appItem.className = 'app-item';
+					
+					var iconSrc = hasIcon ? '/luci-static/resources/app_icons/' + appId + '.png' : '/luci-static/resources/app_icons/default.png';
+					var icon = document.createElement('img');
+					icon.src = iconSrc;
+					icon.alt = appName;
+					icon.onerror = function() {
+						this.src = '/luci-static/resources/app_icons/default.png';
+					};
+					
+					var name = document.createElement('span');
+					name.textContent = appName;
+					
+					appItem.appendChild(icon);
+					appItem.appendChild(name);
+					apps.appendChild(appItem);
+				});
+			}
+			
+			card.appendChild(apps);
+			container.appendChild(card);
+		});
+		
+		setTimeout(function() {
+			updateAppItemsColumns();
+		}, 100);
+	}
+
+	document.addEventListener('DOMContentLoaded', function() {
+		fetchUpgradeStatusOnce();
+		loadFeatureInfo();
+		loadClassList();
+
+		var resizeTimer;
+		window.addEventListener('resize', function() {
+			clearTimeout(resizeTimer);
+			resizeTimer = setTimeout(function() {
+				updateAppItemsColumns();
+			}, 200);
+		});
+	});
+</script>
+
+
+	
+
+	<br>
+</div>
+<div class="cbi-page-actions">
+		
+
+		
+		
+		
+		
+	</div>
+
+<script type="text/javascript">cbi_init();</script>
+
+
+
+
+    <!-- ===== EMBEDDED MODE ===== -->
+    </div></form></div></div></div><!-- close .container, #maincontent, .main-right, .main -->
+    <script>
+        var luciLocation = ["admin","control","appfilter","feature"];
+        // Argon hides <legend> and creates <span class="panel-title"> via its own JS.
+        // Since we don't load argon's JS, replicate that here.
+        document.querySelectorAll('.cbi-section > legend').forEach(function(el) {
+            if (!el.parentNode.querySelector('.panel-title')) {
+                var span = document.createElement('span');
+                span.className = 'panel-title';
+                span.textContent = el.textContent;
+                el.parentNode.insertBefore(span, el.nextSibling);
+            }
+        });
+        // Signal parent shell that this iframe page is loaded
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+                type: 'iframe-loaded',
+                title: document.title || '',
+                url: window.location.href
+            }, '*');
+        }
+    </script>
+
+
+
+
+</div></body></html>
