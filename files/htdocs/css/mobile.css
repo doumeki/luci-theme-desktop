@@ -539,6 +539,13 @@
         width: 100% !important;
         max-width: 100% !important;
     }
+    /* Third-party views nest plain divs (feature-container/card) that size
+       themselves to their widest grid child, so the chain never shrinks.
+       Cap every content box inside the column at the viewport width; tables
+       are excluded because they scroll in .cbi-table-scroll. */
+    .main-right *:not(.cbi-table-scroll):not(table):not(thead):not(tbody):not(tr):not(td):not(th) {
+        max-width: 100%;
+    }
     /* Wide tables scroll inside their own box (added by iframe-bridge), so
        the page itself never grows sideways and the columns keep their
        natural width instead of wrapping one character per line. */
@@ -546,5 +553,36 @@
         max-width: 100% !important;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
+        /* thin, theme-coloured scrollbar instead of the bright platform one */
+        scrollbar-width: thin;
+        scrollbar-color: var(--taskbar-fg, rgba(255,255,255,.35)) transparent;
+        padding-bottom: 2px;
     }
+    .cbi-table-scroll::-webkit-scrollbar {
+        height: 4px;
+    }
+    .cbi-table-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .cbi-table-scroll::-webkit-scrollbar-thumb {
+        background: var(--taskbar-fg, rgba(255,255,255,.35));
+        border-radius: 2px;
+        opacity: .5;
+    }
+}
+
+/* ===== Third-party layouts: let grids/flex rows shrink on a phone =====
+ * Apps ship fixed-column grids (e.g. appfilter's .app-items uses
+ * repeat(4,1fr)); grid columns never go below their min-content, so the
+ * container ends up wider than the screen. iframe-bridge marks such
+ * containers with .tb-overflow-fix and we switch them to auto-fill columns
+ * / wrapping rows. No per-app selectors. */
+.tb-overflow-fix {
+    max-width: 100% !important;
+}
+.tb-overflow-fix.tb-overflow-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)) !important;
+}
+.tb-overflow-fix.tb-overflow-flex {
+    flex-wrap: wrap !important;
 }
