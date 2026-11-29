@@ -560,9 +560,12 @@
         },
 
         // Mobile: horizontal swipe inside an app flips to the previous/next
-        // page tab (the same bar the window title mirrors). Works with the
-        // dispatcher bar (ul.tabs / ul.nav-tabs) and with CBI content tabs
-        // (ul.cbi-tabmenu); hidden bars and single-tab pages are ignored.
+        // page tab (the same bar the window title mirrors). Tuned against
+        // accidental switches: 64px travel, the horizontal delta must beat
+        // the vertical by 1.8x, and the switch only happens on release.
+        // A gesture that STARTS inside a horizontally scrollable box belongs
+        // to that box for its whole life (even at the left/right edge), so
+        // panning a wide table or a traffic chart never flips the page.
         injectSwipeTabs: function(doc) {
             var win = doc && doc.defaultView;
             if (!win) return;
@@ -571,13 +574,10 @@
             if (!mobile || doc.__tbSwipeTabs) return;
             doc.__tbSwipeTabs = true;
 
-            var SWIPE_MIN = 44;     // horizontal travel that commits a switch
-            var RATIO = 1.2;        // horizontal must beat vertical by this
+            var SWIPE_MIN = 64;
+            var RATIO = 1.8;
             var TAB_SEL = 'ul.tabs, ul.nav-tabs, ul.cbi-tabmenu';
 
-            // NOTE: the title-bar mirror hides the page's own tab bar
-            // (display:none), so "visible" cannot be a hard requirement.
-            // The dispatcher bar (ul.tabs) is always preferred when present.
             function linksOf(ul) {
                 var out = [];
                 for (var i = 0; i < ul.children.length; i++) {
@@ -586,6 +586,9 @@
                 }
                 return out;
             }
+            // NOTE: the title-bar mirror hides the page's own tab bar
+            // (display:none), so "visible" cannot be a hard requirement.
+            // The dispatcher bar (ul.tabs) is always preferred when present.
             function tabList() {
                 var uls = doc.querySelectorAll(TAB_SEL);
                 var dispatch = null, content = null;
@@ -609,21 +612,18 @@
                 }
                 return -1;
             }
-            // nearest horizontally scrollable box that can still move in the
-            // swipe direction — those gestures belong to the box, not to tabs
-            function blockedByScroller(node, dx) {
+            function startsInScroller(node) {
                 for (var n = node; n && n !== doc.body && n.nodeType === 1; n = n.parentNode) {
                     try {
                         var cs = win.getComputedStyle(n);
-                        if (cs.overflowX !== 'auto' && cs.overflowX !== 'scroll') continue;
-                        var max = n.scrollWidth - n.clientWidth;
-                        if (max <= 4) continue;
-                        if (dx < 0 ? n.scrollLeft < max - 2 : n.scrollLeft > 2) return true;
+                        if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') &&
+                            n.scrollWidth > n.clientWidth + 4) return true;
                     } catch (e) {}
                 }
                 return false;
             }
-            var sx = 0, sy = 0, active = false, done = false;
+
+            var sx = 0, sy = 0, active = false, blocked = false;
             doc.addEventListener('touchstart', function(e) {
                 if (!e.touches || e.touches.length !== 1) { active = false; return; }
                 var t = e.target, tag = (t && t.tagName) || '';
@@ -631,27 +631,31 @@
                     active = false; return;
                 }
                 sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-                active = true; done = false;
+                blocked = startsInScroller(t || doc.body);
+                active = !blocked;
             }, { passive: true });
             doc.addEventListener('touchmove', function(e) {
-                if (!active || done) return;
+                if (!active) return;
                 var t = e.touches && e.touches[0];
                 if (!t) return;
                 var dx = t.clientX - sx, dy = t.clientY - sy;
+                // a vertical run cancels the gesture early: the user is reading
+                if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) active = false;
+            }, { passive: true });
+            doc.addEventListener('touchend', function(e) {
+                if (!active) { active = false; return; }
+                active = false;
+                var t = e.changedTouches && e.changedTouches[0];
+                if (!t) return;
+                var dx = t.clientX - sx, dy = t.clientY - sy;
                 if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * RATIO) return;
-                if (blockedByScroller(e.target || doc.body, dx)) { active = false; return; }
                 var ul = tabList();
-                if (!ul) { active = false; return; }
-                var idx = activeIndex(ul), links = linksOf(ul);
-                if (idx < 0) { active = false; return; }
-                // wrap around: the strip rotates, so the first tab's
-                // previous is the last one and vice versa
-                var n = links.length;
+                if (!ul) return;
+                var idx = activeIndex(ul), links = linksOf(ul), n = links.length;
+                if (idx < 0 || n < 2) return;
                 var next = dx < 0 ? (idx + 1) % n : (idx - 1 + n) % n;
-                done = true;              // commit immediately: no waiting for touchend
                 try { links[next].a.click(); } catch (err) {}
             }, { passive: true });
-            doc.addEventListener('touchend', function() { active = false; }, { passive: true });
             doc.addEventListener('touchcancel', function() { active = false; }, { passive: true });
         },
 
