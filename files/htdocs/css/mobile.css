@@ -679,3 +679,12 @@ textarea {
 ::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 255, 255, 0.4);
 }
+
+/* ===== Plain (compat) pages =====
+ * embed pages hide their own tab bar because the window title mirrors it.
+ * A page pinned to compat mode has no mirror, so show the page's bar again. */
+html.tb-plain ul.tabs,
+html.tb-plain ul.cbi-tabmenu,
+html.tb-plain ul.nav-tabs {
+    display: block !important;
+}

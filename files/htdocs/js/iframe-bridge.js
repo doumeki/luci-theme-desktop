@@ -196,6 +196,28 @@
     // perf win: injections that would not change anything are skipped.
     var PAGE_COMPAT = Object.create(null);
 
+    function compatPlainList() {
+        try {
+            if (window.parent && window.parent.__DESKTOP_COMPAT_PLAIN__) return window.parent.__DESKTOP_COMPAT_PLAIN__;
+        } catch (e) {}
+        try { return window.__DESKTOP_COMPAT_PLAIN__ || []; } catch (e) { return []; }
+    }
+    function stripLuci(p) {
+        // uci pins are written without the /cgi-bin/luci prefix, the iframe
+        // location has it
+        return String(p || '').replace(/^\/cgi-bin\/luci/, '');
+    }
+    function isPinnedPlain(path) {
+        var list = compatPlainList();
+        var norm = stripLuci(path);
+        for (var i = 0; i < list.length; i++) {
+            var p = stripLuci(list[i]);
+            if (!p) continue;
+            if (norm === p || norm.indexOf(p) === 0) return true;
+        }
+        return false;
+    }
+
     function pageKey(doc) {
         try { return (doc.defaultView && doc.defaultView.location.pathname) || ''; }
         catch (e) { return ''; }
@@ -228,11 +250,9 @@
     function enforcePlain(doc) {
         if (!isPlainDoc(doc)) return;
         doc.__tbPlain = true;          // wm.js reads this and stops mirroring
+        try { doc.documentElement.classList.add('tb-plain'); } catch (eC) {}
         undoChromeHider(doc);
-        try {
-            var bars = doc.querySelectorAll('ul.tabs, ul.cbi-tabmenu, ul.nav-tabs');
-            for (var b = 0; b < bars.length; b++) bars[b].style.removeProperty('display');
-        } catch (e0) {}
+
         try {
             var boxes = doc.querySelectorAll('.cbi-table-scroll');
             for (var i = 0; i < boxes.length; i++) {
@@ -601,6 +621,11 @@ var IframeBridge = {
                     }
                 }
 
+                try {
+                    var path0 = '';
+                    try { path0 = iframe.contentWindow.location.pathname; } catch (eL) {}
+                    if (path0 && isPinnedPlain(path0)) compatOf(doc).plain = true;
+                } catch (eP) {}
                 this.injectChromeHider(doc);
                 this.injectAppCss(doc);
                 this.injectLinkInterceptor(doc, winId);
@@ -610,9 +635,30 @@ var IframeBridge = {
                 this.bindTaskbarAutohide(iframe);
                 this.injectSwipeTabs(doc);
                 this.wrapWideTables(doc);
+                // the hider is only a win if the title bar actually got the
+                // page's tabs; otherwise restore the page's own chrome
+                (function(self) {
+                    setTimeout(function() {
+                        try {
+                            if (isPlainDoc(doc)) return;
+                            var lis = doc.querySelectorAll('ul.tabs > li, ul.cbi-tabmenu > li, ul.nav-tabs > li');
+                            if (lis.length < 2) return;
+                            var el = iframe;
+                            var winEl = el && el.closest ? el.closest('.window') : null;
+                            var strip = winEl ? winEl.querySelector('.titlebar-tabs') : null;
+                            if (strip && strip.children.length === 0) {
+                                noteFail(doc, 'chrome-mirror');
+                                enforcePlain(doc);
+                            }
+                        } catch (e) {}
+                    }, 900);
+                })(this);
                 this.markWideRows(doc);
                 this.fixOverflowingLayouts(doc);
                 enforcePlain(doc);
+                // wm.js may hide the page's tab bar around the same tick;
+                // re-assert plainness once it has settled
+                setTimeout(function() { try { enforcePlain(doc); } catch (e) {} }, 500);
                 // third-party views render their grids from JSON after load,
                 // so re-run when the DOM settles and when it changes
                 var self = this;

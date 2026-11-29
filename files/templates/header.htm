@@ -197,6 +197,19 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="<%=bar_color%>">
+    <%
+        local compat_plain = {}
+        pcall(function()
+            local f = io.popen("uci -q get desktop.settings.compat_plain 2>/dev/null")
+            if f then
+                for word in (f:read("*a") or ""):gmatch("%S+") do
+                    compat_plain[#compat_plain + 1] = word
+                end
+                f:close()
+            end
+        end)
+    %>
+    <script>window.__DESKTOP_COMPAT_PLAIN__ = [<% for i, v in ipairs(compat_plain) do %>"<%= (v:gsub('"', '\"')) %>"<% if i < #compat_plain then %>,<% end %><% end %>];</script>
 
 <% if not is_embedded then %>
     <!-- ===== DESKTOP SHELL MODE ===== -->
@@ -657,6 +670,7 @@
         -- stay visible in the page.
     %>
     <script>window.__DESKTOP_LUCI_ERA__ = "<%= era_legacy and "legacy" or "modern" %>";</script>
+
     <link rel="stylesheet" href="<%=media%>/css/embedded.css?v=<%=theme_ver%>">
     <link rel="stylesheet" href="<%=media%>/css/mobile.css?v=<%=theme_ver%>">
     <script src="<%=media%>/js/debug.js?v=<%=theme_ver%>"></script>
