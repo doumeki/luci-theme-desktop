@@ -458,6 +458,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="{{ bar_color }}">
+    {% let compat_plain = (uci.get('desktop', 'settings', 'compat_plain') ?? ''); %}
+    <script>window.__DESKTOP_COMPAT_PLAIN__ = {{ compat_plain ? compat_plain.split(/\s+/).filter(x => x) : [] }};</script>
 
 <body class="lang_{{ dispatcher.lang }} {% if (is_embedded): %}embedded{% else %}shell{% endif %}{% if (ctx.authsession): %} logged-in{% endif %}">
     <!-- Poll status indicator. Old LuCI apps (legacy interface
@@ -706,6 +708,7 @@
         // stay visible in the page.
     %}
     <script>window.__DESKTOP_LUCI_ERA__ = "{{ era_legacy ? 'legacy' : 'modern' }}";</script>
+
     <link rel="stylesheet" href="{{ media }}/css/embedded.css?v={{ theme_ver }}">
     <link rel="stylesheet" href="{{ media }}/css/mobile.css?v={{ theme_ver }}">
     <script src="{{ media }}/js/debug.js?v={{ theme_ver }}"></script>
