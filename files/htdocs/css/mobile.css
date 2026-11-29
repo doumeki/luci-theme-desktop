@@ -490,6 +490,14 @@
     /* scope to real form rows: some apps (DDNS) put .cbi-value-field on
        <td> cells too, and forcing block there collapsed the table into a
        vertical stack of cells. */
+    /* wide-control rows (dynlist / file / table): short label column so the
+       controls start near the left edge, matching argon */
+    .tb-wide-row > .cbi-value-title {
+        flex: 0 0 auto;
+        width: auto !important;
+        min-width: 0 !important;
+        white-space: nowrap;
+    }
     .cbi-value > .cbi-value-field {
         flex: 1 1 auto;
         display: block !important;
