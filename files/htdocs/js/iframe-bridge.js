@@ -524,6 +524,7 @@
                 this.injectWindowOpenOverride(iframe.contentWindow, doc);
                 this.bindTaskbarAutohide(iframe);
                 this.injectSwipeTabs(doc);
+                this.wrapWideTables(doc);
                 this.showTaskbar();
                 // ttyd terminal: size the app iframe to fill the window
                 // (user report 2026-08-16: empty band below the shell).
@@ -549,6 +550,26 @@
         },
 
         // Override window.open to prevent popups — redirect to same iframe
+        // Wide LuCI tables keep the form ~570px wide on a 390px phone, which
+        // makes the whole page scroll sideways. Wrap every section table in
+        // its own horizontal scroller so the table keeps its column widths
+        // and the page stays viewport-sized. Runs for every page, no
+        // per-app rules.
+        wrapWideTables: function(doc) {
+            try {
+                var tables = doc.querySelectorAll('table.cbi-section-table');
+                for (var i = 0; i < tables.length; i++) {
+                    var t = tables[i];
+                    var p = t.parentNode;
+                    if (!p || (p.classList && p.classList.contains('cbi-table-scroll'))) continue;
+                    var box = doc.createElement('div');
+                    box.className = 'cbi-table-scroll';
+                    p.insertBefore(box, t);
+                    box.appendChild(t);
+                }
+            } catch (e) {}
+        },
+
         // One place that puts the taskbar back on screen. Pages that cannot
         // scroll (terminal, ttyd, short forms) would otherwise stay hidden
         // forever once an earlier page hid it, because there is no upward
