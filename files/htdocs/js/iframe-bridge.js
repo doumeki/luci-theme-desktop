@@ -610,6 +610,7 @@ var IframeBridge = {
                 this.bindTaskbarAutohide(iframe);
                 this.injectSwipeTabs(doc);
                 this.wrapWideTables(doc);
+                this.markWideRows(doc);
                 this.fixOverflowingLayouts(doc);
                 enforcePlain(doc);
                 // third-party views render their grids from JSON after load,
@@ -694,6 +695,22 @@ var IframeBridge = {
                 }
                 return { ok: changed > 0 || reverted === 0, changed: changed, reverted: reverted };
             });
+        },
+
+        // Rows whose control is a list/table (dynlist, file picker, embedded
+        // table) read better with a short label column, like argon: the
+        // controls start near the left edge instead of after the full label
+        // column. Marked here, styled in mobile.css.
+        markWideRows: function(doc) {
+            try {
+                var fields = doc.querySelectorAll('.cbi-value > .cbi-value-field');
+                for (var i = 0; i < fields.length; i++) {
+                    var f = fields[i];
+                    if (f.querySelector('.cbi-dynlist, [data-dynlist], table, input[type=file], .cbi-input-file')) {
+                        f.parentNode.classList.add('tb-wide-row');
+                    }
+                }
+            } catch (e) {}
         },
 
         // Wide LuCI tables keep the form ~570px wide on a 390px phone, which
