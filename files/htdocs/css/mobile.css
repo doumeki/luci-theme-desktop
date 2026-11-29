@@ -470,16 +470,27 @@
  * and letting the controls fill the width removes the overflow at the
  * source; the page no longer needs horizontal panning at all. */
 @media (max-width: 767px) {
-    .cbi-value { display: block !important; width: 100% !important; }
+    /* Argon parity: keep the two-column row (right-aligned label + control)
+       instead of stacking. The old 570px overflow came from control
+       min-widths and flex min-width:auto, both fixed above, so the row can
+       stay compact without widening the page. */
+    .cbi-value {
+        display: flex !important;
+        align-items: flex-start;
+        gap: 8px;
+        width: 100% !important;
+    }
     .cbi-value-title {
-        display: block !important;
+        flex: 0 0 8.5rem;
+        width: 8.5rem !important;
         min-width: 0 !important;
-        width: auto !important;
-        text-align: left;
+        text-align: right;
+        padding-right: 4px;
     }
     .cbi-value-field {
+        flex: 1 1 auto;
         display: block !important;
-        width: 100% !important;
+        width: auto !important;
         min-width: 0 !important;
     }
     .cbi-value input[type=text],
@@ -586,3 +597,23 @@
 .tb-overflow-fix.tb-overflow-flex {
     flex-wrap: wrap !important;
 }
+
+    /* Argon-ish metrics for the mobile content area (the desktop shell keeps
+       its own chrome). Controls stay 40px tall on purpose: 34px targets are
+       too small for fingers. */
+    .cbi-section,
+    .cbi-value-field input,
+    .cbi-value-field select,
+    .cbi-value-field textarea,
+    .cbi-button {
+        border-radius: 8px;
+    }
+    .cbi-button {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+    .cbi-section-table th,
+    .cbi-section-table td {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
