@@ -1227,10 +1227,6 @@ const SECRET_SCAN_SCOPE_FILES = ['Makefile', '.gitignore', 'AGENTS.md', 'tests/R
 // values on purpose (it is gitignored); probe/.local-env.example is the public
 // template and IS scanned (placeholders only).
 const SECRET_SCAN_EXCLUDE = ['internal-notes.md', 'probe/.local-env', 'BRANCH-DIFF.md',
-    // Captured page snapshots: real device text (interface names, MAC/IP,
-    // timestamps) is the point of the fixture - they are test data, not
-    // published docs, and never leave this checkout.
-    'tests/fixtures/pages/',
     // Internal docs: never published, so they may name devices freely.
     'docs/case-notes/', 'docs/runbook.md', 'docs/firmware-sources.md',
     'docs/upstream-argon-diff.md'];
