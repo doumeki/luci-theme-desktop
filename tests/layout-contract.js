@@ -70,20 +70,26 @@ return JSON.stringify({w:vw,res:out});`;
       browserName: 'firefox',
       'moz:firefoxOptions': { args: ['--headless', '--width=390', '--height=844'] } } } });
     sid = s.value.sessionId;
+    // phone + "desktop site"/tablet width: the 768-1024 band uses its own
+    // compact row rules, and a regression there is invisible at 390
+    const WIDTHS = [390, 980];
     for (const f of files) {
-      await wd('POST', '/session/' + sid + '/window/rect', { width: 390, height: 844 });
+     for (const vw of WIDTHS) {
+      await wd('POST', '/session/' + sid + '/window/rect', { width: vw, height: 900 });
       await wd('POST', '/session/' + sid + '/url', { url: base + '/pages/' + f });
       await sleep(1200);
       const r = await wd('POST', '/session/' + sid + '/execute/sync', { script: ASSERT, args: [] });
       if (!r || !r.value) { console.log('FAIL ' + f + ' (no result)'); failed++; continue; }
       const data = JSON.parse(r.value);
       const bad = data.res.filter(x => !x.ok);
+      const tag = f + '@' + vw;
       if (bad.length) {
         failed++;
-        console.log('FAIL ' + f + '  (' + bad.map(b => b.n + '=' + b.i).join(', ') + ')');
+        console.log('FAIL ' + tag + '  (' + bad.map(b => b.n + '=' + b.i).join(', ') + ')');
       } else {
-        console.log('ok   ' + f + '  (' + data.res.map(b => b.n + '=' + b.i).join(', ') + ')');
+        console.log('ok   ' + tag + '  (' + data.res.map(b => b.n + '=' + b.i).join(', ') + ')');
       }
+     }
     }
   } catch (e) {
     console.log('ERROR ' + e.message); failed++;

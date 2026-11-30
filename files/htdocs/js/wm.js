@@ -19,6 +19,7 @@
     var DEFAULT_LEFT = 80;
     var DEFAULT_TOP = 40;
     var WINDOW_BOTTOM_GAP = 12;   // gap between a window and the taskbar
+    var WINDOW_RIGHT_GAP = 12;    // gap between a window and the right edge
     var PIN_BASE = 10000;         // pinned windows live in a high z-index
                                  // band (PIN_BASE + pinSeq) so they always
                                  // stay above every normal window
@@ -50,6 +51,32 @@
     // lower on screen gets a smaller ceiling so its bottom stays in view).
     // Maximize uses its own CSS rule (calc(100% - taskbar)) — this caps the
     // open size and the resize drag so a small screen can't be overflowed.
+    // Width ceiling for a normal window: a 1100px default is wider than a
+    // phone in landscape, a tablet, or a desktop-mode phone, and a window
+    // wider than the viewport spills to the right (labels pushed out, page
+    // cut off). Clamp to the space left of the right edge.
+    function maxWindowWidth(left) {
+        var l = (typeof left === 'number') ? left : DEFAULT_LEFT;
+        var avail = window.innerWidth - l - WINDOW_RIGHT_GAP;
+        return Math.max(MIN_WIDTH, Math.min(DEFAULT_WIDTH, avail));
+    }
+
+    // Keep every normal window inside the viewport after a resize/rotation.
+    function clampWindowsToViewport() {
+        var vw = window.innerWidth;
+        var wins = document.querySelectorAll('.window');
+        for (var i = 0; i < wins.length; i++) {
+            var w = wins[i];
+            if (w.classList.contains('maximized') || w.style.display === 'none') continue;
+            var r = w.getBoundingClientRect();
+            var newW = Math.min(r.width, vw - WINDOW_RIGHT_GAP);
+            if (newW < MIN_WIDTH) newW = Math.max(MIN_WIDTH, Math.min(newW, vw));
+            if (Math.round(newW) !== Math.round(r.width)) w.style.width = newW + 'px';
+            var maxLeft = Math.max(0, vw - newW - 4);
+            if (r.left > maxLeft || r.right > vw - 4) w.style.left = maxLeft + 'px';
+        }
+    }
+
     function maxWindowHeight(top) {
         var taskbar = document.getElementById('taskbar');
         var tbH = taskbar ? taskbar.offsetHeight : 44;
@@ -63,6 +90,11 @@
         init: function() {
             // Bind document-level events for drag/resize
             document.addEventListener('mousemove', handleMouseMove);
+            var clampTimer = null;
+            window.addEventListener('resize', function() {
+                if (clampTimer) clearTimeout(clampTimer);
+                clampTimer = setTimeout(clampWindowsToViewport, 120);
+            });
             // Mouseup can be lost when releasing outside the browser window,
             // leaving the drag overlay + disabled iframes behind. End any
             // drag/resize on window blur as a safety net.
@@ -99,6 +131,8 @@
             // the passed title only. (User request 2026-09-18: stop
             // overriding the page title; keep the original behavior.)
             var slot = cascadeSlot();
+            var winW = maxWindowWidth(slot.x);
+            slot.x = Math.max(0, Math.min(slot.x, window.innerWidth - winW - WINDOW_RIGHT_GAP));
             var winH = maxWindowHeight(slot.y);
 
             // Create window element
@@ -108,7 +142,7 @@
             win.style.cssText =
                 'left:' + slot.x + 'px;' +
                 'top:' + slot.y + 'px;' +
-                'width:' + DEFAULT_WIDTH + 'px;' +
+                'width:' + winW + 'px;' +
                 'height:' + winH + 'px;' +
                 'z-index:' + (DESKTOP.nextZIndex++) + ';';
 
