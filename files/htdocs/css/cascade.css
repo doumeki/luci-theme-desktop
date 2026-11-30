@@ -3690,7 +3690,7 @@ div.commandbox {
  * cells separately, so the first column showed a different background than
  * the rest of its row. Let the row's own background show through. */
 .cbi-section-table-row > th {
-  background-color: inherit !important;
+  background-color: transparent !important;
 }
 
 /* table metrics shared by both schemes (dark is the reference) */
