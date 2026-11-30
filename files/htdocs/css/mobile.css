@@ -501,19 +501,6 @@
     /* dynlist entries are <input><img icon><br>: a full-width input pushed
        the remove icon onto its own line, so every NTP server took two rows.
        Leave room for the icon and keep the pair inline. */
-    .cbi-value [data-dynlist] {
-        width: 100% !important;
-        max-width: 100% !important;
-    }
-    .cbi-value [data-dynlist] input.cbi-input-text {
-        width: calc(100% - 34px) !important;
-        box-sizing: border-box;
-        vertical-align: middle;
-    }
-    .cbi-value [data-dynlist] img.cbi-image-button {
-        vertical-align: middle;
-        margin-left: 4px;
-    }
     .cbi-value > .cbi-value-field {
         flex: 1 1 auto;
         display: block !important;
@@ -688,4 +675,68 @@ html.tb-plain ul.tabs,
 html.tb-plain ul.cbi-tabmenu,
 html.tb-plain ul.nav-tabs {
     display: block !important;
+}
+
+/* ===== Compact form layout for mid widths (768-1024) =====
+ * Phones in "desktop site" mode report a ~980px viewport and tablets sit
+ * here too. The full desktop row (15rem label + 20rem control minimum)
+ * pushes controls far right and can overflow; keep the compact label
+ * column that the <=767px block uses so rows stay near the left edge. */
+@media (min-width: 768px) and (max-width: 1024px) {
+    .cbi-value {
+        display: flex !important;
+        align-items: flex-start;
+        gap: 8px;
+        width: 100% !important;
+    }
+    .cbi-value > .cbi-value-title {
+        flex: 0 0 8.5rem;
+        width: 8.5rem !important;
+        min-width: 0 !important;
+        text-align: right;
+        padding-right: 4px;
+    }
+    .tb-wide-row > .cbi-value-title {
+        flex: 0 0 auto;
+        width: auto !important;
+        white-space: nowrap;
+    }
+    .cbi-value > .cbi-value-field {
+        flex: 1 1 auto;
+        display: block !important;
+        width: auto !important;
+        min-width: 0 !important;
+    }
+    .cbi-value-field input[type=text],
+    .cbi-value-field input[type=password],
+    .cbi-value-field input[type=number],
+    .cbi-value-field select,
+    .cbi-value-field textarea,
+    .cbi-value-field .cbi-dropdown {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box;
+    }
+    .cbi-section-table td,
+    .cbi-section-table th {
+        display: table-cell !important;
+    }
+}
+
+/* dynlist entries are <input><img remove-icon><br>. Keep the pair on one
+ * line at every width (mobile, mid, and narrow desktop): leaving room for
+ * the icon is structural, not a phone-only rule. */
+.cbi-value [data-dynlist] {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+.cbi-value [data-dynlist] input.cbi-input-text {
+    width: calc(100% - 34px) !important;
+    box-sizing: border-box;
+    vertical-align: middle;
+}
+.cbi-value [data-dynlist] img.cbi-image-button {
+    vertical-align: middle;
+    margin-left: 4px;
 }

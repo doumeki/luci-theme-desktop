@@ -36,7 +36,7 @@
 | 脚本 | 检查 |
 |---|---|
 | `tests/run-headless.js` | shell / wm / taskbar / widgets / iframe-bridge 单元与交互 |
-| `tests/layout-contract.js` | 4 页快照 × 5 条不变式：无横向溢出、`td`=table-cell、dynlist 图标同行、标签与控件同行、可见 tab 条 ≤1 |
+| `tests/layout-contract.js` | 4 页快照 × 2 个宽度（390 / 980）× 5 条不变式：无横向溢出、`td`=table-cell、dynlist 图标同行、标签与控件同行、可见 tab 条 ≤1 |
 | `tests/tabs-matrix.js` | 需设备：兄弟 tab 策略矩阵 |
 
 新增页面只丢快照进 `tests/fixtures/pages/`，**不写新断言**。
