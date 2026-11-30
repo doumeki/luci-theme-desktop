@@ -12,7 +12,11 @@ THEME_TITLE:=Desktop
 PKG_NAME:=luci-theme-$(THEME_NAME)
 PKG_VERSION:=0.1.0
 # 125 = merged branch (Lua track + ucode track unified, 2026-08-15)
-PKG_RELEASE:=505
+<<<<<<< HEAD
+PKG_RELEASE:=506
+=======
+PKG_RELEASE:=500
+>>>>>>> parent of 69c2c6e (feat(mobile): move table action buttons to their own row (504))
 
 include $(INCLUDE_DIR)/package.mk
 
