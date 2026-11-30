@@ -459,6 +459,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="{{ bar_color }}">
     {% let compat_plain = (uci.get('desktop', 'settings', 'compat_plain') ?? ''); %}
+    <script>window.__DESKTOP_THEME_VER__ = "{{ theme_ver }}";</script>
     <script>window.__DESKTOP_COMPAT_PLAIN__ = {{ compat_plain ? compat_plain.split(/\s+/).filter(x => x) : [] }};</script>
     <script>window.__DESKTOP_SHELL_MODE__ = "{{ uci.get('desktop', 'settings', 'shell_mode') ?? 'auto' }}";</script>
 

@@ -470,22 +470,20 @@
  * and letting the controls fill the width removes the overflow at the
  * source; the page no longer needs horizontal panning at all. */
 @media (max-width: 767px) {
-    /* Argon parity: keep the two-column row (right-aligned label + control)
-       instead of stacking. The old 570px overflow came from control
-       min-widths and flex min-width:auto, both fixed above, so the row can
-       stay compact without widening the page. */
+    /* Phones: stack the row (label above, control full width). Picked for
+       compatibility: no fixed label column and no flex basis, so no label,
+       control or third-party widget can push the row wider than the screen
+       or leave a column-sized gap. */
     .cbi-value {
-        display: flex !important;
-        align-items: flex-start;
-        gap: 8px;
+        display: block !important;
         width: 100% !important;
     }
     .cbi-value-title {
-        flex: 0 0 8.5rem;
-        width: 8.5rem !important;
+        display: block !important;
+        width: auto !important;
         min-width: 0 !important;
-        text-align: right;
-        padding-right: 4px;
+        text-align: left;
+        padding: 0 0 2px 0;
     }
     /* scope to real form rows: some apps (DDNS) put .cbi-value-field on
        <td> cells too, and forcing block there collapsed the table into a
@@ -502,9 +500,8 @@
        the remove icon onto its own line, so every NTP server took two rows.
        Leave room for the icon and keep the pair inline. */
     .cbi-value > .cbi-value-field {
-        flex: 1 1 auto;
         display: block !important;
-        width: auto !important;
+        width: 100% !important;
         min-width: 0 !important;
     }
     .cbi-section-table td,
