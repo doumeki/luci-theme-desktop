@@ -3685,6 +3685,14 @@ div.commandbox {
   }
 }
 
+/* Data rows can start with a <th> (DDNS uses it for the service name,
+ * tables use it for the interface). The zebra rules above painted those
+ * cells separately, so the first column showed a different background than
+ * the rest of its row. Let the row's own background show through. */
+.cbi-section-table-row > th {
+  background-color: inherit !important;
+}
+
 /* table metrics shared by both schemes (dark is the reference) */
 .cbi-section-table-row > td,
 .cbi-section-table-row > th {
