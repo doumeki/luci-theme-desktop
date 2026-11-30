@@ -33,9 +33,10 @@ docs/case-notes/shots/
 # Generated geometry samples/baselines (device-specific, not published).
 tests/fixtures/geometry/
 
-# Internal working notes: kept on disk, never published on the release branch.
+# Internal working notes that record device addresses / machine paths.
+# Everything else under docs/ is publishable.
 internal-notes.md
 docs/runbook.md
-docs/case-notes/
 docs/firmware-sources.md
-docs/upstream-argon-diff.md
+docs/case-notes/2026-11-15-overview-blank-poll-stub.md
+docs/case-notes/2026-11-17-compat-testing-plan.md
