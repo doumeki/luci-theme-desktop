@@ -209,6 +209,7 @@
             end
         end)
     %>
+    <script>window.__DESKTOP_THEME_VER__ = "<%= theme_ver %>";</script>
     <script>window.__DESKTOP_COMPAT_PLAIN__ = [<% for i, v in ipairs(compat_plain) do %>"<%= (v:gsub('"', '\"')) %>"<% if i < #compat_plain then %>,<% end %><% end %>];</script>
     <%
         local shell_mode = "auto"
