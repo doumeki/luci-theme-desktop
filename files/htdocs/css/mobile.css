@@ -737,22 +737,3 @@ html.tb-plain ul.nav-tabs {
     vertical-align: middle;
     margin-left: 4px;
 }
-
-/* rows whose action buttons were moved below the data by the bridge */
-@media (max-width: 767px) {
-    .cbi-section-table tr.tb-actions-row > td.tb-actions-cell {
-        padding: 8px 12px !important;
-        border-top: 0 !important;
-        white-space: normal !important;
-    }
-    .cbi-section-table tr.tb-actions-row .tb-actions-wrap {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-    }
-    .cbi-section-table tr.tb-actions-row .tb-actions-wrap > * {
-        flex: 0 0 auto;
-        margin: 0 !important;
-    }
-}

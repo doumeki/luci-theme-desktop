@@ -661,13 +661,6 @@ var IframeBridge = {
                     }, 900);
                 })(this);
                 this.markWideRows(doc);
-                this.moveActionRows(doc);
-                // dynamic tables (interfaces, zones) are rendered by cbi.js
-                // after the load event; try again once they settled
-                var self = this;
-                [900, 2500].forEach(function(ms) {
-                    setTimeout(function() { try { self.moveActionRows(doc); } catch (e) {} }, ms);
-                });
                 this.fixOverflowingLayouts(doc);
                 enforcePlain(doc);
                 // wm.js may hide the page's tab bar around the same tick;
@@ -761,63 +754,6 @@ var IframeBridge = {
         // table) read better with a short label column, like argon: the
         // controls start near the left edge instead of after the full label
         // column. Marked here, styled in mobile.css.
-        // Tables with several action buttons per row (network interfaces,
-        // firewall zones, ...) squeeze them into a narrow last column on a
-        // phone. Move those buttons into their own full-width row below the
-        // data (the row's cells stay untouched otherwise). Guarded like every
-        // other injection: no-ops above the phone breakpoint and undoable.
-        moveActionRows: function(doc) {
-            var self = this;
-            return guarded(doc, 'actions', function() {
-                if ((window.innerWidth || 9999) > 767) return { ok: true, count: 0 };
-                var rows = doc.querySelectorAll('table.cbi-section-table > tbody > tr.cbi-section-table-row, table.cbi-section-table tr.cbi-section-table-row');
-                var moved = [];
-                for (var i = 0; i < rows.length; i++) {
-                    var tr = rows[i];
-                    if (tr.classList.contains('tb-actions-row')) continue;
-                    var cells = tr.children;
-                    if (!cells.length) continue;
-                    var last = cells[cells.length - 1];
-                    if (!last || last.tagName !== 'TD') continue;
-                    var btns = last.querySelectorAll('.cbi-button, button, input[type=submit], input[type=button]');
-                    if (btns.length < 2) continue;
-                    var span = 0;
-                    for (var c = 0; c < cells.length; c++) span += (cells[c].colSpan || 1);
-                    var nr = doc.createElement('tr');
-                    nr.className = 'tb-actions-row';
-                    var cell = doc.createElement('td');
-                    cell.className = 'tb-actions-cell';
-                    cell.colSpan = span;
-                    // keep the td a real table cell; the flex lives on an
-                    // inner wrapper, otherwise the cell shrink-wraps
-                    var wrap = doc.createElement('div');
-                    wrap.className = 'tb-actions-wrap';
-                    for (var b = 0; b < btns.length; b++) wrap.appendChild(btns[b]);
-                    cell.appendChild(wrap);
-                    nr.appendChild(cell);
-                    var prevDisplay = last.style.display;
-                    last.style.display = 'none';
-                    tr.parentNode.insertBefore(nr, tr.nextSibling);
-                    moved.push({ row: nr, cell: cell, hidden: last, prev: prevDisplay, tr: tr });
-                }
-                return {
-                    ok: true,
-                    count: moved.length,
-                    undo: function() {
-                        for (var j = 0; j < moved.length; j++) {
-                            var m = moved[j];
-                            try {
-                                m.hidden.style.display = m.prev;
-                                var wrap = m.cell.querySelector('.tb-actions-wrap');
-                                while (wrap && wrap.firstChild) m.hidden.appendChild(wrap.firstChild);
-                                if (m.row.parentNode) m.row.parentNode.removeChild(m.row);
-                            } catch (e) {}
-                        }
-                    }
-                };
-            });
-        },
-
         markWideRows: function(doc) {
             try {
                 var fields = doc.querySelectorAll('.cbi-value > .cbi-value-field');
