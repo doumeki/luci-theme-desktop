@@ -17,7 +17,7 @@ module("luci.desktop.runtime", package.seeall)
 
 -- ============ 能力检测（缓存） ============
 -- ucode runtime：dispatcher.context.request_path 存在（LuCI 26 ucode
--- dispatcher）；Lua runtime：context 只有 request/path（notes 首页
+-- dispatcher）；Lua runtime：context 只有 request/path（
 -- 判定坑即此差异的实证）。检测基于 runtime 自身 API 形状——合并后
 -- 单包双装（两机都有 .ut 模板）依然成立，不能用文件存在性检测。
 local _isUcode = nil

@@ -20,7 +20,7 @@
  * class but their onclick never contains 'cbi.apply' — they submit
  * natively.
  *
- * Full pitfall chain + history: notes §9.6 (doc).
+ * Full pitfall chain: see the surrounding code.
  */
 /* Legacy Lua CBI templates (e.g. nlbw usage) still call LuCI's old `$()`
  * helper, but the modern embed header no longer loads luci.js. Provide the
