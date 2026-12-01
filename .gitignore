@@ -32,12 +32,6 @@ docs/case-notes/shots/
 
 # Generated geometry samples/baselines (device-specific, not published).
 tests/fixtures/geometry/
-
-# Internal working notes that record device addresses / machine paths.
-# Everything else under docs/ is publishable.
-internal-notes.md
-docs/runbook.md
-docs/firmware-sources.md
-docs/case-notes/
+# Internal notes live outside this project: example.com/root/notes
 
 docs/ops-notes.md
