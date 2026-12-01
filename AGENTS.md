@@ -16,6 +16,13 @@ node tests/run-headless.js         # 单元测试（Node + Firefox + geckodriver
 node tests/layout-contract.js      # 布局契约（页面快照 × 多个视口宽度）
 ```
 
+## 目录约定
+
+- `doc/` — 维护者本地的内部资料目录（构建、部署、排查记录等），已在 `.gitignore`
+  中，**不随仓库发布**；克隆下来没有这个目录属正常，忽略即可。
+- `docs/` — 随仓库发布的文档（功能说明、格式约定、测试手册入口）。
+- `plans/` — 设计计划（若存在）。
+
 ## 架构要点（改代码前必读）
 
 1. **双 runtime 单包**：同一 ipk 同时装 ucode（`.ut`）与 Lua（`.htm`）模板，
