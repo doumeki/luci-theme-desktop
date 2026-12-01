@@ -1397,7 +1397,7 @@ end
 
 -- Platform probe: binary availability + thermal zones + top format + version.
 -- The frontend alerts on degraded dependencies and logs the picture once per
--- session (theme-compat-doc Part A，记忆库，见 notes §0).
+-- session handling for uci_changes.
 function action_platform()
     local Runtime = require "luci.desktop.runtime"
     luci.http.prepare_content("application/json")

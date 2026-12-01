@@ -301,7 +301,7 @@ function i18nConsistencyCheck() {
     try {
         const ctlSrc = readFile('files/controller/desktop.lua');
         if (!ctlSrc.includes('set_session_id') || !ctlSrc.includes('getcookie(Runtime.cookieName())')) {
-            problems.push('action_uci_changes must query with the session (session-keyed pending — see notes §9.6):\n  → files/controller/desktop.lua');
+            problems.push('action_uci_changes must query with the session (session-keyed pending):\n  → files/controller/desktop.lua');
         }
     } catch (e) {}
 
