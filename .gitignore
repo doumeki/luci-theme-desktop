@@ -32,9 +32,6 @@ docs/case-notes/shots/
 
 # Generated geometry samples/baselines (device-specific, not published).
 tests/fixtures/geometry/
-# Internal notes live outside this repository (separate private repo).
-
-docs/ops-notes.md
 
 # Local internal notes (never published).
 doc/
