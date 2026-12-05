@@ -918,7 +918,13 @@ describe('Start menu: thumb calibration', function() {
         for (var i = 0; i < 10; i++) { x -= 5; y -= 20; ev('touchmove', x, y); }
         assert.ok(menuEl.classList.contains('focus-apps'), 'vertical drift does not return');
 
-        for (var j = 0; j < 32; j++) { x -= 5; ev('touchmove', x, y); }
+        // Drift scale follows the menu width: the return threshold is a
+        // fraction of it (BACK_SLOW = 0.55). A fixed 160px drift sits within
+        // a pixel of that line for a ~380px menu, which made the test depend
+        // on the runner window size. Walk 50% of the width instead.
+        var w = menuEl.clientWidth || 390;
+        var steps = Math.max(1, Math.floor((w * 0.50) / 5));
+        for (var j = 0; j < steps; j++) { x -= 5; ev('touchmove', x, y); }
         assert.ok(menuEl.classList.contains('focus-apps'), 'slow left under 55% does not return');
         ev('touchend', x, y);
     });
