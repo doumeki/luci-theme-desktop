@@ -4,7 +4,7 @@
      ...?dbg=1                                               (one-shot)
    Toggle from console: DBG.set(true) / DBG.set(false)
    console.error/warn stay direct on purpose (errors must surface).
-   Added in 0.1.0-248. See plans/01-console-log-dbg.md. */
+   Added in 0.1.0-248. */
 (function() {
     var want = false;
     try { want = localStorage.getItem('luci-desktop-dbg') === '1'; } catch (e) {}

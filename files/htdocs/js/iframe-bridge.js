@@ -43,7 +43,7 @@
 
     var DESKTOP = window.LuCIDesktop;
     if (!DESKTOP) {
-        // Context triage (0.1.0-250, plans/01 #2): embedded-page copies run
+        // Context triage (0.1.0-250): embedded-page copies run
         // without shell.js BY DESIGN (shell branch is never loaded there), so
         // a missing namespace in an embed context is normal flow, not an
         // incident - route it through the DBG gate. The shell-page copy

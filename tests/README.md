@@ -1,7 +1,5 @@
 # Tests
 
-> 端到端操作(换盘/启动/安装/跑测试)见 `docs/runbook.md`。
-
 Three levels, from zero-setup to full device verification.
 
 ## Level 1 — JS unit tests (any machine, runs in CI)
@@ -146,8 +144,7 @@ RFC 5737 documentation range (`192.0.2.x`). The Level 1 runner scans the
 publishable file set (`files/`, `tests/`, `tools/`, `probe/`, `docs/`, `po/`,
 `.github/`, `README.md`, `README.zh-CN.md`, `Makefile`, `.gitignore`,
 `AGENTS.md`, `tests/README.md`) and fails on a leak. Internal-only docs
-(`internal-notes.md`, `docs/case-notes/`, `docs/runbook.md`, `docs/firmware-sources.md`,
-`docs/upstream-argon-diff.md`, `probe/.local-env`) are excluded — see the "敏感信息与个人测试信息" section in
+and `probe/.local-env` are excluded — see the "敏感信息与个人测试信息" section in
 `AGENTS.md` for the red lines and the narrow allowlist mechanism.
 
 

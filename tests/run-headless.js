@@ -422,7 +422,7 @@ function i18nDriftCheck() {
     console.log('✅ i18n catalog: pot/po match the dict (no drift)');
 }
 
-// ===== dual-template sync gate (.ut <-> .htm, plans/05) =====
+// ===== dual-template sync gate (.ut <-> .htm) =====
 // header/footer/sysauth exist as ucode (.ut) AND lua (.htm) pairs; both
 // must render equivalent output. A raw diff is noise: code skins differ
 // ({% %}/{{ }} vs <% %>/<%= %>), and the Lua side emits tags from inside
@@ -837,7 +837,7 @@ function widgetStyleContractCheck() {
     console.log('✅ widget inline-style contract: static styles are CSS-driven');
 }
 
-// ===== interval ownership gate (0.1.0-258, plans/04) =====
+// ===== interval ownership gate (0.1.0-258) =====
 // Widget-domain timers must declare an owner: every `setInterval(` or
 // `new Function(` occurrence in widget.js + widgets/*.js needs a
 // `// interval-owner: <unit>` comment within the 4 lines above it, naming
@@ -847,7 +847,7 @@ function widgetStyleContractCheck() {
 // would turn that luck into listener snow-avalanches and timer leaks.
 // This gate is a live wire reminder, not a behavior check. The shell-dome
 // timers (shell.js/desktop.js/taskbar.js/cbi-compat.js) are page-lifetime
-// and audited in the plans/04 appendix.
+// and audited in the interval-ownership appendix.
 function intervalOwnerCheck() {
     const targets = ['files/htdocs/js/widget.js'];
     const wdir = path.join(THEME_DIR, 'files/htdocs/js/widgets');
@@ -868,11 +868,11 @@ function intervalOwnerCheck() {
         });
     });
     if (bad.length) {
-        console.log('\u274c interval ownership gate (plans/04):\n  ' + bad.join('\n  ') +
+        console.log('\u274c interval ownership gate:\n  ' + bad.join('\n  ') +
             '\n  \u2192 within the 4 lines above every setInterval()/new Function(), add:\n' +
             '        // interval-owner: <unit> (who owns it, who stops it)\n' +
             '    instance timers must be cleared on disable(); page-lifetime\n' +
-            '    singletons must say so explicitly. Audit table: plans/04 appendix A.');
+            '    singletons must say so explicitly. Audit table: the interval-ownership appendix A.');
         process.exit(1);
     }
     console.log('\u2705 interval ownership: every widget-domain timer declares its owner');
@@ -1107,7 +1107,7 @@ function debugGateOrderCheck() {
         problems.push('debugGateOrderCheck failed: ' + e.message);
     }
     if (problems.length) {
-        console.log('❌ debug gate order broken:\n' + problems.map(function(p) { return '  ' + p; }).join('\n') + '\n  → plans/01-console-log-dbg.md');
+        console.log('❌ debug gate order broken:\n' + problems.map(function(p) { return '  ' + p; }).join('\n') + '');
         process.exit(1);
     }
     console.log('✅ debug gate order: debug.js precedes every theme js script in both header templates');
@@ -1226,10 +1226,7 @@ const SECRET_SCAN_SCOPE_FILES = ['Makefile', '.gitignore', 'AGENTS.md', 'tests/R
 // Internal / machine-local — never published. probe/.local-env holds the real
 // values on purpose (it is gitignored); probe/.local-env.example is the public
 // template and IS scanned (placeholders only).
-const SECRET_SCAN_EXCLUDE = ['internal-notes.md', 'probe/.local-env', 'BRANCH-DIFF.md',
-    // Internal docs: never published, so they may name devices freely.
-    'docs/case-notes/', 'docs/runbook.md', 'docs/firmware-sources.md',
-    'docs/upstream-argon-diff.md'];
+const SECRET_SCAN_EXCLUDE = ['probe/.local-env', 'doc/'];
 const SECRET_SCAN_BINARY_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico',
     '.bmp', '.woff', '.woff2', '.ttf', '.otf', '.eot', '.pdf', '.zip', '.gz', '.xz',
     '.tar', '.ipk', '.apk', '.so', '.mo', '.bin']);
