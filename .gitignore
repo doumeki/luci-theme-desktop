@@ -3,11 +3,6 @@
 *~
 .DS_Store
 probe/.local-env
-# Local ad-hoc probe/debug scripts (kept on disk for local dev, not published).
-# The device-agnostic probes are tracked: tests/*.js (the 22 ad-hoc probes) and
-# probe/pw-alert-cdp.js — they login through probe/lib.js, which reads
-# probe/.local-env (gitignored) or PROBE_* env, so they carry no device secrets.
-# What remains below is still machine-specific and stays out of version control.
 probe/toast-sync.js
 probe/sticky-store-probe.js
 probe/window-cascade.js
@@ -19,19 +14,10 @@ probe/runtime-matrix.js
 probe/clean-sticky.sh
 probe/clean-sticky-keep.sh
 probe/bell-badge.js
-
-# Local dev preview pages (kept on disk, not published)
 dev.html
 mobile-demo.html
-
-# 本地分支差异记录（勿提交，见 BRANCH-DIFF.md）
 BRANCH-DIFF.md
-
-# Case-note evidence screenshots: kept on the build VM, not published.
 docs/case-notes/shots/
-
-# Generated geometry samples/baselines (device-specific, not published).
 tests/fixtures/geometry/
-
-# Local internal notes (never published).
+doc/backup/
 doc/
