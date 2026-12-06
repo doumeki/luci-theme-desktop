@@ -2,9 +2,9 @@
 /* quantum-drag-probe.js — diagnose quantum drag on a real router
  *
  * Usage:
- *   node probe/quantum-drag-probe.js                       # 1.1 direct (passwordless curl)
+ *   node probe/quantum-drag-probe.js                       # dev1 direct (passwordless curl)
  *   PROBE_ROUTER=<router-ip-or-host> PROBE_SSH=<ssh-host> \
- *     PROBE_SSH_KEY=<path-to-private-key> node probe/quantum-drag-probe.js   # 253 (ssh-forged session)
+ *     PROBE_SSH_KEY=<path-to-private-key> node probe/quantum-drag-probe.js   # dev2 (ssh-forged session)
  *
  * Login cookie name follows the LuCI runtime, not the device: Lua track sets
  * `sysauth`, ucode track sets `sysauth_http` (Runtime.cookieName()). lib.login()

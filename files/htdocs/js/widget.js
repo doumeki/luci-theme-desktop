@@ -636,7 +636,7 @@
             // the boot POST (STALE data, without the widget the user just
             // enabled) could land on the server AFTER the user's POST and
             // overwrite it, so a widget enabled then F5'd vanished from UCI
-            // (real bug on mobile mobile track, fixed by removing the write-
+            // (real bug on a mobile device, fixed by removing the write-
             // back + serializing _saveToUCI). Normalization is idempotent
             // and happens in memory on every load; nothing needs persisting.
             DBG('[widget] loadConfig: ' + Object.keys(self.instances).length + ' active, ' +
@@ -678,7 +678,7 @@
         // must not race each other. Without this, two fire-and-forget POSTs
         // (e.g. boot restore write-back + user enable) could arrive out of
         // order and the STALE one would win — the newer widget vanished
-        // from UCI on the next F5 (real bug on mobile mobile track). While a
+        // from UCI on the next F5 (real bug on a mobile device). While a
         // POST is in flight the latest data is parked and sent on done().
         // The DOM write (setSectionLocal) ALWAYS happens synchronously —
         // the desktop-config tag is the single-page source of truth, so a

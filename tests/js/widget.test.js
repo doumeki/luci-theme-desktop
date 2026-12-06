@@ -280,7 +280,7 @@ describe('Widget config persistence', function() {
     });
 
     it('loadConfig NEVER posts a write-back (boot must not race user saves)', function() {
-        // Regression for the 1.1 mobile-track bug: after boot, loadConfig
+        // Regression for the mobile-track bug: after boot, loadConfig
         // saved the restored (STALE, pre-user-action) list — racing the
         // user's own save right after F5; whichever POST landed last won,
         // so a widget the user just enabled vanished from UCI.

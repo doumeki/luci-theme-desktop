@@ -14,18 +14,18 @@
 # 要求目标机已部署含修复 C 的主题(>= 0.1.0-329)。
 # 前提:web 登录免密(dev1 如此)。带密码的设备先 export LUCI_WEB_PW=...,
 #       否则需要 ssh 可达(dev2 用 SSH_KEY_2 或 PROBE_SSH_KEY forge)。
-# SSH 侧:dev1 免密;253 需要密钥(SSH_KEY_2,或 export PROBE_SSH_KEY 覆盖)。
+# SSH 侧:dev1 免密;dev2 需要密钥(SSH_KEY_2,或 export PROBE_SSH_KEY 覆盖)。
 #
 # 用法:bash tests/session-expiry-device.sh [dev1|dev2]
 # 设备地址从 probe/.local-env 读(ROUTER_1/ROUTER_2),输出已脱敏。
 set -u
 cd "$(dirname "$0")/.." || exit 1
 set -a; source probe/.local-env 2>/dev/null; set +a
-D="${1:-1.1}"
+D="${1:-dev1}"
 SSH="ssh -o BatchMode=yes -o ConnectTimeout=8"
 case "$D" in
-  1.1) HOST="${ROUTER_1:?ROUTER_1 not set in probe/.local-env}" ;;
-  253) HOST="${ROUTER_2:?ROUTER_2 not set in probe/.local-env}"
+  dev1) HOST="${ROUTER_1:?ROUTER_1 not set in probe/.local-env}" ;;
+  dev2) HOST="${ROUTER_2:?ROUTER_2 not set in probe/.local-env}"
        K="${PROBE_SSH_KEY:-${SSH_KEY_2:-}}"
        [ -n "$K" ] && SSH="$SSH -i $K" ;;
   *) echo "usage: bash tests/session-expiry-device.sh [dev1|dev2]"; exit 2 ;;

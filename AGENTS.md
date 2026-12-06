@@ -20,7 +20,7 @@ node tests/layout-contract.js      # 布局契约（页面快照 × 多个视口
 
 - `doc/` — 内部资料目录（构建、部署、排查记录等），**不随发布分支提供**；
   克隆下来没有这个目录属正常，忽略即可。
-- `docs/` — 随仓库发布的文档（功能说明、格式约定、测试手册入口）。
+- `dev/` — 随仓库发布的开发文档（测试规范与手册、功能说明、格式约定）。
 
 ## 架构要点（改代码前必读）
 
@@ -103,8 +103,8 @@ node tests/layout-contract.js      # 布局契约（页面快照 × 多个视口
 - **L2**：`tests/lua/test-runtime.lua` — runtime 抽象层（需在 OpenWrt 环境运行）
 - **L3**：`probe/` — 部署/冒烟/真机探针（可选；需自备设备，配置用 `.local-env.example` 模板）
 
-详见 `tests/README.md`。
+详见 `dev/testing/README.md`。
 
 ## 更多文档
 
-- `tests/README.md` — 测试手册（三级别、CI）
+- `dev/testing/README.md` — 测试手册（三级别、CI）

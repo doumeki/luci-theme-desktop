@@ -533,8 +533,8 @@ describe('IframeBridge.fitTtydIframe', function() {
         assert.ok(!m.iframe.style.height, 'regular page iframe untouched');
     });
 
-    it('legacy ttyd (legacy): iframe directly in .main-right, port 7681', function() {
-        // 253/Lua runtime terminal page has no #view — the ttyd iframe
+    it('legacy ttyd: iframe directly in .main-right, port 7681', function() {
+        // Lua runtime terminal page has no #view — the ttyd iframe
         // (src :7681) sits directly inside .main-right at ~380px, leaving
         // a band below it. Must be fitted to the container bottom.
         var ttydIframe = {

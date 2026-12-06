@@ -564,7 +564,7 @@ var IframeBridge = {
                 var mr = doc.querySelector('.main-right');
                 if (!mr) return;
                 if (!iframe) {
-                    // Legacy ttyd (legacy): iframe sits directly in .main-right
+                    // Legacy ttyd: iframe sits directly in .main-right
                     // and points at the ttyd port (7681).
                     var cands = mr.querySelectorAll('iframe');
                     for (var i = 0; i < cands.length; i++) {

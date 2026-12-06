@@ -68,7 +68,7 @@ settings.
 AI-assisted contributors: read [`AGENTS.md`](AGENTS.md) first — architecture,
 rules and gotchas for AI coding tools.
 
-See `tests/README.md` for the test levels:
+See `dev/testing/README.md` for the test levels:
 - **L1** — headless-browser unit tests, runs in CI on every push/PR
   (`node tests/run-headless.js`, needs Node + Firefox + geckodriver)
 - **L2** — Lua runtime layer tests (optional, needs an OpenWrt device)

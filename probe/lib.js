@@ -36,7 +36,7 @@ try {
 const ROUTER = process.env.PROBE_ROUTER || localEnv.ROUTER_1 || '127.0.0.1';
 // ssh-forged-session target (Lua track box with a root password). Explicit
 // PROBE_SSH wins; the key falls back to SSH_KEY_2 from probe/.local-env so
-// `PROBE_ROUTER=<253> PROBE_SSH=<253>` is enough on this machine.
+// `PROBE_ROUTER=<ip> PROBE_SSH=<ip>` is enough on this machine.
 const SSH_HOST = process.env.PROBE_SSH || '';
 const SSH_KEY = process.env.PROBE_SSH_KEY || localEnv.SSH_KEY_2 || '';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -136,7 +136,7 @@ async function login(sid) {
         // stored). Passwordless boxes (dev1) log in here; password boxes
         // (dev2: endpoint no_password=false, empty POST re-renders the login
         // form — q676) fall through to the forge below. q652b note: that run
-        // executed against dev1 (sysauth_http cookie), NOT 253 — 253 has
+        // executed against dev1 (sysauth_http cookie), NOT dev2 — dev2 has
         // never accepted an empty-password login.
         const host = SSH_HOST;
         try {
@@ -164,13 +164,13 @@ async function login(sid) {
         const tok = JSON.parse(create).ubus_rpc_session;
         execSync(`ssh ${key} root@${host} "ubus call session set '{\\"ubus_rpc_session\\":\\"${tok}\\",\\"values\\":{\\"token\\":\\"${tok}\\",\\"username\\":\\"root\\",\\"acl\\":\\"unlimited\\"}}'"`);
         // Cookie name comes from the box (runtime-driven), not from a
-        // device→track assumption — two devices have both drifted tracks.
+        // device→track assumption — both devices have drifted tracks.
         const cookieName = detectCookieName(host, tok);
         // NOTE: navigate to the PROBE_SSH host itself — lib.ROUTER may
         // point at a DIFFERENT device (ROUTER_1), which would register the
         // cookie on the wrong domain and leave the probe logged out
-        // (2026-08-29: the 253 probe showed the login page because the
-        // cookie was injected on mobile's domain).
+        // (2026-08-29: the dev2 probe showed the login page because the
+        // cookie was injected on dev1's domain).
         await nav(sid, `http://${host}/cgi-bin/luci/`);
         await sleep(1500);
         console.log(`[lib] login cookie: ${cookieName} (ssh-forged session, from the runtime)`);

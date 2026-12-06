@@ -3,7 +3,7 @@
  * 且无重弹）→ 需再点一次。修复：移动端铃铛 = forceReview（恒重弹不关闭）。
  * 验证：造一个 on-screen changes toast → 开 switcher → 点铃铛 →
  * 断言 toast 仍可读（修复前会被 dismissAll 清掉）。
- * 用法同 runtime-matrix（默认 dev1；253 用 PROBE_SSH）。
+ * 用法同 runtime-matrix（默认 dev1；dev2 用 PROBE_SSH）。
  */
 'use strict';
 const lib = require('./lib.js');

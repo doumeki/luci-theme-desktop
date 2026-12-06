@@ -5,8 +5,8 @@
 # only the warm run is a verdict), then the L3 wide scan and the profile gate.
 # Optional --geometry adds the same-page reference diff on the table pages.
 #
-#   probe/run-slot.sh dev1 1.1
-#   probe/run-slot.sh d253 253
+#   probe/run-slot.sh dev1
+#   probe/run-slot.sh dev2
 #   probe/run-slot.sh istoreos <ip> --geometry
 #
 # Output: /tmp/compat-hot/<label>/report.json, /tmp/compat-scan/<label>/report.json
@@ -19,8 +19,8 @@ cd "$(dirname "$0")/.." || exit 1
 [ -f probe/.local-env ] && . probe/.local-env
 
 case "$TARGET" in
-    1.1) HOST="${ROUTER_1:?ROUTER_1 is not set in probe/.local-env}" ;;
-    253) HOST="${ROUTER_2:?ROUTER_2 is not set in probe/.local-env}" ;;
+    dev1) HOST="${ROUTER_1:?ROUTER_1 is not set in probe/.local-env}" ;;
+    dev2) HOST="${ROUTER_2:?ROUTER_2 is not set in probe/.local-env}" ;;
     *)   HOST="$TARGET" ;;
 esac
 export PROBE_ROUTER="$HOST"
@@ -29,7 +29,7 @@ export PROBE_SSH="$HOST"
 echo "== slot $LABEL @ $HOST $(date '+%F %T') =="
 ssh -o BatchMode=yes -o ConnectTimeout=8 "root@$HOST" 'head -2 /etc/openwrt_release' 2>/dev/null || {
     echo "!! $HOST unreachable"; exit 1; }
-[ "$TARGET" = "1.1" ] && unset PROBE_SSH   # dev1: empty-password curl login
+[ "$TARGET" = "dev1" ] && unset PROBE_SSH   # dev1: empty-password curl login
 
 echo "--- deploy ---"
 ./probe/deploy-theme.sh "$TARGET" 2>&1 | tail -6 || exit 1

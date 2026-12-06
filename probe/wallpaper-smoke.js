@@ -2,7 +2,7 @@
  * 1. 首页加载：无 JS 错误
  * 2. #desktop-wallpaper 应用了背景（gradient 或 URL）
  * 3. desktop-config 读改写正常（getConfig/setSectionLocal 路径）
- * 用法同 runtime-matrix（默认 dev1；253 用 PROBE_SSH）。
+ * 用法同 runtime-matrix（默认 dev1；dev2 用 PROBE_SSH）。
  */
 'use strict';
 const lib = require('./lib.js');

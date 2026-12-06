@@ -26,7 +26,7 @@ describe('Desktop terminal shortcut availability probe', function() {
     var origFetch, origRuntime, origUnavailable, origRender;
 
     function setupMenu(hasTerminal) {
-        // Real menu hrefs are FULL paths (verified on mobile):
+        // Real menu hrefs are FULL paths (verified on a device):
         // "/cgi-bin/luci/admin/status/overview" etc.
         window.LuCIMenuData = [{
             href: '/cgi-bin/luci/admin/status/overview',

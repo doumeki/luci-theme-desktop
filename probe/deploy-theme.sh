@@ -3,12 +3,12 @@
 # 位置: theme git 的 probe/ 目录
 #
 # 用法:
-#   ./probe/deploy-theme.sh <device>      # ROUTER_1（见 probe/.local-env）
-#   ./probe/deploy-theme.sh <device>      # ROUTER_2（见 probe/.local-env）
+#   ./probe/deploy-theme.sh dev1     # ROUTER_1（见 probe/.local-env）
+#   ./probe/deploy-theme.sh dev2     # ROUTER_2（见 probe/.local-env）
 #   ./probe/deploy-theme.sh <IP>     # 完整 IP 亦可
 #
 # 流程: make compile（当前 checkout 分支!）→ 找最新 ipk → scp → md5 对比(防中断)
-#       → opkg install --force-reinstall → 清 Lua 模板缓存(仅 253) → 确认版本
+#       → opkg install --force-reinstall → 清 Lua 模板缓存(仅 dev2) → 确认版本
 #
 # ⚠️ 分支分工（2026-08-15 合并后）: 单包双轨 —— 同一 ipk 同时含 Lua(.htm) 与
 #   ucode(.ut) 模板 + runtime.lua 抽象层，两台设备都装合并分支（dev-branch）
@@ -30,8 +30,8 @@ usage() {
 
 TARGET="$1"
 case "$TARGET" in
-    1.1)        HOST="${ROUTER_1:-<ROUTER_1>}"; KEY="" ;;
-    253)        HOST="${ROUTER_2:-<ROUTER_2>}"; KEY="${SSH_KEY_2:-}" ;;
+    dev1)       HOST="${ROUTER_1:-<ROUTER_1>}"; KEY="" ;;
+    dev2)       HOST="${ROUTER_2:-<ROUTER_2>}"; KEY="${SSH_KEY_2:-}" ;;
     *)          HOST="$TARGET"; KEY="" ;;
 esac
 
@@ -130,7 +130,7 @@ echo "== uci-defaults 兜底执行 (注册+激活主题, 幂等; 文件已被固
 # ===== 内容 tab era（2026-11-15）=====
 # 不再由部署脚本写 desktop.settings.tab_era：脚本不可能知道别人的固件属于
 # 哪一代 LuCI（两台的 luci.version 被 OEM 改成同一个假戳，luci.js 两台都没
-# 有，cbi.js 大小一致），按目标名硬编码只会把 1.1/253 绑死。
+# 有，cbi.js 大小一致），按目标名硬编码只会把 dev1/dev2 绑死。
 # 现在它是设备上的设置项：设置 → 主题 → 兼容性 → 「Tab 优先」：
 #   自动（跟随设备，unset）/ 页面内（老 LuCI 19.07）/ 标题栏（现代）
 # 老 LuCI 设备由用户手动选「页面内」；unset / 自动 = 现代 = 修复前行为。
@@ -138,7 +138,7 @@ echo "== Tab 优先 是设备设置项（设置→主题→兼容性），部署
 
 # Lua track 模板缓存：装包不清的话 header.htm 渲染旧版（JS 静态文件不受影响）。
 # 单包双轨后两台目标都是 Lua track —— 无条件清（2026-11-15: EzOpWrt 换固件后
-# 旧缓存遮蔽新菜单树，原 KEY 条件导致 1.1 目标漏清，故改无条件）
+# 旧缓存遮蔽新菜单树，原 KEY 条件导致 dev1 目标漏清，故改无条件）
 ssh "${OPT[@]}" "root@$HOST" "rm -f /tmp/luci-indexcache*; rm -rf /tmp/luci-modulecache" 2>/dev/null
 echo "== 已清 Lua 模板缓存 (luci-indexcache/modulecache)"
 

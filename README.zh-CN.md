@@ -61,7 +61,7 @@ uci commit luci
 
 AI 辅助贡献者请先阅读 [`AGENTS.md`](AGENTS.md) —— 架构、铁律与踩坑速查。
 
-测试分级见 `tests/README.md`：
+测试分级见 `dev/testing/README.md`：
 - **L1** — 无头浏览器单元测试，每次 push/PR 由 CI 自动运行
   （`node tests/run-headless.js`，需要 Node + Firefox + geckodriver）
 - **L2** — Lua runtime 层测试（可选，需要 OpenWrt 设备）

@@ -4,7 +4,7 @@
  * profile (cookie name / cbi.js / xhr.js / ui.js / cbi.css hashes / menu hash /
  * track dirs) BEFORE it may stand in for a representative device. An unknown
  * profile => auto-escalate to the L4 hot pack + store a baseline; never "just
- * run it as 1.1/253" — the overview-blank case (2026-11-15) is exactly the
+ * run it as dev1/dev2" — the overview-blank case (2026-11-15) is exactly the
  * new-generation trap this rule exists for.
  *
  * Ratchet: every real-world incident adds a detector or an expectation here.

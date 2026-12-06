@@ -1220,8 +1220,8 @@ function testManifestCheck() {    const RUNNER_HTML = 'tests/js/test-runner.html
 const SECRET_SCAN_ALLOW = [
     // { file: 'files/htdocs/js/example.js', rule: 'ipv4', why: 'SVG path data' },
 ];
-const SECRET_SCAN_SCOPE_DIRS = ['files', 'tests', 'tools', 'probe', 'docs', 'po', '.github', 'appearance'];
-const SECRET_SCAN_SCOPE_FILES = ['Makefile', '.gitignore', 'AGENTS.md', 'tests/README.md',
+const SECRET_SCAN_SCOPE_DIRS = ['files', 'tests', 'tools', 'probe', 'dev', 'po', '.github', 'appearance'];
+const SECRET_SCAN_SCOPE_FILES = ['Makefile', '.gitignore', 'AGENTS.md', 'dev/testing/README.md',
     'README.md', 'README.zh-CN.md', 'LICENSE', 'git-safe.sh'];
 // Internal / machine-local — never published. probe/.local-env holds the real
 // values on purpose (it is gitignored); probe/.local-env.example is the public

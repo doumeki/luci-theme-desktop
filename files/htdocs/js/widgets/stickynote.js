@@ -432,7 +432,7 @@
     // restored view is incomplete (a widget the user enabled before the
     // F5 is still loading, or its UCI row raced the page render), the save
     // would overwrite UCI with the stale list and PERMANENTLY delete the
-    // widget (real bug: net-traffic vanished on mobile after F5). Restoring a
+    // widget (real bug: net-traffic vanished after F5). Restoring a
     // missing slot is idempotent layout work — the next real user action
     // persists it.
     function syncSlots() {

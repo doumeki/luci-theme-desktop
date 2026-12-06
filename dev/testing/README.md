@@ -87,9 +87,9 @@ design**: device addresses/ssh keys are read from `probe/.local-env`
 (gitignored — copy `.local-env.example` and fill in your values).
 
 ```sh
-bash probe/deploy-theme.sh <device>    # build + deploy + smoke (package manager auto-detected)
+bash probe/deploy-theme.sh <device>   # build + deploy + smoke (package manager auto-detected)
 bash probe/deploy-theme.sh <device>
-bash probe/theme-ctl.sh desktop|argon [dev1|dev2]
+bash probe/theme-ctl.sh desktop|argon [<device>]
 ```
 
 Device-level tab policy matrix (the sibling-tabs "modes" on a live page,
@@ -100,13 +100,13 @@ show sibling bars with themselves active, and category/plain pages plus
 full-shell (non-embed) visits show no bar at all.
 
 Device-level session-expiry mechanism (q685): `bash
-tests/session-expiry-device.sh [dev1|dev2]` — logs in (real form POST), then
+tests/session-expiry-device.sh <device>` — logs in (real form POST), then
 destroys the probe session out-of-band via ubus and asserts the theme
 endpoints report the dead session: `uci_changes` flips `"session":false`
 and the changes apply endpoint returns 401 auth; a fresh login revives it.
 Zero config mutation (GETs + one guaranteed-401 POST only). Requires the
 theme carrying the q685 `session` bit (>= 0.1.0-329) on the target. The
-out-of-band ubus destroy goes over ssh: dev1 is keyless, dev2 (legacy) uses
+out-of-band ubus destroy goes over ssh: one device is keyless, the other uses
 `SSH_KEY_2` (or `PROBE_SSH_KEY`). Login is the real form POST; when a target
 has a web password we do not hold (`LUCI_WEB_PW` unset) the script falls back
 to an ssh-forged, probe-owned session (created and destroyed via ubus), so
@@ -141,9 +141,9 @@ public pushes are irreversible. Keep personal values in the gitignored
 `probe/.local-env`, use the variables listed above, and write examples with
 placeholders (`<router-ip-or-host>`, `<path-to-private-key>`, `${VAR}`) or the
 RFC 5737 documentation range (`192.0.2.x`). The Level 1 runner scans the
-publishable file set (`files/`, `tests/`, `tools/`, `probe/`, `docs/`, `po/`,
+publishable file set (`files/`, `tests/`, `tools/`, `probe/`, `dev/`, `po/`,
 `.github/`, `README.md`, `README.zh-CN.md`, `Makefile`, `.gitignore`,
-`AGENTS.md`, `tests/README.md`) and fails on a leak. Internal-only material
+`AGENTS.md`, `dev/`) and fails on a leak. Internal-only material
 and `probe/.local-env` are not scanned — see the "敏感信息与个人测试信息" section in
 `AGENTS.md` for the red lines and the narrow allowlist mechanism.
 

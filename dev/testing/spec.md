@@ -29,7 +29,7 @@
 | `cbiCacheBusterCheck` | `cbi.js` 必须带 `?v=<mtime>` |
 | `controllerIndexEnvCheck` | `index()` 内禁止裸调同模块函数 |
 | i18n 一致性 | dict / pot / po 键对齐 |
-| `secretScan` | files/tests/tools/probe/docs/po/README 无密钥 |
+| `secretScan` | files/tests/tools/probe/dev/po/README 无密钥 |
 
 ## 2. L1 JS 行为 + 布局契约
 
@@ -94,14 +94,14 @@
 | immortal | ImmortalWrt 25.12-SNAPSHOT | ucode | apk | SNAPSHOT 漂移 |
 | lenyu | LenYu（Immortal 系） | ucode | apk | 品牌定制 |
 
-> 现状：253 = 24.10.5（Lua，opkg）；1.1 当前 = 24.10.8（Lua，opkg）。**ucode LuCI 路径需靠 25.12 槽验证**，不能只靠 1.1。
+> 现状：一台 Lua 设备 24.10.5（opkg）、一台 24.10.8（opkg）。**ucode LuCI 路径需靠 25.12 槽验证**，不能只靠同一台设备。
 
 ## 8. 什么时候轮换固件
 
 | 触发 | 最小覆盖 | 用时 |
 |---|---|---|
-| 仅 CSS/JS 行为（布局、手势、图标） | 不换固件：L0+L1 + 253 上 L4 热跑 | 15 min |
-| 改 header/footer 模板、新增变量 | **Lua 一槽 + ucode 一槽**（253 + 25.12 任一） | 40 min |
+| 仅 CSS/JS 行为（布局、手势、图标） | 不换固件：L0+L1 + 一台 Lua 设备上 L4 热跑 | 15 min |
+| 改 header/footer 模板、新增变量 | **Lua 一槽 + ucode 一槽**（Lua 设备 + 25.12 任一） | 40 min |
 | 改 `deploy-theme.sh` / 打包 / 依赖 | 三种包管理各一槽：opkg(24.10) + apk(25.12) + 厂商槽 | 60 min |
 | 改 runbook/换盘脚本/VM 配置 | 全九槽 | 2 h |
 | 发版前 | 全九槽 | 2 h |
@@ -109,7 +109,7 @@
 轮换注意：
 1. 源镜像只读：只做 `.vmdk_<slot>` → `.vmdk` 单向复制；
 2. 每次换盘先 `vm-wait`，再部署；
-3. iStoreOS 新槽首启需串口配 LAN=1.1、WAN=eth1、br-lan 加 eth0，配置后写回槽盘；
+3. iStoreOS 新槽首启需串口配 LAN 网段、WAN=eth1、br-lan 加 eth0，配置后写回槽盘；
 4. 官方固件缺依赖：24.10 补 `curl luci-lua-runtime`，25.12 先补 `wan` 再 `apk update`；
 5. 记录固件串（`DISTRIB_ID/RELEASE`）+ 主题版本，否则结果无法归因。
 

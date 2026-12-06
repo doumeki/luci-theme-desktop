@@ -12,16 +12,16 @@ PROBE_DIR="$(cd "$(dirname "$0")" && pwd)"
 #   3. version.txt 与期望版本一致（可选参数）
 #
 # 用法: ./probe/deploy-smoke.sh dev1|dev2 [期望版本]
-#   1.1 = ${ROUTER_1}（空密码 curl 登录） 253 = ${ROUTER_2}（ssh 铸 session）
-#   ⚠️ 1.1/253 只是设备别名，**不代表 runtime track**：cookie 名随 runtime
+#   dev1 = ${ROUTER_1}（空密码 curl 登录） dev2 = ${ROUTER_2}（ssh 铸 session）
+#   ⚠️ dev1/dev2 只是设备别名，**不代表 runtime track**：cookie 名随 runtime
 #   （Lua→sysauth，ucode→sysauth_http；见 runtime.lua 的 cookieName()），
 #   设备重刷/换固件会漂移。下面按设备走的登录分支只是历史代理。
 set -u
 
 HOST=""; KEY=""
 case "${1:-}" in
-    1.1) HOST="${ROUTER_1:-<ROUTER_1>}"; KEY="" ;;
-    253) HOST="${ROUTER_2:-<ROUTER_2>}"; KEY="${SSH_KEY_2:-}" ;;
+    dev1) HOST="${ROUTER_1:-<ROUTER_1>}"; KEY="" ;;
+    dev2) HOST="${ROUTER_2:-<ROUTER_2>}"; KEY="${SSH_KEY_2:-}" ;;
     *) echo "用法: $0 dev1|dev2 [期望版本]"; exit 2 ;;
 esac
 EXPECT_VER="${2:-}"
@@ -50,7 +50,7 @@ else
     fi
     ssh "${OPT[@]}" "root@$HOST" \
         "ubus call session set '{\"ubus_rpc_session\":\"$TOK\",\"values\":{\"token\":\"$TOK\",\"username\":\"root\"}}'" >/dev/null 2>&1
-    # ssh 铸 session 分支按 Lua track 的 cookie 名写 jar（本机 253 走这条路）。
+    # ssh 铸 session 分支按 Lua track 的 cookie 名写 jar（本机 dev2 走这条路）。
     # ⚠️ 这是历史约定，不是权威：若该设备漂到 ucode track，应改为
     # sysauth_http（与 probe/lib.js detectCookieName() 同口径——问设备本身）。
     CK="sysauth"
