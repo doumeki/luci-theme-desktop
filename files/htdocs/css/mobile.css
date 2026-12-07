@@ -586,7 +586,7 @@
         -webkit-overflow-scrolling: touch;
         /* thin, theme-coloured scrollbar instead of the bright platform one */
         scrollbar-width: thin;
-        scrollbar-color: var(--taskbar-fg, rgba(255,255,255,.35)) transparent;
+        scrollbar-color: var(--sb-thumb) transparent;
         padding-bottom: 2px;
     }
     .cbi-table-scroll::-webkit-scrollbar {
@@ -596,7 +596,7 @@
         background: transparent;
     }
     .cbi-table-scroll::-webkit-scrollbar-thumb {
-        background: var(--taskbar-fg, rgba(255,255,255,.35));
+        background: var(--sb-thumb);
         border-radius: 2px;
         opacity: .5;
     }
@@ -642,13 +642,22 @@
  * The default platform scrollbar paints a bright ~10px strip on the right of
  * every scrolling page, which reads as a band of empty white in dark mode.
  * Theme it once, globally (page, window, table boxes). */
+/* The thumb must follow the surface, not the shell chrome: a white thumb is
+   invisible on the light content pages (DDNS, lists) while looking right on
+   the dark taskbar. One variable, flipped by the dark theme. */
+:root {
+    --sb-thumb: rgba(0, 0, 0, 0.42);
+}
+html[data-theme="dark"] {
+    --sb-thumb: rgba(255, 255, 255, 0.42);
+}
 html,
 body,
 .window,
 .cbi-table-scroll,
 textarea {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+    scrollbar-color: var(--sb-thumb) transparent;
 }
 ::-webkit-scrollbar {
     width: 6px;
@@ -658,11 +667,12 @@ textarea {
     background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.26);
+    background: var(--sb-thumb);
     border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.4);
+    background: var(--sb-thumb);
+    filter: brightness(1.3);
 }
 
 /* ===== Plain (compat) pages =====
@@ -736,4 +746,20 @@ html.tb-plain ul.nav-tabs {
 .cbi-value [data-dynlist] img.cbi-image-button {
     vertical-align: middle;
     margin-left: 4px;
+}
+
+/* Shell pages share the same contract (Firefox needs scrollbar-color). */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.45) transparent;
+}
+html ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+html ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }

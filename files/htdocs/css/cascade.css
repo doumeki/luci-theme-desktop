@@ -3544,10 +3544,6 @@ div.commandbox {
   .cbi-page-actions > div > input {
     display: none;
   }
-  ::-webkit-scrollbar {
-    width: 0px !important;
-    height: 0px  !important;
-  }
   .tabs > li > a {
     font-size: 0.9rem;
   }
@@ -3707,3 +3703,30 @@ div.commandbox {
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
 }
 
+/* Scrollbars: one thin, dark thumb on both engines. Chromium/WebView honour
+   ::-webkit-scrollbar, Firefox honours scrollbar-color; setting only one of
+   them leaves the other engine with the near-white platform default. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.45) transparent;
+}
+html ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+html ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+html ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.62);
+  background-clip: content-box;
+}
+html ::-webkit-scrollbar-corner {
+  background: transparent;
+}

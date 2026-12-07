@@ -1038,3 +1038,17 @@ tr.cbi-rowstyle-2 {
   background-color: transparent !important;
 }
 
+/* Same scrollbar contract as cascade.css, inverted for the dark surface. */
+html {
+  scrollbar-color: rgba(255, 255, 255, 0.42) transparent;
+}
+html ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.42);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+html ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.6);
+  background-clip: content-box;
+}
