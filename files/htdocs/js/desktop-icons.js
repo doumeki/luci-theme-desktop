@@ -305,6 +305,7 @@
         //                                 becomes a drag
         //   tap (no move)              -> opens the icon (unchanged)
         _resetDragState: function() {
+            document.documentElement.classList.remove('tb-icon-drag');
             this._dragIcon = null;
             this._dragActive = false;
             this._dragBarred = false;
@@ -328,6 +329,8 @@
         _engageMobileDrag: function(icon, sx, sy) {
             var rect = icon.getBoundingClientRect();
             this._dragActive = true;
+            /* Tell the start-menu swipe to stand down for this gesture. */
+            document.documentElement.classList.add('tb-icon-drag');
             icon.classList.add('drag-reorder');
             this._dragGrab = { x: sx - rect.left, y: sy - rect.top };
             this._dragOrigin = { x: rect.left, y: rect.top };
@@ -373,6 +376,7 @@
         // layout changed (caller re-renders to snap; a re-run with the same
         // order writes nothing).
         _finishMobileDrag: function() {
+            document.documentElement.classList.remove('tb-icon-drag');
             var icon = this._dragIcon;
             if (icon) {
                 icon.classList.remove('drag-reorder');

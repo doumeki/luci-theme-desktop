@@ -1566,6 +1566,10 @@
 
         function onDesktopSurface(el) {
             if (!el || !el.closest) return true;
+            /* Icons are drag-reorder targets: the panel swipe must not steal
+               their touch, or moving an icon also slides the menu out. */
+            if (el.closest('.desktop-icon')) return false;
+            if (document.documentElement.classList.contains('tb-icon-drag')) return false;
             return !el.closest('.window, #start-menu, #app-switcher, #taskbar, #widget-layer');
         }
 
@@ -1616,6 +1620,7 @@
 
         document.addEventListener('touchmove', function(e) {
             if (!tracking || !e.touches || e.touches.length !== 1 || !menuEl) return;
+            if (document.documentElement.classList.contains('tb-icon-drag')) { tracking = false; return; }
             var t = e.touches[0];
             dx = t.clientX - sx;
             var dy = t.clientY - sy;
