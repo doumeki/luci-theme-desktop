@@ -1053,17 +1053,46 @@ html ::-webkit-scrollbar-thumb:hover {
   background-clip: content-box;
 }
 
-/* 0.1.0-514: compact nftables status chips in dark mode */
-.nft-rules .ifacebadge,
-.nft-rules td > .ifacebadge,
-.nft-rules .td > .ifacebadge {
-  background: #2f3237;
-  border-color: #464b52;
-  color: #e3e7ec;
+/* 0.1.0-515: firewall status (nftables), Argon dark palette */
+.nft-table > .cbi-section,
+.nft-table > h3,
+.nft-table .nft-chain {
+  background-color: #252526;
+  box-shadow: 0 0 0.5rem rgba(0, 0, 0, 0.35);
 }
-.nft-rules .ifacebadge var {
-  color: #aeb7c2;
+.nft-table > .cbi-section > h3,
+.nft-table > h3 {
+  background-color: #252526;
+  color: #e6e6e6;
 }
-.nft-rules .ifacebadge strong {
-  color: #ffffff;
+.nft-table .nft-chain > h4 {
+  background-color: #333;
+  color: #e6e6e6;
+}
+.nft-table .nft-chain-hook,
+.nft-table .nft-chain-hook li {
+  color: #e6e6e6;
+}
+.nft-table .nft-rules {
+  color: #e6e6e6;
+}
+.nft-table .nft-rules .tr > .th {
+  background-color: #2d2d2d;
+  color: #e6e6e6;
+  border-top-color: #252526;
+}
+.nft-table .nft-rules .tr > .td {
+  background-color: #252526;
+  color: #e6e6e6;
+  border-top-color: #252526;
+}
+.nft-table .nft-rules > .tr:nth-child(2n of :has(> .td)) > .td {
+  background-color: #2d2d2d;
+}
+.nft-table .nft-rules .ifacebadge {
+  background: #333;
+  color: #e6e6e6;
+}
+.nft-table .nft-rules a {
+  color: #e6e6e6;
 }

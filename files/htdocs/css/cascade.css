@@ -3790,39 +3790,254 @@ fieldset:has(.cbi-dropdown[open]),
   text-overflow: ellipsis;
 }
 
-/* ---- Firewall status (nftables) chips (0.1.0-514) ----
-   status/nftables.js renders every rule match/action as an inline
-   .ifacebadge. The generic .ifacebadge padding (0.5rem 1rem) + shadow
-   turned each single-line chip into a card-sized grey block; keep them as
-   compact pills like the reference theme: thin border, small padding. */
-.nft-rules .ifacebadge {
-  display: inline-block;
-  padding: 0.1rem 0.45rem;
-  margin: 0.15rem 0.2rem 0.15rem 0;
-  border: 1px solid #d9dee5;
-  border-radius: 0.25rem;
-  background: #f6f7f9;
-  box-shadow: none;
-  color: #2f3742;
+/* ---- Firewall status (nftables) — styled after Argon v3.2.2 (0.1.0-515) ----
+   Status → Firewall renders .nft-table holding the table title card and a
+   .nft-chains list; every chain (.nft-chain) is a white rounded card with an
+   h4 header, hook list and a .nft-rules table whose fragments are
+   .ifacebadge pills. Our generic .cbi-section / h4 / table rules made this
+   view cramped and off-brand, so mirror Argon 3.2.2 here: 12px card radius,
+   16px soft shadow, 16px/20px padding, #f6f9fc header row, #eee pills
+   without borders and underlined action links. */
+
+/* layout: gap between title card and chains, and between chains */
+.nft-table,
+.nft-chains {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1rem;
+}
+
+/* title card: 25.12 wraps the h3 in a .cbi-section, 24.10 uses the bare h3 */
+.nft-table > .cbi-section {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border-radius: 0.75rem;
+  box-shadow: 0 0 1rem rgba(136, 152, 170, 0.15);
+  overflow: visible;
+}
+.nft-table > .cbi-section > h3,
+.nft-table > h3 {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  color: #32325d;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  border-radius: 0.75rem;
+}
+.nft-table > h3 {
+  box-shadow: 0 0 1rem rgba(136, 152, 170, 0.15);
+}
+
+/* chain card */
+.nft-table .nft-chain {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border-radius: 0.75rem;
+  box-shadow: 0 0 1rem rgba(136, 152, 170, 0.15);
+  overflow: visible;
+}
+.nft-table .nft-chain > h4 {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  color: #32325d;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+  border-radius: 0.75rem 0.75rem 0 0;
+  overflow-wrap: anywhere;
+  scroll-margin-block-start: 1rem;
+}
+.nft-table .nft-chain > h4:target {
+  outline: 2px solid #3446ab;
+  outline-offset: 2px;
+}
+
+/* hook / policy lines under the chain title */
+.nft-table .nft-chain-hook {
+  padding: 0.5rem 1.25rem 1rem;
+  color: #32325d;
   font-size: 0.8125rem;
-  line-height: 1.55;
+  line-height: 1.5;
+}
+.nft-table .nft-chain-hook ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nft-table .nft-chain-hook li {
+  margin: 0;
+  padding: 0;
+}
+
+/* rules table */
+.nft-table .nft-rules {
+  display: table;
+  width: 100%;
+  margin: 0;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 0;
+  /* the theme's global `table { font-size: .7rem !important }` shrinks the pills' text */
+  font-size: 0.8125rem !important;
+  color: #32325d;
+  overflow: visible;
+}
+.nft-table .nft-rules .tr,
+.nft-table .nft-rules .tr.table-titles {
+  display: table-row;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.nft-table .nft-rules .tr > .th,
+.nft-table .nft-rules .tr > .td {
+  display: table-cell;
+  min-width: 0;
+  padding: 0.5rem 1.25rem !important;
+  text-align: start !important;
+  vertical-align: top;
+  font-size: 0.8125rem;
+  line-height: 1.5;
   white-space: normal;
-  vertical-align: middle;
+  overflow-wrap: anywhere;
+  border: 0;
+  border-top: 1px solid #ddd;
+  box-shadow: none;
 }
-.nft-rules td > .ifacebadge,
-.nft-rules .td > .ifacebadge {
-  background: #f6f7f9;
-}
-.nft-rules .ifacebadge var {
-  font-style: italic;
-  color: #4f5a68;
-}
-.nft-rules .ifacebadge strong {
+.nft-table .nft-rules .tr > .th {
   font-weight: 600;
-  color: #1f2933;
+  color: #32325d;
+  background-color: #f6f9fc;
 }
-.nft-rules td,
-.nft-rules .td {
-  padding-top: 0.4rem;
-  padding-bottom: 0.4rem;
+.nft-table .nft-rules .tr.table-titles > .th {
+  border-top: 0;
+}
+.nft-table .nft-rules .tr > .td {
+  color: #32325d;
+  background-color: #fff;
+}
+.nft-table .nft-rules > .tr:nth-child(2n of :has(> .td)) > .td {
+  background-color: #f9f9f9;
+}
+.nft-table .nft-rules .tr:last-child > .td:first-child {
+  border-end-start-radius: 0.75rem;
+}
+.nft-table .nft-rules .tr:last-child > .td:last-child {
+  border-end-end-radius: 0.75rem;
+}
+
+/* rule fragments: compact #eee pills without border, text-strong colour */
+.nft-table .nft-rules .ifacebadge {
+  display: inline-block;
+  max-width: 100%;
+  margin-block: 0.125rem;
+  margin-inline: 0 0.125rem;
+  padding: 0.25rem 0.5rem;
+  vertical-align: top;
+  font-size: inherit;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #32325d;
+  background: #eee;
+  border: 0;
+  border-radius: 0.25rem;
+  box-shadow: none;
+}
+.nft-table .nft-rules .ifacebadge var {
+  font-style: italic;
+  font-weight: 400;
+  color: inherit;
+}
+.nft-table .nft-rules .ifacebadge em {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-shadow: none;
+}
+.nft-table .nft-rules .ifacebadge strong {
+  font-weight: 700;
+  color: inherit;
+}
+.nft-table .nft-rules a {
+  color: #32325d;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.nft-table .nft-rules strong,
+.nft-table .nft-rules .nft-counter > var {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.nft-table .nft-rules .nft-set,
+.nft-table .nft-rules .nft-list {
+  max-width: 100%;
+  vertical-align: baseline;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: start;
+}
+.nft-table .nft-rules .nft-set-items,
+.nft-table .nft-rules .nft-list-items {
+  max-width: 100%;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.nft-table .nft-rules .nft-counter {
+  font-variant-numeric: tabular-nums;
+}
+[dir="rtl"] .nft-table .nft-rules .cbi-tooltip {
+  direction: rtl;
+}
+
+/* action label + pill pairs in the same cell: label column + chip column */
+.nft-table .nft-rules .td > div:has(> span:first-child + span.ifacebadge) {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr);
+  align-items: start;
+  gap: 0 0.5rem;
+}
+.nft-table .nft-rules .td > div:has(> span:first-child + span.ifacebadge) > span {
+  min-width: 0;
+}
+.nft-table .nft-rules .td > div:has(> span:first-child + span.ifacebadge) > span:first-child {
+  padding-block: 0.25rem;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: match-parent;
+}
+.nft-table .nft-rules .td > div:has(> span:first-child + span.ifacebadge) > .ifacebadge {
+  justify-self: start;
+  margin: 0;
+}
+.nft-table .nft-rules .td > div:has(> span:first-child + span.ifacebadge) + div {
+  margin-block-start: 0.5rem;
+}
+@media screen and (max-width: 767px) {
+  .nft-table .nft-rules .td > div:has(> span:first-child + span.ifacebadge) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media screen and (max-width: 600px) {
+  .nft-table .nft-rules .tr > .th,
+  .nft-table .nft-rules .tr > .td {
+    padding: 0.5rem !important;
+  }
 }
