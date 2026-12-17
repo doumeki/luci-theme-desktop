@@ -1052,3 +1052,18 @@ html ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.6);
   background-clip: content-box;
 }
+
+/* 0.1.0-514: compact nftables status chips in dark mode */
+.nft-rules .ifacebadge,
+.nft-rules td > .ifacebadge,
+.nft-rules .td > .ifacebadge {
+  background: #2f3237;
+  border-color: #464b52;
+  color: #e3e7ec;
+}
+.nft-rules .ifacebadge var {
+  color: #aeb7c2;
+}
+.nft-rules .ifacebadge strong {
+  color: #ffffff;
+}

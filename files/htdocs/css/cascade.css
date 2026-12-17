@@ -3746,3 +3746,83 @@ fieldset:has(.cbi-dropdown[open]),
 .cbi-map > form:has(.cbi-dropdown[open]) {
   overflow: visible !important;
 }
+
+/* ---- Badges and device icons inside dropdowns (0.1.0-514) ----
+   Device icons are 32px SVGs and .ifacebadge carries .5rem/1rem padding
+   for status cards; inside the 40px dropdown control (content box ~22px,
+   overflow hidden) both were cut off — the icon and half the badge
+   vanished (reported: Firewall → zone edit → Covered devices / Covered
+   networks). Fit them onto the control's single line. */
+.cbi-dropdown img {
+  width: auto;
+  height: 1.4em;
+  max-height: 1.4em;
+  margin: 0 0.25em 0 0;
+  vertical-align: middle;
+  float: none;
+}
+.cbi-dropdown .ifacebadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: inherit;
+  line-height: 1.4;
+  color: inherit;
+  white-space: nowrap;
+}
+.cbi-dropdown .ifacebadge > img {
+  float: none;
+  margin: 0 0 0 0.3em;
+}
+.cbi-dropdown .zonebadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.4em;
+  line-height: 1.4;
+  min-height: 1.6em;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---- Firewall status (nftables) chips (0.1.0-514) ----
+   status/nftables.js renders every rule match/action as an inline
+   .ifacebadge. The generic .ifacebadge padding (0.5rem 1rem) + shadow
+   turned each single-line chip into a card-sized grey block; keep them as
+   compact pills like the reference theme: thin border, small padding. */
+.nft-rules .ifacebadge {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  margin: 0.15rem 0.2rem 0.15rem 0;
+  border: 1px solid #d9dee5;
+  border-radius: 0.25rem;
+  background: #f6f7f9;
+  box-shadow: none;
+  color: #2f3742;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  white-space: normal;
+  vertical-align: middle;
+}
+.nft-rules td > .ifacebadge,
+.nft-rules .td > .ifacebadge {
+  background: #f6f7f9;
+}
+.nft-rules .ifacebadge var {
+  font-style: italic;
+  color: #4f5a68;
+}
+.nft-rules .ifacebadge strong {
+  font-weight: 600;
+  color: #1f2933;
+}
+.nft-rules td,
+.nft-rules .td {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
