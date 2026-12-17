@@ -422,6 +422,54 @@ describe('WM window height ceiling', function() {
     });
 });
 
+// ===== Resize drag is free (0.1.0-511) =====
+// The south edge follows the pointer down to the taskbar and the north
+// edge up to the screen top — no DEFAULT_HEIGHT (700) ceiling on interactive
+// resizing. A fake tall viewport makes the old 700 cap visible.
+describe('WM window resize drag freedom', function() {
+    var realInnerHeight;
+    function setViewportHeight(h) {
+        Object.defineProperty(window, 'innerHeight', {value: h, configurable: true, writable: true});
+    }
+    beforeEach(function() {
+        realInnerHeight = window.innerHeight;
+        Object.keys(window.LuCIDesktop.windows).forEach(function(id) { WM.close(id); });
+        document.querySelectorAll('.window').forEach(function(w) { w.remove(); });
+        var tb = document.getElementById('taskbar');
+        if (tb) { tb.style.display = ''; tb.style.height = ''; }
+        setViewportHeight(1200);
+    });
+    afterEach(function() {
+        Object.keys(window.LuCIDesktop.windows).forEach(function(id) { WM.close(id); });
+        document.querySelectorAll('.window').forEach(function(w) { w.remove(); });
+        setViewportHeight(realInnerHeight);
+    });
+
+    it('south drag grows past the 700 default up to the taskbar', function() {
+        var id = WM.open('/cgi-bin/luci/admin/status', 'R1');
+        var win = document.querySelector('[data-window-id="' + id + '"]');
+        var top0 = parseInt(win.style.top, 10) || 0;
+        var tb = document.getElementById('taskbar');
+        var tbH = tb ? tb.offsetHeight : 44;
+        assert.equal(parseInt(win.style.height, 10), 700, 'opens at the 700 default');
+        win.querySelector('.resize-s').dispatchEvent(new MouseEvent('mousedown', {bubbles: true, clientX: 300, clientY: 200}));
+        document.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 300, clientY: 5200}));
+        document.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+        assert.equal(parseInt(win.style.height, 10), 1200 - tbH - 12 - top0, 'south edge reaches the taskbar');
+    });
+
+    it('north drag grows to the screen top and keeps the bottom edge fixed', function() {
+        var id = WM.open('/cgi-bin/luci/admin/status', 'R2');
+        var win = document.querySelector('[data-window-id="' + id + '"]');
+        var bottom0 = (parseInt(win.style.top, 10) || 0) + parseInt(win.style.height, 10);
+        win.querySelector('.resize-n').dispatchEvent(new MouseEvent('mousedown', {bubbles: true, clientX: 300, clientY: 200}));
+        document.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 300, clientY: -4800}));
+        document.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+        assert.equal(parseInt(win.style.top, 10), 0, 'top edge stops at the screen top');
+        assert.equal(parseInt(win.style.top, 10) + parseInt(win.style.height, 10), bottom0, 'bottom edge stays put');
+    });
+});
+
 // ===== Browser tab title stays under LuCI/owner control =====
 // User request (2026-09-18): WM must not override document.title. The
 // window titlebar/taskbar still receives the passed app title, but the

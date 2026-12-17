@@ -86,6 +86,17 @@
         return Math.max(MIN_HEIGHT, h);
     }
 
+    // Ceiling for an interactive south-edge resize: the bottom edge follows
+    // the pointer all the way down to the taskbar. maxWindowHeight() is the
+    // OPEN size (it keeps the 700px DEFAULT_HEIGHT); using it for the drag
+    // stopped the window mid-screen on a tall viewport (511).
+    function resizeHeightLimit(top) {
+        var taskbar = document.getElementById('taskbar');
+        var tbH = taskbar ? taskbar.offsetHeight : 44;
+        var avail = window.innerHeight - tbH - WINDOW_BOTTOM_GAP;
+        return Math.max(MIN_HEIGHT, avail - top);
+    }
+
     var WM = {
         init: function() {
             // Bind document-level events for drag/resize
@@ -889,13 +900,14 @@
             newWidth = DESKTOP.clamp(r.origWidth - dx, MIN_WIDTH, Infinity);
             newLeft = r.origLeft + (r.origWidth - newWidth);
         }
-        if (dir.indexOf('s') !== -1) { newHeight = DESKTOP.clamp(r.origHeight + dy, MIN_HEIGHT, maxWindowHeight(r.origTop)); }
+        if (dir.indexOf('s') !== -1) { newHeight = DESKTOP.clamp(r.origHeight + dy, MIN_HEIGHT, resizeHeightLimit(r.origTop)); }
         if (dir.indexOf('n') !== -1) {
-            // Pulling the top edge up does not move the bottom edge, so the
-            // window can't overflow the taskbar — only keep the titlebar on
-            // screen (top >= 0).
-            newHeight = DESKTOP.clamp(r.origHeight - dy, MIN_HEIGHT, Infinity);
-            newTop = Math.max(0, r.origTop + (r.origHeight - newHeight));
+            // Bottom edge stays put and the top edge stops at the screen top:
+            // the window can grow up to the full screen height (no
+            // DEFAULT_HEIGHT ceiling) without pushing the titlebar off-screen.
+            var bottom = r.origTop + r.origHeight;
+            newHeight = DESKTOP.clamp(r.origHeight - dy, MIN_HEIGHT, bottom);
+            newTop = bottom - newHeight;
         }
 
         w.el.style.left = newLeft + 'px';
