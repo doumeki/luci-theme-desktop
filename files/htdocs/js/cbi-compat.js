@@ -307,3 +307,134 @@ window.LuCIDesktop.cbiCompat = {
     runApplyPending: runApplyPending
 };
 })();
+
+/* ---- Open dropdown menus escape clipping ancestors (0.1.0-512) ----
+ * cbi-dropdown renders its option list as an absolutely positioned <ul>
+ * inside the control, so any ancestor with overflow hidden/auto cuts it
+ * off (reported: interface edit dialog → Firewall Settings →
+ * "Create / Assign firewall-zone" list ended after one row). cascade.css
+ * releases the clip with :has() where supported; this is the runtime
+ * fallback for engines without :has() (the embedded Firefox) and for any
+ * other clipping box. While a dropdown is open, ancestors whose overflow
+ * is not visible get overflow: visible !important; their previous inline
+ * value is restored when the dropdown closes or leaves the DOM.
+ *
+ * Second half: ui.js chooses above/below itself but measures before
+ * layout settles and never re-checks on scroll, so on a narrow window
+ * the menu could still lose its first/last rows at the frame edge.
+ * fitMenu() re-measures once open (and on scroll/resize): side with room,
+ * height capped to that room. */
+(function() {
+    if (window.__DESKTOP_DD_UNCLIP__) return;
+    window.__DESKTOP_DD_UNCLIP__ = true;
+    var saved = new Map();   // dropdown -> [{el, value, priority}]
+    var SKIP = { HTML: 1, BODY: 1 };
+    var fitTimer = null;
+
+    function unclip(node) {
+        if (saved.has(node)) return;
+        var rec = [];
+        var el = node.parentElement;
+        while (el && !SKIP[el.tagName] && el.id !== 'modal_overlay') {
+            var cs = window.getComputedStyle(el);
+            if ((cs.overflowX && cs.overflowX !== 'visible') ||
+                (cs.overflowY && cs.overflowY !== 'visible')) {
+                rec.push({ el: el, value: el.style.getPropertyValue('overflow'), priority: el.style.getPropertyPriority('overflow') });
+                el.style.setProperty('overflow', 'visible', 'important');
+            }
+            el = el.parentElement;
+        }
+        saved.set(node, rec);
+    }
+
+    function reclip(node) {
+        var rec = saved.get(node);
+        if (!rec) return;
+        rec.forEach(function(s) {
+            if (s.value) s.el.style.setProperty('overflow', s.value, s.priority);
+            else s.el.style.removeProperty('overflow');
+        });
+        saved.delete(node);
+    }
+
+    function fitMenu(node) {
+        var d = node.ownerDocument || document;
+        var w = d.defaultView || window;
+        var menu = node.querySelector('ul.dropdown');
+        if (!menu || !node.isConnected) return;
+        var vpH = d.documentElement.clientHeight || w.innerHeight || 0;
+        if (!vpH) return;
+        var dr = node.getBoundingClientRect();
+        menu.style.removeProperty('top');
+        menu.style.removeProperty('bottom');
+        menu.style.removeProperty('max-height');
+        menu.style.setProperty('max-height', 'none', 'important');
+        var natural = menu.scrollHeight;
+        menu.style.removeProperty('max-height');
+        var wantH = Math.min(natural, 420, Math.round(vpH * 0.6));
+        var below = vpH - dr.bottom - 8;
+        var above = dr.top - 8;
+        var placeBelow, room;
+        if (wantH <= below) { placeBelow = true; room = wantH; }
+        else if (wantH <= above) { placeBelow = false; room = wantH; }
+        else if (below >= above) { placeBelow = true; room = below; }
+        else { placeBelow = false; room = above; }
+        room = Math.max(60, Math.floor(room));
+        if (placeBelow) {
+            menu.style.top = (dr.height + 1) + 'px';
+        } else {
+            menu.style.top = 'auto';
+            menu.style.bottom = (dr.height + 1) + 'px';
+        }
+        menu.style.setProperty('max-height', room + 'px', 'important');
+    }
+
+    function scheduleFit(node) {
+        var run = function() {
+            if (!node.isConnected || !node.hasAttribute('open')) return;
+            try { fitMenu(node); } catch (e) {}
+        };
+        if (window.requestAnimationFrame) window.requestAnimationFrame(function() { setTimeout(run, 0); });
+        else setTimeout(run, 30);
+    }
+
+    function refitAll() {
+        if (!saved.size) return;
+        if (fitTimer) clearTimeout(fitTimer);
+        fitTimer = setTimeout(function() {
+            saved.forEach(function(rec, node) {
+                if (node.isConnected && node.hasAttribute('open')) { try { fitMenu(node); } catch (e) {} }
+            });
+        }, 30);
+    }
+
+    function sync(node) {
+        if (!node || !node.matches || !node.matches('.cbi-dropdown')) return;
+        if (node.hasAttribute('open')) { unclip(node); scheduleFit(node); }
+        else reclip(node);
+    }
+
+    function start() {
+        try {
+            new MutationObserver(function(muts) {
+                muts.forEach(function(m) {
+                    if (m.type === 'attributes' && m.attributeName === 'open') {
+                        sync(m.target);
+                    } else if (m.type === 'childList' && saved.size) {
+                        Array.from(saved.keys()).forEach(function(n) {
+                            if (!n.isConnected) reclip(n);
+                        });
+                    }
+                });
+            }).observe(document.documentElement, {
+                subtree: true, attributes: true, attributeFilter: ['open'], childList: true
+            });
+            document.querySelectorAll('.cbi-dropdown[open]').forEach(function(n) { unclip(n); scheduleFit(n); });
+            document.addEventListener('scroll', refitAll, true);
+            window.addEventListener('resize', refitAll);
+        } catch (e) {}
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+})();

@@ -3730,3 +3730,19 @@ html ::-webkit-scrollbar-thumb:hover {
 html ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* ---- Open dropdown menus escape clipping ancestors (0.1.0-512) ----
+   A cbi-dropdown menu is an absolutely positioned <ul> inside the control,
+   so any ancestor that clips (cards scroll wide tables with
+   overflow-x:auto, which makes the other axis clip too; fieldsets do the
+   same) cuts the option list off. Reported on the interface edit dialog
+   → Firewall Settings → "Create / Assign firewall-zone": the list ended
+   after a row. Release the clip while a dropdown inside is open;
+   cbi-compat.js applies the same inline on engines without :has(). */
+.cbi-section:has(.cbi-dropdown[open]),
+.cbi-section-node:has(.cbi-dropdown[open]),
+fieldset:has(.cbi-dropdown[open]),
+.ifacebox:has(.cbi-dropdown[open]),
+.cbi-map > form:has(.cbi-dropdown[open]) {
+  overflow: visible !important;
+}
